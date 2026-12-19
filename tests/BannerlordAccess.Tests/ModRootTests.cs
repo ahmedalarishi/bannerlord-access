@@ -27,6 +27,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeSpeechProvider _speech = new FakeSpeechProvider();
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly FakeKeyboardFilter _filter = new FakeKeyboardFilter();
+        private readonly FakeGameKeyBindings _gameKeys = new FakeGameKeyBindings();
         private readonly FakeGameLocation _location = new FakeGameLocation();
         private readonly FakeAudioDevice _device = new FakeAudioDevice();
         private readonly FakeModalHost _modalHost = new FakeModalHost();
@@ -60,7 +61,7 @@ namespace BannerlordAccess.Tests
             saved => _file = saved,
             _input,
             _filter,
-            new FakeGameKeyBindings(),
+            _gameKeys,
             _location,
             new FakeCampaignStatus(),
             _travel,
@@ -435,6 +436,49 @@ namespace BannerlordAccess.Tests
 
             Assert.Equal(0, _device.OpenCalls);
             Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
+        }
+
+        // ---- the game's keys as the main menu comes up (round 153) ----
+
+        [Fact]
+        public void As_the_main_menu_comes_up_the_log_reads_one_of_the_games_keys_and_where_the_mods_keys_meet_the_games()
+        {
+            _gameKeys.Keys[GameKeyCheck.Sample] = Key.G;
+
+            ArriveAtTheMainMenu();
+            NextFrame();
+
+            Assert.Single(Logged(LogLevel.Debug), line => line.StartsWith(GameKeyCheck.ReadLine, StringComparison.Ordinal));
+            Assert.Single(Logged(LogLevel.Debug), line => line == GameKeyClashes.Opening + " none.");
+        }
+
+        [Fact]
+        public void At_the_main_menu_the_games_keys_are_read_as_it_comes_up_and_not_in_every_frame()
+        {
+            ArriveAtTheMainMenu();
+            int reads = _gameKeys.Reads;
+
+            NextFrame();
+            NextFrame();
+
+            Assert.True(reads > 0);
+            Assert.Equal(reads, _gameKeys.Reads);
+        }
+
+        [Fact]
+        public void A_key_of_the_games_moved_onto_one_of_the_mods_is_in_the_log_when_the_main_menu_comes_up_again()
+        {
+            ArriveAtTheMainMenu();
+            _location.IsAtMainMenu = false;
+            NextFrame();
+            _gameKeys.Keys[GameKeyId.Cheer] = Key.M;
+
+            _location.IsAtMainMenu = true;
+            NextFrame();
+
+            Assert.Contains(
+                Logged(LogLevel.Debug),
+                line => line.StartsWith(GameKeyClashes.Opening + " Scene.", StringComparison.Ordinal) && line.Contains("CombatHotKeyCategory Cheer in Scene"));
         }
 
         [Fact]

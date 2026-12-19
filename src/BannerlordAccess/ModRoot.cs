@@ -60,6 +60,9 @@ namespace BannerlordAccess
         /// <summary>Which modes are on: the combat mode switches its own, and each frame the screen in front switches the screen mode.</summary>
         private readonly KeyModes _keyModes;
 
+        /// <summary>The keys of the mod's as they are now, the game's read live: the main menu's check reads them.</summary>
+        private readonly KeyBindings _bindings;
+
         /// <summary>The game's text field that has the keyboard: while there is one, a key a player chose without Ctrl is typed.</summary>
         private readonly ITextCaret _caret;
         private readonly SpeechController _speechController;
@@ -90,6 +93,9 @@ namespace BannerlordAccess
         private bool _soundOutputAtMainMenuSaid;
         private bool _quizAtStart;
         private bool _optionsAtStart;
+
+        /// <summary>Whether the main menu was up in the frame before: its check runs as it comes up.</summary>
+        private bool _atTheMainMenu;
         private bool _consoleAtStart;
         private DateTime _optionsCheckCloseAt;
         private string? _optionsCheckKeyboardBefore;
@@ -158,6 +164,7 @@ namespace BannerlordAccess
             // keys are on the keys the game binds now.
             GameKeys = gameKeys ?? throw new ArgumentNullException(nameof(gameKeys));
             var bindings = new KeyBindings(KeyActions.All, gameKeys);
+            _bindings = bindings;
             var modes = new KeyModes();
             _keyModes = modes;
             _caret = caret;
@@ -538,13 +545,18 @@ namespace BannerlordAccess
 
                 _hearingQuiz.Tick();
 
-                // One of the game's keys, read at the main menu (round 153): the check start
-                // looks for the line, which comes again only where the key moved.
-                if (IsTheMainMenuReady && _location.IsAtMainMenu)
+                // The game's keys, read as the main menu comes up and no load is under way
+                // (round 153): one of them, for the check start, and where the mod's keys meet
+                // the game's beyond the catalog's own. Each line comes again only where it changed.
+                bool atTheMainMenu = _location.IsAtMainMenu && !_screens.IsLoading;
+                if (atTheMainMenu && !_atTheMainMenu)
                 {
                     bool read = GameKeys.TryRead(GameKeyCheck.Sample, out Key? bound);
                     _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound));
+                    _log.DebugOnce(GameKeyClashes.Line(_bindings));
                 }
+
+                _atTheMainMenu = atTheMainMenu;
 
                 // The options screen: its own keys, and the keyboard kept while it is open.
                 if (_optionsAtStart && IsTheMainMenuReady)

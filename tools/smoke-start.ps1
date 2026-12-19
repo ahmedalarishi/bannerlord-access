@@ -452,6 +452,7 @@ else {
     # reading of how the game lists them. Where that fails, the log has a warning as well.
     $gameKeysRead = $text.Contains('The game''s keys are read:')
     $Show = @($Show) + 'The game''s keys are read:'
+    $Show = @($Show) + 'Where the mod''s keys meet the game''s, beyond the catalog''s own:'
     Write-Host ("The game's keys: " + $(if ($gameKeysRead) { "read." } else { "NOT read. The mod's answers to them stay on the keys they start with." }))
 
     # What the log must never hold (round 127). The sound library lists the machine's

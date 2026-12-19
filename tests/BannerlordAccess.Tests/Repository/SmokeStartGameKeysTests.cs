@@ -30,5 +30,11 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains($"$Show = @($Show) + {Quoted(GameKeyCheck.ReadLine)}", Script);
             Assert.Contains("\nif ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead -and ", Script);
         }
+
+        [Fact]
+        public void The_check_start_prints_where_the_mods_keys_meet_the_games()
+        {
+            Assert.Contains($"$Show = @($Show) + {Quoted(GameKeyClashes.Opening)}", Script);
+        }
     }
 }
