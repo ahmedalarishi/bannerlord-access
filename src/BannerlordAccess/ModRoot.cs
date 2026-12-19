@@ -77,6 +77,9 @@ namespace BannerlordAccess
         private readonly HearingQuiz _hearingQuiz;
         private readonly HearingQuizHotkeys _hearingQuizHotkeys;
         private readonly ModOptionsScreen _modOptions;
+
+        /// <summary>The options screen's Controls tab: the options check start reads it.</summary>
+        private readonly ControlsTab _controls;
         private readonly ModOptionsHotkeys _modOptionsHotkeys;
         private readonly EngineConsoleWatch _engineConsoleWatch;
         private readonly ConsoleWindow _console;
@@ -379,11 +382,12 @@ namespace BannerlordAccess
             // is. While it is open it has the keyboard to itself and a running game
             // is paused, the way the game's own dialogs do both (the modal host).
             // Nothing of it exists in the game while it is closed.
+            _controls = new ControlsTab(
+                bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions)),
+                new GameKeyNames(GameKeys, _log).Of);
             _modOptions = new ModOptionsScreen(
                 store,
-                new ControlsTab(
-                    bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions)),
-                    new GameKeyNames(GameKeys, _log).Of),
+                _controls,
                 _screenReader,
                 _log,
                 _modalHost,
@@ -880,6 +884,10 @@ namespace BannerlordAccess
                 + (_modOptions.HasKeyboard ? "has the keys" : "does NOT have the keys") + "; the engine is "
                 + (_screens.IsPaused ? "paused" : "not paused") + ".");
             _optionsCheckCloseAt = open ? _clock.UtcNow.AddSeconds(2) : DateTime.MinValue;
+
+            // Round 153: the Controls tab's keys, as its rows read them in the game.
+            PanelRow[] keys = _controls.Rows().Where(row => row.Item?.Invoke() is KeySlot).ToArray();
+            _log.Info($"Options check: the Controls tab has {keys.Length} keys; the first reads \"{(keys.Length == 0 ? string.Empty : keys[0].Text())}\".");
         }
 
         private void FinishOptionsCheck()

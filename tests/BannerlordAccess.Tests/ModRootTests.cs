@@ -1479,6 +1479,34 @@ namespace BannerlordAccess.Tests
             Assert.Null(_console.Window);
         }
 
+        /// <summary>
+        /// Round 153, by the approved plan: the options check start reads the Controls tab in
+        /// the game, so a tab that cannot build its rows there shows in the first start.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_options_check_reads_the_Controls_tabs_first_key_and_counts_its_keys(bool asked)
+        {
+            if (asked)
+            {
+                _variables[ModRoot.OptionsAtStartVariable] = "1";
+            }
+
+            Root.BeforeInitialScreen();
+            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
+            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
+            for (int frame = 0; frame < 5; frame++)
+            {
+                NextFrame();
+            }
+
+            int keys = KeySlot.InRowOrder(KeyActions.All).Count;
+            Assert.True(keys > 40, "Too few keys for the Controls tab: " + keys);
+            string line = $"Options check: the Controls tab has {keys} keys; the first reads \"Objectives and hints: Ctrl plus O\".";
+            Assert.Equal(asked ? 1 : 0, Logged(LogLevel.Info).Count(logged => logged == line));
+        }
+
         /// <summary>The quiz would come up over the console, and its answers would be typed into the field.</summary>
         [Fact]
         public void The_quizs_keys_rest_while_the_console_is_up()
