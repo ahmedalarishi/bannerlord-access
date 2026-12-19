@@ -248,7 +248,7 @@ namespace BannerlordAccess.Narration
                 Run(project, "ExecuteAddRemoveToQueue");
                 return ProjectLine(project);
             },
-            refusal: () => Is(project, "CanBuild") ? null : Text(project, "AlreadyAtMaxText"),
+            refusal: () => AtTheTop(project),
             alternate: () => MakeActive(project, () => ProjectLine(project)),
             item: Details(() => Panel(project)),
             identity: project);
@@ -263,15 +263,19 @@ namespace BannerlordAccess.Narration
                 : line;
         }
 
+        /// <summary>The game's words where a project's buttons do nothing, at the highest level (CanBuild, v1.5.7); null below it.</summary>
+        private string? AtTheTop(object project) => Is(project, "CanBuild") ? null : Text(project, "AlreadyAtMaxText");
+
         /// <summary>
         /// The second action: the card's button that puts it at the head of the queue. The game
         /// greys it on the head itself, and its hover says why.
         /// </summary>
         private string MakeActive(object project, Func<string> after)
         {
-            if (!Is(project, "CanBuild"))
+            string? atTheTop = AtTheTop(project);
+            if (atTheTop != null)
             {
-                return Text(project, "AlreadyAtMaxText");
+                return atTheTop;
             }
 
             if (Number(project, "DevelopmentQueueIndex") == 0)
@@ -301,8 +305,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A project in the queue, in the queue's order. Space takes it out, as its small button
-        /// does. Left and Right move it one place, as a drag does: one later is a drop on its
-        /// own place plus two, one earlier on its place minus one. At an end nothing moves.
+        /// does, which acts only below the highest level: there the row says the game's words,
+        /// as the project's own row does (round 154; the console can raise a queued project).
+        /// Left and Right move it one place, as a drag does: one later is a drop on its own place
+        /// plus two, one earlier on its place minus one. At an end nothing moves.
         /// </summary>
         private PanelRow QueueRow(object project) => new PanelRow(
             () => QueueLine(project),
@@ -313,6 +319,7 @@ namespace BannerlordAccess.Narration
                 Run(project, "ExecuteAddRemoveToQueue");
                 return Is(project, "IsInQueue") ? QueueLine(project) : $"{name} removed from queue.";
             },
+            refusal: () => AtTheTop(project),
             alternate: () => MakeActive(project, () => QueueLine(project)),
             item: Details(() => Panel(project)),
             identity: ("queue", project));

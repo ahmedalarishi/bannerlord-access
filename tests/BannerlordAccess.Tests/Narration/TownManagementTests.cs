@@ -591,6 +591,47 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 154, from the owner's log: projects that stood at the highest level
+        /// stayed in the queue, and Space there only read the row again. The game's small button
+        /// acts only below the highest level (SettlementBuildingProjectVM.ExecuteAddRemoveToQueue,
+        /// v1.5.7): the row says the game's words, as the project's own row does.
+        /// </summary>
+        [Fact]
+        public void SpaceInTheQueue_AtTheHighestLevel_SaysTheGamesWords()
+        {
+            var town = new FakeTownManagement();
+            town.ProjectSelection.AvailableProjects[1].Level = 3;
+
+            ActivationResult pressed = Press(Source(town), "Walls, In Queue: 1");
+
+            Assert.False(pressed.Activated);
+            Assert.Equal("Already at Max", pressed.Announcement);
+            Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
+        }
+
+        /// <summary>
+        /// Round 154, from the owner's log: "-2147483648%" on the head of the queue is the game's
+        /// own text. At the highest level the game divides by a cost of 0 and turns what comes out
+        /// into the lowest whole number (SettlementBuildingProjectVM.RefreshProductionText and
+        /// BuildingHelper.GetProgressOfBuilding, v1.5.7). The mod says the game's text as it is,
+        /// and adds no percentage of its own.
+        /// </summary>
+        [Fact]
+        public void AtTheHighestLevel_TheGamesOwnPercentage_IsSaidAsItIs()
+        {
+            var town = new FakeTownManagement();
+            FakeBuildingProject granary = town.ProjectSelection.AvailableProjects[0];
+            granary.Level = 3;
+            granary.Progress = int.MinValue;
+            granary.ProductionText = "Completion: 1 Day (-2147483648%)";
+
+            string[] rows = Rows(Source(town));
+
+            Assert.Contains("Granary, level 3, Completion: 1 Day (-2147483648%), Granary explained.", rows);
+            Assert.Contains("Granary, Completion: 1 Day (-2147483648%)", rows);
+        }
+
+        /// <summary>
         /// The game moves a queued project only by dragging it (ExecuteChangeQueueOrder, v1.5.7):
         /// the place to drop it one later is its own place plus two, one earlier its place minus one.
         /// </summary>
