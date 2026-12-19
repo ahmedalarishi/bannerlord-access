@@ -118,5 +118,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(_modes.IsLive(letter));
             Assert.Equal(inUse, _modes.IsTaken(letter));
         }
+
+        /// <summary>
+        /// While a player chooses a key on the Controls tab (round 153), every chord rests and no
+        /// key is the mod's alone: the key they press is the choice and nothing else.
+        /// </summary>
+        [Fact]
+        public void While_a_key_is_chosen_every_chord_rests_and_no_key_is_taken()
+        {
+            _modes.Use = KeyModeUse.InUse;
+            _modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal("acts, acts alone, acts alone, acts alone", Now);
+
+            _modes.IsChoosingAKey = true;
+            Assert.Equal("rests, rests, rests, rests", Now);
+
+            _modes.IsChoosingAKey = false;
+            Assert.Equal("acts, acts alone, acts alone, acts alone", Now);
+        }
     }
 }

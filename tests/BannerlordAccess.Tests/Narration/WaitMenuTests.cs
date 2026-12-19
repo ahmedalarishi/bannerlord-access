@@ -2,6 +2,7 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -116,6 +117,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { "Backstreet. You are in the backstreets." },
                 play.Said(() => play.Report("ContextText")));
+        }
+
+        /// <summary>Round 153: the map's keys that the hint names under the wait are the player's.</summary>
+        [Fact]
+        public void TheMapsKeysTheHintNames_AreThePlayers()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(MapActions.Spot.Slots[0], KeyChord.Ctrl(Key.F10)));
+            var registry = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, keys: keys);
+            _menu.ContextText = "You are taken captive by Deserters.";
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+
+            var play = new ScreenInPlay(registry.Find(Screen)!, _menu, Log);
+
+            Assert.Equal(
+                "You are taken captive by Deserters. Space pauses or runs time. Next destination: right bracket. Previous destination: left bracket. "
+                + "Repeat the destination: M. Details of the spot: Ctrl plus F10.",
+                Assert.Single(play.Opening));
         }
     }
 }

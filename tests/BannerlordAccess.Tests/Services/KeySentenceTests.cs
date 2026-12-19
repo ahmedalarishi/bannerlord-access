@@ -87,5 +87,14 @@ namespace BannerlordAccess.Tests.Services
                 "Navigation available. Brackets cycle targets.",
                 KeySentence.Say(_keys, new[] { KeySentence.Plain("Navigation available."), TurnToPath, Targets }));
         }
+
+        /// <summary>A hint is never said in a mode: an action with a key in the combat mode is named by its key outside it.</summary>
+        [Fact]
+        public void AnActionWithAKeyInAMode_IsNamedByItsKeyOutsideTheMode()
+        {
+            KeySentence thrust = KeySentence.Of(SceneActions.Thrust, "{0} thrusts.");
+
+            Assert.Equal("Numpad 5 thrusts.", thrust.In(_keys));
+        }
     }
 }

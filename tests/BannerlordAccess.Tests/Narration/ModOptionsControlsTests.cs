@@ -713,5 +713,100 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("F10", KeysOf(SceneActions.NextTarget.Slots[0]));
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.StartsWith("keys.txt could not be written", StringComparison.Ordinal));
         }
+
+        [Fact]
+        public void AtTheQuestion_Escape_GivesEveryKeyBack()
+        {
+            ChooseFor("Next target");
+            Press(Key.M);
+            Assert.True(_modes.IsChoosingAKey);
+
+            Press(Key.Escape);
+
+            Assert.Equal("Cancelled. Next target: right bracket.", LastSpoken);
+            Assert.False(_modes.IsChoosingAKey);
+            Press(Key.Period);
+            Assert.StartsWith("Chooses the next thing to walk to", LastSpoken);
+        }
+
+        /// <summary>Enter and Escape answer whatever is held with them: they are the screens' own.</summary>
+        [Fact]
+        public void EnterAndEscape_AnswerWithShiftOrCtrlHeld()
+        {
+            ChooseFor("Next target");
+            Press(Key.Escape, Key.LeftControl);
+            Assert.Equal("Cancelled. Next target: right bracket.", LastSpoken);
+
+            Press(Key.Enter);
+            Press(Key.M);
+            Press(Key.Enter, Key.LeftShift);
+
+            Assert.Equal("Next target: M.", LastSpoken);
+        }
+
+        [Fact]
+        public void AKeyThatAKeyOfTheCombatModeHas_IsSaidWithThatMode()
+        {
+            ChooseFor("Next target");
+
+            Press(Key.H);
+
+            Assert.Equal("H is Block's, in the combat mode. Enter gives it to Next target, and Block then has no key. Escape cancels.", LastSpoken);
+        }
+
+        [Fact]
+        public void AKeyTheGameReadsInAScene_ChosenForAKeyOfTheCombatMode_IsTakenFromTheGameInThatModeAlone()
+        {
+            OpenTheControls();
+            GoTo("In the combat mode");
+            GoTo("Thrust");
+            Press(Key.Enter);
+
+            Press(Key.G);
+
+            Assert.Equal(
+                "G is the game's in a scene, for Drop Weapon. Enter gives it to Thrust, and the game's Drop Weapon then has no key "
+                + "in the combat mode, until the game's own options give it one. Escape cancels.",
+                LastSpoken);
+        }
+
+        [Fact]
+        public void AKeyThatAnotherActionAndTheGameBothHave_NamesThemBoth()
+        {
+            _bindings.Choose(KeyChoices.None.With(SceneActions.TurnToPath.Slots[0], Key.G));
+            ChooseFor("Next target");
+
+            Press(Key.G);
+
+            Assert.Equal(
+                "G is Turn to the path's and the game's in a scene, for Drop Weapon. Enter gives it to Next target, and Turn to the path "
+                + "and the game's Drop Weapon then have no key there, until the game's own options give it one. Escape cancels.",
+                LastSpoken);
+        }
+
+        /// <summary>The keys never stay at rest: a fault while a key is judged is logged and said, and every key acts again.</summary>
+        [Fact]
+        public void AFaultWhileAKeyIsJudged_IsLoggedAndSaid_AndEveryKeyActsAgain()
+        {
+            var modes = new KeyModes();
+            var input = new FakeInputSource();
+            var speech = new FakeScreenReader();
+            var sink = new FakeLogSink();
+            var tab = new ControlsTab(
+                new KeyBindings(KeyActions.All), modes, input, speech, new LogService(sink), gameName: read => throw new InvalidOperationException("planted"));
+            PanelRow row = tab.Rows().First(each => ReferenceEquals(each.Item?.Invoke(), SceneActions.NextTarget.Slots[0]));
+            row.ActivateForResult!();
+            Assert.True(modes.IsChoosingAKey);
+
+            input.Press(Key.G);
+            tab.Tick();
+            input.Press();
+            tab.Tick();
+
+            Assert.Equal("The key could not be chosen.", speech.Announced.Last().Text);
+            Assert.False(modes.IsChoosingAKey);
+            Assert.False(tab.IsChoosing);
+            Assert.Contains(sink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.StartsWith("A key of the Controls tab could not be chosen", StringComparison.Ordinal));
+        }
     }
 }
