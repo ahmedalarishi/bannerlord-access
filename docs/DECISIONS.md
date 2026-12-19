@@ -149,7 +149,10 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Where the game's Done is grey and Enter does nothing, the mod says the game's reason. [147]
 - The coin's picture inside the game's texts is the game's own word for its money, "Denars" in English, in the game's language: the owner's answer. Where the game's sentence says the word after the picture, it is said once. [152]
 - The town management screen says three things in words that it shows another way, by the owner's answer to Q81: a project's level, a picture on its card; its progress, as a percentage where the game's words give none; and the reserve's gold, a slider in a popup, as a row with Left and Right. [152, 153]
-- A sign alone in a text box, typed, deleted, selected or where the cursor lands, goes to the screen reader as itself, for its own word: the owner's answer, to be heard in the game. The space keeps the word "space". It replaces the names of round 150. [152]
+- On the town management screen a project's row and a daily default's end with the game's explanation from the details panel; the answers to Space and U leave it out. Period still reads the whole panel: the owner's word. [154]
+- The town's reserve row carries the game's line on a boost, and Space on the gold says the reserve and the town's construction after it: the owner's word. [154]
+- A popup that the game shuts before any key of the player's reached it says "<name> closed.", such as "Governor closed." The words are the assistant's. [154]
+- A sign alone in a text box, typed, deleted, selected or where the cursor lands, is said by the mod's name for it, such as "backslash", at any level of punctuation: the owner's word, which takes back round 152's. [150, 152, 154]
 - A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
 
 ## Design
@@ -197,6 +200,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The tour answers no question, the game's question about a module's version included: it waits for a save that names the versions the game loads. [131]
 - The tour waits for now, with no full run, on an Ironman save or another. Whether it may walk an Ironman save, Q71, is asked again when it is taken up. [140]
 - What the game reads in each place is a table in the repository, `src/BannerlordAccess/Services/GameKeyReads.cs`, made from the game's code with `tools/dev/game-key-reads.py` and renewed at each game update: the owner's word. [153]
+- A popup that the game shuts unless the record of the last click is its own button names that button in its declaration (PopupButton), and the mod leaves the record of a click on it as the popup opens, as a real click does: the owner's choice, over a row that chooses without the game's list. The assistant also weighed and left a click made up by the mod, and a patch of the popup's code. [154]
 
 ## Settings
 

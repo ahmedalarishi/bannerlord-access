@@ -32,6 +32,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - The hearing quiz's later forms: height and distance; the two headphone renderings scored side by side; turning to face a hidden sound; speech against a crowd of sounds. [106]
 - What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. The research is done: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. The owner's word is to measure first: the log's "Way to" lines. [94, 121]
 - The first stop with both ways in the log came in round 136, at a town's gate. The owner walked on and pressed M, and nothing changed until they turned and went around. From that spot the way without width runs through a point that the way for the body's width leaves out; the second steps aside first. In that town all 21 ways differed for the body's width, so a difference alone tells nothing; more stops decide it. [136]
+- A second stop with both ways in the log came in round 154, on the way to a person in a castle's keep, with M four times from one spot. As at the gate, the way without width turns at a point 0.6 m away that the way for the body's width leaves out. The second steps 0.9 m aside first and is 1.2 m longer, 10.47 m against 9.30. The log cannot tell whether the character had stopped against something. [154]
 - Warnings for attacks, gated by the attacker's own target. [105]
 - Plain stereo evened out: the mod corrects a cue's level by direction in that rendering, held by a test through the real library. The numbers are in `docs/SOUND-ENGINE.md`. Noted for later by the owner's word. [143]
 - From the Grim Dawn mod, for what is in the way: tones for where the walkable ground ends in each direction, a sound of its own for a way that is straight, bent or missing, and things in sight before things out of sight. The game's calls for each are in round 143's record. [143]
@@ -56,8 +57,6 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 ## Options screen candidates
 
 Each is one entry in `Narration/ModOptions.cs` and one consumer.
-
-- The signs' names of round 150 as a setting, should the screen reader keep signs quiet in a text box (A23). [152]
 
 - The path beacon's own volume; how wide "on course" is.
 - The sweep's pace, its pause before what is behind, how many things it plays.
@@ -124,7 +123,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Still English, from round 148: the combat mode's five sentences in `src/BannerlordAccess/Services/CombatMode.cs`, such as "Combat mode on.". [148]
 - Still English, from round 149: the console's words in `src/BannerlordAccess/Services/ConsoleWords.cs`; the encyclopedia's kinds inside it, such as "Hero" and "Settlement"; the battle's end, "Press Tab for the results, then Enter to continue." and "You are down. The battle is over."; on the appearance screen "Left and Right change it." and "Left and Right switch the category."; in a trade "They have none." and "Move it to your side first, then equip it from your items."; the "of" of a raid's count. [149]
 - Still English, from round 149 as well: at the edge of an area the seconds, the way back and "Back inside.", in `src/BannerlordAccess/Services/AreaEdgeWords.cs`. The warning itself is the game's, in its language. [149]
-- Still English, from round 150: in a text field "space", in `src/BannerlordAccess/Services/SignWords.cs`, and "blank" and "unselected", in `src/BannerlordAccess/Services/CaretWords.cs`. Its "selected" is the rows' word, which is translated. The other signs go to the screen reader as themselves since round 152. [150]
+- Still English, from round 150: the names of the signs in `src/BannerlordAccess/Services/SignWords.cs`, such as "backslash"; in a text field "blank" and "unselected", in `src/BannerlordAccess/Services/CaretWords.cs`. Its "selected" is the rows' word, which is translated. [150]
 - Still English, found with the sixth family: in the same lines as its words, "not enough", a recipe's "from", the order panel's "and", "None selected." and "All selected.", and the trade's "price", "cost" and "stock"; in the smithy, "Refined", "Not enough ... and ...", "smelted, N left" with its "none", "Smith:", "stamina", "skill", and "Sort:" with "Sort: none". [142]
 - The fifth family's two homes, `src/BannerlordAccess/Services/FallbackNames.cs` and `src/BannerlordAccess/Services/StateWords.cs`, stand apart so that each language could come in a commit of its own. Its names in place of the game's belong with those of `src/BannerlordAccess/Services/ShortWords.cs`: one commit folds them together, with the ids unchanged. [139]
 - Three words for a row the mod cannot name: "Unnamed choice", "Unnamed item" and "Unnamed option". One word would change English, so it waits for the owner's word. [139]
@@ -138,6 +137,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - `tools/dev/break-on-purpose.py` stops when the console cannot print a test's name, such as a Japanese one on a console of another code page. Started with `python -X utf8` it runs through. [132]
 - The names of keys on a keyboard that is not an English one: a hint names the brackets, Slash and Period, and other signs stand on those keys there. [129]
 - The setup program in the language of Windows: it runs without the game and cannot use the game's translation files. [129]
+- How Prism, the speech library the owner plans to move to, speaks a sign alone, and whether it can ask the screen reader for a single character, as NVDA's own echo does. Round 152 sent a sign as itself, and NVDA left most signs silent at its default level of punctuation. [154]
 
 ## Before a release
 
@@ -171,6 +171,7 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98] And the edge of a naval scene's area: the game measures it from the ship, the mod from the player. [149]
 - After a game update: the method in `docs/BUILDING.md`.
 - When the mod's start is next touched: it names the sound library's folder by the word `Logs` itself, and the mod's log names its second place by a constant that holds the same word. The two are one folder today, and the manual and the check start rely on that. One name in the code would keep them one. Read in round 128, and left: that round changed no code of the mod. [128]
+- When the log's key lines are next touched: Escape's presses, as Space and Ctrl are logged. In round 154's log the pause menu came 0.17 s after the event log closed, and one press could not be told from two. [154]
 - A thread of its own for the log: when a session's last line counts lines over 50 ms on the game's thread although the log has left the game's folder. The first session with a scene counted none over 1 ms, with the log in the local app data folder; from round 126 on it lies under Documents. The design that was weighed is in round 124's record. [124, 126]
 - A count of long frames in a scene, in the log. Without it nobody can say how often the game itself stands still for a quarter second, and so what a held line of the log adds to that. [124]
 - The settings file is read and written on the game's thread at each change: Ctrl plus M took 223 ms once as the beacon went off, and 23 ms in the session before. It lies in the game's folder. When such a line comes again, a write off the game's thread, one at a time and the newest last, would take it away. [134]

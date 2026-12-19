@@ -26,11 +26,14 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
+- **Q90.** Chosen while building, and easy to undo: Space on a skill whose focus cannot rise says the last line of the game's hint, such as "You don't have enough points". The proposal: keep it. The other way: the whole hint. [154]
+- **Q91.** Chosen while building: a held arrow that empties a row ends on what its last step moved, "Moved one Grain.", and not on the total of the hold. The proposal: keep it. [154]
 
 ## Keys
 
 - **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
 - **Q82.** Ctrl plus O reads the objectives everywhere. In a scene the game's taunt wheel reads O whatever is held, so the wheel opens while Ctrl plus O is down and closes as the keys come up. It taunts only if the mouse chose a taunt meanwhile. Read from the game's code, v1.5.7; no log shows it yet. The proposal: the mod takes Ctrl plus O from the game, as it takes Ctrl plus tilde, so a plain O stays the game's taunt. [153]
+- **Q85.** In a scene, Escape in a barter opens the game's pause menu, while the barter's keys say "Escape calls it off". The proposal: Escape calls the barter off in a scene too, as on the map. The other way: a row "Cancel" at the end of the list, as the screen's button. [154]
 
 ## Sound
 
@@ -54,10 +57,13 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
   - The notables, pictures that only a hover names, are read by name.
   - "Details" is read as a heading.
   - Period on an option says "No details.", where it said nothing.
-
-## Speech
-
-- **Q80.** A sign alone in a text box goes to the screen reader as itself since round 152. Read from NVDA 2026.3.2's source: NVDA says it at the player's punctuation level, so at the default level 15 signs stay silent alone, such as the question mark, and at "most" three. If A23 finds one silent: the mod asks NVDA for its character level, as NVDA's own echo does, which needs NVDA's newer controller library, a download; or a setting brings back the mod's names; or it stays with the level. [152]
+- **Q84.** A menu that changes in place, as a town's menu that turns into its keep's, does not say its keys. The proposal: say them after the new menu's text where they differ from the last ones said. [154]
+- **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. [154]
+- **Q87.** A warehouse row that the game cannot move says "disabled" with no reason. The game's words on its grey arrow are "This item cannot be traded or discarded". The proposal: say them as the reason. [154]
+- **Q88.** On such a row the screen shows no count and no price, read from the game's prefab, v1.5.7, but the mod reads both. The proposal: leave them out, as the screen does. [154]
+- **Q89.** Space on a perk that cannot be chosen, or on an attribute with no point to give, reads the whole row again; the game shows no reason. The proposal: Space says the short name and the state, "Warrior's Diet, not chosen." [154]
+- **Q92.** The kingdom's Diplomacy and Policies tabs say "selected" on every row reached, because browsing selects there. The proposal: leave "selected" out where browsing selects. [154]
+- **Q93.** The town management screen's queue shows "-2147483648%" on a building at its top level: the game's own text, from a division by a cost of 0, read from the game's code, v1.5.7. The proposal: keep it, as the screen shows it. [154]
 
 ## The unattended tour
 
