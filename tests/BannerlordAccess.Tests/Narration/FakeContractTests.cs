@@ -68,6 +68,26 @@ namespace BannerlordAccess.Tests.Narration
             public string StringId { get; set; } = string.Empty;
         }
 
+        /// <summary>A part that two fakes share, standing for no game type of its own.</summary>
+        private abstract class PlantedSharedPart
+        {
+            public int Level { get; set; }
+
+            public string NoSuchMemberInTheSharedPart { get; set; } = string.Empty;
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.SkillVM")]
+        private sealed class PlantedSkillOnASharedPart : PlantedSharedPart
+        {
+        }
+
+        /// <summary>A fake built on a type from outside the fakes, whose members the game type does not have.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.SkillVM")]
+        private sealed class PlantedSkillOnAFrameworkList : System.Collections.ObjectModel.Collection<int>
+        {
+            public int Level { get; set; }
+        }
+
         [StandsFor("TaleWorlds.NoSuchNamespace.NoSuchViewModel")]
         private sealed class PlantedNowhere
         {
@@ -103,6 +123,29 @@ namespace BannerlordAccess.Tests.Narration
         public void A_name_from_a_base_type_of_the_game_counts()
         {
             Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedPerkObject), FindGameType));
+        }
+
+        /// <summary>
+        /// Round 153: the six decisions between two kingdoms have the same members on six game
+        /// types that share no type of the game's. Their fakes share them in a part that stands
+        /// for nothing of its own, and its members are held to the type of each fake built on it.
+        /// </summary>
+        [Fact]
+        public void A_shared_part_that_stands_for_nothing_is_held_to_the_type_of_the_fake_built_on_it()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedSkillOnASharedPart), FindGameType));
+
+            Assert.Contains("NoSuchMemberInTheSharedPart", problem);
+        }
+
+        /// <summary>
+        /// Round 153: only a base among the fakes is a part of a fake. A base from outside them,
+        /// such as a list of the framework's, brings members the game type has no need of.
+        /// </summary>
+        [Fact]
+        public void A_base_from_outside_the_fakes_is_not_held_to_the_game_type()
+        {
+            Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedSkillOnAFrameworkList), FindGameType));
         }
 
         [Fact]

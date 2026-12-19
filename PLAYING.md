@@ -167,7 +167,7 @@ Good to know:
 - Hold an arrow, and it goes on: after half a second, ten steps a second, until you let go or come to the end. Up and Down go through the rows. Left and Right go on where a row holds an amount, a slider or one of many looks: the goods of a trade, the gold of a barter, a bet, a volume, a hair style. When you let go, the row you came to is read once more, because NVDA breaks off what it says each time a held key repeats. A switch, a tab, a choice of a few, and whatever opens something take one step a press.
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered. Up that is held stops at the first item.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the town management screen (from part to part), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the town management screen (from part to part), the kingdom screen's lists, a vote of your kingdom (its panel, then the options), army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
@@ -1591,10 +1591,31 @@ there says "No action here." Enter or Escape closes the kingdom screen.
 ### Kingdom decisions and elections
 
 When your kingdom votes on something, a dialog first announces that a decision
-needs you. Confirming it opens the decision itself, which announces its title, its
-description, and your current influence, then browses as a list of options. Each
-option reads its name, description, win chance, and sponsor, then who backs it,
-each with the weight they put behind it, as the option's card shows them:
+needs you. Confirming it opens the decision itself, which announces its title.
+Then it browses as one list, in the screen's order: first the panel on the left,
+which tells what the vote is about, then the options.
+
+The panel's title is a heading, and H goes from it to the first option. What the
+panel reads depends on the decision:
+
+- A policy: its name, what it does, and each of its effects, as on the kingdom
+  screen's Policies tab.
+- A town or castle to give: its name, then under "Details" its owner and its
+  numbers, each named for its picture, such as "Loyalty: 60". Then its notables
+  and its villages. Period on a number reads what the mouse shows over it.
+- A clan to expel: what the encyclopedia says of it, its leader, its prosperity
+  and strength, its members and its fiefs.
+- A ruler's election: the kingdom's settlements and castles, its total strength,
+  and its active policies.
+- War, peace, an alliance, a call to war, or a trade agreement: what is proposed,
+  the two kingdoms' leaders, then each bar with the number at either end by its
+  kingdom, such as "Strength: Vlandia 5200, Battania 4100". When the other
+  kingdom is at war with others, a line says so: "Battania, At War: Sturgia".
+
+A line of the panel has nothing to press, and Space there says "No action here."
+
+Each option reads its name, description, win chance, and sponsor, then who backs
+it, each with the weight they put behind it, as the option's card shows them:
 "sponsor Derthert fully pushes, Aldric slightly favors". Last comes whether you
 already chose it.
 

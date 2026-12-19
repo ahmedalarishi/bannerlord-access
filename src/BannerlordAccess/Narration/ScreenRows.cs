@@ -73,8 +73,11 @@ namespace BannerlordAccess.Narration
         protected string[] HintTexts(object? target, string listPath) =>
             List(target, listPath).ConvertAll(picture => Text(picture, "Hint.HintText")).ToArray();
 
-        /// <summary>What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it, as the row's item.</summary>
-        protected static Func<object?> Details(Func<string?> read) => () => read;
+        /// <summary>
+        /// What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it,
+        /// as the row's item. The election popup's panel reads its numbers' tooltips so as well.
+        /// </summary>
+        internal static Func<object?> Details(Func<string?> read) => () => read;
 
         /// <summary>The reader of a screen whose rows carry their Period as their item (Details); null where a row has nothing more.</summary>
         internal static string? ReadDetails(object details, LogService log) => (details as Func<string?>)?.Invoke();

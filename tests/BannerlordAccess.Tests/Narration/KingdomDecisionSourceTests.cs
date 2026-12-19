@@ -30,9 +30,9 @@ namespace BannerlordAccess.Tests.Narration
         private FakeDecision Decision => _decisions.CurrentDecision!;
 
         /// <summary>
-        /// The popup names itself, reads the decision's title, description and your influence,
-        /// reads them again when the game puts up the next decision, and after a vote reads what
-        /// it costs you. Its keys add the game's reason while the vote cannot end yet.
+        /// The popup names itself, reads the decision's title, reads it again when the game puts
+        /// up the next decision, and after a vote reads what it costs you. Its keys add the game's
+        /// reason while the vote cannot end yet.
         /// </summary>
         [Fact]
         public void ThePopupNamesItself_ReadsTheDecision_AndSaysWhyItCannotEndYet()
@@ -40,9 +40,7 @@ namespace BannerlordAccess.Tests.Narration
             ScreenDescriptor popup = Popup();
 
             Assert.Equal("Decision", popup.ScreenName);
-            Assert.Equal(
-                new[] { "CurrentDecision.TitleText", "CurrentDecision.DescriptionText", "CurrentDecision.TotalInfluenceText" },
-                popup.AnnounceProperties);
+            Assert.Equal(new[] { "CurrentDecision.TitleText" }, popup.AnnounceProperties);
             Assert.Equal(new[] { "CurrentDecision" }, popup.ReannounceOnPropertyChange);
             Assert.True(popup.SuppressEnterActivation);
             Assert.True(popup.AnnounceCurrentAfterActivate);
@@ -55,6 +53,23 @@ namespace BannerlordAccess.Tests.Narration
 
             Decision.CanEndDecision = true;
             Assert.Equal(Keys, popup.DynamicAttachHint!(_decisions, Log));
+        }
+
+        /// <summary>
+        /// Round 153: the popup opens with what its screen shows, the decision's title. The game
+        /// keeps a description of the decision and your influence beside it, and shows neither
+        /// anywhere on the popup (KingdomDecision.xml, read from the game's files, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheOpeningSaysTheTitle_AndNeitherTextTheScreenNeverShows()
+        {
+            var play = new ScreenInPlay(Popup(), _decisions, Log);
+            string opening = string.Join(" ", play.Opening);
+
+            Assert.Contains("Decision", opening);
+            Assert.Contains(Decision.TitleText, opening);
+            Assert.DoesNotContain(Decision.DescriptionText, opening);
+            Assert.DoesNotContain(Decision.TotalInfluenceText, opening);
         }
 
         /// <summary>Round 147: the reason is said at Enter itself too, which the game leaves unanswered until the vote can end.</summary>

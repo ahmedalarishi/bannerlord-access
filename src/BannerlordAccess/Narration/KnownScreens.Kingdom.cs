@@ -53,6 +53,79 @@ namespace BannerlordAccess.Narration
             return TabWords.Tab(label!, active + 1, KingdomTabs.Length);
         }
 
+        // ---- The rows of a panel, shared by the kingdom screen's panels and the election popup's ----
+
+        /// <summary>A line of a panel to hear, with nothing to press: Space says so.</summary>
+        private static PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
+
+        /// <summary>The title of a panel: a stop for the heading key.</summary>
+        private static PanelRow PanelTitle(Func<string> text) => PanelRow.Heading(text, () => NoActionHere);
+
+        /// <summary>A text of the game's on a panel, trimmed: empty where the game gives none.</summary>
+        private static string PanelText(object? target, string path, Services.LogService log) =>
+            ClanText(target, path, log) ?? string.Empty;
+
+        /// <summary>A line of the game's text on a panel, where the game gives one.</summary>
+        private static void AddLine(List<PanelRow> rows, object? target, string path, Services.LogService log)
+        {
+            if (PanelText(target, path, log).Length > 0)
+            {
+                rows.Add(InfoRow(() => PanelText(target, path, log)));
+            }
+        }
+
+        /// <summary>
+        /// The names a panel shows under a title of the game's, as "Members: Derthert, Aldric";
+        /// no line where the list is empty.
+        /// </summary>
+        private static void AddNames(
+            List<PanelRow> rows, object target, string labelPath, string listPath, string namePath, Services.LogService log)
+        {
+            if (ReflectionAccess.ReadList(target, listPath, log).Count > 0)
+            {
+                rows.Add(InfoRow(() => Services.LabelValue.Join(
+                    PanelText(target, labelPath, log), ClanNames(target, listPath, namePath, log))));
+            }
+        }
+
+        /// <summary>
+        /// A policy's panel, as the kingdom screen's Policies tab and the election popup both
+        /// show it: the policy's name as the panel's title, its description, then its effects,
+        /// one to a line (PoliciesPanel and PolicyDecisionPanel, read from the game's files,
+        /// v1.5.7). The two view models keep the same texts under names of their own. A line the
+        /// game leaves empty is left out: a row that says nothing tells the player nothing.
+        /// </summary>
+        private static void AddPolicyPanel(
+            List<PanelRow> rows, object target, string namePath, string descriptionPath, string effectsPath,
+            Services.LogService log)
+        {
+            rows.Add(PanelTitle(() => PanelText(target, namePath, log)));
+            AddLine(rows, target, descriptionPath, log);
+            foreach (object effect in ReflectionAccess.ReadList(target, effectsPath, log))
+            {
+                AddLine(rows, effect, "Text", log);
+            }
+        }
+
+        /// <summary>
+        /// A bar that compares two kingdoms: its title, then the number at either end of it, each
+        /// by the kingdom on its side, as in "Strength: Vlandia 5200, Battania 4100". The owner kept
+        /// the kingdoms' names on the bars (round 118).
+        /// </summary>
+        private static string ComparedStatText(object stat, string side1, string side2, Services.LogService log) =>
+            Services.LabelValue.Join(
+                PanelText(stat, "Name", log),
+                $"{side1} {ReflectionAccess.ReadProperty<int>(stat, "Faction1Value", log)}, "
+                    + $"{side2} {ReflectionAccess.ReadProperty<int>(stat, "Faction2Value", log)}");
+
+        /// <summary>
+        /// A kingdom's other wars, trade agreements or alliances, each a banner named on hover,
+        /// under the icon that tells which, as in "Battania, At War: Sturgia" (round 118).
+        /// </summary>
+        private static string OtherFactionsText(
+            string kingdom, string relation, object owner, string listPath, Services.LogService log) =>
+            $"{kingdom}, " + Services.LabelValue.Join(relation, ClanNames(owner, listPath, "Hint.HintText", log));
+
         /// <summary>
         /// The kingdom screen (movie 'KingdomManagement', K on the map). Row one is the
         /// category row (the facegen pattern): Left/Right on it, or Tab anywhere,
@@ -87,32 +160,6 @@ namespace BannerlordAccess.Narration
             // A list's heading with its count, as the game writes it: "Active Policies (1)".
             PanelRow CountedHeading(object tab, string labelProperty, string countProperty) =>
                 PanelRow.Heading(() => $"{Text(tab, labelProperty)} {Text(tab, countProperty)}".Trim());
-
-            // A line to hear, with nothing to press: Space says so.
-            PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
-
-            // A line of the game's text, where the game gives one.
-            void AddLine(List<PanelRow> rows, object? target, string property)
-            {
-                if (Text(target, property).Trim().Length > 0)
-                {
-                    rows.Add(InfoRow(() => Text(target, property).Trim()));
-                }
-            }
-
-            // The title of the selected entry's panel: a stop for the heading key.
-            PanelRow PanelTitle(Func<string> text) => PanelRow.Heading(text, () => NoActionHere);
-
-            // The names a panel shows under a heading of the game's, as "Members: Derthert,
-            // Aldric"; no line where the list is empty.
-            void AddNames(List<PanelRow> rows, object tab, string labelProperty, string listPath, string nameProperty)
-            {
-                if (ReflectionAccess.ReadList(tab, listPath, log).Count > 0)
-                {
-                    rows.Add(InfoRow(() => Services.LabelValue.Join(
-                        Text(tab, labelProperty), ClanNames(tab, listPath, nameProperty, log))));
-                }
-            }
 
             // The selected entry's panel and its buttons, shown while the game holds an
             // entry as selected; in their place the screen's words, as "No Clan Selected"
@@ -195,8 +242,8 @@ namespace BannerlordAccess.Narration
                         AddPart(parts, Text(tab, "CurrentSelectedClan.TierText"));
                         return Join(parts);
                     }));
-                    AddNames(rows, tab, "MembersText", "CurrentSelectedClan.Members", "NameText");
-                    AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", "FiefName");
+                    AddNames(rows, tab, "MembersText", "CurrentSelectedClan.Members", "NameText", log);
+                    AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", "FiefName", log);
                     rows.Add(new PanelRow(
                         text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
                             + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
@@ -266,7 +313,7 @@ namespace BannerlordAccess.Narration
                         rows.Add(InfoRow(() => FiefStatText(property, log)));
                     }
 
-                    AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", "Name");
+                    AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", "Name", log);
                     rows.Add(new PanelRow(
                         text: () =>
                         {
@@ -327,13 +374,9 @@ namespace BannerlordAccess.Narration
                 // v1.5.7): the owner's answer to Q42. Q43 kept the word "likelihood".
                 AddSelectedPanel(rows, tab, () =>
                 {
-                    rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedPolicy.Name")));
-                    AddLine(rows, tab, "CurrentSelectedPolicy.Explanation");
-                    foreach (object effect in ReflectionAccess.ReadList(tab, "CurrentSelectedPolicy.PolicyEffectList", log))
-                    {
-                        AddLine(rows, effect, "Text");
-                    }
-
+                    AddPolicyPanel(
+                        rows, tab, "CurrentSelectedPolicy.Name", "CurrentSelectedPolicy.Explanation",
+                        "CurrentSelectedPolicy.PolicyEffectList", log);
                     rows.Add(InfoRow(() => Services.LabelValue.Join(
                         Text(tab, "CurrentSelectedPolicy.PolicyAcceptanceText"),
                         $"{Text(tab, "PolicyLikelihoodText")} likelihood")));
@@ -402,16 +445,16 @@ namespace BannerlordAccess.Narration
                     // only while the game can show the army on the map; its parties; then the
                     // buttons. The owner's answer to Q42.
                     rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedArmy.ArmyName")));
-                    AddLine(rows, tab, "CurrentSelectedArmy.StrengthLabel");
-                    AddLine(rows, tab, "CurrentSelectedArmy.CohesionLabel");
+                    AddLine(rows, tab, "CurrentSelectedArmy.StrengthLabel", log);
+                    AddLine(rows, tab, "CurrentSelectedArmy.CohesionLabel", log);
                     if (Int(tab, "CurrentSelectedArmy.ShipCount") > 0)
                     {
-                        AddLine(rows, tab, "CurrentSelectedArmy.ShipCountLabel");
+                        AddLine(rows, tab, "CurrentSelectedArmy.ShipCountLabel", log);
                     }
 
                     if (ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log))
                     {
-                        AddLine(rows, tab, "CurrentSelectedArmy.Behavior");
+                        AddLine(rows, tab, "CurrentSelectedArmy.Behavior", log);
 
                         // The map button is an icon: its hover names it (Q40).
                         rows.Add(new PanelRow(
@@ -419,7 +462,7 @@ namespace BannerlordAccess.Narration
                             activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log)));
                     }
 
-                    AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", "Name");
+                    AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", "Name", log);
 
                     // One button by whose army it is, as the screen shows one at a time: Manage
                     // for your own, Disband for another's, each with the game's line over it
@@ -535,7 +578,7 @@ namespace BannerlordAccess.Narration
                 AddDiplomacySide(rows, tab, "Faction1Name", "Faction1Leader.NameText", "Faction1TributeText", "Faction1OwnedClans");
                 if (isWar)
                 {
-                    AddLine(rows, tab, Item + "NumberOfDaysSinceWarBegan");
+                    AddLine(rows, tab, Item + "NumberOfDaysSinceWarBegan", log);
                 }
 
                 AddDiplomacySide(rows, tab, "Faction2Name", "Faction2Leader.NameText", "Faction2TributeText", "Faction2OwnedClans");
@@ -592,8 +635,8 @@ namespace BannerlordAccess.Narration
                 {
                     if (ReflectionAccess.ReadProperty<bool>(tab, Item + flag, log))
                     {
-                        rows.Add(InfoRow(() => $"{Text(tab, Item + "Faction2Name")}, " + Services.LabelValue.Join(
-                            Text(tab, hint), ClanNames(tab, Item + list, "Hint.HintText", log))));
+                        rows.Add(InfoRow(() => OtherFactionsText(
+                            Text(tab, Item + "Faction2Name"), Text(tab, hint), tab, Item + list, log)));
                     }
                 }
 
@@ -604,10 +647,8 @@ namespace BannerlordAccess.Narration
                 {
                     foreach (object stat in ReflectionAccess.ReadList(tab, Item + "Stats", log))
                     {
-                        rows.Add(InfoRow(() => Services.LabelValue.Join(
-                            Text(stat, "Name"),
-                            $"{Text(tab, Item + "Faction1Name")} {Int(stat, "Faction1Value")}, "
-                                + $"{Text(tab, Item + "Faction2Name")} {Int(stat, "Faction2Value")}")));
+                        rows.Add(InfoRow(() => ComparedStatText(
+                            stat, Text(tab, Item + "Faction1Name"), Text(tab, Item + "Faction2Name"), log)));
                     }
                 }
                 else if (isWar)
@@ -848,12 +889,20 @@ namespace BannerlordAccess.Narration
                 return $"{DecisionStrengthNames[target]}, costs {cost} influence.";
             }
 
+            // The panel on the popup's left, then the options on its right (KingdomDecision.xml,
+            // read from the game's files, v1.5.7): the options begin a part of their own, so the
+            // heading key goes from the panel's title to them. A decision without a panel reads
+            // its options alone, as before.
             List<PanelRow> BuildRows()
             {
                 var rows = new List<PanelRow>();
+                AddDecisionPanel(rows, ReflectionAccess.ReadProperty<object>(viewModel, "CurrentDecision", log), log);
+                RowMarks firstOption = rows.Count > 0 ? RowMarks.SectionStart : RowMarks.None;
                 foreach (object option in ReflectionAccess.ReadList(viewModel, "CurrentDecision.DecisionOptionsList", log))
                 {
                     object item = option;
+                    RowMarks marks = firstOption;
+                    firstOption = RowMarks.None;
                     rows.Add(new PanelRow(
                         text: () =>
                         {
@@ -897,7 +946,8 @@ namespace BannerlordAccess.Narration
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSelection", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "CanBeChosen", log),
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "OptionHint.HintText", log),
-                        item: () => item));
+                        item: () => item,
+                        marks: marks));
                 }
 
                 return rows;
@@ -1078,20 +1128,22 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The election popup's descriptor (an auto popup on the kingdom screen: it
-        /// opens from the game's decision queue, not from our activation).
+        /// opens from the game's decision queue, not from our activation). It opens with
+        /// the decision's title, which the popup shows above the options. The game also
+        /// keeps a description of the decision and your total influence, and shows neither
+        /// on the popup (KingdomDecision.xml, read from the game's files, v1.5.7): round 153
+        /// took them out of the opening.
         /// </summary>
         private static ScreenDescriptor KingdomDecisionDescriptor()
         {
             return new ScreenDescriptor("Decision")
             {
-                AnnounceProperties = new[]
-                {
-                    "CurrentDecision.TitleText",
-                    "CurrentDecision.DescriptionText",
-                    "CurrentDecision.TotalInfluenceText",
-                },
+                AnnounceProperties = new[] { "CurrentDecision.TitleText" },
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
                 CustomListSource = CreateKingdomDecisionSource,
+
+                // Period on a number of the panel reads the tooltip over its picture.
+                ItemInspect = ScreenRows.ReadDetails,
                 SuppressEnterActivation = true,
                 DoneButton = DecisionDone,
                 AnnounceCurrentAfterActivate = true,

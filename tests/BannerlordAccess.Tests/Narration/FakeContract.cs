@@ -15,7 +15,9 @@ namespace BannerlordAccess.Tests.Narration
     /// private fields, such as a tooltip's content. A property or a field of the fake may be
     /// either of the two on the game's side, since the mod's reads fall back from one to the
     /// other. A member marked as only in the fake is passed over, and so is a field the
-    /// compiler makes for a property.
+    /// compiler makes for a property. A base of the fake that stands for no game type of its
+    /// own is a part of the fake: its members are held to the fake's type too (round 153, where
+    /// six game types have the same members and share no type of the game's).
     /// </summary>
     internal static class FakeContract
     {
@@ -37,10 +39,10 @@ namespace BannerlordAccess.Tests.Narration
                 return problems;
             }
 
-            IEnumerable<MemberInfo> members = fake.GetProperties(Declared).Cast<MemberInfo>()
-                .Concat(fake.GetFields(Declared))
-                .Concat(fake.GetFields(Kept).Where(field => field.GetCustomAttribute<CompilerGeneratedAttribute>() == null))
-                .Concat(fake.GetMethods(Declared).Where(method => !method.IsSpecialName))
+            IEnumerable<MemberInfo> members = PartsOf(fake).SelectMany(part => part.GetProperties(Declared).Cast<MemberInfo>()
+                .Concat(part.GetFields(Declared))
+                .Concat(part.GetFields(Kept).Where(field => field.GetCustomAttribute<CompilerGeneratedAttribute>() == null))
+                .Concat(part.GetMethods(Declared).Where(method => !method.IsSpecialName)))
                 .Where(member => member.GetCustomAttribute<OnlyInTheFakeAttribute>() == null);
 
             foreach (MemberInfo member in members)
@@ -53,6 +55,21 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             return problems;
+        }
+
+        /// <summary>
+        /// The fake, and each base of it among the fakes up to the first that stands for a game
+        /// type of its own, which is held to its own type.
+        /// </summary>
+        private static IEnumerable<Type> PartsOf(Type fake)
+        {
+            yield return fake;
+            for (Type? part = fake.BaseType;
+                part != null && part.Assembly == fake.Assembly && part.GetCustomAttribute<StandsForAttribute>() == null;
+                part = part.BaseType)
+            {
+                yield return part;
+            }
         }
 
         private static bool Has(Type gameType, string name, bool method)

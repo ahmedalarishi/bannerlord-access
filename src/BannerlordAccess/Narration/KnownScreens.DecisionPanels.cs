@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// The election popup's left panel (round 153): one of ten, chosen by the kind of the
+    /// decision, each declared below as the parts it shows, in the order of its prefab
+    /// (KingdomDecision.xml with the ten panels beside it, under SandBox's
+    /// GUI/Prefabs/KingdomManagement/Decision, and the decision's item view models, read from the
+    /// game's files and code, v1.5.7). The panel stands left of the options, so its rows come
+    /// before them: its title is a heading, as on the kingdom screen's panels, and the options
+    /// begin a part of their own. A number beside a picture is named by the game's own word for
+    /// the picture, and Period reads what the mouse shows over it. Nothing read is kept.
+    /// </summary>
+    public static partial class KnownScreens
+    {
+        // The game's words for the pictures beside a panel's numbers: the titles of the tooltips
+        // over them, the same texts by the same ids (CampaignUIHelper and the game's strings,
+        // read from the game's code and files, v1.5.7). They are said in the game's language.
+        private static readonly GameText WallsWord = new GameText("LsZEdD2z", "Walls");
+        private static readonly GameText LoyaltyWord = new GameText("YO0x7ZAo", "Loyalty");
+        private static readonly GameText ProsperityWord = new GameText("IagYTD5O", "Prosperity");
+        private static readonly GameText MilitiaWord = new GameText("gsVtO9A7", "Militia");
+        private static readonly GameText SecurityWord = new GameText("MqCH7R4A", "Security");
+        private static readonly GameText GarrisonWord = new GameText("jlgjLDo7", "Garrison");
+        private static readonly GameText FoodWord = new GameText("qSi4DlT4", "Food");
+        private static readonly GameText StrengthWord = new GameText("a8zwLVKj", "Strength");
+
+        // The war icon over the other kingdom's other wars has no tooltip on this panel. The
+        // kingdom screen's diplomacy panel names the same icon by its tooltip, this text of the
+        // game's (KingdomDiplomacyVM.WarHint, str_kingdom_at_war, read from the game's code and
+        // files, v1.5.7).
+        private static readonly GameText AtWarWord = new GameText("BtnJh0j4", "At War");
+
+        /// <summary>
+        /// The panel of each kind of decision (DecisionItemBaseVM.DecisionType, set by the item
+        /// view model of each kind; the panel the screen shows for it, KingdomDecision.xml, read
+        /// from the game's code and files, v1.5.7). A decision of kind 0 has no panel.
+        /// </summary>
+        private static readonly Dictionary<int, DecisionPanelPart[]> DecisionPanels = new Dictionary<int, DecisionPanelPart[]>
+        {
+            // A town or a castle to give (SettlementDecisionPanel): its numbers in two columns,
+            // the left one first.
+            [1] = new[]
+            {
+                PanelTitlePart("SettlementName"),
+                SubtitlePart("DetailsText"),
+                LabeledPart("OwnerText", "Owner.NameText"),
+                NumberPart(WallsWord, "WallsText", "WallsHint"),
+                NumberPart(LoyaltyWord, "LoyaltyText", "LoyaltyHint"),
+                NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
+                NumberPart(MilitiaWord, "MilitasText", "MilitasHint"),
+                NumberPart(SecurityWord, "SecurityText", "SecurityHint"),
+                NumberPart(GarrisonWord, "GarrisonText", "GarrisonHint"),
+                NumberPart(FoodWord, "FoodText", "FoodHint"),
+                NamesPart("NotableCharactersText", "NotableCharacters", "NameText"),
+                NamesPart("BoundSettlementText", "BoundVillages", "NameText"),
+            },
+
+            // A clan to expel (ClanExpelDecisionPanel).
+            [2] = new[]
+            {
+                PanelTitlePart("NameText"),
+                LinePart("InformationText"),
+                LabeledPart("LeaderText", "Leader.NameText"),
+                NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
+                NumberPart(StrengthWord, "StrengthText", "StrengthHint"),
+                NamesPart("MembersText", "Members", "NameText"),
+                NamesPart("SettlementsText", "Fiefs", "NameText"),
+            },
+
+            // A policy (PolicyDecisionPanel), as the kingdom screen's Policies tab shows one.
+            [3] = new DecisionPanelPart[]
+            {
+                (rows, decision, log) => AddPolicyPanel(rows, decision, "NameText", "PolicyDescriptionText", "PolicyEffectList", log),
+            },
+
+            [4] = KingdomsPanel("WarDescriptionText", "_sourceFaction"),
+            [5] = KingdomsPanel("PeaceDescriptionText", "_sourceFaction"),
+
+            // A ruler's election (KingSelectionDecisionPanel): each title of the game's over the
+            // names, the counts glued to the titles as the game writes them.
+            [6] = new[]
+            {
+                PanelTitlePart("NameText"),
+                LabeledPart("SettlementsText", "SettlementsListText"),
+                LabeledPart("CastlesText", "CastlesListText"),
+                LabeledPart("TotalStrengthText", "TotalStrength"),
+                LabeledPart("ActivePoliciesText", "ActivePoliciesListText"),
+            },
+
+            [7] = KingdomsPanel("StartAllianceDescriptionText", "_sourceFaction"),
+            [8] = KingdomsPanel("AcceptCallToWarAgreementDescriptionText", "_callingKingdom"),
+            [9] = KingdomsPanel("ProposeCallToWarAgreementDescriptionText", "_calledKingdom"),
+            [10] = KingdomsPanel("TradeAgreementDescriptionText", "_sourceFaction"),
+        };
+
+        /// <summary>A part of a decision's panel: the rows it shows of the decision, read anew each time the list is.</summary>
+        private delegate void DecisionPanelPart(List<PanelRow> rows, object decision, LogService log);
+
+        /// <summary>
+        /// The panel of the decision on show, rows of its own before the options. A kind the mod
+        /// does not know, as after a game update, leaves the panel out, and the log says so once.
+        /// </summary>
+        private static void AddDecisionPanel(List<PanelRow> rows, object? decision, LogService log)
+        {
+            int kind = ReflectionAccess.ReadProperty<int>(decision, "DecisionType", log);
+            if (decision == null || kind == 0)
+            {
+                return;
+            }
+
+            if (!DecisionPanels.TryGetValue(kind, out DecisionPanelPart[]? parts))
+            {
+                log.WarnOnce($"An election's panel is of a kind the mod does not know: {kind}. It is not read.");
+                return;
+            }
+
+            foreach (DecisionPanelPart part in parts)
+            {
+                part(rows, decision, log);
+            }
+        }
+
+        /// <summary>
+        /// The six panels of a decision between two kingdoms, alike but for their description and
+        /// the kingdom on the left (DeclareWarDecisionPanel and the five beside it, read from the
+        /// game's files, v1.5.7): the title and the description; beside the two banners the other
+        /// kingdom's other wars; the leaders under the game's "Leader"; then the bars. The banners
+        /// are pictures with no tooltip, and the bars are read by the kingdoms' names, as on the
+        /// kingdom screen. The kingdom on the left is yours, or the one that calls or is called to
+        /// a war, which the view model keeps under its own name; the other is its TargetFaction.
+        /// </summary>
+        private static DecisionPanelPart[] KingdomsPanel(string descriptionPath, string leftKingdomPath) => new DecisionPanelPart[]
+        {
+            PanelTitlePart("NameText"),
+            LinePart(descriptionPath),
+            (rows, decision, log) =>
+            {
+                if (ReflectionAccess.ReadProperty<bool>(decision, "IsTargetFactionOtherWarsVisible", log))
+                {
+                    rows.Add(InfoRow(() => OtherFactionsText(
+                        PanelText(decision, "TargetFaction.Name", log), Words.Say(AtWarWord), decision, "TargetFactionOtherWars", log)));
+                }
+            },
+            LabeledPart("LeaderText", "SourceFactionLeader.NameText", "TargetFactionLeader.NameText"),
+            (rows, decision, log) =>
+            {
+                foreach (object stat in ReflectionAccess.ReadList(decision, "ComparedStats", log))
+                {
+                    rows.Add(InfoRow(() => ComparedStatText(
+                        stat, PanelText(decision, leftKingdomPath + ".Name", log), PanelText(decision, "TargetFaction.Name", log), log)));
+                }
+            },
+        };
+
+        /// <summary>The panel's title, in the big letters at its top: a stop for the heading key.</summary>
+        private static DecisionPanelPart PanelTitlePart(string path) =>
+            (rows, decision, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+
+        /// <summary>A title of the game's over a part of the panel, in the middle letters: a heading too.</summary>
+        private static DecisionPanelPart SubtitlePart(string path) =>
+            (rows, decision, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+
+        /// <summary>A line of the game's text, where the game gives one.</summary>
+        private static DecisionPanelPart LinePart(string path) =>
+            (rows, decision, log) => AddLine(rows, decision, path, log);
+
+        /// <summary>
+        /// A title of the game's with what the screen shows under it, as "Owner: Derthert" or
+        /// "Leader: Derthert, Caladog"; the title alone where nothing stands under it.
+        /// </summary>
+        private static DecisionPanelPart LabeledPart(string labelPath, params string[] valuePaths) =>
+            (rows, decision, log) => rows.Add(InfoRow(() =>
+            {
+                var values = new List<string>();
+                foreach (string valuePath in valuePaths)
+                {
+                    string value = PanelText(decision, valuePath, log);
+                    if (value.Length > 0)
+                    {
+                        values.Add(value);
+                    }
+                }
+
+                return LabelValue.Join(PanelText(decision, labelPath, log), string.Join(", ", values));
+            }));
+
+        /// <summary>The names under a title of the game's, as "Members: Ealric, Ylda"; no line where there are none.</summary>
+        private static DecisionPanelPart NamesPart(string labelPath, string listPath, string namePath) =>
+            (rows, decision, log) => AddNames(rows, decision, labelPath, listPath, namePath, log);
+
+        /// <summary>
+        /// A number beside a picture, named by the game's word for the picture, as "Loyalty: 60".
+        /// Period reads the tooltip over it. Where the game leaves the number out, as "-" or
+        /// nothing, the picture stands alone and there is no row.
+        /// </summary>
+        private static DecisionPanelPart NumberPart(GameText word, string valuePath, string tooltipPath) =>
+            (rows, decision, log) =>
+            {
+                string number = PanelText(decision, valuePath, log);
+                if (number.Length == 0 || number == "-")
+                {
+                    return;
+                }
+
+                rows.Add(new PanelRow(
+                    () => LabelValue.Join(Words.Say(word), PanelText(decision, valuePath, log)),
+                    refusal: () => NoActionHere,
+                    item: ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
+                        ReflectionAccess.ReadProperty<object>(decision, tooltipPath, log), log))));
+            };
+    }
+}

@@ -1015,11 +1015,16 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// A decision of the kingdom: its title and description, your influence, its options, and
-    /// whether it can be closed now, with the game's reason when not.
+    /// whether it can be closed now, with the game's reason when not. Its kind says which panel
+    /// the popup shows on its left: none for kind 0, as here; the fakes of the ten panels are
+    /// built on this one (FakeDecisionPanels.cs).
     /// </summary>
     [StandsFor(KingdomTypes.Management + "Decisions.ItemTypes.DecisionItemBaseVM")]
-    internal sealed class FakeDecision
+    internal class FakeDecision
     {
+        /// <summary>The kind of the decision, as the constructor of the game's view model for it sets it (read from the game's code, v1.5.7).</summary>
+        public int DecisionType { get; set; }
+
         public string TitleText { get; set; } = "Declare War on Battania";
 
         public string DescriptionText { get; set; } = "Vlandia is considering declaring war on Battania.";

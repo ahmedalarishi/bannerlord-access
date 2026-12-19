@@ -1,0 +1,327 @@
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The election popup's left panel (round 153), against game version 1.5.7: one of ten,
+    /// chosen by the decision's kind (DecisionItemBaseVM.DecisionType, KingdomDecision.xml, read
+    /// from the game's code and files, v1.5.7). The panel stands left of the options, so its
+    /// rows come before them, in the order of the panel's prefab; its title is a heading, and the
+    /// heading key goes from it to the options. A number beside a picture is named by the game's
+    /// word for the picture, and Period reads what the mouse shows over it. Every row is pinned
+    /// over fakes that stand for the game's own view models.
+    /// </summary>
+    public class KingdomDecisionPanelTests : ScreenBuilderTests
+    {
+        private readonly FakeKingdomDecisions _decisions = new FakeKingdomDecisions { IsActive = true };
+
+        /// <summary>A policy's panel reads as the kingdom screen's does: the name as the panel's title, the description, the effects.</summary>
+        [Fact]
+        public void APolicysPanel_ReadsItsName_Description_AndEffects_BeforeTheOptions()
+        {
+            Show(new FakePolicyDecision());
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Serfdom",
+                    "Tenants are forbidden from leaving the lands of their lords without notice.",
+                    "More food from villages",
+                    "Less loyalty in towns",
+                    "Enact",
+                    "Abstain",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
+            Assert.Equal(
+                new[] { "No action here.", "No action here.", "No action here.", "No action here." },
+                Enumerable.Range(0, 4).Select(source.ActivationRefusalAt!));
+        }
+
+        /// <summary>The heading key goes from the panel's title to the options, which begin a part of their own.</summary>
+        [Fact]
+        public void TheHeadingKey_GoesFromThePanelsTitle_ToTheOptions()
+        {
+            Show(new FakePolicyDecision());
+            var navigator = new ListNavigator(Source());
+
+            Assert.Equal("Serfdom, heading, 1 of 6", navigator.MoveToHeading(+1));
+            Assert.Equal("Enact, 5 of 6", navigator.MoveToHeading(+1));
+            Assert.Null(navigator.MoveToHeading(+1));
+        }
+
+        /// <summary>
+        /// A town or castle to give: its name, the screen's "Details" over its owner and its
+        /// numbers, each number named by the game's word for its picture, in the panel's order,
+        /// the left column first; then the notables and the villages, by their names.
+        /// </summary>
+        [Fact]
+        public void ASettlementsPanel_ReadsItsOwner_ItsNumbers_ItsNotablesAndItsVillages()
+        {
+            Show(new FakeSettlementDecision());
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Pravend",
+                    "Details",
+                    "Owner: Derthert",
+                    "Walls: 2",
+                    "Loyalty: 60",
+                    "Prosperity: 5123",
+                    "Militia: 120",
+                    "Security: 45.5",
+                    "Garrison: 210",
+                    "Food: 45.0",
+                    "Notable Characters: Ira, Bortun",
+                    "Villages: Ulbas, Tirby",
+                    "Enact",
+                    "Abstain",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
+        }
+
+        /// <summary>Period on a number reads what the mouse shows over its picture: the walls' level, a number's breakdown.</summary>
+        [Fact]
+        public void PeriodOnANumber_ReadsWhatTheMouseShowsOverIt()
+        {
+            Show(new FakeSettlementDecision());
+            ListSource source = Source();
+
+            Assert.Equal("Walls\nLevel 2", Period(source, "Walls: 2"));
+            Assert.Equal("Loyalty: 60.4. +1.5 Governor", Period(source, "Loyalty: 60"));
+            Assert.Null(Period(source, "Enact"));
+        }
+
+        /// <summary>A number the game leaves out, as "-" or nothing, has no row: the screen shows its picture alone.</summary>
+        [Fact]
+        public void ANumberTheGameLeavesOut_HasNoRow()
+        {
+            var decision = new FakeSettlementDecision { LoyaltyText = "-", FoodText = string.Empty };
+            Show(decision);
+
+            string[] rows = Spoken(Source());
+
+            Assert.DoesNotContain(rows, row => row.StartsWith("Loyalty", System.StringComparison.Ordinal));
+            Assert.DoesNotContain(rows, row => row.StartsWith("Food", System.StringComparison.Ordinal));
+            Assert.Contains("Security: 45.5", rows);
+        }
+
+        /// <summary>A settlement without notables has no line for them, as the kingdom screen has none for a list that is empty.</summary>
+        [Fact]
+        public void ASettlementWithoutNotables_HasNoLineForThem()
+        {
+            var decision = new FakeSettlementDecision { HasNotables = false };
+            decision.NotableCharacters.Clear();
+            Show(decision);
+
+            Assert.DoesNotContain(Spoken(Source()), row => row.StartsWith("Notable Characters", System.StringComparison.Ordinal));
+        }
+
+        /// <summary>A clan to expel: its name, what the encyclopedia says of it, its leader, its two numbers, its members and its fiefs.</summary>
+        [Fact]
+        public void AClanToExpel_ReadsItsLeader_ItsNumbers_ItsMembersAndItsFiefs()
+        {
+            Show(new FakeExpelClanDecision());
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "dey Meroc",
+                    "A small clan of the hills. Renown: 320",
+                    "Leader: Meroc",
+                    "Prosperity: 23000",
+                    "Strength: 345.5",
+                    "Members: Ealric, Ylda",
+                    "Fiefs: Haringoth Castle",
+                    "Enact",
+                    "Abstain",
+                },
+                Spoken(source));
+            Assert.Equal("Strength. Meroc's Party: 345.5", Period(source, "Strength: 345.5"));
+        }
+
+        /// <summary>
+        /// A ruler's election: the kingdom's towns and castles, each under its title with the count
+        /// the game glues to it, then its strength and its active policies, in the game's words.
+        /// The game writes the names as links, and only their words are said.
+        /// </summary>
+        [Fact]
+        public void ARulersElection_ReadsTheKingdomsSettlements_Castles_StrengthAndPolicies()
+        {
+            Show(new FakeKingSelectionDecision());
+
+            Assert.Equal(
+                new[]
+                {
+                    "Vlandia Ruler Election",
+                    "Settlements(2): Pravend, Sargot",
+                    "Castles(1): Haringoth Castle",
+                    "Total Strength: 12000",
+                    "Active Policies: Feudal Inheritance, Serfdom",
+                    "Enact",
+                    "Abstain",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>
+        /// The six decisions between two kingdoms read alike: the title, the description, the
+        /// leaders under the screen's "Leader", then each bar with the number at either end by the
+        /// kingdom whose banner stands on that side, as the kingdom screen's bars are read. Your
+        /// kingdom is on the left, or the kingdom that calls or is called to a war.
+        /// </summary>
+        [Theory]
+        [InlineData(4, "War Declaration", "Declare War Against Battania", "Vlandia")]
+        [InlineData(5, "Peace Proposal", "Make Peace with Battania", "Vlandia")]
+        [InlineData(7, "Alliance Proposal", "Form an Alliance with the Battania", "Vlandia")]
+        [InlineData(8, "Answer Call to War", "Answer the Call of the Sturgia to Declare War on the Battania", "Sturgia")]
+        [InlineData(9, "Issue Call To War", "Call on the Sturgia to Declare War on the Battania", "Sturgia")]
+        [InlineData(10, "Trade Agreement", "Trade Agreement with Battania", "Vlandia")]
+        public void ADecisionBetweenTwoKingdoms_ReadsItsLeaders_AndItsBarsByTheKingdoms(
+            int kind, string title, string description, string leftKingdom)
+        {
+            Show(Between(kind));
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    title,
+                    description,
+                    "Leader: Derthert, Caladog",
+                    $"Strength: {leftKingdom} 5200, Battania 4100",
+                    $"Armies: {leftKingdom} 2, Battania 1",
+                    "Enact",
+                    "Abstain",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
+        }
+
+        /// <summary>A name the game leaves empty under a title is left out of the line, with no comma for it.</summary>
+        [Fact]
+        public void ANameTheGameLeavesEmpty_IsLeftOutOfItsLine()
+        {
+            FakeKingdomsDecision decision = Between(4);
+            decision.SourceFactionLeader = new FakeHeroVM(string.Empty);
+            Show(decision);
+
+            Assert.Equal("Leader: Caladog", Spoken(Source())[2]);
+        }
+
+        /// <summary>
+        /// The other kingdom's other wars stand beside its banner while it has any, each a small
+        /// banner named on hover under a war icon that has no hover here. The row reads as the
+        /// kingdom screen's does, with the game's word for the war icon there.
+        /// </summary>
+        [Fact]
+        public void TheOtherKingdomsOtherWars_AreReadWhileItHasAny()
+        {
+            FakeKingdomsDecision decision = Between(4);
+            Show(decision);
+            Assert.DoesNotContain(Spoken(Source()), row => row.Contains("At War"));
+
+            decision.TargetFactionOtherWars.Add(new FakeDiplomacyFaction("Sturgia"));
+            decision.TargetFactionOtherWars.Add(new FakeDiplomacyFaction("Khuzait"));
+
+            Assert.Equal("Battania, At War: Sturgia, Khuzait", Spoken(Source())[2]);
+        }
+
+        /// <summary>
+        /// Nothing of the panel is kept: a changed text is read as it is now, and the next
+        /// decision brings its own panel.
+        /// </summary>
+        [Fact]
+        public void ThePanelIsReadAnew_AndTheNextDecisionBringsItsOwn()
+        {
+            var policy = new FakePolicyDecision();
+            Show(policy);
+            ListSource source = Source();
+            Assert.Equal("Serfdom", Spoken(source)[0]);
+
+            policy.NameText = "Land Tax";
+            Assert.Equal("Land Tax", Spoken(source)[0]);
+
+            Show(new FakeKingSelectionDecision());
+            Assert.Equal("Vlandia Ruler Election", Spoken(source)[0]);
+        }
+
+        /// <summary>
+        /// A decision of kind 0 has no panel on the screen: its options come first and read as
+        /// they always did, with no part for the heading key to stop at.
+        /// </summary>
+        [Fact]
+        public void ADecisionWithoutAPanel_ReadsItsOptionsAlone()
+        {
+            Show(new FakeDecision());
+            ListSource source = Source();
+
+            Assert.Equal(new[] { "Enact", "Abstain" }, Spoken(source));
+            Assert.Equal(new[] { RowMarks.None, RowMarks.None }, Marks(source));
+        }
+
+        /// <summary>
+        /// A kind of decision the mod does not know, as after a game update, leaves its panel
+        /// unread; the options still read, and the log says so once.
+        /// </summary>
+        [Fact]
+        public void APanelOfAKindTheModDoesNotKnow_IsLeftOut_AndLoggedOnce()
+        {
+            Show(new FakeDecision { DecisionType = 11 });
+            ListSource source = Source();
+
+            Assert.Equal(new[] { "Enact", "Abstain" }, Spoken(source));
+            Assert.Equal(new[] { "Enact", "Abstain" }, Spoken(source));
+            string warning = Assert.Single(TakeWarnings());
+            Assert.Contains("11", warning);
+        }
+
+        private static FakeKingdomsDecision Between(int kind)
+        {
+            switch (kind)
+            {
+                case 4: return new FakeDeclareWarDecision();
+                case 5: return new FakeMakePeaceDecision();
+                case 7: return new FakeStartAllianceDecision();
+                case 8: return new FakeAcceptCallToWarDecision();
+                case 9: return new FakeProposeCallToWarDecision();
+                default: return new FakeTradeAgreementDecision();
+            }
+        }
+
+        /// <summary>Puts a decision up, with an option to vote for and the abstain option the game adds last.</summary>
+        private void Show(FakeDecision decision)
+        {
+            decision.DecisionOptionsList.Add(new FakeDecisionOption("Enact"));
+            decision.DecisionOptionsList.Add(new FakeDecisionOption("Abstain") { IsOptionForAbstain = true });
+            _decisions.CurrentDecision = decision;
+        }
+
+        /// <summary>What Period says on the row that reads so.</summary>
+        private string? Period(ListSource source, string row)
+        {
+            int index = System.Array.IndexOf(Spoken(source), row);
+            Assert.True(index >= 0, $"No row reads \"{row}\".");
+            return Popup().ItemInspect!(source.ItemAt!(index)!, Log);
+        }
+
+        private static ScreenDescriptor Popup()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find(KingdomTypes.Management + "KingdomManagementVM")!.AutoPopups!
+                .Single(popup => popup.PopupProperty == "Decision").Descriptor;
+        }
+
+        private ListSource Source() => Popup().CustomListSource!(_decisions, Log)!;
+    }
+}
