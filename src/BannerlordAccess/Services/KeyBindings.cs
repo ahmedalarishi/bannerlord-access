@@ -29,6 +29,9 @@ namespace BannerlordAccess.Services
         /// <summary>Told after a choice is taken, for the claims (<see cref="KeyClaims.Reset"/>).</summary>
         internal event Action? Changed;
 
+        /// <summary>Every action there is, in the catalog's order.</summary>
+        internal IReadOnlyList<KeyAction> Actions => _actions;
+
         /// <summary>The keys a player chose, as the bindings have them now.</summary>
         internal KeyChoices Choices { get; private set; } = KeyChoices.None;
 

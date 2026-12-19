@@ -16,7 +16,8 @@ namespace BannerlordAccess.Services
         internal static readonly KeyPlace Anywhere = new KeyPlace("Anywhere", "Anywhere", within: null, keysCanChange: true);
         internal static readonly KeyPlace Screen = new KeyPlace("Screen", "On any menu or screen", Anywhere, keysCanChange: false);
         internal static readonly KeyPlace Smithy = new KeyPlace("Smithy", "In the smithy", Screen, keysCanChange: true);
-        internal static readonly KeyPlace Map = new KeyPlace("Map", "On the campaign map", Anywhere, keysCanChange: true);
+        /// <summary>Its keys also work under the screens over it: F1 to F4 on its menus, and every key of its own on a wait, such as captivity's (MapStatusHotkeys, MapKeysReach).</summary>
+        internal static readonly KeyPlace Map = new KeyPlace("Map", "On the campaign map", Anywhere, keysCanChange: true, alsoUnder: Screen);
         internal static readonly KeyPlace Scene = new KeyPlace("Scene", "In a scene", Anywhere, keysCanChange: true);
         internal static readonly KeyPlace Quiz = new KeyPlace("Quiz", "In the hearing quiz", Screen, keysCanChange: false);
 
@@ -30,13 +31,15 @@ namespace BannerlordAccess.Services
         internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz, Console, TextBox };
 
         private readonly KeyPlace? _within;
+        private readonly KeyPlace? _alsoUnder;
 
-        private KeyPlace(string id, string name, KeyPlace? within, bool keysCanChange)
+        private KeyPlace(string id, string name, KeyPlace? within, bool keysCanChange, KeyPlace? alsoUnder = null)
         {
             Id = id;
             Name = name;
             _within = within;
             KeysCanChange = keysCanChange;
+            _alsoUnder = alsoUnder;
         }
 
         /// <summary>The first part of the ids of its actions.</summary>
@@ -53,5 +56,14 @@ namespace BannerlordAccess.Services
 
         /// <summary>Whether an action of each can be live at once.</summary>
         internal bool Overlaps(KeyPlace other) => LiesWithin(other) || other.LiesWithin(this);
+
+        /// <summary>
+        /// Whether a key a player chooses for an action of one can meet the keys of the other
+        /// (round 153): where they overlap, and where the keys of one also work under the
+        /// screens of the other, as the map's do. The catalog's own keys are held to
+        /// <see cref="Overlaps"/>: F1, Home and Period are the map's and the screens' both.
+        /// </summary>
+        internal bool CanMeet(KeyPlace other) =>
+            Overlaps(other) || (_alsoUnder != null && other.LiesWithin(_alsoUnder)) || (other._alsoUnder != null && LiesWithin(other._alsoUnder));
     }
 }

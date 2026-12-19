@@ -49,6 +49,9 @@ namespace BannerlordAccess.Services
             Key.Escape, Key.LeftShift, Key.RightShift, Key.LeftControl, Key.RightControl, Key.LeftAlt, Key.RightAlt, Key.F11,
         };
 
+        /// <summary>Whether the key is one the game always has: a player cannot choose it (KeyChoiceRules).</summary>
+        internal static bool IsNeverTaken(Key key) => Array.IndexOf(NeverTaken, key) >= 0;
+
         private readonly IInputSource _keyboard;
         private readonly LogService _log;
         private ClaimedKey[] _keys;

@@ -1,0 +1,161 @@
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// The rules a key a player chooses is held to (round 153): one check for the Controls tab
+    /// and for the file of the keys alike. A key the mod never takes, or a key that stays as it
+    /// is where the action works, is refused. Another action's key is given, and that action
+    /// then has no key, the owner's word.
+    /// </summary>
+    public class KeyChoiceRulesTests
+    {
+        private static KeySlot Slot(KeyAction action, int index = 0) => action.Slots[index];
+
+        private static KeyChoiceVerdict Judge(KeySlot slot, KeyChord chord, KeyChoices? choices = null)
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(choices ?? KeyChoices.None);
+            return KeyChoiceRules.Judge(bindings, slot, chord);
+        }
+
+        [Theory]
+        [InlineData(Key.Escape)]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.RightControl)]
+        [InlineData(Key.LeftAlt)]
+        [InlineData(Key.F11)]
+        public void A_key_the_mod_never_takes_from_the_game_is_refused(Key key)
+        {
+            KeyChoiceVerdict verdict = Judge(Slot(SceneActions.NextTarget), key);
+
+            Assert.Equal(KeyChoiceRefusal.NeverTaken, verdict.Refusal);
+            Assert.False(verdict.IsAllowed);
+        }
+
+        [Theory]
+        [InlineData("Scene.NextTarget", "Up", "Scene.TiltUp")]
+        [InlineData("Scene.Sweep", "Ctrl+Shift+Left", "Scene.TurnLeft")]
+        [InlineData("Anywhere.Objectives", "Enter", "Screen.Confirm")]
+        [InlineData("Anywhere.Objectives", "Ctrl+Enter", "Screen.Confirm")]
+        [InlineData("Smithy.MainRow", "Space", "Screen.Activate")]
+        [InlineData("Map.Resources", "Space", "Screen.Activate")]
+        [InlineData("Map.Travel", "Home", "Screen.ScreenText")]
+        public void A_key_that_stays_as_it_is_where_the_action_works_is_refused_with_whose_it_is(string slot, string chord, string whose)
+        {
+            KeyChoiceVerdict verdict = Judge(SlotNamed(slot), Chord(chord));
+
+            Assert.Equal(KeyChoiceRefusal.Fixed, verdict.Refusal);
+            Assert.Equal(whose, verdict.FixedFor?.Id);
+        }
+
+        /// <summary>A scene is no screen: the screens' Enter does not stand in its way there. What the game does with it is another matter.</summary>
+        [Fact]
+        public void A_key_that_stays_as_it_is_elsewhere_is_free()
+        {
+            KeyChoiceVerdict verdict = Judge(Slot(SceneActions.NextTarget), Key.Enter);
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Empty(verdict.Losing);
+        }
+
+        [Fact]
+        public void Another_actions_key_is_given_and_that_action_then_has_no_key()
+        {
+            KeyChoiceVerdict verdict = Judge(Slot(SceneActions.NextTarget), Key.M);
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Equal(new[] { "Scene.TurnToPath" }, verdict.Losing.Select(slot => slot.Id));
+
+            KeyChoices after = verdict.Apply(KeyChoices.None);
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(after);
+            Assert.Equal(new[] { "M" }, bindings.Of(Slot(SceneActions.NextTarget)).Select(chord => chord.ToString()));
+            Assert.Empty(bindings.Of(Slot(SceneActions.TurnToPath)));
+        }
+
+        [Theory]
+        [InlineData("Scene.NextTarget", "Shift+M")]
+        [InlineData("Scene.NextTarget", "G")]
+        [InlineData("Map.Travel", "Ctrl+G")]
+        public void A_key_that_another_action_gives_way_to_or_never_meets_takes_nothing(string slot, string chord)
+        {
+            KeyChoiceVerdict verdict = Judge(SlotNamed(slot), Chord(chord));
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Empty(verdict.Losing);
+        }
+
+        /// <summary>
+        /// A key read while it is held acts with whatever else is held: the zoom would go on
+        /// under Shift plus PageUp, and a zoom on G would go on under Shift plus G. A key of the
+        /// fight's acts in the combat mode beside one that acts always.
+        /// </summary>
+        [Theory]
+        [InlineData("Map.Spot", "Shift+PageUp", "Map.ZoomIn")]
+        [InlineData("Map.ZoomIn", "M", "Map.RepeatDestination")]
+        [InlineData("Map.ZoomIn", "G", "Map.Travel, Map.ClickUnderTheCamera")]
+        [InlineData("Scene.SwingLeft.Combat", "Q", "Scene.ReadEquipment")]
+        public void A_key_that_two_actions_would_both_answer_is_given_and_the_other_loses_it(string slot, string chord, string losers)
+        {
+            KeyChoiceVerdict verdict = Judge(SlotNamed(slot), Chord(chord));
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Equal(losers, string.Join(", ", verdict.Losing.Select(each => each.Id)));
+        }
+
+        /// <summary>A key held for the zoom with Shift takes M only with Shift, and there M gives way to it.</summary>
+        [Fact]
+        public void A_held_key_with_more_held_than_the_others_takes_nothing()
+        {
+            Assert.Empty(Judge(SlotNamed("Map.ZoomIn"), Chord("Shift+M")).Losing);
+        }
+
+        /// <summary>A slot's own key is its default back, even F11 or a key a screen has too: the action has always had it.</summary>
+        [Theory]
+        [InlineData("Map.DateAndTime", "F1")]
+        [InlineData("Anywhere.SoundCheck", "F11")]
+        [InlineData("Smithy.MainRow", "Shift+NumpadEnter")]
+        [InlineData("Scene.SwingLeft.Combat", "J")]
+        public void A_slots_own_key_puts_its_keys_back(string slot, string chord)
+        {
+            KeySlot chosen = SlotNamed(slot);
+            KeyChoices before = KeyChoices.None.With(chosen, Key.F10);
+
+            KeyChoiceVerdict verdict = Judge(chosen, Chord(chord), before);
+
+            Assert.True(verdict.IsAllowed);
+            Assert.True(verdict.PutsTheKeysBack);
+            Assert.Equal(0, verdict.Apply(before).Count);
+        }
+
+        [Fact]
+        public void A_slots_own_key_that_another_has_now_is_taken_back_from_it()
+        {
+            KeyChoices moved = KeyChoices.None.WithNoKey(Slot(MapActions.DateAndTime)).With(Slot(MapActions.Resources), Key.F1);
+
+            KeyChoiceVerdict verdict = Judge(Slot(MapActions.DateAndTime), Key.F1, moved);
+
+            Assert.Equal(new[] { "Map.Resources" }, verdict.Losing.Select(slot => slot.Id));
+            KeyChoices after = verdict.Apply(moved);
+            Assert.False(after.TryGet(Slot(MapActions.DateAndTime), out _));
+            Assert.True(after.TryGet(Slot(MapActions.Resources), out KeyChord? left));
+            Assert.Null(left);
+        }
+
+        private static KeySlot SlotNamed(string id) =>
+            KeyActions.All.SelectMany(action => action.Slots).Single(slot => slot.Id == id);
+
+        /// <summary>A chord as it is written down: "Ctrl+Shift+Left".</summary>
+        private static KeyChord Chord(string written)
+        {
+            string[] parts = written.Split('+');
+            KeyModifiers held = (parts.Contains("Ctrl") ? KeyModifiers.Ctrl : KeyModifiers.None)
+                | (parts.Contains("Shift") ? KeyModifiers.Shift : KeyModifiers.None);
+            return new KeyChord((Key)System.Enum.Parse(typeof(Key), parts.Last()), held);
+        }
+    }
+}
