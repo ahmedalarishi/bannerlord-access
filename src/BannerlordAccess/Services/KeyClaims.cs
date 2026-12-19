@@ -268,13 +268,6 @@ namespace BannerlordAccess.Services
             key.Owner = Owner.Game;
         }
 
-        /// <summary>
-        /// Whether a claim on the chord takes a press of its key with this held (round 153: the
-        /// game's reads ask it too). A chord that says nothing of Shift and Ctrl takes the press
-        /// whatever is held.
-        /// </summary>
-        internal static bool Takes(KeyChord chord, KeyModifiers held) => SaysNothingOfWhatIsHeld(chord) || chord.IsMetBy(held);
-
         private static bool SaysNothingOfWhatIsHeld(KeyChord chord) => chord.Modifiers == KeyModifiers.None && !chord.IsExact;
 
         /// <summary>Whether the chord is met by what is held. Shift and Ctrl are read only for a chord that says something about them.</summary>

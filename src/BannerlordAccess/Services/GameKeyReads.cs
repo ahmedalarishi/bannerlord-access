@@ -193,10 +193,10 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// Whether a key the mod takes here takes the game's press with it: the claim is met by
-        /// what the game wants held (<see cref="KeyClaims.Takes"/>). Ctrl plus G leaves the
-        /// game its G; a plain G takes it, whatever is held.
+        /// what the game wants held, as the filter judges a press (KeyClaims). Ctrl plus G
+        /// leaves the game its G; a plain G takes it, whatever is held.
         /// </summary>
-        internal bool IsTakenBy(KeyChord claimed, KeyBindings bindings) => KeyNow(bindings) == claimed.Key && KeyClaims.Takes(claimed, Needs);
+        internal bool IsTakenBy(KeyChord claimed, KeyBindings bindings) => KeyNow(bindings) == claimed.Key && claimed.IsMetBy(Needs);
 
         /// <summary>For the log: "CombatHotKeyCategory DropWeapon in Scene".</summary>
         public override string ToString() => (GameKey?.Category ?? HotKey?.Category) + " " + Name + " in " + Place.Id;
