@@ -27,11 +27,12 @@ namespace BannerlordAccess.Tests.Repository
         /// words; 27 in round 135, when the scene's words for the player's own body moved into
         /// a builder, 22 when those of what the player can interact with followed, 21 with
         /// the camera's, 17 with the key hint a scene begins with, four pieces of one line,
-        /// and 16 with the order bar's answer where a scene has no orders. Two of the 16 are
-        /// in the scene's code and are not spoken: a comment after a line of code, and the
-        /// label of a summary for the log. When a sentence moves out, lower it here.
+        /// and 16 with the order bar's answer where a scene has no orders. Two of the 16 were
+        /// in the scene's code and not spoken: a comment after a line of code, and the label
+        /// of a summary for the log. 15 since round 149; 14 since round 154, when that
+        /// comment went with its line. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 15;
+        private const int SentencesLeft = 14;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");

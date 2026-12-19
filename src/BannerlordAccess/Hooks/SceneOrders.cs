@@ -26,7 +26,9 @@ namespace BannerlordAccess.Hooks
         private readonly OrderPanelNarrator _orderPanel;
         private bool _orderEventsSubscribed;
         private OrderController? _subscribedOrderController;
-        private bool _formationAnnouncePending;
+
+        /// <summary>Whether the formations the player commands are owed their line, and how it is said (Services/SelectionReadout).</summary>
+        private readonly SelectionReadout _readout = new SelectionReadout();
 
         /// <param name="mission">The scene's mission, as the behavior has it at the moment of asking.</param>
         /// <param name="screenReader">The one way to speech.</param>
@@ -52,9 +54,15 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// The order panel as it stands now, for the catalog's order overlay (Ctrl plus O):
         /// none before this scene's order events are subscribed, and none after its end
-        /// (round 111). The catalog asks the game's scene for this behavior (round 132).
+        /// (round 111). The catalog asks the game's scene for this behavior (round 132). Its
+        /// line names the selection, which then owes no line of its own (round 154).
         /// </summary>
-        internal OrderPanel? ReadOrderPanel() => _orderEventsSubscribed ? _orderPanel.Read(Mission) : null;
+        internal OrderPanel? ReadOrderPanel()
+        {
+            OrderPanel? panel = _orderEventsSubscribed ? _orderPanel.Read(Mission) : null;
+            _readout.Heard(panel);
+            return panel;
+        }
 
         /// <summary>Once, as the scene's navigator is made: the game's order events, which this scene then answers.</summary>
         internal void SubscribeOrderEvents()
@@ -73,14 +81,11 @@ namespace BannerlordAccess.Hooks
         internal void Tick()
         {
             EnsureOrderControllerSubscription();
-            AnnouncementPriority? readout = SelectionReadout.PriorityAfter(_orderPanel.Tick(Mission));
-            if (readout == null)
+            AnnouncementPriority? readout = _readout.Take(_orderPanel.Tick(Mission));
+            if (readout != null)
             {
-                _formationAnnouncePending = false; // "Orders open" has just said who is selected
-                return;
+                AnnounceFormations(readout.Value);
             }
-
-            AnnouncePendingFormations(readout.Value);
         }
 
         /// <summary>The player is down: the panel forgets what is open and what was pressed.</summary>
@@ -116,7 +121,7 @@ namespace BannerlordAccess.Hooks
 
         private void HandleFormationsChanged()
         {
-            _formationAnnouncePending = true; // read the selection next tick, after it settles
+            _readout.Changed(); // read the selection next tick, after it settles
         }
 
         private void EnsureOrderControllerSubscription()
@@ -135,14 +140,8 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void AnnouncePendingFormations(AnnouncementPriority priority)
+        private void AnnounceFormations(AnnouncementPriority priority)
         {
-            if (!_formationAnnouncePending)
-            {
-                return;
-            }
-
-            _formationAnnouncePending = false;
             if (_narrationContextActive())
             {
                 // A screen owns the keyboard, so the order bar is not what the player is
