@@ -192,15 +192,21 @@ namespace BannerlordAccess.Narration
 
         private PanelRow ItemRow(object item, bool theirSide)
         {
+            // What the game moves neither way, a quest's item or, in a warehouse, anything but
+            // trade goods (SPItemVM.IsTransferable, ProcessSellItem and ProcessBuyItem, read from
+            // the game's code, v1.5.7): the arrows answer as Space does (round 154).
+            bool Stays() => !Is(item, "IsTransferable");
             return new PanelRow(
                 text: () => ItemText(item, theirSide),
                 // The game's own id of the item and its quality (ItemVM.StringId, the key of
                 // its lock list), with the side: the game makes every row anew after a reset,
                 // and the same item can stand on both sides.
                 identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
-                adjust: direction => direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
+                adjust: direction => Stays()
+                    ? ListNavigator.DisabledRow(ItemText(item, theirSide), null)
+                    : direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
                 activateForResult: () => Transfer(item, theirSide),
-                disabled: () => !Is(item, "IsTransferable"),
+                disabled: Stays,
                 item: () => item,
                 // U pre-check with HOST context (round 66): the game's own equip
                 // gate refuses non-set items silently (IsItemEquipmentPossible
