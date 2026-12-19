@@ -320,6 +320,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(fromYou, Space(source, 6));
         }
 
+        /// <summary>
+        /// Round 154, from the owner's log: Right took the last Masterwork Spatha of the loot, and
+        /// the answer read the row that had gone, with the price the game writes into a row as it
+        /// takes it away: "Masterwork Spatha, cost 4339, stock 0" (SPInventoryVM.AfterTransfer,
+        /// read from the game's code, v1.5.7). An arrow that takes a row's last ones says what
+        /// moved, as Space does; where some are left, it reads the row again.
+        /// </summary>
+        [Theory]
+        [InlineData("Loot", "Moved 2 Grain.")]
+        [InlineData("Default", "Moved 2 Grain to the discard pile.")]
+        public void AnArrowThatTakesARowsLastOnes_SaysWhatMoved_AsSpaceDoes(string usage, string fromYou)
+        {
+            FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty: false);
+            ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal("Grain, price 12, you have 2", source.AdjustAt!(6, -1));
+            trade.AtOnce = 2;
+            Assert.Equal(fromYou, source.AdjustAt!(6, -1));
+            Assert.DoesNotContain(trade.RightItemListVM, row => row.ItemDescription == "Grain");
+
+            trade.LeftItemListVM[0].ItemCount = 1;
+            trade.AtOnce = 1;
+            Assert.Equal("Moved one Grain.", source.AdjustAt!(4, +1));
+            Assert.Empty(trade.LeftItemListVM);
+        }
+
         /// <summary>The number is what the row lost, whatever the key asked for, and its last ones are counted too.</summary>
         [Fact]
         public void SpaceSaysHowManyWent()
@@ -911,6 +937,32 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.True(source.IsDisabledAt(7));
             Assert.False(source.IsDisabledAt(6));
+        }
+
+        /// <summary>
+        /// Round 154, from the owner's log: in a warehouse, which takes trade goods alone, Left on
+        /// a pair of shoes read the row again without its "disabled", and nothing had moved. The
+        /// game moves nothing that cannot be traded either way (SPInventoryVM.ProcessSellItem and
+        /// ProcessBuyItem, read from the game's code, v1.5.7). Both arrows answer as Space does,
+        /// and nothing is pressed.
+        /// </summary>
+        [Fact]
+        public void ARowTheGameCannotMove_AnswersBothArrowsAsSpaceDoes()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.LeftItemListVM[0].IsTransferable = false;
+            trade.RightItemListVM[1].IsTransferable = false;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+            var navigator = new ListNavigator(source);
+
+            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", navigator.Activate(7).Announcement);
+            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", source.AdjustAt!(7, -1));
+            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", source.AdjustAt!(7, +1));
+            Assert.Equal("Grain, cost 12, stock 40, disabled", navigator.Activate(4).Announcement);
+            Assert.Equal("Grain, cost 12, stock 40, disabled", source.AdjustAt!(4, +1));
+            Assert.Equal("Grain, cost 12, stock 40, disabled", source.AdjustAt!(4, -1));
+            Assert.Equal(0, trade.RightItemListVM[1].Sold + trade.RightItemListVM[1].Bought);
+            Assert.Equal(0, trade.LeftItemListVM[0].Sold + trade.LeftItemListVM[0].Bought);
         }
 
         [Fact]

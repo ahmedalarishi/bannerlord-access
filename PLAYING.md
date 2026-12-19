@@ -683,8 +683,12 @@ colour and nothing extra is spoken.
   stock that item too. It reads the row again, with the new number.
 - Left always gives one back, from your row, or on their row one that you took. If the
   other side is out, or you have none to give, the row says so instead.
+- A row that reads "disabled" is one the game moves neither way, such as anything but
+  trade goods in a warehouse. Space, Left and Right then say the row with that word, and
+  nothing moves.
 - Hold Left or Right, and one item after the other goes, ten a second, until you let go or
-  there are no more. Then the row is read again.
+  there are no more. Then the row is read again, or, where none are left, what the last
+  step moved.
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
   held they move the whole stack: "Moved 40 Grain." These are the game's own modifiers.
 - A and D are the game's own keys for everything at once. A takes all of the other side's
@@ -698,7 +702,8 @@ colour and nothing extra is spoken.
   pile that is destroyed. Enter asks once more: "You are discarding items. Are you sure?"
   It does not ask when a perk of yours turns weapons or armor on that pile into experience.
 - When the last one goes, its row leaves the list, as it leaves the screen, and the
-  item now stands on the other side. You stay where the row was: Left and Right do
+  item now stands on the other side. An arrow that took it says what moved, as Space
+  does: "Moved one Grain." You stay where the row was: Left and Right do
   nothing there, Space says "Nothing focused", and Up or Down go on from that place.
 
 Important: Enter completes the trade and keeps everything; Escape cancels and reverts
@@ -1376,7 +1381,9 @@ browses as one list:
   by their full names ("Vigor"), while the screen itself shows abbreviations like
   "VIG". Space spends an attribute point on the focused attribute.
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
-  focus". Space spends a focus point on the focused skill. Right opens the skill's
+  focus". Space spends a focus point on the focused skill. Where none can go, Space
+  says the game's reason, as its grey button's hint has it: "You don't have enough
+  points", or "You cannot give anymore focus points to this skill". Right opens the skill's
   details: its description, governing attribute, learning rate, how the skill is
   actually learned (the same hover text sighted players get), its effect lines, and
   every perk with its unlock level, state (locked, ready to choose, active, not chosen,

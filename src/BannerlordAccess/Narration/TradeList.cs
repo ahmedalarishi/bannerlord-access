@@ -192,15 +192,21 @@ namespace BannerlordAccess.Narration
 
         private PanelRow ItemRow(object item, bool theirSide)
         {
+            // What the game moves neither way, a quest's item or, in a warehouse, anything but
+            // trade goods (SPItemVM.IsTransferable, ProcessSellItem and ProcessBuyItem, read from
+            // the game's code, v1.5.7): the arrows answer as Space does (round 154).
+            bool Stays() => !Is(item, "IsTransferable");
             return new PanelRow(
                 text: () => ItemText(item, theirSide),
                 // The game's own id of the item and its quality (ItemVM.StringId, the key of
                 // its lock list), with the side: the game makes every row anew after a reset,
                 // and the same item can stand on both sides.
                 identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
-                adjust: direction => direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
+                adjust: direction => Stays()
+                    ? ListNavigator.DisabledRow(ItemText(item, theirSide), null)
+                    : direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
                 activateForResult: () => Transfer(item, theirSide),
-                disabled: () => !Is(item, "IsTransferable"),
+                disabled: Stays,
                 item: () => item,
                 // U pre-check with HOST context (round 66): the game's own equip
                 // gate refuses non-set items silently (IsItemEquipmentPossible
@@ -218,7 +224,23 @@ namespace BannerlordAccess.Narration
         {
             int moved = Gone(
                 () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
-            return MoveWords.Did("Moved", moved, Text(item, "ItemDescription"), to: GoesToThePile(theirSide) ? InventoryPurpose.DiscardPile : null);
+            return Moved(item, theirSide, moved);
+        }
+
+        /// <summary>What went from a row, as Space says it: "Moved one Grain.", and to the pile where it lands there.</summary>
+        private string Moved(object item, bool theirSide, int moved) =>
+            MoveWords.Did("Moved", moved, Text(item, "ItemDescription"), to: GoesToThePile(theirSide) ? InventoryPurpose.DiscardPile : null);
+
+        /// <summary>
+        /// An arrow's press on a row, and its answer: the row again, with its new number. Where the
+        /// press took the row's last ones, the row is gone from the screen, and the game wrote a
+        /// price of its own into it as it went (SPInventoryVM.AfterTransfer, read from the game's
+        /// code, v1.5.7): what moved is said then, as Space says it (round 154).
+        /// </summary>
+        private string Step(object item, bool theirSide, string method)
+        {
+            int moved = Gone(() => Number(item, "ItemCount"), () => Run(item, method));
+            return moved > 0 && Number(item, "ItemCount") == 0 ? Moved(item, theirSide, moved) : ItemText(item, theirSide);
         }
 
         /// <summary>Whether what leaves this side lands on the pile that is destroyed.</summary>
@@ -266,8 +288,7 @@ namespace BannerlordAccess.Narration
                 return "They have none.";
             }
 
-            Run(item, "ExecuteBuySingle");
-            return ItemText(item, theirSide);
+            return Step(item, theirSide, "ExecuteBuySingle");
         }
 
         private string? TransferAway(object item, bool theirSide)
@@ -277,8 +298,7 @@ namespace BannerlordAccess.Narration
                 return "You have none to give back.";
             }
 
-            Run(item, "ExecuteSellSingle");
-            return ItemText(item, theirSide);
+            return Step(item, theirSide, "ExecuteSellSingle");
         }
 
         private string? RefuseTheWrongSet(object item)

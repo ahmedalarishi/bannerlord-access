@@ -159,6 +159,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<object> Perks { get; } = new List<object>();
 
+            /// <summary>The hint of the button that adds focus, which shows while it is grey too.</summary>
+            public FakeHint AddFocusHint { get; } = new FakeHint();
+
             [OnlyInTheFake]
             public int FocusAdded { get; private set; }
 
@@ -537,6 +540,40 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(1, vigor.PointsAdded);
             Assert.Equal(1, oneHanded.FocusAdded);
+            Assert.Equal(0, riding.FocusAdded);
+        }
+
+        /// <summary>
+        /// Round 154, from the owner's log: Space on a skill whose focus could not rise read the
+        /// row again, and nothing said why. The game says it in the hint of the grey button that
+        /// adds focus, on its last line: "Focus Points", "Current focus amount: 0", then the
+        /// reason (SkillVM.RefreshCanAddFocus and CampaignUIHelper.GetAddFocusHintString, read
+        /// from the game's code, v1.5.7). Space says that reason, and adds nothing.
+        /// </summary>
+        [Fact]
+        public void Space_on_a_skill_whose_focus_cannot_rise_says_the_games_reason()
+        {
+            (FakeSheet sheet, _, _, FakeSkill riding) = Polmarc();
+            riding.AddFocusHint.HintText = "Focus Points\nCurrent focus amount: 0\nYou don't have enough points";
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+
+            ActivationResult result = new ListNavigator(source).Activate(8);
+
+            Assert.False(result.Activated);
+            Assert.Equal("You don't have enough points", result.Announcement);
+            Assert.Equal(0, riding.FocusAdded);
+        }
+
+        /// <summary>Where the hint gives no reason, Space answers as before: the row again.</summary>
+        [Fact]
+        public void Space_on_a_skill_whose_hint_gives_no_reason_answers_as_before()
+        {
+            (FakeSheet sheet, _, _, FakeSkill riding) = Polmarc();
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+
+            ActivationResult result = new ListNavigator(source).Activate(8);
+
+            Assert.True(result.Activated);
             Assert.Equal(0, riding.FocusAdded);
         }
 

@@ -440,7 +440,10 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Notice")
                 {
                     IsOverlay = true,
-                    ReannounceOnPropertyChange = new[] { "IsShown", "TitleText", "IsReady" },
+                    // Its words are there as it is shown, over the black that its picture fades
+                    // in from; the picture's IsReady comes later and changes no word (round 154:
+                    // a notice was said twice).
+                    ReannounceOnPropertyChange = new[] { "IsShown", "TitleText" },
                     OverlayModalProperty = "IsShown",
                     // ExecuteClose is the method that actually closes (decompile: it calls
                     // _closeNotification; ExecuteAffirmativeProcess only fires the positive
