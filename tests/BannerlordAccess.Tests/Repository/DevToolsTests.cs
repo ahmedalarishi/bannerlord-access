@@ -93,6 +93,26 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void The_game_key_reads_list_each_read_of_a_game_key_or_a_hot_key_with_where_it_stands()
+        {
+            Write(
+                "decompiled/Views/CheerView.cs",
+                "class CheerView\n{\n    void Tick()\n    {\n        if (input.IsGameKeyDown(31))\n        {\n        }\n        if (input.IsHotKeyReleased(\"Copy\"))\n        {\n        }\n    }\n}\n");
+            Write("decompiled/InputSystem/InputContext.cs", "class InputContext\n{\n    bool Down() => IsGameKeyDown(0);\n}\n");
+            string list = Path.Combine(_scratch, "reads.tsv");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/game-key-reads.py", Path.Combine(_scratch, "decompiled"), list);
+
+            Assert.Equal(0, exitCode);
+            string[] lines = File.ReadAllLines(list);
+            string file = Path.Combine("Views", "CheerView.cs");
+            Assert.Contains(lines, line => line.StartsWith("gamekey\t31\tIsGameKeyDown\t" + file + ":5\t", StringComparison.Ordinal));
+            Assert.Contains(lines, line => line.StartsWith("hotkey\tCopy\tIsHotKeyReleased\t" + file + ":8\t", StringComparison.Ordinal));
+            Assert.Equal(2, lines.Length);
+            Assert.Contains("2 reads", output);
+        }
+
+        [Fact]
         public void The_test_times_name_the_slowest_class_first()
         {
             string results = Write("run.trx",

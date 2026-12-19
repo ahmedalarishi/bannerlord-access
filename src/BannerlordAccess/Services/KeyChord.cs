@@ -66,7 +66,9 @@ namespace BannerlordAccess.Services
         internal static KeyChord Only(Key key) => new KeyChord(key, KeyModifiers.None, isExact: true);
 
         /// <summary>A key of the game's, on the key it starts with: the game's own keys take no notice of what is held.</summary>
-        internal static KeyChord OfTheGame(GameKeyId gameKey, Key key) => new KeyChord(key, gameKey: gameKey);
+        internal static KeyChord OfTheGame(GameKeyId gameKey) => new KeyChord(
+            gameKey.AtStart ?? throw new ArgumentException($"{gameKey} starts on a key the mod has no name for.", nameof(gameKey)),
+            gameKey: gameKey);
 
         /// <summary>The same chord on another key: a key of the game's where the game binds another.</summary>
         internal KeyChord On(Key key) => new KeyChord(key, Modifiers, IsExact, Mode, RestsOutsideItsMode, IsChosen, GameKey);

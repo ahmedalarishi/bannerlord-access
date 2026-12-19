@@ -18,10 +18,12 @@ namespace BannerlordAccess.Services
     /// - Another action's key is given, and that action then has no key: the owner's word.
     /// - A slot's own key puts its keys back, whatever else has it: the action always had it.
     ///
+    /// - A key the game reads where the action works is given, and the verdict names what the
+    ///   game loses: the key is the mod's alone there (<see cref="GameKeyReads"/>).
+    ///
     /// Two actions both answer a press of the same key with the same held. A key read while it
     /// is held, or as it comes up, answers with more held too (<see cref="KeyReader"/>); with
-    /// less held, the one with more goes before (<see cref="KeyChord.GoesBefore"/>). What the
-    /// game itself reads is not judged here: the warnings of the Controls tab say it.
+    /// less held, the one with more goes before (<see cref="KeyChord.GoesBefore"/>).
     /// </summary>
     internal static class KeyChoiceRules
     {
@@ -58,7 +60,8 @@ namespace BannerlordAccess.Services
                 }
             }
 
-            return new KeyChoiceVerdict(slot, chosen, KeyChoiceRefusal.None, null, losing, itsOwn);
+            IReadOnlyList<GameKeyRead> gameLoses = GameKeyReads.Where(mine.Place).Where(read => read.IsTakenBy(held, bindings)).ToArray();
+            return new KeyChoiceVerdict(slot, chosen, KeyChoiceRefusal.None, null, losing, itsOwn, gameLoses);
         }
 
         /// <summary>Whether a press would be answered by both chords.</summary>
@@ -75,7 +78,13 @@ namespace BannerlordAccess.Services
     internal sealed class KeyChoiceVerdict
     {
         internal KeyChoiceVerdict(
-            KeySlot slot, KeyChord chord, KeyChoiceRefusal refusal, KeyAction? fixedFor, IReadOnlyList<KeySlot> losing, bool putsTheKeysBack)
+            KeySlot slot,
+            KeyChord chord,
+            KeyChoiceRefusal refusal,
+            KeyAction? fixedFor,
+            IReadOnlyList<KeySlot> losing,
+            bool putsTheKeysBack,
+            IReadOnlyList<GameKeyRead>? gameLoses = null)
         {
             Slot = slot;
             Chord = chord;
@@ -83,6 +92,7 @@ namespace BannerlordAccess.Services
             FixedFor = fixedFor;
             Losing = losing;
             PutsTheKeysBack = putsTheKeysBack;
+            GameLoses = gameLoses ?? Array.Empty<GameKeyRead>();
         }
 
         internal KeySlot Slot { get; }
@@ -101,6 +111,13 @@ namespace BannerlordAccess.Services
 
         /// <summary>Whether the key is one of the slot's own, so that the choice puts its keys back.</summary>
         internal bool PutsTheKeysBack { get; }
+
+        /// <summary>
+        /// The game's reads whose press the key takes where the action works, in the table's
+        /// order: the game's action has no key there after the choice, or none in the mode of a
+        /// slot that acts only in one.
+        /// </summary>
+        internal IReadOnlyList<GameKeyRead> GameLoses { get; }
 
         /// <summary>The choices with this one made: the slot has the key, or its own back, and every slot that loses the key has none.</summary>
         internal KeyChoices Apply(KeyChoices choices)

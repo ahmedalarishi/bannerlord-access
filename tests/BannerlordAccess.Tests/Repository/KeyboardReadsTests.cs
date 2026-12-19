@@ -105,6 +105,8 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The files beside the catalog that name a key, each with its reason.</summary>
         private static readonly IReadOnlyDictionary<string, string> MayNameAKey = new Dictionary<string, string>
         {
+            ["src/BannerlordAccess/Abstractions/GameKeyId.cs"] = "the key the game gives each of its keys until a player moves it, as its code registers it",
+            ["src/BannerlordAccess/Abstractions/GameHotKey.cs"] = "the keys of the game's hot keys, as its code registers them: the game's options never move them",
             [Services + "KeyNames.cs"] = "says each key's word",
             [Services + "KeyReader.cs"] = "reads Ctrl and Shift, which are held with a key and are no action by themselves",
             [Services + "KeyClaims.cs"] = "names the keys that are never taken from the game",

@@ -19,6 +19,7 @@ The method is in `docs/BUILDING.md`, under "After a game update". That is its on
 - Prove each checker on a planted hit before believing its clean result. A scanner with a fault in its own pattern once hid two breaks for a whole pass.
 - A changed screen is researched again from its prefab and its view model: the skill `game-research`. What a sighted player now sees decides what is spoken.
 - A removed or a new key binding goes into `docs/KEYS.md`, with the new version beside it.
+- What the game reads in each place is renewed too: the build guide's step 3 says how. A key a player chooses is judged against that table.
 
 ## Afterwards
 

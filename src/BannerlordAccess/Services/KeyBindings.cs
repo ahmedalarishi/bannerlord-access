@@ -85,6 +85,13 @@ namespace BannerlordAccess.Services
         /// Where the game cannot be read, the key is the one it starts with, as before there
         /// was a reading.
         /// </summary>
+        /// <summary>
+        /// The key the game binds to one of its keys, read at this question: none where it binds
+        /// none, and where the game cannot be read the key it starts with (round 153).
+        /// </summary>
+        internal Key? KeyOfTheGames(GameKeyId gameKey) =>
+            _game != null && _game.TryRead(gameKey, out Key? bound) ? bound : gameKey.AtStart;
+
         private bool TheGameMovedAKeyOf(KeyAction action)
         {
             bool moved = false;
@@ -93,7 +100,7 @@ namespace BannerlordAccess.Services
             {
                 if (defaults[index].GameKey is GameKeyId gameKey)
                 {
-                    Key? now = _game!.TryRead(gameKey, out Key? bound) ? bound : defaults[index].Key;
+                    Key? now = KeyOfTheGames(gameKey);
                     if (_gamesKeys[gameKey] != now)
                     {
                         _gamesKeys[gameKey] = now;

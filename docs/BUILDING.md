@@ -119,6 +119,10 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
 - `test-times.py <file.trx>` says where a test run's time goes, by class and by test.
 - `coverage-summary.py <file.cobertura.xml>` says which lines the tests ran, by folder and
   by file. It is a map of where tests have never been, not a target.
+- `game-key-reads.py <decompiled folder> <list file>` lists every read of a game key or a
+  hot key in the game's decompiled libraries, one line each with its file and line. The
+  list holds lines of the game's code, so it goes into the scratch folder, never into the
+  repository. It is the start of the table of what the game reads in each place.
 - `game-api-diff/` is for a game update. A small C# program writes every type and member
   of a set of the game's reference assemblies into text files, one line a member.
   `analyze.py` compares two such dumps and looks every removed or changed name up among the
@@ -493,6 +497,14 @@ The game updates itself through Steam. What to do then, in this order:
      `docs/KEYS.md` up to date. To find who reads a newly bound key, search the game's
      libraries as two-byte text: compiled text literals are UTF-16, and a plain search
      finds only declarations.
+   - Renew the table of what the game reads in each place,
+     `src/BannerlordAccess/Services/GameKeyReads.cs`. Run `tools/dev/game-key-reads.py` over
+     the old and the new decompiled libraries and compare the two lists. Follow each new or
+     moved reader to the layer it reads on. The game's keys and their default keys stand
+     in `src/BannerlordAccess/Abstractions/GameKeyId.cs` and
+     `src/BannerlordAccess/Abstractions/GameHotKey.cs`, by the game's own constants: the
+     build names one that was renamed, and the game's registrations give a default that
+     moved.
    - Go through the scenes the new version opens, each `MissionState.OpenNew`, and the
      marks it gives them, each `SetMissionMode`. A fight without the mark of one goes into
      `src/BannerlordAccess/Services/SceneKind.cs`, or the combat mode stays off in it.

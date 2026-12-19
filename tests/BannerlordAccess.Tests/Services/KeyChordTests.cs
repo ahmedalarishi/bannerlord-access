@@ -83,6 +83,16 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(metWhenExact, new KeyChord(Key.M, Modifiers(modifiers), isExact: true).IsMetBy(Modifiers(held)));
         }
 
+        [Fact]
+        public void A_key_of_the_games_starts_on_the_key_the_game_gives_it_and_one_without_a_name_has_none()
+        {
+            KeyChord drop = KeyChord.OfTheGame(GameKeyId.DropWeapon);
+
+            Assert.Equal(Key.G, drop.Key);
+            Assert.Equal(GameKeyId.DropWeapon, drop.GameKey);
+            Assert.Throws<ArgumentException>(() => KeyChord.OfTheGame(GameKeyId.SheathWeapon));
+        }
+
         /// <summary>Each chord goes before all that stand after it, and before none that stand ahead of it.</summary>
         [Fact]
         public void The_chord_with_the_most_modifiers_goes_first_and_of_as_many_the_one_with_Ctrl()

@@ -146,6 +146,32 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(left);
         }
 
+        [Theory]
+        [InlineData("Scene.NextTarget", "G", "Scene DropWeapon")]
+        [InlineData("Scene.NextTarget", "Ctrl+G", "")]
+        [InlineData("Map.DateAndTime", "I", "Map InventoryWindow")]
+        [InlineData("Map.DateAndTime", "Shift+I", "")]
+        [InlineData("Smithy.MainRow", "Q", "Smithy SwitchToPreviousTab")]
+        [InlineData("Anywhere.Objectives", "T", "Map InitiateAllChat, Scene InitiateAllChat")]
+        public void A_key_the_game_reads_where_the_action_works_is_given_and_the_verdict_names_what_the_game_loses(string slot, string chord, string loses)
+        {
+            KeyChoiceVerdict verdict = Judge(SlotNamed(slot), Chord(chord));
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Equal(loses, string.Join(", ", verdict.GameLoses.Select(read => read.Place.Id + " " + read.Name)));
+        }
+
+        [Fact]
+        public void The_game_loses_a_key_of_its_own_where_it_binds_it_now()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.DropWeapon] = Key.H;
+            var bindings = new KeyBindings(KeyActions.All, game);
+
+            Assert.Empty(KeyChoiceRules.Judge(bindings, Slot(SceneActions.NextTarget), Key.G).GameLoses);
+            Assert.Equal(new[] { "DropWeapon" }, KeyChoiceRules.Judge(bindings, Slot(SceneActions.NextTarget), Key.H).GameLoses.Select(read => read.Name));
+        }
+
         private static KeySlot SlotNamed(string id) =>
             KeyActions.All.SelectMany(action => action.Slots).Single(slot => slot.Id == id);
 

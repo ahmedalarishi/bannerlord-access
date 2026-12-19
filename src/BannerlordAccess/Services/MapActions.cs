@@ -67,8 +67,8 @@ namespace BannerlordAccess.Services
         /// <summary>Each on the key the game binds to it now (round 153): a player can move one in the game's options.</summary>
         internal static readonly KeyAction Time = Here.Game(
             "Time", "Time", "The game's time keys. The mod says the result.", KeyReads.WentDown,
-            OfTheGame(GameKeyId.TimeTogglePause, Key.Space), OfTheGame(GameKeyId.TimeStop, Key.D1), OfTheGame(GameKeyId.TimeNormal, Key.D2),
-            OfTheGame(GameKeyId.TimeFastForward, Key.D3));
+            OfTheGame(GameKeyId.TimeTogglePause), OfTheGame(GameKeyId.TimeStop), OfTheGame(GameKeyId.TimeNormal),
+            OfTheGame(GameKeyId.TimeFastForward));
 
         internal static IReadOnlyList<KeyAction> All => Here.All;
     }
