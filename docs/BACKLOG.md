@@ -13,6 +13,7 @@ The number in brackets is the round whose record has the details.
 `docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
 
 - The input system: `docs/INPUT-SYSTEM.md` has its stages and where each stands. [146]
+- Alt as part of a key a player chooses, left out in round 153: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. What goes before what then needs the modifiers counted first; a comment in `src/BannerlordAccess/Services/KeyChord.cs` marks the place. [153]
 - The unattended tour's next parts: the tabs of a screen, by the owner's choice; then the campaign's options and the mod's own options screen. `docs/UNATTENDED-TOUR.md` has what the first tour leaves. [131]
 - A guard that every catch logs or hands its failure on, with a list of the ones that hand it on and the log's own three, each with its reason. Round 132 looked over the 127 catches by a script once, and mended the two that were silent. [132]
 - When the root cannot be made, the start writes why and no part of the mod runs. Before round 132 each part made before the failure went on running, speech and the screens' narration too when they were made by then. Whether speech should start on its own first is open. [132]

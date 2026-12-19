@@ -2065,6 +2065,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
 
 A short reference. Each key is described in full in the section that deals with it.
 
+The game's own keys stand here as the game sets them at first. Where you gave one of them another key in the game's options, the mod follows your key.
+
 ### Anywhere
 
 - F11: the sound check.

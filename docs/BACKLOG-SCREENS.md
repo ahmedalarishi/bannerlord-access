@@ -5,7 +5,6 @@ The part of `docs/BACKLOG.md` for the game's screens, its menus and its popups. 
 The number in brackets is the round whose record has the details.
 
 - Town management: Period on a shop or a village reads the game's tooltip, where it says "No details." now; the list of governors opens with the game's own word for "Governor". [152]
-- The election popup reads two texts its screen never shows, the decision's description and total influence, and leaves out the panel on the left: one of ten by the decision's kind, such as a policy's name, description and effects (KingdomDecision.xml, read from the game's files, v1.5.7). It belongs with the policies of round 152's notes. [152]
 - Left and Right stop on a closed choice on the campaign start screen only (`Narration/SelectorWalk.cs`). Every other selector of the mod steps through the game's own arrows, which pass over a closed choice. The game closes choices in one more place, the custom battle screen (its library calls the same setter, v1.5.7), and the mod has no custom battle screen yet. [129]
 - Clan screen: the clan's rename and banner buttons, the troop lists behind the troop-kind icons, sorting. [90]
 - Encyclopedia: filters and sorting, inline links in concept texts, equipment sets on troop pages. [59]

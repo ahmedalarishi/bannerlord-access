@@ -18,7 +18,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q7.** A distant point on the map reads "Slows travel by up to N percent". A sighted player sees the terrain, and no number. [85]
 - **Q8.** The map's zoom is spoken as "Camera height N percent". The game shows no zoom level. [85]
 - **Q11.** A prisoner's upgrade paths: the sighted party card hides them for prisoners. Should the row still say them, with a note to recruit first? [87]
-- **Q81.** The town management screen says in words three things it shows another way: a project's level, a picture on its card; its progress, a bar, as a percentage where the game's words give none; and the reserve's gold, a slider in a popup, as a row with Left and Right. The game's popup closes itself unless the mouse opened it. [152]
 
 ## Wording that came from an either-or question
 
@@ -47,6 +46,14 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
+- **Q83.** The election popup: seven choices of round 153, each built the way that is easiest to undo. The proposal: keep all seven. [153]
+  - Its opening leaves out the decision's description and your influence, which the popup never shows.
+  - A number beside a picture is named by the picture's tooltip, as in "Loyalty: 60".
+  - The bars are read by the kingdoms' names; the banners have no hover.
+  - The icon of the other kingdom's other wars has no hover there, and is read "At War", the kingdom screen's word for it.
+  - The notables, pictures that only a hover names, are read by name.
+  - "Details" is read as a heading.
+  - Period on an option says "No details.", where it said nothing.
 
 ## Speech
 

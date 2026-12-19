@@ -84,7 +84,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The combat mode comes on by itself wherever the player fights: in battles, an arena's rounds, tournaments and brawls, and also where the game's mark is stealth, in a raid on a hideout, while sneaking and in a prison break, and in the fights that have no mark, on the training field and in a quest's duel in an arena. [148]
 - A switch of the combat mode by hand holds until a fight begins or ends, or until the scene ends, and the key can be pressed again at any time. [148]
 - By the same rules, and the assistant's choice within them: a talk, a barter and a scene that is only watched leave the combat mode as it was; the deployment before a battle is no fight yet; an ambush that is discovered is a fight that begins; after a fall the fight's keys say that you are down while the mode is on, and Ctrl plus Tilde still works. Not asked one by one. [148]
-- The combat mode starts switched on. A row on the options screen puts the keys back as they were. The filter came in one build with it, and measures itself there. [148]
+- The combat mode starts switched on. The filter came in one build with it, and measures itself there. [148]
+- The combat mode loses its row on the options screen, by the owner's word of round 153, as the Controls tab comes. A scene has modes: regular play, the combat mode, and later the troop deployment, and the Controls tab changes each mode's keys under its own heading. The combat mode comes on where you fight, and Ctrl plus Tilde switches it by hand. The filter's own off switch, for a game update that breaks it, is a line of the settings file. [148, 153]
 - Alt plus Tilde opens a console of the mod's own, which speaks, in the place of the engine's silent window. The keys are that window's: Enter runs, Tab completes, Up and Down bring back earlier commands; PageUp and PageDown read the answers. A row of the options screen gives the engine's window back. The owner's choice. The assistant's within it, and easily undone: a group of commands is said as one and Enter goes into it, five lines of a long answer, and the game paused meanwhile. [149]
 - In character creation a name is a row: Space on it opens the game's own dialog for a name, with the name in it. Enter keeps the new name, Escape the old. The dice beside the hero's name is the row "Randomize". The same for the clan's name. [150]
 - In the encyclopedia's search, Slash still types into the game's own box, and every page has the row Search at the top of its list, which opens it as well: the owner's ask. Down goes to the results and Enter opens one; Right opens no result, by the owner's word. Without a match, Up and Down say what was typed, without the hint, the assistant's choice. [150]
@@ -93,6 +94,12 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - While a battle's deployment screen is shown, Enter is the mod's alone, kept from the game by the filter: the Enter that began the battle also opened the game's event log. T and Y still open it. [150]
 - While you are held prisoner and the menu has nothing to choose, Space and the map's keys that read or look are the game's and the map's: Space pauses or runs time, 1 to 3 its speeds, and the brackets, M, Period and the zoom read the map. G, Shift plus G and Home say the game's reason. The owner's word: what a sighted captive can do works for the mod's players too. [152]
 - The mod's options screen has tabs: a first row where Left and Right switch the tab, and Tab and Shift plus Tab from anywhere. They are Sound, Scenes, Speech and Diagnostics. The screen opens on the tab used last in the session, the first time on Sound. [146]
+- A player can change the keys of the mod's actions that work anywhere, in the smithy, on the campaign map and in a scene. The keys of every menu and screen stay as they are, and so do those of the hearing quiz, the console and a text box. [153]
+- The keys are changed on the mod's options screen, on a tab of their own, Controls, the fifth, after Speech. One key a row; an action with keys of its own in a mode has a row for that mode too. [153]
+- A key chosen that another action of the mod's has: a warning says so and asks. Enter gives the key, and the other action then has no key; Escape keeps both as they were. Backspace puts a row's key back, and a row "Put all keys back" asks first. [153]
+- A key chosen that the game reads where its action works holds, after a warning in the game's own words. It is then the mod's alone there and never acts twice; the game's action has no key there until the game's options give it one. [153]
+- The game's own keys come onto the Controls tab as well, after it, so that a player can give the game's Drop Weapon another key than G. [153]
+- A player may choose F10 and the numpad's plus, minus, star, slash and period, which NVDA leaves alone while NumLock is on. Insert, F12, Delete and Backslash stay out; Backslash is the game's Sheath Weapon in a scene. Alt stays out for now: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. [153]
 
 ## Wording and what is spoken
 
@@ -141,6 +148,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The party screen reads its numbers: each list's size, its limit and its wounded, and the wounded of each troop. [147]
 - Where the game's Done is grey and Enter does nothing, the mod says the game's reason. [147]
 - The coin's picture inside the game's texts is the game's own word for its money, "Denars" in English, in the game's language: the owner's answer. Where the game's sentence says the word after the picture, it is said once. [152]
+- The town management screen says three things in words that it shows another way, by the owner's answer to Q81: a project's level, a picture on its card; its progress, as a percentage where the game's words give none; and the reserve's gold, a slider in a popup, as a row with Left and Right. [152, 153]
 - A sign alone in a text box, typed, deleted, selected or where the cursor lands, goes to the screen reader as itself, for its own word: the owner's answer, to be heard in the game. The space keeps the word "space". It replaces the names of round 150. [152]
 - A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
 
@@ -188,6 +196,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A tour speaks nothing, and every line goes into its log. The first tour walks each screen's rows as they stand when it opens; tabs come in a later round. [131]
 - The tour answers no question, the game's question about a module's version included: it waits for a save that names the versions the game loads. [131]
 - The tour waits for now, with no full run, on an Ironman save or another. Whether it may walk an Ironman save, Q71, is asked again when it is taken up. [140]
+- What the game reads in each place is a table in the repository, `src/BannerlordAccess/Services/GameKeyReads.cs`, made from the game's code with `tools/dev/game-key-reads.py` and renewed at each game update: the owner's word. [153]
 
 ## Settings
 
