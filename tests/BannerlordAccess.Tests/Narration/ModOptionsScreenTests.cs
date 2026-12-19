@@ -52,6 +52,7 @@ namespace BannerlordAccess.Tests.Narration
             _store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 _store,
+                new ControlsTab(new KeyBindings(KeyActions.All)),
                 _speech,
                 log,
                 _host,
@@ -122,7 +123,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             Press(Key.Home);
             var read = new List<string>();
-            for (int presses = 0; presses < 40; presses++)
+            for (int presses = 0; presses < 80; presses++)
             {
                 Press(Key.Down);
                 if (read.Count > 0 && read[read.Count - 1] == LastSpoken)
@@ -148,7 +149,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_host.IsHeld);
             Assert.Equal(1, _host.Taken);
             Assert.Equal(
-                "Bannerlord Access options. Sound tab, 1 of 4. Tab switches tabs. Up and Down move through the options, "
+                "Bannerlord Access options. Sound tab, 1 of 5. Tab switches tabs. Up and Down move through the options, "
                 + "H jumps to the next heading. Space switches an option on or off. Left and Right choose. "
                 + "Period explains the option. Escape closes.",
                 LastSpoken);
@@ -196,6 +197,7 @@ namespace BannerlordAccess.Tests.Narration
             var log = new LogService(_logSink);
             var screen = new ModOptionsScreen(
                 _store,
+                new ControlsTab(new KeyBindings(KeyActions.All)),
                 _speech,
                 log,
                 _host,
@@ -429,7 +431,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Sound tab, 1 of 4, 1 of 22",
+                    "Sound tab, 1 of 5, 1 of 22",
                     "Path beacon, heading, 2 of 22",
                     "Path beacon: off, 3 of 22",
                     "On course sound: tick, 4 of 22",
@@ -464,7 +466,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Scenes tab, 2 of 4, 1 of 7",
+                    "Scenes tab, 2 of 5, 1 of 7",
                     "Combat mode: on, 2 of 7",
                     "Start in first person: off, 3 of 7",
                     "Arrow turn, one press: 15 degrees, 4 of 7",
@@ -478,16 +480,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Speech tab, 3 of 4, 1 of 4",
+                    "Speech tab, 3 of 5, 1 of 4",
                     "Speaking console: on, 2 of 4",
                     "Board game repeats moves: off, 3 of 4",
                     "Close, 4 of 4",
                 },
                 RowsOfTheTab());
 
+            // The Controls tab: ModOptionsControlsTests.
+            Press(Key.Tab);
             Press(Key.Tab);
             Assert.Equal(
-                new[] { "Diagnostics tab, 4 of 4, 1 of 3", "Attack timing log: off, 2 of 3", "Close, 3 of 3" },
+                new[] { "Diagnostics tab, 5 of 5, 1 of 3", "Attack timing log: off, 2 of 3", "Close, 3 of 3" },
                 RowsOfTheTab());
         }
 
@@ -496,16 +500,24 @@ namespace BannerlordAccess.Tests.Narration
         {
             Open();
             var read = new List<string>();
+            int closes = 0;
             foreach (string tab in ModOptions.Tabs)
             {
                 List<string> rows = RowsOfTheTab();
                 Assert.StartsWith(tab + " tab, ", rows[0]);
-                read.AddRange(rows);
+                closes += rows.Count(row => row.StartsWith("Close, "));
+
+                // The Controls tab has keys in place of options: ModOptionsControlsTests.
+                if (tab != ModOptions.Controls)
+                {
+                    read.AddRange(rows);
+                }
+
                 Press(Key.Tab);
             }
 
             Assert.All(ModOptions.All, option => Assert.Single(read, row => row.StartsWith(option.Label + ": ")));
-            Assert.Equal(ModOptions.Tabs.Count, read.Count(row => row.StartsWith("Close, ")));
+            Assert.Equal(ModOptions.Tabs.Count, closes);
         }
 
         [Fact]
@@ -513,18 +525,20 @@ namespace BannerlordAccess.Tests.Narration
         {
             Open();
             Press(Key.Down);
-            Assert.Equal("Sound tab, 1 of 4, 1 of 22", LastSpoken);
+            Assert.Equal("Sound tab, 1 of 5, 1 of 22", LastSpoken);
 
             Press(Key.Right);
-            Assert.Equal("Scenes tab, 2 of 4", LastSpoken);
+            Assert.Equal("Scenes tab, 2 of 5", LastSpoken);
             Press(Key.Right);
-            Assert.Equal("Speech tab, 3 of 4", LastSpoken);
+            Assert.Equal("Speech tab, 3 of 5", LastSpoken);
             Press(Key.Right);
-            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+            Assert.Equal("Controls tab, 4 of 5", LastSpoken);
             Press(Key.Right);
-            Assert.Equal("Sound tab, 1 of 4", LastSpoken);
+            Assert.Equal("Diagnostics tab, 5 of 5", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Sound tab, 1 of 5", LastSpoken);
             Press(Key.Left);
-            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+            Assert.Equal("Diagnostics tab, 5 of 5", LastSpoken);
 
             // Still on the tab row: the next row down is the tab's first.
             Press(Key.Down);
@@ -543,17 +557,17 @@ namespace BannerlordAccess.Tests.Narration
             int spoken = _speech.Announced.Count;
 
             Press(Key.Tab);
-            Assert.Equal(new[] { "Scenes tab, 2 of 4" }, SpokenSince(spoken));
+            Assert.Equal(new[] { "Scenes tab, 2 of 5" }, SpokenSince(spoken));
             Press(Key.Down);
             Assert.Equal("Combat mode: on, 2 of 7", LastSpoken);
 
             Press(Key.Tab, Key.LeftShift);
-            Assert.Equal("Sound tab, 1 of 4", LastSpoken);
+            Assert.Equal("Sound tab, 1 of 5", LastSpoken);
             Press(Key.Down);
             Assert.Equal("Path beacon, heading, 2 of 22", LastSpoken);
 
             Press(Key.Tab, Key.LeftShift);
-            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+            Assert.Equal("Diagnostics tab, 5 of 5", LastSpoken);
         }
 
         [Fact]
@@ -567,7 +581,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Left and Right switch the tab.", LastSpoken);
             Press(Key.Up);
             Press(Key.Down);
-            Assert.Equal("Sound tab, 1 of 4, 1 of 22", LastSpoken);
+            Assert.Equal("Sound tab, 1 of 5, 1 of 22", LastSpoken);
             Assert.True(_screen.IsOpen);
         }
 
@@ -593,7 +607,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Press(Key.Home);
 
-            Assert.Equal("Bannerlord Access options. Speech tab, 3 of 4", LastSpoken);
+            Assert.Equal("Bannerlord Access options. Speech tab, 3 of 5", LastSpoken);
         }
 
         [Fact]
@@ -608,11 +622,11 @@ namespace BannerlordAccess.Tests.Narration
 
             // No word of the heading key: this tab has no headings.
             Assert.Equal(
-                "Bannerlord Access options. Scenes tab, 2 of 4. Tab switches tabs. Up and Down move through the options. "
+                "Bannerlord Access options. Scenes tab, 2 of 5. Tab switches tabs. Up and Down move through the options. "
                 + "Space switches an option on or off. Left and Right choose. Period explains the option. Escape closes.",
                 LastSpoken);
             Press(Key.Down);
-            Assert.Equal("Scenes tab, 2 of 4, 1 of 7", LastSpoken);
+            Assert.Equal("Scenes tab, 2 of 5, 1 of 7", LastSpoken);
         }
 
         [Fact]
@@ -833,7 +847,7 @@ namespace BannerlordAccess.Tests.Narration
                 _ => throw new System.UnauthorizedAccessException("held"),
                 new LogService(_logSink));
             var screen = new ModOptionsScreen(
-                failing, _speech, new LogService(_logSink), _host,
+                failing, new ControlsTab(new KeyBindings(KeyActions.All)), _speech, new LogService(_logSink), _host,
                 shown => _coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
                 hidden => _coordinator.OnMovieReleased(hidden));
             screen.Toggle();

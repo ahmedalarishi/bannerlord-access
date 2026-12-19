@@ -27,6 +27,9 @@ namespace BannerlordAccess.Narration
         public const string Sound = "Sound";
         public const string Scenes = "Scenes";
         public const string Speech = "Speech";
+
+        /// <summary>The keys a player can change (round 153): its rows are the catalog's, not options (<see cref="ControlsTab"/>).</summary>
+        public const string Controls = "Controls";
         public const string Diagnostics = "Diagnostics";
 
         /// <summary>The headings inside the Sound tab, the one long tab: what a sound is for.</summary>
@@ -39,7 +42,7 @@ namespace BannerlordAccess.Narration
         public const string InTheNextScene = "in the next scene";
 
         /// <summary>The tabs of the options screen, in its order.</summary>
-        public static readonly IReadOnlyList<string> Tabs = new[] { Sound, Scenes, Speech, Diagnostics };
+        public static readonly IReadOnlyList<string> Tabs = new[] { Sound, Scenes, Speech, Controls, Diagnostics };
 
         private static readonly IReadOnlyList<ModOptionChoice> OffOrOn = new[]
         {

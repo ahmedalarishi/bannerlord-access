@@ -370,6 +370,7 @@ namespace BannerlordAccess
             // Nothing of it exists in the game while it is closed.
             _modOptions = new ModOptionsScreen(
                 store,
+                new ControlsTab(bindings),
                 _screenReader,
                 _log,
                 _modalHost,

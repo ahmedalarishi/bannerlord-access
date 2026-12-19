@@ -65,6 +65,10 @@ namespace BannerlordAccess.Tests.Input
 
         internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) => new ModOptionsHotkeys(Keys(input), screen);
 
+        /// <summary>The same over keys a player chose (round 153), with the modes they are read with.</summary>
+        internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen, KeyBindings bindings, KeyModes modes) =>
+            new ModOptionsHotkeys(Keys(input, modes, bindings: bindings), screen);
+
         internal static HearingQuizHotkeys HearingQuiz(IInputSource input, HearingQuiz quiz) => new HearingQuizHotkeys(Keys(input), quiz);
 
         internal static ConsoleHotkeys Console(IInputSource input, ConsoleWindow console, Func<bool>? isAltHeld = null) =>

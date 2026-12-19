@@ -72,6 +72,21 @@ namespace BannerlordAccess.Services
         Screen,
     }
 
+    /// <summary>
+    /// The words of the modes where a player meets them (round 153): a mode's own keys stand
+    /// under its heading on the Controls tab, as a place's keys under the place's. A mode that a
+    /// key can act in alone has its heading here.
+    /// </summary>
+    internal static class KeyModeNames
+    {
+        internal static string Heading(KeyMode mode) => mode switch
+        {
+            KeyMode.Combat => "In the combat mode",
+            KeyMode.Screen => "On a screen that takes the keys",
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "A key that is always the mod's acts in no mode alone."),
+        };
+    }
+
     /// <summary>Whether the modes hold, and if not, why.</summary>
     internal enum KeyModeUse
     {

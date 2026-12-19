@@ -14,7 +14,8 @@ namespace BannerlordAccess.Narration
     /// Its rows are the options table (<see cref="ModOptions"/>), a tab at a time (round
     /// 146, the owner's word: as the game's own options have them). The first row names the
     /// tab that shows; Left and Right on it turn the tab, and Tab and Shift plus Tab turn it
-    /// from any row. It opens on the tab that was open last in the session.
+    /// from any row. It opens on the tab that was open last in the session. The Controls tab
+    /// has the keys a player can change in place of options (round 153, <see cref="ControlsTab"/>).
     ///
     /// Space switches a switch; Left and Right choose; Period explains; a change holds
     /// at once, is spoken, and is written to the settings file by the store. There is no
@@ -32,6 +33,7 @@ namespace BannerlordAccess.Narration
         public const string ClosedLine = "Options closed.";
 
         private readonly SettingsStore _store;
+        private readonly ControlsTab _controls;
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
         private readonly IModalHost _host;
@@ -47,6 +49,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The tab that shows, by its place in ModOptions.Tabs. It stays while the screen is closed.</summary>
         private int _tab;
 
+        /// <param name="controls">The Controls tab: the keys a player can change.</param>
         /// <param name="show">Puts the screen on the mod's screen stack, as a screen of the game is put there.</param>
         /// <param name="hide">Takes it off again.</param>
         /// <param name="ensureSoundOutput">
@@ -58,6 +61,7 @@ namespace BannerlordAccess.Narration
         /// <param name="isOnTop">Whether the screen is still the last one on the mod's screen stack: false once the game has brought up a screen of its own over it.</param>
         public ModOptionsScreen(
             SettingsStore store,
+            ControlsTab controls,
             IScreenReaderService speech,
             LogService log,
             IModalHost host,
@@ -69,6 +73,7 @@ namespace BannerlordAccess.Narration
             Func<bool>? isOnTop = null)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
+            _controls = controls ?? throw new ArgumentNullException(nameof(controls));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -93,7 +98,7 @@ namespace BannerlordAccess.Narration
         public bool HasKeyboard => _open && _host.HasKeyboard;
 
         /// <summary>The keys, said when the screen opens. The heading key is named on a tab that has headings.</summary>
-        public string Hint =>
+        public string Hint => IsOnTheControls ? _controls.Hint :
             "Tab switches tabs. Up and Down move through the options"
             + (OptionsOfTheTab.Any(option => option.Heading != null) ? ", H jumps to the next heading. " : ". ")
             + "Space switches an option on or off. Left and Right choose. Period explains the option. Escape closes.";
@@ -103,6 +108,8 @@ namespace BannerlordAccess.Narration
 
         private IEnumerable<ModOption> OptionsOfTheTab => ModOptions.All.Where(option => option.Tab == ModOptions.Tabs[_tab]);
 
+        private bool IsOnTheControls => ModOptions.Tabs[_tab] == ModOptions.Controls;
+
         public static ScreenDescriptor CreateDescriptor()
         {
             return new ScreenDescriptor(ScreenName)
@@ -110,7 +117,12 @@ namespace BannerlordAccess.Narration
                 AnnounceBody = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
                 CustomListSource = (viewModel, log) => (viewModel as ModOptionsScreen)?.CreateSource(),
                 DynamicAttachHint = (viewModel, log) => (viewModel as ModOptionsScreen)?.Hint,
-                ItemInspect = (item, log) => item is ModOption option ? Explain(option) : null,
+                ItemInspect = (item, log) => item switch
+                {
+                    ModOption option => Explain(option),
+                    KeySlot slot => KeyChoiceWords.Explain(slot),
+                    _ => null,
+                },
                 TabSwitch = (viewModel, log, direction) => (viewModel as ModOptionsScreen)?.TurnTab(direction) != null,
                 TabAnnounce = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
             };
@@ -237,6 +249,11 @@ namespace BannerlordAccess.Narration
             {
                 new PanelRow(() => TabLine, adjust: TurnTab, refusal: () => "Left and Right switch the tab."),
             };
+            if (IsOnTheControls)
+            {
+                rows.AddRange(_controls.Rows());
+            }
+
             string? above = null;
             foreach (ModOption option in OptionsOfTheTab)
             {

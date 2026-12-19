@@ -51,8 +51,11 @@ namespace BannerlordAccess.Tests.Narration
             int[] tabOfEach = ModOptions.All.Select(option => ModOptions.Tabs.ToList().IndexOf(option.Tab)).ToArray();
 
             Assert.Equal(tabOfEach.OrderBy(index => index), tabOfEach);
-            Assert.Equal(new[] { "Sound", "Scenes", "Speech", "Diagnostics" }, ModOptions.Tabs);
-            Assert.All(ModOptions.Tabs, tab => Assert.Contains(ModOptions.All, option => option.Tab == tab));
+            Assert.Equal(new[] { "Sound", "Scenes", "Speech", "Controls", "Diagnostics" }, ModOptions.Tabs);
+
+            // The Controls tab has the keys a player can change, and no option (round 153).
+            Assert.All(ModOptions.Tabs.Where(tab => tab != ModOptions.Controls), tab => Assert.Contains(ModOptions.All, option => option.Tab == tab));
+            Assert.DoesNotContain(ModOptions.All, option => option.Tab == ModOptions.Controls);
         }
 
         /// <summary>The labels of the options under one heading of the Sound tab, in the screen's order.</summary>
