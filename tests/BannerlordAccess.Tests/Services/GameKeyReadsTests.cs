@@ -111,6 +111,43 @@ namespace BannerlordAccess.Tests.Services
             Assert.All(keysOfTheGames, each => Assert.Contains(GameKeyReads.Where(each.Place), read => read.GameKey == each.GameKey));
         }
 
+        /// <summary>
+        /// The catalog's own keys against the table, with the game's keys where they start:
+        /// each meeting known stands here, with why, and a new one fails.
+        /// </summary>
+        [Fact]
+        public void The_catalogs_own_keys_meet_the_games_only_where_known()
+        {
+            Assert.Equal(Known, GameKeyClashes.Of(new KeyBindings(KeyActions.All)).Select(clash => clash.ToString()));
+        }
+
+        /// <summary>Where the catalog's own keys meet the game's, in the catalog's order.</summary>
+        private static readonly string[] Known =
+        {
+            // Found in round 153: in a scene the game's taunt wheel reads O whatever is held, so
+            // it opens while Ctrl plus O is down. Q82 asks the owner whether the mod takes it.
+            "Anywhere.Objectives on Ctrl+O and CombatHotKeyCategory Cheer in Scene both answer",
+
+            // The game's Enter does nothing in the smithy the mod narrates: SmithyEnterPatch, by
+            // the owner's answer of round 122.
+            "Smithy.MainRow on Shift+Enter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
+            "Smithy.MainRow on Shift+NumpadEnter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
+
+            // Ruling 148: in the combat mode P and B are the mod's alone; outside it they do what
+            // they did before, and the game may act on them too.
+            "Scene.PickUp on P takes GenericCampaignPanelsGameKeyCategory PartyWindow in Scene, in the Combat mode",
+            "Scene.PickUp on P and GenericCampaignPanelsGameKeyCategory PartyWindow in Scene both answer, outside the Combat mode",
+            "Scene.NextWeapon on B takes GenericCampaignPanelsGameKeyCategory BannerWindow in Scene, in the Combat mode",
+            "Scene.NextWeapon on B and GenericCampaignPanelsGameKeyCategory BannerWindow in Scene both answer, outside the Combat mode",
+
+            // Ruling 148: in the combat mode J, K, L and I are the fight's alone, and outside it
+            // the game's alone.
+            "Scene.SwingLeft on J takes GenericCampaignPanelsGameKeyCategory QuestsWindow in Scene, in the Combat mode",
+            "Scene.SwingRight on L takes GenericCampaignPanelsGameKeyCategory ClanWindow in Scene, in the Combat mode",
+            "Scene.Overhead on I takes GenericCampaignPanelsGameKeyCategory InventoryWindow in Scene, in the Combat mode",
+            "Scene.Thrust on K takes GenericCampaignPanelsGameKeyCategory KingdomWindow in Scene, in the Combat mode",
+        };
+
         private static KeyPlace Place(string id) => KeyPlace.All.Single(place => place.Id == id);
 
         private static GameKeyRead Read(string place, string name) =>

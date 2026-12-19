@@ -198,7 +198,7 @@ namespace BannerlordAccess.Services
         /// </summary>
         internal bool IsTakenBy(KeyChord claimed, KeyBindings bindings) => KeyNow(bindings) == claimed.Key && KeyClaims.Takes(claimed, Needs);
 
-        /// <summary>For the log: "CombatHotKeyCategory DropWeapon, Scene".</summary>
-        public override string ToString() => (GameKey?.Category ?? HotKey?.Category) + " " + Name + ", " + Place.Id;
+        /// <summary>For the log: "CombatHotKeyCategory DropWeapon in Scene".</summary>
+        public override string ToString() => (GameKey?.Category ?? HotKey?.Category) + " " + Name + " in " + Place.Id;
     }
 }

@@ -31,6 +31,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Keys
 
 - **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
+- **Q82.** Ctrl plus O reads the objectives everywhere. In a scene the game's taunt wheel reads O whatever is held, so the wheel opens while Ctrl plus O is down and closes as the keys come up. It taunts only if the mouse chose a taunt meanwhile. Read from the game's code, v1.5.7; no log shows it yet. The proposal: the mod takes Ctrl plus O from the game, as it takes Ctrl plus tilde, so a plain O stays the game's taunt. [153]
 
 ## Sound
 
