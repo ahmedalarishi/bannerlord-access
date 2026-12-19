@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BannerlordAccess.Narration
 {
@@ -63,6 +64,20 @@ namespace BannerlordAccess.Narration
         /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
         /// probe). All reads live per call.
         /// </summary>
+        /// <summary>
+        /// Why no focus point can go into a skill, as the game says it: the last line of the
+        /// hint on the button that adds one, which shows while the button is grey too. Its
+        /// lines are "Focus Points", the focus the skill has, and then the reason (SkillVM.
+        /// RefreshCanAddFocus and CampaignUIHelper.GetAddFocusHintString, read from the game's
+        /// code, v1.5.7). Null where the hint has no text.
+        /// </summary>
+        private static string? WhyNoFocus(object skill, Services.LogService log)
+        {
+            string? hint = ReflectionAccess.ReadPropertyAsText(skill, "AddFocusHint.HintText", log);
+            string? reason = (hint ?? string.Empty).Split('\n').Select(line => line.Trim()).LastOrDefault(line => line.Length > 0);
+            return string.IsNullOrEmpty(reason) ? null : reason;
+        }
+
         internal static ListSource? CreateCharacterSheetSource(object viewModel, Services.LogService log)
         {
             object? drilledSkill = null;
@@ -421,6 +436,21 @@ namespace BannerlordAccess.Narration
 
                             break;
                     }
+                },
+                // Round 154: a skill whose focus cannot rise says why, in the game's words.
+                activationRefusalAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return null;
+                    }
+
+                    (_, object? item, string kind) = flat[index];
+                    return (kind == "skill" || kind == "skillRow") && item != null
+                        && !ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log)
+                        ? WhyNoFocus(item, log)
+                        : null;
                 },
                 itemAt: index =>
                 {

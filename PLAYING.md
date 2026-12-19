@@ -1377,7 +1377,9 @@ browses as one list:
   by their full names ("Vigor"), while the screen itself shows abbreviations like
   "VIG". Space spends an attribute point on the focused attribute.
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
-  focus". Space spends a focus point on the focused skill. Right opens the skill's
+  focus". Space spends a focus point on the focused skill. Where none can go, Space
+  says the game's reason, as its grey button's hint has it: "You don't have enough
+  points", or "You cannot give anymore focus points to this skill". Right opens the skill's
   details: its description, governing attribute, learning rate, how the skill is
   actually learned (the same hover text sighted players get), its effect lines, and
   every perk with its unlock level, state (locked, ready to choose, active, not chosen,
