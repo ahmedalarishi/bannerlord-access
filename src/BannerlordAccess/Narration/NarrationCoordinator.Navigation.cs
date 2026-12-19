@@ -522,6 +522,7 @@ namespace BannerlordAccess.Narration
                 },
                 popupOutcomeAt: index => index < prefix ? null : inner?.PopupOutcomeAt?.Invoke(index - prefix),
                 detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix),
+                putBackAt: index => index < prefix ? null : inner?.PutBackAt?.Invoke(index - prefix),
                 marksAt: inner?.MarksAt == null
                     ? (Func<int, RowMarks>?)null
                     : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix),
@@ -656,6 +657,29 @@ namespace BannerlordAccess.Narration
             {
                 _playActivationSound?.Invoke();
                 _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
+        /// Backspace: puts the row's default back, where it has one (round 153, the keys of the
+        /// mod's Controls tab), and says what came of it. A row without one leaves the key alone,
+        /// without a word.
+        /// </summary>
+        public void PutBackCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context?.Source?.PutBackAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0 || IsGridActive(context))
+            {
+                return;
+            }
+
+            string? answer = ReflectionAccess.Guard<string?>(_log, "row put back", null,
+                () => context.Source.PutBackAt(context.Navigator.CurrentIndex));
+            if (answer != null)
+            {
+                _screenReader.Announce(answer, AnnouncementPriority.Interrupt);
             }
         }
 

@@ -136,6 +136,14 @@ namespace BannerlordAccess.Services
             "Answer", "Choose an answer", "Chooses that answer in a conversation.",
             Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9);
 
+        /// <summary>
+        /// Round 153, the owner's word on the plan of the keys a player can change. The game
+        /// reads Backspace in the encyclopedia, to go back, and in its text fields: no row there
+        /// has a default to put back, and in a text field the field keeps it.
+        /// </summary>
+        internal static readonly KeyAction PutBack = Here.Mod(
+            "PutBack", "Put the default back", "On the Controls tab of the mod's options, gives the key on the row its default again.", Key.BackSpace);
+
         internal static readonly KeyAction Back = Here.Game(
             "Back", "Back", "The game's own back or cancel. It also closes the mod's own screens.",
             KeyReads.WentDown | KeyReads.CameUp, Key.Escape);

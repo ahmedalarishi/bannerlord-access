@@ -74,6 +74,7 @@ namespace BannerlordAccess.Input
                 { ScreenActions.PreviousTab, coordinator.PreviousTab },
                 { ScreenActions.SecondAction, SecondActionOrTheWholeStack },
                 { ScreenActions.Activate, Activate },
+                { ScreenActions.PutBack, PutBack },
                 { ScreenActions.Answer, key => coordinator.ActivateItemAtPosition(key + 1) },
                 // Back stays the game's everywhere (the mod only listens); a popup that says
                 // what its close means is told, to speak it once it closes.
@@ -238,6 +239,15 @@ namespace BannerlordAccess.Input
             }
 
             return false;
+        }
+
+        /// <summary>A text field of the game's deletes a letter with Backspace: the row behind it keeps its default (round 153).</summary>
+        private void PutBack()
+        {
+            if (!_caret.IsInATextBox)
+            {
+                _coordinator.PutBackCurrentItem();
+            }
         }
 
         /// <summary>A screen that is hosted in a campaign's mission yields the letter to the game, whose fleet key it is there (round 70).</summary>

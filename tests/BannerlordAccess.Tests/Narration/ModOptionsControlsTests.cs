@@ -19,7 +19,9 @@ namespace BannerlordAccess.Tests.Narration
     /// Enter or Space on a row waits for the new key, which counts once every key is up again,
     /// and no other key of the mod acts meanwhile. Escape cancels. A key that another action has,
     /// or that the game reads where the action works, is said before it holds, and Enter or
-    /// Escape decides: the owner's word.
+    /// Escape decides: the owner's word. Backspace puts a row's default back, with the same
+    /// question where another action has that key now, and the row before Close puts every key
+    /// back, once Enter says so.
     /// </summary>
     public class ModOptionsControlsTests
     {
@@ -199,6 +201,7 @@ namespace BannerlordAccess.Tests.Narration
                 "Overhead strike: I",
                 "Thrust: K",
                 "Block: H",
+                "Put all keys back",
                 "Close",
             };
             Assert.Equal(rows.Select((row, index) => $"{row}, {index + 1} of {rows.Length}"), RowsOfTheTab());
@@ -214,7 +217,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(slots, slot => Assert.Equal(
                 slots.Count(other => other.Action.Name == slot.Action.Name),
                 rows.Count(row => row.StartsWith(slot.Action.Name + ": "))));
-            Assert.Equal(slots.Length, rows.Count(row => !row.Contains(", heading, ") && !row.StartsWith("Controls tab") && !row.StartsWith("Close")));
+            Assert.Equal(slots.Length, rows.Count(row => !row.Contains(", heading, ") && !row.StartsWith("Controls tab") && !row.StartsWith("Put all keys back") && !row.StartsWith("Close")));
         }
 
         [Fact]
@@ -266,7 +269,8 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Bannerlord Access options. Controls tab, 4 of 5. Tab switches tabs. Up and Down move through the keys, "
-                + "H jumps to the next heading. Enter or Space chooses a new key. Period explains the key. Escape closes.",
+                + "H jumps to the next heading. Enter or Space chooses a new key. Backspace puts the default back. Period explains the key. "
+                + "Escape closes.",
                 LastSpoken);
         }
 
@@ -520,6 +524,141 @@ namespace BannerlordAccess.Tests.Narration
             Frame();
 
             Assert.False(_screen.IsOpen);
+            Assert.False(_modes.IsChoosingAKey);
+        }
+
+        [Fact]
+        public void ASentenceThatBeginsWithASign_BeginsWithACapital()
+        {
+            ChooseFor("Turn to the path");
+
+            Press(Key.CloseBraces);
+
+            Assert.Equal(
+                "Right bracket is Next target's. Enter gives it to Turn to the path, and Next target then has no key. Escape cancels.", LastSpoken);
+        }
+
+        // ---- putting keys back -----------------------------------------------------------------------
+
+        [Fact]
+        public void BackspaceOnAKeysRow_PutsItsDefaultBack()
+        {
+            ChooseFor("Next target");
+            Press(Key.F10);
+
+            Press(Key.BackSpace);
+
+            Assert.Equal("Next target: right bracket.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Key put back on the Controls tab: Scene.NextTarget.");
+        }
+
+        [Fact]
+        public void BackspaceOnARowThatHasItsDefault_SaysSo()
+        {
+            OpenTheControls();
+            GoTo("Next target");
+
+            Press(Key.BackSpace);
+
+            Assert.Equal("Next target has its default already.", LastSpoken);
+            Assert.False(_modes.IsChoosingAKey);
+        }
+
+        [Fact]
+        public void BackspaceWhereAnotherHasTheDefaultNow_AsksFirst_AndEnterTakesItBack()
+        {
+            ChooseFor("Turn to the path");
+            Press(Key.CloseBraces);
+            Press(Key.Enter);
+            Press(Key.Home);
+            GoTo("Next target: no key");
+
+            Press(Key.BackSpace);
+            Assert.Equal(
+                "Right bracket is Turn to the path's. Enter gives it back to Next target, and Turn to the path then has no key. Escape cancels.",
+                LastSpoken);
+            Press(Key.Enter);
+
+            Assert.Equal("Next target: right bracket.", LastSpoken);
+            Assert.Equal("CloseBraces", KeysOf(SceneActions.NextTarget.Slots[0]));
+            Assert.Equal(string.Empty, KeysOf(SceneActions.TurnToPath.Slots[0]));
+        }
+
+        [Fact]
+        public void BackspaceWhereAnotherHasTheDefaultNow_EscapeLeavesBothAsTheyWere()
+        {
+            ChooseFor("Turn to the path");
+            Press(Key.CloseBraces);
+            Press(Key.Enter);
+            Press(Key.Home);
+            GoTo("Next target: no key");
+            Press(Key.BackSpace);
+
+            Press(Key.Escape);
+
+            Assert.Equal("Cancelled. Next target: no key.", LastSpoken);
+            Assert.Equal("CloseBraces", KeysOf(SceneActions.TurnToPath.Slots[0]));
+            Assert.True(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void BackspaceOnAHeadingOrOnTheLastRows_SaysNothing()
+        {
+            OpenTheControls();
+            foreach (string row in new[] { "In a scene", "Put all keys back", "Close" })
+            {
+                GoTo(row);
+                int spoken = _speech.Announced.Count;
+
+                Press(Key.BackSpace);
+
+                Assert.Equal(spoken, _speech.Announced.Count);
+            }
+        }
+
+        [Fact]
+        public void PutAllKeysBack_AsksFirst_AndEnterPutsEveryKeyBack()
+        {
+            ChooseFor("Next target");
+            Press(Key.F10);
+            GoTo("Put all keys back");
+
+            Press(Key.Space);
+            Assert.Equal("Enter puts every key back to its default. Escape cancels.", LastSpoken);
+            Assert.True(_modes.IsChoosingAKey);
+            Press(Key.Enter);
+
+            Assert.Equal("Every key has its default again.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+            Assert.False(_modes.IsChoosingAKey);
+            Assert.True(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void PutAllKeysBack_EscapeCancels()
+        {
+            ChooseFor("Next target");
+            Press(Key.F10);
+            GoTo("Put all keys back");
+            Press(Key.Enter);
+
+            Press(Key.Escape);
+
+            Assert.Equal("Cancelled.", LastSpoken);
+            Assert.Equal(1, _bindings.Choices.Count);
+            Assert.True(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void PutAllKeysBack_WithEveryKeyAtItsDefault_SaysSo()
+        {
+            OpenTheControls();
+            GoTo("Put all keys back");
+
+            Press(Key.Space);
+
+            Assert.Equal("Every key has its default already.", LastSpoken);
             Assert.False(_modes.IsChoosingAKey);
         }
     }

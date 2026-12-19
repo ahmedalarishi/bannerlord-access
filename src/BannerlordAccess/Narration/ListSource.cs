@@ -30,7 +30,8 @@ namespace BannerlordAccess.Narration
             Func<IReadOnlyList<object?>?>? identities = null,
             Func<int, string?>? soundAt = null,
             Func<string?>? whatHappened = null,
-            Func<IReadOnlyList<RowMarks>>? allMarks = null)
+            Func<IReadOnlyList<RowMarks>>? allMarks = null,
+            Func<int, string?>? putBackAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -53,6 +54,7 @@ namespace BannerlordAccess.Narration
             SoundAt = soundAt;
             WhatHappened = whatHappened;
             AllMarks = allMarks;
+            PutBackAt = putBackAt;
         }
 
         public Func<int> Count { get; }
@@ -185,5 +187,12 @@ namespace BannerlordAccess.Narration
         /// own, and it answers once; null while there is nothing to tell.
         /// </summary>
         public Func<string?>? WhatHappened { get; }
+
+        /// <summary>
+        /// Backspace on a row (round 153): puts its default back, and says what came of it,
+        /// where the row has a default: the keys of the mod's Controls tab. Null for a row
+        /// without one, which leaves the key alone.
+        /// </summary>
+        public Func<int, string?>? PutBackAt { get; }
     }
 }

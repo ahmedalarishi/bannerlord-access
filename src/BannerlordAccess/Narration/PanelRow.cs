@@ -24,7 +24,8 @@ namespace BannerlordAccess.Narration
             RowMarks marks = RowMarks.None,
             object? identity = null,
             string? sound = null,
-            Func<string?>? details = null)
+            Func<string?>? details = null,
+            Func<string?>? putBack = null)
         {
             Text = text;
             Adjust = adjust;
@@ -41,12 +42,13 @@ namespace BannerlordAccess.Narration
             Identity = identity;
             Sound = sound;
             Details = details;
+            PutBack = putBack;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity, Sound, Details);
+            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack);
 
         /// <summary>
         /// A heading over the rows that follow: read with "heading", a stop for the heading key
@@ -100,6 +102,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The rest of a long row, read after its name and its disabled reason (ListSource.DetailsAt).</summary>
         public Func<string?>? Details { get; }
+
+        /// <summary>Backspace: the row's default back, and what came of it (ListSource.PutBackAt).</summary>
+        public Func<string?>? PutBack { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -190,6 +195,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Details?.Invoke() : null;
+                },
+                putBackAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].PutBack?.Invoke() : null;
                 },
                 marksAt: index =>
                 {

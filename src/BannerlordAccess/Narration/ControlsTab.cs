@@ -18,6 +18,9 @@ namespace BannerlordAccess.Narration
     /// nobody has holds at once, one they refuse is refused with the reason, and one that another
     /// action has, or the game reads there, is said first, by the owner's word, and Enter or
     /// Escape decides. Escape while it waits cancels, and leaves the screen open.
+    ///
+    /// Backspace on a row puts its default back, with the same question where another action
+    /// has that key now. The row before Close puts every key back, once Enter says so.
     /// </summary>
     internal sealed class ControlsTab
     {
@@ -29,11 +32,11 @@ namespace BannerlordAccess.Narration
         private readonly Func<GameKeyRead, string> _gameName;
         private readonly IReadOnlyList<KeySlot> _slots;
 
-        /// <summary>The row a key is chosen for, while one is.</summary>
+        /// <summary>The row a new key is waited for, while one is.</summary>
         private KeySlot? _choosingFor;
 
-        /// <summary>A key that others lose, while Enter or Escape is awaited for it.</summary>
-        private KeyChoiceVerdict? _asked;
+        /// <summary>A question that awaits Enter or Escape, while one does.</summary>
+        private Question? _asked;
 
         /// <param name="modes">The modes the key tables are read with: they all rest while a key is chosen.</param>
         /// <param name="keyboard">The keyboard, where the key is waited for.</param>
@@ -54,15 +57,15 @@ namespace BannerlordAccess.Narration
         /// <summary>The keys of the tab, said as the screen opens on it.</summary>
         internal string Hint =>
             "Tab switches tabs. Up and Down move through the keys, H jumps to the next heading. "
-            + "Enter or Space chooses a new key. Period explains the key. Escape closes.";
+            + "Enter or Space chooses a new key. Backspace puts the default back. Period explains the key. Escape closes.";
 
         /// <summary>Said after the tab's name when it is turned to.</summary>
         internal string TurnedTo => "Enter or Space chooses a new key.";
 
-        /// <summary>Whether a key is being chosen: then no other key of the mod acts.</summary>
-        internal bool IsChoosing => _choosingFor != null;
+        /// <summary>Whether a key is waited for, or the answer to a question: then no other key of the mod acts.</summary>
+        internal bool IsChoosing => _choosingFor != null || _asked != null;
 
-        /// <summary>A row for each slot, with a heading where a new place or mode begins.</summary>
+        /// <summary>A row for each slot, with a heading where a new place or mode begins, and last the row that puts every key back.</summary>
         internal IEnumerable<PanelRow> Rows()
         {
             string? above = null;
@@ -78,15 +81,17 @@ namespace BannerlordAccess.Narration
                 yield return new PanelRow(
                     () => KeyChoiceWords.Row(slot, _bindings.Of(slot)),
                     activateForResult: () => Choose(slot),
-                    item: () => slot);
+                    item: () => slot,
+                    putBack: () => PutBack(slot));
             }
+
+            yield return new PanelRow(() => KeyChoiceWords.PutAllKeysBack, activateForResult: PutAllBack);
         }
 
         /// <summary>One frame: the key waited for, once it is pressed.</summary>
         internal void Tick()
         {
-            KeySlot? slot = _choosingFor;
-            if (slot == null)
+            if (!IsChoosing)
             {
                 return;
             }
@@ -96,19 +101,20 @@ namespace BannerlordAccess.Narration
                 KeyChord? pressed = _capture.Tick();
                 if (pressed is KeyChord key)
                 {
-                    _speech.Announce(_asked == null ? Judge(slot, key) : Answer(_asked, key), AnnouncementPriority.Interrupt);
+                    string answer = _asked is Question asked ? Answer(asked, key) : Judge(_choosingFor!, key);
+                    _speech.Announce(answer, AnnouncementPriority.Interrupt);
                 }
             }
             catch (Exception exception)
             {
                 // The keys must never stay at rest: whatever failed, they act again.
-                _log.Error($"Choosing a key for {slot.Id} failed; every key acts as before.", exception);
+                _log.Error($"A key of the Controls tab could not be chosen or put back ({_asked?.What ?? _choosingFor?.Id}); every key acts as before.", exception);
                 Stop();
                 _speech.Announce(KeyChoiceWords.Failed, AnnouncementPriority.Interrupt);
             }
         }
 
-        /// <summary>Stops waiting for a key, and gives the keys back: the screen closes, or a choice is made.</summary>
+        /// <summary>Stops waiting for a key or an answer, and gives the keys back: the screen closes, or a choice is made.</summary>
         internal void Stop()
         {
             _choosingFor = null;
@@ -125,6 +131,45 @@ namespace BannerlordAccess.Narration
             _capture.Start();
             _modes.IsChoosingAKey = true;
             return KeyChoiceWords.Prompt(slot);
+        }
+
+        /// <summary>Backspace on a row: its default back, or first the question where another action has that key now.</summary>
+        private string PutBack(KeySlot slot)
+        {
+            if (!_bindings.Choices.TryGet(slot, out _))
+            {
+                return KeyChoiceWords.HasItsDefault(slot);
+            }
+
+            KeyChoiceVerdict verdict = KeyChoiceRules.Judge(_bindings, slot, slot.Defaults[0]);
+            return verdict.Losing.Count == 0
+                ? Hold(verdict)
+                : Ask(new Question(
+                    slot.Id + " put back",
+                    KeyChoiceWords.PutBackQuestion(verdict, _bindings.Of),
+                    () => Hold(verdict),
+                    () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot))));
+        }
+
+        /// <summary>The row before Close: every key's default back, once Enter says so.</summary>
+        private string PutAllBack()
+        {
+            if (_bindings.Choices.Count == 0)
+            {
+                return KeyChoiceWords.AllAtTheirDefaults;
+            }
+
+            return Ask(new Question(
+                "every key put back",
+                KeyChoiceWords.PutAllQuestion,
+                () =>
+                {
+                    int dropped = _bindings.Choices.Count;
+                    _bindings.Choose(KeyChoices.None);
+                    _log.Info($"Every key put back on the Controls tab: {dropped} choice{(dropped == 1 ? string.Empty : "s")} dropped.");
+                    return KeyChoiceWords.AllPutBack;
+                },
+                () => KeyChoiceWords.NothingPutBack));
         }
 
         /// <summary>The key pressed for the slot, as the rules judge it.</summary>
@@ -154,34 +199,53 @@ namespace BannerlordAccess.Narration
                 return Hold(verdict);
             }
 
-            _asked = verdict;
-            _capture.Start();
-            return KeyChoiceWords.Question(verdict, _gameName);
+            string question = verdict.PutsTheKeysBack
+                ? KeyChoiceWords.PutBackQuestion(verdict, _bindings.Of)
+                : KeyChoiceWords.Question(verdict, _gameName);
+            return Ask(new Question(
+                slot.Id + "=" + verdict.Chord,
+                question,
+                () => Hold(verdict),
+                () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot))));
         }
 
-        /// <summary>The key pressed at the question: Enter holds the choice, Escape cancels it, and any other says the question again.</summary>
-        private string Answer(KeyChoiceVerdict asked, KeyChord pressed)
+        /// <summary>A question that Enter or Escape answers: every key rests until then.</summary>
+        private string Ask(Question question)
+        {
+            _choosingFor = null;
+            _asked = question;
+            _capture.Start();
+            _modes.IsChoosingAKey = true;
+            return question.Words;
+        }
+
+        /// <summary>The key pressed at a question: Enter says yes, Escape no, and any other says the question again.</summary>
+        private string Answer(Question asked, KeyChord pressed)
         {
             if (IsKeyOf(ScreenActions.Confirm, pressed))
             {
-                return Hold(asked);
+                Stop();
+                return asked.Yes();
             }
 
             if (IsKeyOf(ScreenActions.Back, pressed))
             {
                 Stop();
-                return KeyChoiceWords.Cancelled(asked.Slot, _bindings.Of(asked.Slot));
+                return asked.No();
             }
 
             _capture.Start();
-            return KeyChoiceWords.Question(asked, _gameName);
+            return asked.Words;
         }
 
         private string Hold(KeyChoiceVerdict verdict)
         {
             Stop();
             _bindings.Choose(verdict.Apply(_bindings.Choices));
-            _log.Info($"Key chosen on the Controls tab: {verdict.Slot.Id}={verdict.Chord}"
+            string done = verdict.PutsTheKeysBack
+                ? $"Key put back on the Controls tab: {verdict.Slot.Id}"
+                : $"Key chosen on the Controls tab: {verdict.Slot.Id}={verdict.Chord}";
+            _log.Info(done
                 + (verdict.Losing.Count == 0 ? string.Empty : ", which " + string.Join(" and ", verdict.Losing.Select(loser => loser.Id)) + " lost")
                 + (verdict.PutsTheKeysBack || verdict.GameLoses.Count == 0 ? string.Empty : ", which the game's " + string.Join(" and ", verdict.GameLoses) + " lost")
                 + ".");
@@ -190,5 +254,25 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Whether the key pressed is one of the action's, whatever was held with it: the question's Enter and Escape are the screens' own.</summary>
         private static bool IsKeyOf(KeyAction action, KeyChord pressed) => action.Defaults.Any(chord => chord.Key == pressed.Key);
+
+        /// <summary>A question of the tab: what it is about, for the log; what is said; and what Enter and Escape do.</summary>
+        private sealed class Question
+        {
+            internal Question(string what, string words, Func<string> yes, Func<string> no)
+            {
+                What = what;
+                Words = words;
+                Yes = yes;
+                No = no;
+            }
+
+            internal string What { get; }
+
+            internal string Words { get; }
+
+            internal Func<string> Yes { get; }
+
+            internal Func<string> No { get; }
+        }
     }
 }

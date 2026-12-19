@@ -2088,6 +2088,7 @@ The game's own keys stand here as the game sets them at first. Where you gave on
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
 - Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
+- Backspace: on the Controls tab of the mod's options, puts the key on the row back to its default.
 - Escape: the game's own "back" or "cancel".
 - A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: the game's own keys for everything at once. The mod says what they moved.
 

@@ -119,6 +119,7 @@ namespace BannerlordAccess.Tests.Input
                         return null;
                     },
                     alternateAt: index => Rows[index] + "'s second action",
+                    putBackAt: index => Rows[index] + " is put back",
                     marksAt: index => index == 1 || index == 7 ? RowMarks.Heading : index == 8 ? RowMarks.MainAction : RowMarks.None),
                 AdjustMagnitudes = true,
                 ItemInspect = (item, log) => $"Details of {item}",
@@ -150,6 +151,7 @@ namespace BannerlordAccess.Tests.Input
         /// <summary>What every key does on the list.</summary>
         private static readonly string[] OnAListLines =
         {
+            "BackSpace: Five is put back",
             "Tab: turns the tab by 1 | The new tab; Shift: turns the tab by -1 | The new tab; Ctrl+Shift: turns the tab by -1 | The new tab",
             "U: Five's second action",
             "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
@@ -181,7 +183,7 @@ namespace BannerlordAccess.Tests.Input
                 new[]
                 {
                     Key.O, Key.Slash, Key.Period, Key.U, Key.Down, Key.Up, Key.Left, Key.Right, Key.Home, Key.End,
-                    Key.H, Key.F1, Key.Tab, Key.Space,
+                    Key.H, Key.F1, Key.Tab, Key.Space, Key.BackSpace,
                 },
                 (keys, held) => AList().Tapped(held, keys));
         }
@@ -216,8 +218,9 @@ namespace BannerlordAccess.Tests.Input
         /// cursor, and Ctrl plus A selects its text, as in every text field. The list gives way
         /// to them. Each says where the cursor stands, here the first letter, or with Ctrl the
         /// first word. Home and End are the mod's (round 151, the owner's answer to Q79): End
-        /// puts the cursor past the last letter, and with Shift selects up to there. Every other
-        /// key does what it does on the list.
+        /// puts the cursor past the last letter, and with Shift selects up to there. Backspace is
+        /// the field's too, which deletes a letter with it: the row's default stays as it is
+        /// (round 153). Every other key does what it does on the list.
         /// </summary>
         [Fact]
         public void UnderAField_TheArrowsHomeAndEndAreTheFields_AndEveryOtherKeyIsTheLists()
@@ -231,6 +234,7 @@ namespace BannerlordAccess.Tests.Input
             };
             List<string> expected = OnAListLines.Select(line => fields.TryGetValue(line.Substring(0, line.IndexOf(':')), out string? field) ? field : line).ToList();
             expected.Insert(expected.FindIndex(line => line.StartsWith("H:", StringComparison.Ordinal)), "A: nothing; Ctrl: a; Ctrl+Shift: a");
+            expected.Remove("BackSpace: Five is put back");
 
             KeySweep.AssertEveryKey(expected, (key, held) => AListUnderAField().Tapped(held, key));
         }
