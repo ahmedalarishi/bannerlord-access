@@ -17,6 +17,12 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed class TownManagementList : ScreenRows
     {
+        /// <summary>
+        /// The kind of the number that is the town's construction: DescriptionType.Production
+        /// of TownManagementDescriptionItemVM, read from the game's code, v1.5.7.
+        /// </summary>
+        internal const int ConstructionKind = 1;
+
         /// <summary>The drop target that ExecuteChangeQueueOrder acts for (SettlementProjectSelectionVM, v1.5.7).</summary>
         private const string QueueTag = "CurrentDevelopmentQueue";
 
@@ -145,37 +151,62 @@ namespace BannerlordAccess.Narration
         /// after every change (RefreshTownManagementStats), so a number is known by its title.
         /// </summary>
         private PanelRow NumberRow(object stat) => new PanelRow(
-            () => KnownScreens.StatText(
-                Text(stat, "Title"),
-                Number(stat, "Value").ToString(CultureInfo.InvariantCulture),
-                Number(stat, "ValueChange"),
-                Is(stat, "IsWarning")),
+            () => NumberText(stat),
             refusal: () => NoActionHere,
             item: Details(() => Tooltip(stat, "Hint")),
             identity: ("stat", Text(stat, "Title")));
 
+        private string NumberText(object stat) =>
+            KnownScreens.StatText(
+                Text(stat, "Title"),
+                Number(stat, "Value").ToString(CultureInfo.InvariantCulture),
+                Number(stat, "ValueChange"),
+                Is(stat, "IsWarning"));
+
         /// <summary>
-        /// The reserve, the line under it, and the gold to add. The game adds gold in a popup
-        /// with a slider, which closes itself on the next frame unless the mouse opened it
+        /// The reserve with the game's line under it on what a boost does (round 154, the
+        /// owner's word: one row), and the gold to add. The game adds gold in a popup with a
+        /// slider, which closes itself on the next frame unless the mouse opened it
         /// (SliderPopupWidget, v1.5.7). So the row sets the slider's amount, on its steps of a
-        /// hundred, and Space confirms it as the popup's button does.
+        /// hundred, and Space confirms it as the popup's button does. The answer says the
+        /// reserve, and the construction the gold brought.
         /// </summary>
         private IEnumerable<PanelRow> ReserveRows()
         {
             object? reserve = Reserve;
-            yield return Line("reserve", () => LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount")));
-            yield return Line("reserve bonus", () => Text(reserve, "ReserveBonusText"));
+            yield return Line("reserve", () => Said(ReserveLine(reserve), Text(reserve, "ReserveBonusText")));
             yield return new PanelRow(
                 () => GoldLine(reserve),
                 adjust: direction => StepGold(reserve, direction),
                 activateForResult: () =>
                 {
                     Run(reserve, "ExecuteConfirm");
-                    return LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount"));
+                    return Sentences.Finish(Said(ReserveLine(reserve), Construction()));
                 },
                 refusal: () => Number(reserve, "CurrentGivenAmount") > 0 ? null : ListNavigator.ArrowsChangeIt,
                 marks: RowMarks.Scale,
                 identity: "gold");
+        }
+
+        private string ReserveLine(object? reserve) => LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount"));
+
+        /// <summary>
+        /// The town's construction as its number on the screen says it, found by its kind. Read
+        /// after a payment, it is the number the game made anew (the reserve's ExecuteConfirm
+        /// has the screen do it, TownManagementVM.OnReserveUpdated, v1.5.7). Null where the
+        /// screen shows none.
+        /// </summary>
+        private string? Construction()
+        {
+            object? construction = List(_town, "MiddleFirstTextList").Concat(List(_town, "MiddleSecondTextList"))
+                .FirstOrDefault(stat => Number(stat, "Type") == ConstructionKind);
+            if (construction == null)
+            {
+                Log.WarnOnce("The town management screen shows no number of construction: the answer after the gold says the reserve alone.");
+                return null;
+            }
+
+            return NumberText(construction);
         }
 
         private string GoldLine(object? reserve) =>

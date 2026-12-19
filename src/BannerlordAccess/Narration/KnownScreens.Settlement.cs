@@ -443,7 +443,7 @@ namespace BannerlordAccess.Narration
             AnnounceProperties = new[] { "ManageText" },
             AttachHint = "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
-                + "On the gold for the reserve, Left and Right set the amount. "
+                + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
                 + "Period reads more. Every change holds at once; Enter or Escape closes.",
             CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
             SuppressEnterActivation = true,

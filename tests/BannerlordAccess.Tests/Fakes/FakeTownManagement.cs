@@ -17,20 +17,18 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeTownManagement()
         {
-            MiddleFirstTextList = new List<FakeTownStat>
-            {
-                new FakeTownStat("Settlement Tax:", 152, 0, "Tax breakdown"),
-                new FakeTownStat("Construction:", 12, 0, "Construction breakdown"),
-                new FakeTownStat("Prosperity", 4520, 2, "Prosperity breakdown"),
-                new FakeTownStat("Food", 30, -1, "Food breakdown"),
-            };
+            MiddleFirstTextList = FirstNumbers(construction: 12);
             MiddleSecondTextList = new List<FakeTownStat>
             {
-                new FakeTownStat("Loyalty", 22, -1, "Loyalty breakdown") { IsWarning = true },
-                new FakeTownStat("Security", 40, 0, "Security breakdown"),
-                new FakeTownStat("Militia", 51, 1, "Militia breakdown"),
-                new FakeTownStat("Garrison", 120, 0, "Garrison breakdown"),
+                new FakeTownStat("Loyalty", 22, -1, "Loyalty breakdown", FakeTownStat.Loyalty) { IsWarning = true },
+                new FakeTownStat("Security", 40, 0, "Security breakdown", FakeTownStat.Security),
+                new FakeTownStat("Militia", 51, 1, "Militia breakdown", FakeTownStat.Militia),
+                new FakeTownStat("Garrison", 120, 0, "Garrison breakdown", FakeTownStat.Garrison),
             };
+
+            // As the game's: gold paid into the reserve has the screen make its numbers anew
+            // (TownManagementVM.OnReserveUpdated), and the boost raises the construction.
+            ReserveControl.OnReserveUpdated = () => MiddleFirstTextList = FirstNumbers(construction: 42);
             GovernorSelection.AvailableGovernors.Add(new FakeGovernorChoice(this, null));
             GovernorSelection.AvailableGovernors.Add(new FakeGovernorChoice(this, "Aldric"));
             GovernorSelection.AvailableGovernors.Add(new FakeGovernorChoice(this, "Gudra"));
@@ -107,19 +105,42 @@ namespace BannerlordAccess.Tests.Fakes
         public Action<string>? Reports { get; set; }
 
         public void ExecuteDone() => DonePressed++;
+
+        /// <summary>The first column of numbers, made anew each time as the game's RefreshTownManagementStats does.</summary>
+        private static List<FakeTownStat> FirstNumbers(int construction) => new List<FakeTownStat>
+        {
+            new FakeTownStat("Settlement Tax:", 152, 0, "Tax breakdown", FakeTownStat.Gold),
+            new FakeTownStat("Construction:", construction, 0, "Construction breakdown", FakeTownStat.Production),
+            new FakeTownStat("Prosperity", 4520, 2, "Prosperity breakdown", FakeTownStat.Prosperity),
+            new FakeTownStat("Food", 30, -1, "Food breakdown", FakeTownStat.Food),
+        };
     }
 
-    /// <summary>One of the eight numbers: its title, its value, its daily change, its warning colour and its breakdown.</summary>
+    /// <summary>One of the eight numbers: its kind, its title, its value, its daily change, its warning colour and its breakdown.</summary>
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementDescriptionItemVM")]
     internal sealed class FakeTownStat
     {
-        public FakeTownStat(string title, int value, int valueChange, string hint)
+        // The game's kinds of number, in the order of its DescriptionType (v1.5.7).
+        internal const int Gold = 0;
+        internal const int Production = 1;
+        internal const int Militia = 2;
+        internal const int Prosperity = 3;
+        internal const int Food = 4;
+        internal const int Loyalty = 5;
+        internal const int Security = 6;
+        internal const int Garrison = 7;
+
+        public FakeTownStat(string title, int value, int valueChange, string hint, int type = Gold)
         {
             Title = title;
             Value = value;
             ValueChange = valueChange;
             Hint = new FakeBasicTooltip(() => hint);
+            Type = type;
         }
+
+        /// <summary>The kind of number, as the game's DescriptionType counts it.</summary>
+        public int Type { get; set; }
 
         public string Title { get; set; }
 
@@ -181,6 +202,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Paid { get; private set; }
 
+        /// <summary>What the screen does once gold was paid in: the game's _onReserveUpdated.</summary>
+        [OnlyInTheFake]
+        public Action? OnReserveUpdated { get; set; }
+
         public void ExecuteConfirm()
         {
             IsEnabled = false;
@@ -188,6 +213,7 @@ namespace BannerlordAccess.Tests.Fakes
             CurrentReserveAmount += CurrentGivenAmount;
             MaxReserveAmount -= CurrentGivenAmount;
             CurrentGivenAmount = 0;
+            OnReserveUpdated?.Invoke();
         }
     }
 

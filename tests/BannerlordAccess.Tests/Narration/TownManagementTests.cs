@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
@@ -37,8 +38,7 @@ namespace BannerlordAccess.Tests.Narration
             "Security: 40",
             "Militia: 51 (+1)",
             "Garrison: 120",
-            "Reserve: 500",
-            "Boosting a project adds +30 construction and costs 60 denars / day.",
+            "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.",
             "Add gold to the reserve: 0 of 5432",
             "Projects",
             "Granary, level 1, Completion: 3 Days (45%)",
@@ -138,7 +138,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[] { "Shops in Settlement", "Bound village(s)", "Projects", "Daily Defaults", "Queue" },
                 rows.Where((_, index) => (marks[index] & RowMarks.Heading) != 0));
             Assert.Equal(
-                new[] { "Governor: Aldric", "Settlement Tax: 152", "Reserve: 500", "Done" },
+                new[] { "Governor: Aldric", "Settlement Tax: 152", "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.", "Done" },
                 rows.Where((_, index) => (marks[index] & RowMarks.SectionStart) != 0));
         }
 
@@ -165,7 +165,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
-                + "On the gold for the reserve, Left and Right set the amount. "
+                + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
                 + "Period reads more. Every change holds at once; Enter or Escape closes.",
                 Descriptor().AttachHint);
         }
@@ -377,8 +377,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Add gold to the reserve: 5432 of 5432", Step(source, "Add gold to the reserve: 5432 of 5432", 1));
         }
 
+        /// <summary>
+        /// Round 154, the owner's word: the answer says the construction the gold brought, by
+        /// the screen's own number, read after the game made its numbers anew
+        /// (TownManagementReserveControlVM.ExecuteConfirm and TownManagementVM.OnReserveUpdated, v1.5.7).
+        /// </summary>
         [Fact]
-        public void Space_GivesTheGold_AndSaysTheReserve()
+        public void Space_GivesTheGold_AndSaysTheReserveAndTheConstructionNow()
         {
             var town = new FakeTownManagement();
             ListSource source = Source(town);
@@ -386,9 +391,42 @@ namespace BannerlordAccess.Tests.Narration
 
             ActivationResult pressed = Press(source, "Add gold to the reserve: 1000 of 5432");
 
-            Assert.Equal("Reserve: 1500", pressed.Announcement);
+            Assert.Equal("Reserve: 1500. Construction: 42.", pressed.Announcement);
             Assert.Equal(1000, town.ReserveControl.Paid);
             Assert.Contains("Add gold to the reserve: 0 of 4432", Rows(source));
+            Assert.Contains("Construction: 42", Rows(source));
+        }
+
+        /// <summary>The construction is known by its kind of number, so it is found in any language, by the game's words.</summary>
+        [Fact]
+        public void TheConstructionAfterTheGold_IsTheNumberOfItsKind_InTheGamesWords()
+        {
+            var town = new FakeTownManagement();
+            town.ReserveControl.OnReserveUpdated = () => town.MiddleFirstTextList = new List<FakeTownStat>
+            {
+                new FakeTownStat("Construction:", 99, 0, "Not this one", FakeTownStat.Food),
+                new FakeTownStat("Bauleistung:", 42, 0, "Bau", FakeTownStat.Production),
+            };
+            ListSource source = Source(town);
+            Step(source, "Add gold to the reserve: 0 of 5432", 1);
+
+            Assert.Equal("Reserve: 600. Bauleistung: 42.", Press(source, "Add gold to the reserve: 100 of 5432").Announcement);
+        }
+
+        /// <summary>The construction's kind of number is the game's DescriptionType.Production (TownManagementDescriptionItemVM, v1.5.7).</summary>
+        [Fact]
+        public void TheKindOfTheConstruction_IsTheGamesProduction()
+        {
+            using (var game = new GameMetadata())
+            {
+                FieldInfo? production = game
+                    .Find("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementDescriptionItemVM+DescriptionType")
+                    .GetField("Production", BindingFlags.Public | BindingFlags.Static);
+
+                Assert.NotNull(production);
+                Assert.Equal(TownManagementList.ConstructionKind, Convert.ToInt32(production!.GetRawConstantValue()));
+                Assert.Equal(FakeTownStat.Production, TownManagementList.ConstructionKind);
+            }
         }
 
         [Fact]
@@ -416,13 +454,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Add gold to the reserve: 5432 of 5432" }, play.SaidAt(Key.Right, Key.LeftControl));
         }
 
+        /// <summary>Round 154, the owner's word: the game's line under the reserve is said with it, as one row.</summary>
         [Fact]
-        public void TheReserveAndItsBonus_HaveNothingToPress()
+        public void TheReserve_SaysWhatABoostDoes_AndHasNothingToPress()
         {
             ListSource source = Source(new FakeTownManagement());
 
-            Assert.Equal("No action here.", Press(source, "Reserve: 500").Announcement);
-            Assert.Equal("No action here.", Press(source, "Boosting a project adds +30 construction and costs 60 denars / day.").Announcement);
+            Assert.Equal(
+                "No action here.",
+                Press(source, "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.").Announcement);
+            Assert.DoesNotContain("Boosting a project adds +30 construction and costs 60 denars / day.", Rows(source));
         }
 
         // ---- the projects ----
@@ -578,7 +619,7 @@ namespace BannerlordAccess.Tests.Narration
             play.SaidAt(Key.Right);
             string[] said = play.SaidAt(Key.Down);
 
-            Assert.Equal(new[] { "Daily Defaults: Training, 32 of 33" }, said);
+            Assert.Equal(new[] { "Daily Defaults: Training, 31 of 32" }, said);
         }
 
         [Fact]
