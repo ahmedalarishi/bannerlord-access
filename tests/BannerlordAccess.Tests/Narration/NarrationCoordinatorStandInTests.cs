@@ -150,7 +150,7 @@ namespace BannerlordAccess.Tests.Narration
 
             dialog.Text = "campaign.show_";
             _coordinator.OnViewModelPropertyChanged(dialog, "Text");
-            Assert.Equal("_", Last);
+            Assert.Equal("underscore", Last);
         }
 
         [Fact]

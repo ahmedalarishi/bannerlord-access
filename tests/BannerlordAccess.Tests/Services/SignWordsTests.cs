@@ -5,26 +5,18 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// A sign said alone goes to the screen reader as itself, for the screen reader's own word
-    /// for it (round 152, the owner's answer to note 4). Round 150 had given every sign a name
-    /// of the mod's. Only the space keeps its word: a lone space is blank to a screen reader,
-    /// and the speech pipeline takes white space off a line's ends.
+    /// Every sign a keyboard types has a name (round 150). NVDA keeps many signs quiet at its
+    /// default level, and a typed backslash was heard as nothing.
     /// </summary>
     public class SignWordsTests
     {
         [Fact]
-        public void EverySignOfTheKeyboardButTheSpace_GoesAsItself()
+        public void EverySignOfTheKeyboard_HasAName()
         {
-            char[] signs = Enumerable.Range(33, 94).Select(code => (char)code).Where(c => !char.IsLetterOrDigit(c)).ToArray();
+            char[] signs = Enumerable.Range(32, 95).Select(code => (char)code).Where(c => !char.IsLetterOrDigit(c)).ToArray();
 
-            Assert.Equal(32, signs.Length);
-            Assert.All(signs, sign => Assert.Null(SignWords.Of(sign)));
-        }
-
-        [Fact]
-        public void TheSpace_IsSaidAsAWord()
-        {
-            Assert.Equal("space", SignWords.Of(' '));
+            Assert.Equal(33, signs.Length);
+            Assert.All(signs, sign => Assert.False(string.IsNullOrEmpty(SignWords.Of(sign)), $"'{sign}' has no name."));
         }
 
         [Theory]
@@ -37,5 +29,24 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(SignWords.Of(character));
         }
 
+        [Theory]
+        [InlineData(' ', "space")]
+        [InlineData('.', "period")]
+        [InlineData('\\', "backslash")]
+        [InlineData('/', "slash")]
+        [InlineData('_', "underscore")]
+        [InlineData('~', "tilde")]
+        public void SomeNames(char sign, string name)
+        {
+            Assert.Equal(name, SignWords.Of(sign));
+        }
+
+        [Fact]
+        public void NoTwoSignsShareAName()
+        {
+            var names = Enumerable.Range(32, 95).Select(code => SignWords.Of((char)code)).Where(name => name != null).ToList();
+
+            Assert.Equal(names.Count, names.Distinct().Count());
+        }
     }
 }

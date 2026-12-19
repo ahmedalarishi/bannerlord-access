@@ -67,7 +67,7 @@ namespace BannerlordAccess.Services
                 ? Piece(now.Text, now.SelectionBegin, now.SelectionEnd) + " " + RowWords.Selected()
                 : Where(now, move);
 
-        /// <summary>The letter at a place, a sign as itself and a space by its word; blank past the last.</summary>
+        /// <summary>The letter at a place, a sign by its name; blank past the last.</summary>
         internal static string LetterAt(string text, int place) => place >= 0 && place < text.Length ? One(text[place]) : Blank;
 
         /// <summary>The word from a place to where the next begins, by the game's own rule for Ctrl plus Right; blank past the last letter.</summary>
@@ -96,7 +96,7 @@ namespace BannerlordAccess.Services
         private static string Where(CaretState state, CaretMove move) =>
             move == CaretMove.Word ? WordAt(state.Text, state.Cursor) : LetterAt(state.Text, state.Cursor);
 
-        /// <summary>A piece of the text as it is said: white space alone as a space, else as it stands, a sign too (round 152). Nothing for an empty piece.</summary>
+        /// <summary>A piece of the text as it is said: one sign by its name, white space alone as a space, else as it stands. Nothing for an empty piece.</summary>
         private static string Piece(string text, int begin, int end)
         {
             if (end <= begin)
