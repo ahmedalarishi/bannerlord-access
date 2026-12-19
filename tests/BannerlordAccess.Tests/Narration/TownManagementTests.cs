@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
@@ -37,17 +38,16 @@ namespace BannerlordAccess.Tests.Narration
             "Security: 40",
             "Militia: 51 (+1)",
             "Garrison: 120",
-            "Reserve: 500",
-            "Boosting a project adds +30 construction and costs 60 denars / day.",
+            "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.",
             "Add gold to the reserve: 0 of 5432",
             "Projects",
-            "Granary, level 1, Completion: 3 Days (45%)",
-            "Walls, level 2, In Queue: 1 (10%)",
-            "Barracks, level 0 (30%)",
-            "Marketplace, level 3",
+            "Granary, level 1, Completion: 3 Days (45%), Granary explained.",
+            "Walls, level 2, In Queue: 1 (10%), Walls explained.",
+            "Barracks, level 0 (30%), Barracks explained.",
+            "Marketplace, level 3, Marketplace explained.",
             "Daily Defaults",
-            "Training, selected",
-            "Festival",
+            "Training, selected, Training explained.",
+            "Festival, Festival explained.",
             "(Daily defaults become active when there are no projects under construction)",
             "Queue",
             "Granary, Completion: 3 Days (45%)",
@@ -138,7 +138,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[] { "Shops in Settlement", "Bound village(s)", "Projects", "Daily Defaults", "Queue" },
                 rows.Where((_, index) => (marks[index] & RowMarks.Heading) != 0));
             Assert.Equal(
-                new[] { "Governor: Aldric", "Settlement Tax: 152", "Reserve: 500", "Done" },
+                new[] { "Governor: Aldric", "Settlement Tax: 152", "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.", "Done" },
                 rows.Where((_, index) => (marks[index] & RowMarks.SectionStart) != 0));
         }
 
@@ -165,7 +165,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
-                + "On the gold for the reserve, Left and Right set the amount. "
+                + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
                 + "Period reads more. Every change holds at once; Enter or Escape closes.",
                 Descriptor().AttachHint);
         }
@@ -257,6 +257,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(town.IsSelectingGovernor);
             Assert.True(play.Keys.IsOnTop(town.GovernorSelection));
             Assert.Equal($"Governor. {GovernorList().AttachHint}", Assert.Single(said));
+        }
+
+        /// <summary>
+        /// Round 154, the owner's choice: the game shuts the list unless the last click was on
+        /// the screen's governor button (AutoClosePopupWidget, read from the game's code, v1.5.7),
+        /// so the record of a click is left there as the list opens.
+        /// </summary>
+        [Fact]
+        public void SpaceOnTheGovernor_LeavesTheRecordOfAClickOnTheGamesButton()
+        {
+            var town = new FakeTownManagement();
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Governor: Aldric");
+
+            play.SaidAt(Key.Space);
+
+            Assert.Equal(new[] { "GovernorSelectionButton" }, play.ClicksLeftOn);
+        }
+
+        /// <summary>Round 154, from the owner's log: where the game still shuts the list at once, the player hears it closed.</summary>
+        [Fact]
+        public void AGovernorListTheGameShutsAtOnce_IsSaidToHaveClosed()
+        {
+            var town = new FakeTownManagement();
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Governor: Aldric");
+            play.SaidAt(Key.Space);
+
+            string[] said = play.Said(() => town.IsSelectingGovernor = false);
+
+            Assert.Equal(new[] { "Governor closed." }, said);
+            Assert.True(play.Keys.IsOnTop(town));
+            Assert.Contains("'Governor'", Assert.Single(TakeWarnings()));
         }
 
         [Fact]
@@ -377,8 +410,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Add gold to the reserve: 5432 of 5432", Step(source, "Add gold to the reserve: 5432 of 5432", 1));
         }
 
+        /// <summary>
+        /// Round 154, the owner's word: the answer says the construction the gold brought, by
+        /// the screen's own number, read after the game made its numbers anew
+        /// (TownManagementReserveControlVM.ExecuteConfirm and TownManagementVM.OnReserveUpdated, v1.5.7).
+        /// </summary>
         [Fact]
-        public void Space_GivesTheGold_AndSaysTheReserve()
+        public void Space_GivesTheGold_AndSaysTheReserveAndTheConstructionNow()
         {
             var town = new FakeTownManagement();
             ListSource source = Source(town);
@@ -386,9 +424,42 @@ namespace BannerlordAccess.Tests.Narration
 
             ActivationResult pressed = Press(source, "Add gold to the reserve: 1000 of 5432");
 
-            Assert.Equal("Reserve: 1500", pressed.Announcement);
+            Assert.Equal("Reserve: 1500. Construction: 42.", pressed.Announcement);
             Assert.Equal(1000, town.ReserveControl.Paid);
             Assert.Contains("Add gold to the reserve: 0 of 4432", Rows(source));
+            Assert.Contains("Construction: 42", Rows(source));
+        }
+
+        /// <summary>The construction is known by its kind of number, so it is found in any language, by the game's words.</summary>
+        [Fact]
+        public void TheConstructionAfterTheGold_IsTheNumberOfItsKind_InTheGamesWords()
+        {
+            var town = new FakeTownManagement();
+            town.ReserveControl.OnReserveUpdated = () => town.MiddleFirstTextList = new List<FakeTownStat>
+            {
+                new FakeTownStat("Construction:", 99, 0, "Not this one", FakeTownStat.Food),
+                new FakeTownStat("Bauleistung:", 42, 0, "Bau", FakeTownStat.Production),
+            };
+            ListSource source = Source(town);
+            Step(source, "Add gold to the reserve: 0 of 5432", 1);
+
+            Assert.Equal("Reserve: 600. Bauleistung: 42.", Press(source, "Add gold to the reserve: 100 of 5432").Announcement);
+        }
+
+        /// <summary>The construction's kind of number is the game's DescriptionType.Production (TownManagementDescriptionItemVM, v1.5.7).</summary>
+        [Fact]
+        public void TheKindOfTheConstruction_IsTheGamesProduction()
+        {
+            using (var game = new GameMetadata())
+            {
+                FieldInfo? production = game
+                    .Find("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementDescriptionItemVM+DescriptionType")
+                    .GetField("Production", BindingFlags.Public | BindingFlags.Static);
+
+                Assert.NotNull(production);
+                Assert.Equal(TownManagementList.ConstructionKind, Convert.ToInt32(production!.GetRawConstantValue()));
+                Assert.Equal(FakeTownStat.Production, TownManagementList.ConstructionKind);
+            }
         }
 
         [Fact]
@@ -416,13 +487,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Add gold to the reserve: 5432 of 5432" }, play.SaidAt(Key.Right, Key.LeftControl));
         }
 
+        /// <summary>Round 154, the owner's word: the game's line under the reserve is said with it, as one row.</summary>
         [Fact]
-        public void TheReserveAndItsBonus_HaveNothingToPress()
+        public void TheReserve_SaysWhatABoostDoes_AndHasNothingToPress()
         {
             ListSource source = Source(new FakeTownManagement());
 
-            Assert.Equal("No action here.", Press(source, "Reserve: 500").Announcement);
-            Assert.Equal("No action here.", Press(source, "Boosting a project adds +30 construction and costs 60 denars / day.").Announcement);
+            Assert.Equal(
+                "No action here.",
+                Press(source, "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.").Announcement);
+            Assert.DoesNotContain("Boosting a project adds +30 construction and costs 60 denars / day.", Rows(source));
         }
 
         // ---- the projects ----
@@ -433,8 +507,8 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%)").Announcement);
-            Assert.Equal("Barracks, level 0 (30%)", Press(source, "Barracks, level 0, In Queue: 2 (30%)").Announcement);
+            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%), Barracks explained.").Announcement);
+            Assert.Equal("Barracks, level 0 (30%)", Press(source, "Barracks, level 0, In Queue: 2 (30%), Barracks explained.").Announcement);
             Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -443,8 +517,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source(new FakeTownManagement());
 
-            Assert.Equal("Already at Max", Press(source, "Marketplace, level 3").Announcement);
-            Assert.Equal("Already at Max", Second(source, "Marketplace, level 3"));
+            Assert.Equal("Already at Max", Press(source, "Marketplace, level 3, Marketplace explained.").Announcement);
+            Assert.Equal("Already at Max", Second(source, "Marketplace, level 3, Marketplace explained."));
         }
 
         [Fact]
@@ -453,7 +527,7 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Walls, level 2, Completion: 9 Days (10%)", Second(source, "Walls, level 2, In Queue: 1 (10%)"));
+            Assert.Equal("Walls, level 2, Completion: 9 Days (10%)", Second(source, "Walls, level 2, In Queue: 1 (10%), Walls explained."));
             Assert.Equal(new[] { "Walls", "Granary" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -463,7 +537,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
 
-            Assert.Equal("Already active development", Second(Source(town), "Granary, level 1, Completion: 3 Days (45%)"));
+            Assert.Equal("Already active development", Second(Source(town), "Granary, level 1, Completion: 3 Days (45%), Granary explained."));
             Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -472,7 +546,40 @@ namespace BannerlordAccess.Tests.Narration
         {
             Assert.Equal(
                 "Granary. Completion: 3 Days (45%). Granary explained. L-I : Granary now. L-II : Granary next. Construction Cost: 2000",
-                Period(Source(new FakeTownManagement()), "Granary, level 1, Completion: 3 Days (45%)"));
+                Period(Source(new FakeTownManagement()), "Granary, level 1, Completion: 3 Days (45%), Granary explained."));
+        }
+
+        /// <summary>
+        /// Round 154, the owner's word: a project's row says what the project is for, the
+        /// details panel's explanation, last. An empty one is left out.
+        /// </summary>
+        [Fact]
+        public void AProjectsRow_EndsWithTheGamesExplanation()
+        {
+            var town = new FakeTownManagement();
+            FakeBuildingProject barracks = town.ProjectSelection.AvailableProjects[2];
+            barracks.Name = "Siege Workshop";
+            barracks.Level = 1;
+            barracks.Progress = 0;
+            barracks.Explanation = "Builds and maintains siege engines for defense of the settlement.";
+            town.ProjectSelection.AvailableProjects[3].Explanation = string.Empty;
+
+            string[] rows = Rows(Source(town));
+
+            Assert.Contains("Siege Workshop, level 1, Builds and maintains siege engines for defense of the settlement.", rows);
+            Assert.Contains("Marketplace, level 3", rows);
+        }
+
+        /// <summary>The answer to a key stays short: the explanation is the row's, and Period reads it with the rest of the panel.</summary>
+        [Fact]
+        public void TheAnswersOnAProject_LeaveTheExplanationOut()
+        {
+            var town = new FakeTownManagement();
+            ListSource source = Source(town);
+
+            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%), Barracks explained.").Announcement);
+            Assert.Equal("Barracks, level 0, Completion: 5 Days (30%)", Second(source, "Barracks, level 0, In Queue: 2 (30%), Barracks explained."));
+            Assert.Equal("Training, selected", Press(source, "Training, selected, Training explained.").Announcement);
         }
 
         // ---- the daily defaults ----
@@ -483,15 +590,15 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Festival, selected", Press(source, "Festival").Announcement);
-            Assert.Contains("Training", Rows(source));
+            Assert.Equal("Festival, selected", Press(source, "Festival, Festival explained.").Announcement);
+            Assert.Contains("Training, Training explained.", Rows(source));
             Assert.Contains("Daily Defaults: Festival", Rows(source));
         }
 
         [Fact]
         public void PeriodOnADailyProject_ReadsTheDetailsPanel_WithoutTheNextLevel()
         {
-            Assert.Equal("Training. Training explained. Training every day", Period(Source(new FakeTownManagement()), "Training, selected"));
+            Assert.Equal("Training. Training explained. Training every day", Period(Source(new FakeTownManagement()), "Training, selected, Training explained."));
         }
 
         [Fact]
@@ -514,6 +621,47 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Walls removed from queue.", Press(source, "Walls, In Queue: 1").Announcement);
             Assert.Equal(new[] { "Granary" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
+        }
+
+        /// <summary>
+        /// Round 154, from the owner's log: projects that stood at the highest level
+        /// stayed in the queue, and Space there only read the row again. The game's small button
+        /// acts only below the highest level (SettlementBuildingProjectVM.ExecuteAddRemoveToQueue,
+        /// v1.5.7): the row says the game's words, as the project's own row does.
+        /// </summary>
+        [Fact]
+        public void SpaceInTheQueue_AtTheHighestLevel_SaysTheGamesWords()
+        {
+            var town = new FakeTownManagement();
+            town.ProjectSelection.AvailableProjects[1].Level = 3;
+
+            ActivationResult pressed = Press(Source(town), "Walls, In Queue: 1");
+
+            Assert.False(pressed.Activated);
+            Assert.Equal("Already at Max", pressed.Announcement);
+            Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
+        }
+
+        /// <summary>
+        /// Round 154, from the owner's log: "-2147483648%" on the head of the queue is the game's
+        /// own text. At the highest level the game divides by a cost of 0 and turns what comes out
+        /// into the lowest whole number (SettlementBuildingProjectVM.RefreshProductionText and
+        /// BuildingHelper.GetProgressOfBuilding, v1.5.7). The mod says the game's text as it is,
+        /// and adds no percentage of its own.
+        /// </summary>
+        [Fact]
+        public void AtTheHighestLevel_TheGamesOwnPercentage_IsSaidAsItIs()
+        {
+            var town = new FakeTownManagement();
+            FakeBuildingProject granary = town.ProjectSelection.AvailableProjects[0];
+            granary.Level = 3;
+            granary.Progress = int.MinValue;
+            granary.ProductionText = "Completion: 1 Day (-2147483648%)";
+
+            string[] rows = Rows(Source(town));
+
+            Assert.Contains("Granary, level 3, Completion: 1 Day (-2147483648%), Granary explained.", rows);
+            Assert.Contains("Granary, Completion: 1 Day (-2147483648%)", rows);
         }
 
         /// <summary>
@@ -578,7 +726,7 @@ namespace BannerlordAccess.Tests.Narration
             play.SaidAt(Key.Right);
             string[] said = play.SaidAt(Key.Down);
 
-            Assert.Equal(new[] { "Daily Defaults: Training, 32 of 33" }, said);
+            Assert.Equal(new[] { "Daily Defaults: Training, 31 of 32" }, said);
         }
 
         [Fact]

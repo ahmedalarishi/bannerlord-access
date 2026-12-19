@@ -443,7 +443,7 @@ namespace BannerlordAccess.Narration
             AnnounceProperties = new[] { "ManageText" },
             AttachHint = "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
-                + "On the gold for the reserve, Left and Right set the amount. "
+                + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
                 + "Period reads more. Every change holds at once; Enter or Escape closes.",
             CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
             SuppressEnterActivation = true,
@@ -456,10 +456,14 @@ namespace BannerlordAccess.Narration
         /// The town's list of governors, a popup over the town management screen while the
         /// screen's IsSelectingGovernor is up (GovernorSelectionPopup, v1.5.7). It has no title
         /// on the screen. The game's Enter closes the whole screen from here, its Escape the list.
+        /// The list shuts itself in its first frame unless the last click was on the governor's
+        /// button, its PopupParentWidget, or inside the list (AutoClosePopupWidget.OnLateUpdate,
+        /// read from the game's code, v1.5.7); the button's Id is the prefab's (TownManagement.xml).
         /// </summary>
         private static ScreenDescriptor GovernorList => new ScreenDescriptor("Governor")
         {
             PopupFlagOnHost = true,
+            PopupButton = "GovernorSelectionButton",
             AttachHint = "Up and down browse, Space chooses. Escape closes the list, Enter the whole screen.",
             PopupListSource = (_, town, log) => PanelRow.ToSource(new TownManagementList(town, log).GovernorRows),
             SuppressEnterActivation = true,

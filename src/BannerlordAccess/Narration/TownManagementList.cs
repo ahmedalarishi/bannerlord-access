@@ -17,6 +17,12 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed class TownManagementList : ScreenRows
     {
+        /// <summary>
+        /// The kind of the number that is the town's construction: DescriptionType.Production
+        /// of TownManagementDescriptionItemVM, read from the game's code, v1.5.7.
+        /// </summary>
+        internal const int ConstructionKind = 1;
+
         /// <summary>The drop target that ExecuteChangeQueueOrder acts for (SettlementProjectSelectionVM, v1.5.7).</summary>
         private const string QueueTag = "CurrentDevelopmentQueue";
 
@@ -145,37 +151,62 @@ namespace BannerlordAccess.Narration
         /// after every change (RefreshTownManagementStats), so a number is known by its title.
         /// </summary>
         private PanelRow NumberRow(object stat) => new PanelRow(
-            () => KnownScreens.StatText(
-                Text(stat, "Title"),
-                Number(stat, "Value").ToString(CultureInfo.InvariantCulture),
-                Number(stat, "ValueChange"),
-                Is(stat, "IsWarning")),
+            () => NumberText(stat),
             refusal: () => NoActionHere,
             item: Details(() => Tooltip(stat, "Hint")),
             identity: ("stat", Text(stat, "Title")));
 
+        private string NumberText(object stat) =>
+            KnownScreens.StatText(
+                Text(stat, "Title"),
+                Number(stat, "Value").ToString(CultureInfo.InvariantCulture),
+                Number(stat, "ValueChange"),
+                Is(stat, "IsWarning"));
+
         /// <summary>
-        /// The reserve, the line under it, and the gold to add. The game adds gold in a popup
-        /// with a slider, which closes itself on the next frame unless the mouse opened it
+        /// The reserve with the game's line under it on what a boost does (round 154, the
+        /// owner's word: one row), and the gold to add. The game adds gold in a popup with a
+        /// slider, which closes itself on the next frame unless the mouse opened it
         /// (SliderPopupWidget, v1.5.7). So the row sets the slider's amount, on its steps of a
-        /// hundred, and Space confirms it as the popup's button does.
+        /// hundred, and Space confirms it as the popup's button does. The answer says the
+        /// reserve, and the construction the gold brought.
         /// </summary>
         private IEnumerable<PanelRow> ReserveRows()
         {
             object? reserve = Reserve;
-            yield return Line("reserve", () => LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount")));
-            yield return Line("reserve bonus", () => Text(reserve, "ReserveBonusText"));
+            yield return Line("reserve", () => Said(ReserveLine(reserve), Text(reserve, "ReserveBonusText")));
             yield return new PanelRow(
                 () => GoldLine(reserve),
                 adjust: direction => StepGold(reserve, direction),
                 activateForResult: () =>
                 {
                     Run(reserve, "ExecuteConfirm");
-                    return LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount"));
+                    return Sentences.Finish(Said(ReserveLine(reserve), Construction()));
                 },
                 refusal: () => Number(reserve, "CurrentGivenAmount") > 0 ? null : ListNavigator.ArrowsChangeIt,
                 marks: RowMarks.Scale,
                 identity: "gold");
+        }
+
+        private string ReserveLine(object? reserve) => LabelValue.Join(Text(reserve, "ReserveText"), Amount(reserve, "CurrentReserveAmount"));
+
+        /// <summary>
+        /// The town's construction as its number on the screen says it, found by its kind. Read
+        /// after a payment, it is the number the game made anew (the reserve's ExecuteConfirm
+        /// has the screen do it, TownManagementVM.OnReserveUpdated, v1.5.7). Null where the
+        /// screen shows none.
+        /// </summary>
+        private string? Construction()
+        {
+            object? construction = List(_town, "MiddleFirstTextList").Concat(List(_town, "MiddleSecondTextList"))
+                .FirstOrDefault(stat => Number(stat, "Type") == ConstructionKind);
+            if (construction == null)
+            {
+                Log.WarnOnce("The town management screen shows no number of construction: the answer after the gold says the reserve alone.");
+                return null;
+            }
+
+            return NumberText(construction);
         }
 
         private string GoldLine(object? reserve) =>
@@ -207,15 +238,17 @@ namespace BannerlordAccess.Narration
         /// panel says of its work. The card's bar shows how far it is built; the words say so
         /// where the game's text does not. At the highest level the game's number is not above
         /// 0: it divides by a cost of 0 there (BuildingHelper.GetProgressOfBuilding, v1.5.7).
+        /// The row ends with the panel's explanation of what the project is for (round 154, the
+        /// owner's word); the answers to the keys leave it out.
         /// </summary>
         private PanelRow ProjectRow(object project) => new PanelRow(
-            () => ProjectLine(project),
+            () => Listed(ProjectLine(project), Text(project, "Explanation")),
             activateForResult: () =>
             {
                 Run(project, "ExecuteAddRemoveToQueue");
                 return ProjectLine(project);
             },
-            refusal: () => Is(project, "CanBuild") ? null : Text(project, "AlreadyAtMaxText"),
+            refusal: () => AtTheTop(project),
             alternate: () => MakeActive(project, () => ProjectLine(project)),
             item: Details(() => Panel(project)),
             identity: project);
@@ -230,15 +263,19 @@ namespace BannerlordAccess.Narration
                 : line;
         }
 
+        /// <summary>The game's words where a project's buttons do nothing, at the highest level (CanBuild, v1.5.7); null below it.</summary>
+        private string? AtTheTop(object project) => Is(project, "CanBuild") ? null : Text(project, "AlreadyAtMaxText");
+
         /// <summary>
         /// The second action: the card's button that puts it at the head of the queue. The game
         /// greys it on the head itself, and its hover says why.
         /// </summary>
         private string MakeActive(object project, Func<string> after)
         {
-            if (!Is(project, "CanBuild"))
+            string? atTheTop = AtTheTop(project);
+            if (atTheTop != null)
             {
-                return Text(project, "AlreadyAtMaxText");
+                return atTheTop;
             }
 
             if (Number(project, "DevelopmentQueueIndex") == 0)
@@ -250,21 +287,28 @@ namespace BannerlordAccess.Narration
             return after();
         }
 
-        /// <summary>A daily project: its name, and "selected" on the default.</summary>
+        /// <summary>
+        /// A daily project: its name, "selected" on the default, and last the panel's
+        /// explanation of what it does (round 154, the owner's word), which Space's answer leaves out.
+        /// </summary>
         private PanelRow DailyRow(object daily) => new PanelRow(
-            () => Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected())),
+            () => Listed(DailyLine(daily), Text(daily, "Explanation")),
             activateForResult: () =>
             {
                 Run(daily, "ExecuteSetAsActiveDevelopment");
-                return Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected()));
+                return DailyLine(daily);
             },
             item: Details(() => Panel(daily)),
             identity: daily);
 
+        private string DailyLine(object daily) => Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected()));
+
         /// <summary>
         /// A project in the queue, in the queue's order. Space takes it out, as its small button
-        /// does. Left and Right move it one place, as a drag does: one later is a drop on its
-        /// own place plus two, one earlier on its place minus one. At an end nothing moves.
+        /// does, which acts only below the highest level: there the row says the game's words,
+        /// as the project's own row does (round 154; the console can raise a queued project).
+        /// Left and Right move it one place, as a drag does: one later is a drop on its own place
+        /// plus two, one earlier on its place minus one. At an end nothing moves.
         /// </summary>
         private PanelRow QueueRow(object project) => new PanelRow(
             () => QueueLine(project),
@@ -275,6 +319,7 @@ namespace BannerlordAccess.Narration
                 Run(project, "ExecuteAddRemoveToQueue");
                 return Is(project, "IsInQueue") ? QueueLine(project) : $"{name} removed from queue.";
             },
+            refusal: () => AtTheTop(project),
             alternate: () => MakeActive(project, () => QueueLine(project)),
             item: Details(() => Panel(project)),
             identity: ("queue", project));

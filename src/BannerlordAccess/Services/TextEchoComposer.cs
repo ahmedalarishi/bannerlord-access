@@ -13,7 +13,7 @@ namespace BannerlordAccess.Services
     {
         /// <summary>
         /// What to speak for a text change, or null to stay silent. Single inserted
-        /// characters speak as themselves, a space as "space"; deletions
+        /// characters speak by name ("space", "period", the letter itself); deletions
         /// speak the removed text plus "deleted"; replacements speak the new content.
         /// Obfuscated (password-style) fields are never echoed.
         /// </summary>
@@ -76,8 +76,8 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// A single character as itself, for the screen reader's own word for a sign (round 152);
-        /// a space by its word (Services/SignWords).
+        /// A single character by its name where it is a sign (Services/SignWords, round 150: every
+        /// sign of the keyboard, where six had one); letters, digits and other scripts as themselves.
         /// </summary>
         private static string Describe(string text)
         {

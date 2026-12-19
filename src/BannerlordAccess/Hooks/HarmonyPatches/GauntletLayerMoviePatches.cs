@@ -189,24 +189,29 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     /// <summary>
     /// The one universal ViewModel discovery point: every Gauntlet screen binds its ViewModel
     /// through GauntletLayer.LoadMovie(string, ViewModel) (verified in v1.4.7). One postfix
-    /// here narrates any registered screen — no per-screen hooks anywhere.
+    /// here narrates any registered screen — no per-screen hooks anywhere. The movie it
+    /// returns holds the screen's widgets, where a popup's button gets the record of a click
+    /// (round 154, ClickRecord).
     /// </summary>
     [HarmonyPatch(typeof(GauntletLayer), "LoadMovie", typeof(string), typeof(ViewModel))]
     internal static class GauntletLayerLoadMoviePatch
     {
-        private static void Postfix(GauntletLayer __instance, string movieName, ViewModel dataSource)
+        private static void Postfix(GauntletLayer __instance, string movieName, ViewModel dataSource, GauntletMovieIdentifier __result)
         {
             try
             {
                 // IsActive gates navigation while another screen covers this one; UIContext
                 // goes null when the layer is finalized (including teardown paths that never
                 // call ReleaseMovie — Options, GlobalLayers), which marks the context dead.
-                // Both are queried live at input time, never cached.
+                // Both are queried live at input time, never cached, and so is the button
+                // that a popup's click is left on.
+                GauntletMovieIdentifier movie = __result;
                 PatchContext.Coordinator?.OnMovieLoaded(
                     movieName,
                     dataSource,
                     isNavigationAvailable: () => __instance.IsActive,
-                    isAlive: () => __instance.UIContext != null);
+                    isAlive: () => __instance.UIContext != null,
+                    leaveClickOn: buttonId => ClickRecord.LeaveOnButton(movie, buttonId, PatchContext.Log));
                 ViewModelChangeRouting.SubscribeIfWanted(dataSource);
                 if (string.Equals(movieName, "EncyclopediaBar", StringComparison.Ordinal))
                 {

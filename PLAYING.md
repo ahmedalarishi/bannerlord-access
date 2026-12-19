@@ -208,7 +208,7 @@ Campaign options: on the map, Escape opens the pause menu, and its Campaign Opti
 
 The last stage of character creation shows the same options, with the same keys. There Ironman Mode can still be switched, and Period adds the game's warning that it cannot be changed later. Enter goes on, and Escape goes back to the stage before.
 
-Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
+Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok." A popup that the game closes by itself before you have pressed a key says so, such as "Governor closed."
 
 Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again. Escape opens the game's pause menu over the conversation, which speaks and takes the keys like anywhere else; closing it returns you to the conversation where you left it.
 
@@ -235,8 +235,7 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names.
 
-Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits and signs go to your screen reader as themselves, and it says a sign with its own word, as in any other text field.
-Your screen reader's punctuation level decides how a sign is said, and whether: at NVDA's default level some signs, such as the question mark, may stay quiet.
+Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet.
 
 If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
@@ -859,23 +858,28 @@ to bottom as the screen shows it, and H jumps from part to part:
   the row is greyed out and says so.
 - The town's eight numbers, the same way as a fief's in the clan screen: "Loyalty: 22 (-1),
   warning". Period reads a number's breakdown.
-- The reserve: "Reserve: 500", the line under it about boosting a project, and the gold to
-  add: "Add gold to the reserve: 0 of 5000". Left and Right change the amount by a hundred,
-  Shift by a thousand, and Ctrl goes to all or nothing. Space pays it into the reserve and
-  says the reserve now: "Reserve: 1500". The game shows a slider for this in a popup; here
-  the row does the same.
-- The projects, under "Projects": "Granary, level 1, Completion: 3 Days (45%)". The level is
-  a picture on the card, and how far the work has come is a bar; where the game's words do
-  not say it, the percentage follows. Space puts a project into the queue or takes it out.
-  Ctrl plus Space, or U, makes it the active one, at the head of the queue. At level 3 both
-  say the game's "Already at Max". Period reads the details panel: what the project does
-  now and at its next level, and what the next level costs.
-- The daily defaults, under "Daily Defaults", the chosen one "selected", and the line that
-  explains them. Space chooses one.
+- The reserve, with the game's line under it on what a boost does: "Reserve: 0. Boosting a
+  project adds +50 construction and costs 500 denars / day." Then the gold to add: "Add gold
+  to the reserve: 0 of 10000". Left and Right change the amount by a hundred, Shift by a
+  thousand, and Ctrl goes to all or nothing. Space adds it to the reserve and says the
+  reserve and the town's construction now: "Reserve: 10000. Construction: 82." The game
+  shows a slider for this in a popup; here the row does the same.
+- The projects, under "Projects", each with what it is for last, in the game's words:
+  "Siege Workshop, level 1, Builds and maintains siege engines for defense of the
+  settlement." A project in the queue says its place before that, or its days at the head:
+  "Granary, level 1, Completion: 3 Days (45%)". The level is a picture on the card, and how
+  far the work has come is a bar; where the game's words do not say it, the percentage
+  follows. Space puts a project into the queue or takes it out, and says its row without
+  what it is for. Ctrl plus Space, or U, makes it the active one, at the head of the queue.
+  At level 3 both say the game's "Already at Max". Period reads the details panel: what the
+  project does now and at its next level, and what the next level costs.
+- The daily defaults, under "Daily Defaults", each with what it does last, the chosen one
+  "selected", and the line that explains them. Space chooses one.
 - The queue, under "Queue", in its order: "Walls, In Queue: 1". Left and Right move a
   project one place, and you go with it. Space takes it out of the queue: "Walls removed
-  from queue." U makes it the active one. Under the queue stands the daily default, which
-  works while the queue is empty: "Daily Defaults: Training".
+  from queue." At level 3 Space says the game's "Already at Max" here too. U makes it the
+  active one. Under the queue stands the daily default, which works while the queue is
+  empty: "Daily Defaults: Training".
 - Done.
 
 Every change holds at once, as in the game. Done, Enter and Escape close the screen.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
@@ -79,11 +80,18 @@ namespace BannerlordAccess.Tests.Narration
                 registry.Register(viewModel.GetType().FullName!, screen);
                 _viewModel = viewModel;
                 Keys = new NarrationCoordinator(_screenReader, registry, log);
-                Keys.OnMovieLoaded("the screen", viewModel);
+                Keys.OnMovieLoaded("the screen", viewModel, leaveClickOn: button =>
+                {
+                    ClicksLeftOn.Add(button);
+                    return true;
+                });
                 Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }
 
             public NarrationCoordinator Keys { get; }
+
+            /// <summary>The buttons of the screen's movie on which the game's record of a click was left (ScreenDescriptor.PopupButton), in order.</summary>
+            public List<string> ClicksLeftOn { get; } = new List<string>();
 
             /// <summary>What the screen said as it opened.</summary>
             public string[] Opening { get; }

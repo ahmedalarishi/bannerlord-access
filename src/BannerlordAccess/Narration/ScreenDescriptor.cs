@@ -338,6 +338,16 @@ namespace BannerlordAccess.Narration
         public bool PopupFlagOnHost { get; set; }
 
         /// <summary>
+        /// For a popup that the game shuts unless the last click was on its own button: the Id
+        /// of that button among the widgets of the screen under it (round 154, the owner's
+        /// choice: the town's governor list closes itself in the frame it opens otherwise,
+        /// AutoClosePopupWidget, read from the game's code, v1.5.7). As the popup opens, the
+        /// screen under it leaves the game's record of a click on the button, as a real click
+        /// does (Hooks/ClickRecord.cs).
+        /// </summary>
+        public string? PopupButton { get; set; }
+
+        /// <summary>
         /// What is said once this popup has closed, whichever key or button closed it, read
         /// from the screen under it (round 122: after the smithy's result, what stands on
         /// the anvil now). Queued behind what the game itself says about the close.
