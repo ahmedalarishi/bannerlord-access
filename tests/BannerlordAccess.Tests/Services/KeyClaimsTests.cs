@@ -351,6 +351,22 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void Claims_made_anew_let_go_of_a_key_they_no_longer_name()
+        {
+            // A key that the new claims leave out is the game's at once, also while a claim
+            // made on it before would still hold. Kept, such a key would also be counted by
+            // nobody, and a press the mod took would stay the mod's for good.
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+
+            claims.Reset(new KeyChord[] { Key.K });
+            Frame(claims, Key.J);
+
+            Assert.True(GameSeesPress(claims, Key.J));
+            Assert.True(GameSeesDown(claims, Key.J));
+        }
+
+        [Fact]
         public void Claims_made_anew_leave_out_a_key_that_is_never_taken_and_log_it_once()
         {
             KeyClaims claims = ClaimsOn(Key.J);

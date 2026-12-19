@@ -438,6 +438,29 @@ namespace BannerlordAccess.Tests
             Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
         }
 
+        // ---- a key a player chose, while they type (round 153) ----
+
+        [Fact]
+        public void While_a_text_field_of_the_games_has_the_keyboard_a_key_chosen_without_Ctrl_is_typed_and_acts_once_it_is_gone()
+        {
+            Root.BeforeInitialScreen();
+            Root.Bindings.Choose(KeyChoices.None.With(AnywhereActions.SoundCheck.Slots[0], Key.F10));
+            _caret.Field = new CaretState("Rhagaea", 3);
+
+            _input.Press(Key.F10);
+            NextFrame();
+            _input.Press();
+            NextFrame();
+
+            Assert.Equal(0, _device.OpenCalls);
+
+            _caret.Field = null;
+            _input.Press(Key.F10);
+            NextFrame();
+
+            Assert.Equal(1, _device.OpenCalls);
+        }
+
         // ---- the game's keys as the main menu comes up (round 153) ----
 
         [Fact]

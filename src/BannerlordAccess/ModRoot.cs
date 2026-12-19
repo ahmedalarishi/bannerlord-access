@@ -60,8 +60,6 @@ namespace BannerlordAccess
         /// <summary>Which modes are on: the combat mode switches its own, and each frame the screen in front switches the screen mode.</summary>
         private readonly KeyModes _keyModes;
 
-        /// <summary>The keys of the mod's as they are now, the game's read live: the main menu's check reads them.</summary>
-        private readonly KeyBindings _bindings;
 
         /// <summary>The game's text field that has the keyboard: while there is one, a key a player chose without Ctrl is typed.</summary>
         private readonly ITextCaret _caret;
@@ -164,7 +162,7 @@ namespace BannerlordAccess
             // keys are on the keys the game binds now.
             GameKeys = gameKeys ?? throw new ArgumentNullException(nameof(gameKeys));
             var bindings = new KeyBindings(KeyActions.All, gameKeys);
-            _bindings = bindings;
+            Bindings = bindings;
             var modes = new KeyModes();
             _keyModes = modes;
             _caret = caret;
@@ -435,6 +433,9 @@ namespace BannerlordAccess
         /// <summary>The keyboard, asked by the catalog's actions: the key tables' one way to it, also in the scenes and in the patches.</summary>
         internal KeyReader Keys { get; }
 
+        /// <summary>The keys of the mod's as they are now, and the game's read live: a player's choices are made through them, and the main menu's check reads them.</summary>
+        internal KeyBindings Bindings { get; }
+
         /// <summary>The keys the game binds to its own actions now, for the scenes: the order panel's key is one.</summary>
         internal IGameKeyBindings GameKeys { get; }
 
@@ -553,7 +554,7 @@ namespace BannerlordAccess
                 {
                     bool read = GameKeys.TryRead(GameKeyCheck.Sample, out Key? bound);
                     _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound));
-                    _log.DebugOnce(GameKeyClashes.Line(_bindings));
+                    _log.DebugOnce(GameKeyClashes.Line(Bindings));
                 }
 
                 _atTheMainMenu = atTheMainMenu;
