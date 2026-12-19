@@ -889,12 +889,20 @@ namespace BannerlordAccess.Narration
                 return $"{DecisionStrengthNames[target]}, costs {cost} influence.";
             }
 
+            // The panel on the popup's left, then the options on its right (KingdomDecision.xml,
+            // read from the game's files, v1.5.7): the options begin a part of their own, so the
+            // heading key goes from the panel's title to them. A decision without a panel reads
+            // its options alone, as before.
             List<PanelRow> BuildRows()
             {
                 var rows = new List<PanelRow>();
+                AddDecisionPanel(rows, ReflectionAccess.ReadProperty<object>(viewModel, "CurrentDecision", log), log);
+                RowMarks firstOption = rows.Count > 0 ? RowMarks.SectionStart : RowMarks.None;
                 foreach (object option in ReflectionAccess.ReadList(viewModel, "CurrentDecision.DecisionOptionsList", log))
                 {
                     object item = option;
+                    RowMarks marks = firstOption;
+                    firstOption = RowMarks.None;
                     rows.Add(new PanelRow(
                         text: () =>
                         {
@@ -938,7 +946,8 @@ namespace BannerlordAccess.Narration
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSelection", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "CanBeChosen", log),
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "OptionHint.HintText", log),
-                        item: () => item));
+                        item: () => item,
+                        marks: marks));
                 }
 
                 return rows;
@@ -1132,6 +1141,9 @@ namespace BannerlordAccess.Narration
                 AnnounceProperties = new[] { "CurrentDecision.TitleText" },
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
                 CustomListSource = CreateKingdomDecisionSource,
+
+                // Period on a number of the panel reads the tooltip over its picture.
+                ItemInspect = ScreenRows.ReadDetails,
                 SuppressEnterActivation = true,
                 DoneButton = DecisionDone,
                 AnnounceCurrentAfterActivate = true,
