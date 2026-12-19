@@ -55,7 +55,14 @@ namespace BannerlordAccess.Narration
         private readonly List<NavSpot> _spotScratch = new List<NavSpot>();
         private readonly List<string> _spotIds = new List<string>();
 
-        public MissionNavigator(
+        /// <summary>Tracking asked for with nothing chosen: the player's keys for choosing (round 153).</summary>
+        private static readonly KeySentence ChooseATargetFirst = KeySentence.OfEach(
+            "Choose a target with the brackets first.", "Choose a target first.", SceneActions.NextTarget, SceneActions.PreviousTarget);
+
+        private readonly KeyBindings _keys;
+
+        /// <param name="keys">The keys the player has, which its words name. Left out, the keys as they come.</param>
+        internal MissionNavigator(
             IScreenReaderService screenReader,
             Func<NavPlayerState?> player,
             IReadOnlyList<IMissionNavTargetSource> sources,
@@ -63,8 +70,10 @@ namespace BannerlordAccess.Narration
             Action<float, float, float> applyFacing,
             IMissionPathSource? paths = null,
             Func<float, float, bool>? steerMount = null,
-            Action<NavPlayerState, NavTarget>? measureWay = null)
+            Action<NavPlayerState, NavTarget>? measureWay = null,
+            KeyBindings? keys = null)
         {
+            _keys = keys ?? new KeyBindings(KeyActions.All);
             _steerMount = steerMount;
             _measureWay = measureWay;
             _screenReader = screenReader;
@@ -256,7 +265,7 @@ namespace BannerlordAccess.Narration
             NavTarget? chosen = FindSelected();
             if (chosen == null)
             {
-                _screenReader.Announce("Choose a target with the brackets first.", AnnouncementPriority.Interrupt);
+                _screenReader.Announce(ChooseATargetFirst.In(_keys), AnnouncementPriority.Interrupt);
                 return;
             }
 

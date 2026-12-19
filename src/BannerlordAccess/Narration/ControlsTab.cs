@@ -59,6 +59,9 @@ namespace BannerlordAccess.Narration
             _slots = KeySlot.InRowOrder(bindings.Actions);
         }
 
+        /// <summary>The keys the player has: the options screen's words name them.</summary>
+        internal KeyBindings Bindings => _bindings;
+
         /// <summary>The keys of the tab, said as the screen opens on it.</summary>
         internal string Hint =>
             "Tab switches tabs. Up and Down move through the keys, H jumps to the next heading. "

@@ -69,6 +69,12 @@ namespace BannerlordAccess.Audio
         private readonly DeviceOpening _opening;
         private readonly SoundDirector? _director;
         private readonly object _gate = new object();
+
+        /// <summary>The invitation to listen, by the player's key for the check (round 153).</summary>
+        private static readonly KeySentence ListenAgain =
+            KeySentence.Of(AnywhereActions.SoundCheck, "Press {0} again for a tick on the left, then one on the right.");
+
+        private readonly KeyBindings _keys;
         private readonly List<(DateTime At, Action Run)> _due = new List<(DateTime, Action)>();
         private int _tick;
         private bool _ready;
@@ -81,10 +87,12 @@ namespace BannerlordAccess.Audio
 
         /// <param name="runElsewhere">Where the device is opened. Left out, on a thread of its own; the tests pass their own.</param>
         /// <param name="director">Who may sound when more than one system has something to say. Left out, the check asks nobody.</param>
-        public SoundCheck(
+        /// <param name="keys">The keys the player has, which its words name. Left out, the keys as they come.</param>
+        internal SoundCheck(
             IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock, Action<Action>? runElsewhere = null,
-            SoundDirector? director = null)
+            SoundDirector? director = null, KeyBindings? keys = null)
         {
+            _keys = keys ?? new KeyBindings(KeyActions.All);
             _director = director;
             _device = device ?? throw new ArgumentNullException(nameof(device));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
@@ -350,7 +358,7 @@ namespace BannerlordAccess.Audio
                 // A device that did not read back as asked says so, before the invitation to listen.
                 string warnings = string.Concat(System.Linq.Enumerable.Select(report.Warnings, warning => "Warning: " + warning + ". "));
                 _speech.Announce(
-                    $"Sound check ready, {report.Rendering}. {warnings}Press F11 again for a tick on the left, then one on the right.",
+                    $"Sound check ready, {report.Rendering}. {warnings}{ListenAgain.In(_keys)}".TrimEnd(),
                     AnnouncementPriority.High);
             }
         }

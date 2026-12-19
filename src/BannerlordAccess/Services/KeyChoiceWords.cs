@@ -132,7 +132,7 @@ namespace BannerlordAccess.Services
         private static string Where(KeySlot loser, KeySlot slot) => loser.Heading == slot.Heading ? string.Empty : ", " + Lower(loser.Heading);
 
         /// <summary>A sentence that begins with a sign begins with a capital all the same: "Right bracket is ...".</summary>
-        private static string Capitalized(string sentence) => char.ToUpperInvariant(sentence[0]) + sentence.Substring(1);
+        internal static string Capitalized(string sentence) => char.ToUpperInvariant(sentence[0]) + sentence.Substring(1);
 
         /// <summary>A heading inside a sentence: "in a scene".</summary>
         private static string Lower(string heading) => char.ToLowerInvariant(heading[0]) + heading.Substring(1);

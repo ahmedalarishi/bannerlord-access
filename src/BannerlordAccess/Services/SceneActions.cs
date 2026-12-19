@@ -53,7 +53,7 @@ namespace BannerlordAccess.Services
             "Track", "Track the target", "Tracks the chosen target for the path beacon, or stops tracking it.", Key.EqualsSign);
 
         internal static readonly KeyAction ChooseTracked = Here.Mod(
-            "ChooseTracked", "Choose the tracked target", "Puts the brackets back on the target you track, and reads its line.", Shift(Key.EqualsSign));
+            "ChooseTracked", "Choose the tracked target", "Chooses the target you track again, and reads its line.", Shift(Key.EqualsSign));
 
         /// <summary>
         /// Round 111. The game binds Slash nowhere (v1.5.7, read as for Equals). On a screen it is

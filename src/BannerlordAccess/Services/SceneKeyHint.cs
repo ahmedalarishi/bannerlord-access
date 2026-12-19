@@ -5,16 +5,29 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// The line a scene with navigation targets begins with, once: that navigation is there, and
     /// the scene's keys in short sentences. And when it is said: once the player can use the
-    /// keys. A key that moves changes the line too, and the manual's part on moving through a
+    /// keys. Each key it names is the player's (round 153, <see cref="KeySentence"/>). A key
+    /// whose default moves changes the line too, and the manual's part on moving through a
     /// scene, which names the same keys.
     /// </summary>
     public sealed class SceneKeyHint
     {
-        public const string Line =
-            "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-            + "M snaps you onto the walking path. Comma faces the target directly. "
-            + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
-            + "P picks up. B wields next weapon. Q reads equipment.";
+        private static readonly KeySentence[] Parts =
+        {
+            KeySentence.Plain("Navigation available."),
+            KeySentence.OfEach("Brackets cycle targets.", null, SceneActions.NextTarget, SceneActions.PreviousTarget),
+            KeySentence.OfEach("Shift brackets, categories.", null, SceneActions.NextCategory, SceneActions.PreviousCategory),
+            KeySentence.Of(SceneActions.TurnToPath, "{0} snaps you onto the walking path."),
+            KeySentence.Of(SceneActions.TurnToTarget, "{0} faces the target directly."),
+            KeySentence.Of(SceneActions.RepeatTarget, "{0} repeats the directions."),
+            KeySentence.OfEach("Slash plays what is around you, Shift Slash only enemies.", null, SceneActions.Sweep, SceneActions.SweepEnemies),
+            KeySentence.Plain("Arrows turn the view."),
+            KeySentence.Of(SceneActions.PickUp, "{0} picks up."),
+            KeySentence.Of(SceneActions.NextWeapon, "{0} wields next weapon."),
+            KeySentence.Of(SceneActions.ReadEquipment, "{0} reads equipment."),
+        };
+
+        /// <summary>The line, with the keys the player has.</summary>
+        internal static string Line(KeyBindings keys) => KeySentence.Say(keys, Parts);
 
         /// <summary>A talk that a scene begins with comes up a frame after the player stands there (round 149, from a log).</summary>
         private const float QuietSeconds = 0.5f;

@@ -19,14 +19,22 @@ namespace BannerlordAccess.Services
         /// A menu with nothing to choose where the game runs time, such as captivity's wait (round
         /// 152): the game's own Space pauses and runs time there (MapScreen.BeforeTick, read from
         /// the game's code, v1.5.7), and the map's keys that only read reach under the menu.
+        /// They are the player's (round 153).
         /// </summary>
-        public const string TimeRuns = "Space pauses or runs time. The brackets, M and Period read the map around you.";
+        private static readonly KeySentence[] TimeRuns =
+        {
+            KeySentence.Plain("Space pauses or runs time."),
+            KeySentence.OfEach(
+                "The brackets, M and Period read the map around you.", null,
+                MapActions.NextDestination, MapActions.PreviousDestination, MapActions.RepeatDestination, MapActions.Spot),
+        };
 
         /// <param name="panel">The panel beside the menu, by the mod's name for it, or null for none.</param>
         /// <param name="leaveOption">The option the game marks as leaving, by its text, or null for none.</param>
         /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
         /// <param name="timeRuns">Whether the game runs time in the menu and reads its own time keys there.</param>
-        public static string Compose(string? panel, string? leaveOption, bool hasOptions, bool timeRuns)
+        /// <param name="keys">The keys the player has, which the hint names. Left out, the keys as they come.</param>
+        internal static string Compose(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null)
         {
             var pieces = new List<string>();
             if (hasOptions)
@@ -35,7 +43,7 @@ namespace BannerlordAccess.Services
             }
             else if (timeRuns)
             {
-                pieces.Add(TimeRuns);
+                pieces.Add(KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), TimeRuns));
             }
 
             if (panel != null)

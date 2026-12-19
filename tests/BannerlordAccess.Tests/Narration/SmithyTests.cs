@@ -39,12 +39,12 @@ namespace BannerlordAccess.Tests.Narration
         private static ScreenDescriptor PopupOf(ScreenDescriptor screen, string property) =>
             screen.AutoPopups!.Single(popup => popup.PopupProperty == property).Descriptor;
 
-        /// <summary>The smithy as the registration builds it with this side of the game behind it (round 139), and this dialog for a name (round 150).</summary>
-        private protected static ScreenDescriptor ScreenWith(ISmithyGame game, INameDialog? names = null)
+        /// <summary>The smithy as the registration builds it with this side of the game behind it (round 139), this dialog for a name (round 150), and these keys (round 153).</summary>
+        private protected static ScreenDescriptor ScreenWith(ISmithyGame game, INameDialog? names = null, KeyBindings? keys = null)
         {
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(registry, new ModSettings(), new FakeItemPopup(), game, noGame, names ?? noGame);
+            KnownScreens.RegisterAll(registry, new ModSettings(), new FakeItemPopup(), game, noGame, names ?? noGame, keys: keys);
             return registry.Find(SmithyTypes.Root + "CraftingVM")!;
         }
 

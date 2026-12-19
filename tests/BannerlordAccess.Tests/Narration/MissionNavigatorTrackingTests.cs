@@ -29,14 +29,15 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeTargetSource _source = new FakeTargetSource();
         private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
 
-        private MissionNavigator CreateNavigator()
+        private MissionNavigator CreateNavigator(KeyBindings? keys = null)
         {
             return new MissionNavigator(
                 _reader,
                 () => _player,
                 new IMissionNavTargetSource[] { _source },
                 new LogService(new FakeLogSink()),
-                (x, y, pitch) => { });
+                (x, y, pitch) => { },
+                keys: keys);
         }
 
         /// <summary>A door thirty meters north, a chair ten meters east, a guard five meters north-east.</summary>
@@ -146,6 +147,21 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Null(navigator.TrackedId);
             Assert.Equal("Choose a target with the brackets first.", LastSpoken);
+        }
+
+        /// <summary>Round 153: with nothing chosen, tracking names the player's keys for choosing.</summary>
+        [Fact]
+        public void TrackingWithNothingChosen_NamesThePlayersKeysForChoosing()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(SceneActions.NextTarget.Slots[0], Key.F10));
+            AddADoorAChairAndAGuard();
+            MissionNavigator navigator = CreateNavigator(keys);
+
+            navigator.ToggleTracking();
+
+            Assert.Null(navigator.TrackedId);
+            Assert.Equal("Choose a target first. Next target: F10. Previous target: left bracket.", LastSpoken);
         }
 
         [Fact]

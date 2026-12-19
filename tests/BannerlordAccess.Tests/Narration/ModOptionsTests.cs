@@ -352,7 +352,8 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Null(option.TakesEffect); // it holds from the next sweep on
                 Assert.Equal(sound.Value.DefaultCue, option.DefaultValue);
                 Assert.Equal(CueSounds.All.Select(cue => cue.Key), option.Choices.Select(choice => choice.Value));
-                Assert.Contains("Slash", option.Explanation); // the row says which key starts a sweep
+                // The row says which key starts a sweep: the player's, after the explanation (round 153).
+                Assert.Contains("Slash", ModOptionsScreen.Explain(option, new KeyBindings(KeyActions.All)));
                 Assert.Contains(option, ModOptions.All);
             });
         }

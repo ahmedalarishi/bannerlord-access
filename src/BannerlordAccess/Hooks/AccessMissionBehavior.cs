@@ -93,7 +93,7 @@ namespace BannerlordAccess.Hooks
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _orders = new SceneOrders(() => Mission, screenReader, keyboard, gameKeys, log, _coordinator, _narrationContextActive);
             _navigation = new SceneNavigation(
-                () => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive, forOneTalk);
+                () => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive, forOneTalk, keys.Bindings);
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);
             _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
             _body = new ScenePlayerBody(() => Mission, screenReader, log, _once, _narrationContextActive, _keys);

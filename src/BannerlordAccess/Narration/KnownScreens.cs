@@ -36,7 +36,8 @@ namespace BannerlordAccess.Narration
         /// character creation's for the hero and the clan (round 150). In a scene, the order overlay reads the order panel through
         /// <paramref name="readOrderPanel"/>, which asks the game's scene for the mod's
         /// behavior in it; without one it reads the panel's sets alone. The warning at the edge
-        /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back.
+        /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back. A hint that names
+        /// a key a player can change names the player's, from <paramref name="keys"/> (round 153).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -46,8 +47,10 @@ namespace BannerlordAccess.Narration
             IBoardGame boardGame,
             INameDialog names,
             System.Func<OrderPanel?>? readOrderPanel = null,
-            System.Func<AreaEdge?>? readAreaEdge = null)
+            System.Func<AreaEdge?>? readAreaEdge = null,
+            Services.KeyBindings? keys = null)
         {
+            keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
             RegisterCharacterCreation(registry, names);
             RegisterAppearance(registry);
@@ -60,9 +63,9 @@ namespace BannerlordAccess.Narration
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge);
-            RegisterCampaign(registry);
+            RegisterCampaign(registry, keys);
             RegisterKingdom(registry);
-            RegisterSmithy(registry, smithy, names);
+            RegisterSmithy(registry, smithy, names, keys);
         }
 
         /// <summary>

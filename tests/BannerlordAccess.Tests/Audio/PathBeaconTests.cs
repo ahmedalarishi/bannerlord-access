@@ -60,7 +60,7 @@ namespace BannerlordAccess.Tests.Audio
             };
         }
 
-        private PathBeacon Create(bool on = true, bool ready = true)
+        private PathBeacon Create(bool on = true, bool ready = true, KeyBindings? keys = null)
         {
             var beacon = new PathBeacon(
                 _cues,
@@ -71,7 +71,8 @@ namespace BannerlordAccess.Tests.Audio
                 on,
                 remembered => _remembered.Add(remembered),
                 work => _runElsewhere(work),
-                _director);
+                _director,
+                keys);
             if (on && ready)
             {
                 beacon.EnsureOutput();
@@ -893,6 +894,32 @@ namespace BannerlordAccess.Tests.Audio
             beacon.Toggle(tracking: false);
 
             Assert.Equal("Path beacon on. Choose a target and press Equals to track it.", LastSpoken);
+        }
+
+        /// <summary>Round 153: the key it names is the player's.</summary>
+        [Fact]
+        public void SwitchedOnWithNothingTracked_ItNamesThePlayersKeyToTrack()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(SceneActions.Track.Slots[0], KeyChord.Ctrl(Key.T)));
+            PathBeacon beacon = Create(on: false, keys: keys);
+
+            beacon.Toggle(tracking: false);
+
+            Assert.Equal("Path beacon on. Choose a target and press Ctrl plus T to track it.", LastSpoken);
+        }
+
+        /// <summary>Round 153: where tracking has no key, there is no key to name.</summary>
+        [Fact]
+        public void SwitchedOnWithNothingTracked_AndNoKeyToTrack_ItSaysOnlyThatItIsOn()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.WithNoKey(SceneActions.Track.Slots[0]));
+            PathBeacon beacon = Create(on: false, keys: keys);
+
+            beacon.Toggle(tracking: false);
+
+            Assert.Equal("Path beacon on.", LastSpoken);
         }
 
         [Fact]

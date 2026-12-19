@@ -308,7 +308,7 @@ namespace BannerlordAccess.Narration
         private static bool WaitRunsTime(object viewModel, Services.LogService log) =>
             ReflectionAccess.ReadProperty<bool>(viewModel, "MenuContext.GameMenu.IsWaitActive", log);
 
-        private static void RegisterCampaign(ScreenDescriptorRegistry registry)
+        private static void RegisterCampaign(ScreenDescriptorRegistry registry, Services.KeyBindings keys)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
@@ -367,7 +367,8 @@ namespace BannerlordAccess.Narration
                         Services.MenuHint.PanelOf(ReflectionAccess.ReadProperty<object>(viewModel, "MenuContext.GameMenu.OverlayType", log)?.ToString()),
                         LeaveOptionOf(viewModel, log),
                         hasOptions: ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0,
-                        timeRuns: WaitRunsTime(viewModel, log)),
+                        timeRuns: WaitRunsTime(viewModel, log),
+                        keys: keys),
                     GameTimeKeys = WaitRunsTime,
                     HintFollowsNewRows = true,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The

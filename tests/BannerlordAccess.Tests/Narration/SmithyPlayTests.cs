@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -74,6 +75,19 @@ namespace BannerlordAccess.Tests.Narration
                         + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
                 },
                 Said(Open));
+        }
+
+        /// <summary>Round 153: the key that forges at once is the player's. While it is the one it came with, the hint says Shift plus Enter, as before.</summary>
+        [Fact]
+        public void TheHint_NamesThePlayersKeyToForgeAtOnce()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(SmithyActions.MainRow.Slots[0], KeyChord.Ctrl(Key.F10)));
+
+            Assert.Equal(
+                "Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
+                    + "Ctrl plus F10 forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
+                ScreenWith(new FakeSmithyGame(), keys: keys).DynamicAttachHint!(Smithy, Log));
         }
 
         [Fact]

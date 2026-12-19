@@ -217,7 +217,7 @@ namespace BannerlordAccess
 
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(
-                registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge);
+                registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
@@ -282,7 +282,7 @@ namespace BannerlordAccess
             // player asks for (a sweep, the sound check's two ticks) goes before
             // standing guidance (the path beacon).
             var soundDirector = new Audio.SoundDirector(_clock);
-            _soundCheck = new Audio.SoundCheck(soundDevice, _screenReader, _log, _clock, runElsewhere, soundDirector);
+            _soundCheck = new Audio.SoundCheck(soundDevice, _screenReader, _log, _clock, runElsewhere, soundDirector, bindings);
             _soundCheckHotkeys = new SoundCheckHotkeys(Keys, _soundCheck.OnKey);
 
             // The mod's cue sounds on that device (round 108): one bank for everything
@@ -315,7 +315,8 @@ namespace BannerlordAccess
                 _soundCheck.EnsureOpen,
                 store.IsOn(ModOptions.PathBeacon),
                 on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"),
-                director: soundDirector);
+                director: soundDirector,
+                keys: bindings);
             UseBeaconSounds();
 
             // The sweep (round 111, step 3): Slash in a scene plays what is around the
@@ -567,10 +568,7 @@ namespace BannerlordAccess
                 {
                     _mapArrivalPending = false;
                     _travelNavigator.Forget();
-                    _screenReader.Announce(
-                        "Campaign map. F1 date, F2 gold and party, F3 location, F4 character. "
-                        + "Brackets choose destinations, G travels.",
-                        AnnouncementPriority.High);
+                    _screenReader.Announce(MapHint.Arrival(Bindings), AnnouncementPriority.High);
                 }
 
                 long keysStarted = _keyPressTiming.Start();

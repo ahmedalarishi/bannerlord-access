@@ -126,6 +126,14 @@ namespace BannerlordAccess.Audio
         private string _offCourseCue = OffCourseCue;
         private string _behindCue = BehindCue;
 
+        /// <summary>Said as the beacon comes on with nothing tracked: how to make it sound, by the player's key (round 153).</summary>
+        private static readonly KeySentence[] OnWithNothingTracked =
+        {
+            KeySentence.Plain("Path beacon on."),
+            KeySentence.Of(SceneActions.Track, "Choose a target and press {0} to track it."),
+        };
+
+        private readonly KeyBindings _keys;
         private string? _key;
         private Course _sounding;
         private bool _hasPoint;
@@ -140,7 +148,8 @@ namespace BannerlordAccess.Audio
         /// <param name="remember">Told whenever it is switched: keeps the choice for the next start.</param>
         /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
         /// <param name="director">Who may sound when more than one system has something to say. Left out, the beacon sounds whenever it is ticked.</param>
-        public PathBeacon(
+        /// <param name="keys">The keys the player has, which its words name. Left out, the keys as they come.</param>
+        internal PathBeacon(
             CuePlayer cues,
             IScreenReaderService speech,
             LogService log,
@@ -149,8 +158,10 @@ namespace BannerlordAccess.Audio
             bool on = false,
             Action<bool>? remember = null,
             Action<Action>? runElsewhere = null,
-            SoundDirector? director = null)
+            SoundDirector? director = null,
+            KeyBindings? keys = null)
         {
+            _keys = keys ?? new KeyBindings(KeyActions.All);
             _director = director;
             _cues = cues ?? throw new ArgumentNullException(nameof(cues));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
@@ -188,7 +199,7 @@ namespace BannerlordAccess.Audio
             _remember?.Invoke(true);
             _log.Info("Path beacon on.");
             _speech.Announce(
-                tracking ? "Path beacon on." : "Path beacon on. Choose a target and press Equals to track it.",
+                tracking ? "Path beacon on." : KeySentence.Say(_keys, OnWithNothingTracked),
                 AnnouncementPriority.Interrupt);
             if (_output.IsReady)
             {

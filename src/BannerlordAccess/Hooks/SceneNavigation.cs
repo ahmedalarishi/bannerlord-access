@@ -26,6 +26,7 @@ namespace BannerlordAccess.Hooks
         private readonly SceneCamera _camera;
         private readonly Func<bool> _narrationContextActive;
         private readonly SceneKeyHint _keyHint;
+        private readonly KeyBindings _keys;
 
         private MissionNavigator? _navigator;
         private float _arrivalTimer;
@@ -38,10 +39,12 @@ namespace BannerlordAccess.Hooks
         /// <param name="camera">The scene's camera, which turns the player to where the navigator says.</param>
         /// <param name="narrationContextActive">True while one of the game's screens has the keys.</param>
         /// <param name="forOneTalk">The scene is there for one talk only (SceneKind): nobody walks in it, and the hint of its keys is not said.</param>
+        /// <param name="keys">The keys the player has: the hint and the navigator's words name them.</param>
         internal SceneNavigation(
             Func<Mission> mission, IScreenReaderService screenReader, LogService log, IClock clock,
-            NarrationCoordinator? coordinator, SceneCamera camera, Func<bool> narrationContextActive, bool forOneTalk)
+            NarrationCoordinator? coordinator, SceneCamera camera, Func<bool> narrationContextActive, bool forOneTalk, KeyBindings keys)
         {
+            _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _mission = mission ?? throw new ArgumentNullException(nameof(mission));
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -125,7 +128,8 @@ namespace BannerlordAccess.Hooks
                 _camera.ApplyFacing,
                 paths,
                 steerMount: Steering.Begin,
-                measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write);
+                measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write,
+                keys: _keys);
             if (lateInitialization)
             {
                 _log.Warn("Mission navigator initialized late: OnBehaviorInitialize was skipped "
@@ -144,7 +148,7 @@ namespace BannerlordAccess.Hooks
         {
             if (_keyHint.IsDue(dt, _narrationContextActive(), () => navigator.HasTargets))
             {
-                _screenReader.Announce(SceneKeyHint.Line, AnnouncementPriority.High);
+                _screenReader.Announce(SceneKeyHint.Line(_keys), AnnouncementPriority.High);
             }
         }
 

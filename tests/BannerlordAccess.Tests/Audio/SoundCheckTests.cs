@@ -27,7 +27,8 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly FakeClock _clock = new FakeClock();
 
-        private SoundCheck Create() => new SoundCheck(_device, _speech, new LogService(_logSink), _clock, opening => opening());
+        private SoundCheck Create(KeyBindings? keys = null) =>
+            new SoundCheck(_device, _speech, new LogService(_logSink), _clock, opening => opening(), keys: keys);
 
         private string LastSpoken => _speech.Announced.Last().Text;
 
@@ -118,6 +119,34 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(1, _device.OpenCalls);
             Assert.Equal("Sound check ready, binaural. Press F11 again for a tick on the left, then one on the right.", LastSpoken);
             Assert.Empty(_device.Played);
+        }
+
+        /// <summary>Round 153: the invitation to listen names the player's key for the check.</summary>
+        [Fact]
+        public void The_invitation_to_listen_names_the_players_key()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(AnywhereActions.SoundCheck.Slots[0], KeyChord.Ctrl(Key.F10)));
+            SoundCheck check = Create(keys);
+
+            check.OnKey();
+            check.Tick();
+
+            Assert.Equal("Sound check ready, binaural. Press Ctrl plus F10 again for a tick on the left, then one on the right.", LastSpoken);
+        }
+
+        /// <summary>Round 153: a check asked for at the start, with no key for it, has no key to name.</summary>
+        [Fact]
+        public void Without_a_key_for_the_check_it_says_only_that_it_is_ready()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.WithNoKey(AnywhereActions.SoundCheck.Slots[0]));
+            SoundCheck check = Create(keys);
+
+            check.OnKey();
+            check.Tick();
+
+            Assert.Equal("Sound check ready, binaural.", LastSpoken);
         }
 
         [Fact]

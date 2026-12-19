@@ -1,3 +1,4 @@
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -36,6 +37,19 @@ namespace BannerlordAccess.Tests.Services
         public void TheHint_SaysToBrowseOnlyWhereThereAreOptions(bool hasOptions, bool timeRuns, string hint)
         {
             Assert.Equal(hint, MenuHint.Compose(null, null, hasOptions, timeRuns));
+        }
+
+        /// <summary>Round 153: the map's keys that read under such a menu are the player's.</summary>
+        [Fact]
+        public void TheMapsKeysUnderTheMenu_AreThePlayers()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices.With(MapActions.Spot.Slots[0], KeyChord.Ctrl(Key.F10)));
+
+            Assert.Equal(
+                "Space pauses or runs time. Next destination: right bracket. Previous destination: left bracket. "
+                + "Repeat the destination: M. Details of the spot: Ctrl plus F10.",
+                MenuHint.Compose(null, null, hasOptions: false, timeRuns: true, keys));
         }
 
         /// <summary>GameMenu.MenuOverlayType, v1.5.7: the settlement's three kinds show its panel, an encounter its own, and None nothing.</summary>

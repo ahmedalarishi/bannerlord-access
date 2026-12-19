@@ -59,8 +59,9 @@ namespace BannerlordAccess.Narration
 
         public static readonly ModOption PathBeacon = Switch(
             ModSettings.PathBeaconKey, Sound, "Path beacon",
-            "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well.",
-            heading: BeaconHeading);
+            "A sound that plays where the walking path to the tracked target leads.",
+            heading: BeaconHeading,
+            keys: KeySentence.Of(SceneActions.ToggleBeacon, "{0} switches it in a scene as well."));
 
         public static readonly ModOption BeaconOnCourseSound = CueChoice(
             ModSettings.BeaconOnCourseSoundKey, BeaconHeading, "On course sound", Audio.PathBeacon.OnCourseCue,
@@ -74,22 +75,28 @@ namespace BannerlordAccess.Narration
             ModSettings.BeaconBehindSoundKey, BeaconHeading, "Behind sound", Audio.PathBeacon.BehindCue,
             "What the path beacon plays while the path lies behind you.");
 
+        /// <summary>The key that starts a sweep, after what one plays for a kind of thing (round 153: the player's).</summary>
+        private static readonly KeySentence StartsASweep = KeySentence.Of(SceneActions.Sweep, "{0} in a scene starts a sweep.");
+
         /// <summary>The sound of each kind of thing a sweep plays (round 121), in the order of the options screen.</summary>
         public static readonly IReadOnlyList<KeyValuePair<ModOption, SweepKind>> SweepSounds = new[]
         {
             SweepChoice(
                 SweepKind.Hostile, ModSettings.SweepHostileSoundKey, "Hostile in a sweep",
-                "What a sweep plays for each enemy. Slash in a scene starts a sweep of everything around you, Shift plus Slash one of enemies only: "
-                + "first what is ahead of you and beside you, from left to right, then after a pause what is behind you. A line with the counts follows."),
+                "What a sweep plays for each enemy. A sweep plays first what is ahead of you and beside you, from left to right, "
+                + "then after a pause what is behind you. A line with the counts follows.",
+                KeySentence.OfEach(
+                    "Slash in a scene starts a sweep of everything around you, Shift plus Slash one of enemies only.", null,
+                    SceneActions.Sweep, SceneActions.SweepEnemies)),
             SweepChoice(
                 SweepKind.Friendly, ModSettings.SweepFriendlySoundKey, "Friendly in a sweep",
-                "What a sweep, Slash in a scene, plays for each person on your side."),
+                "What a sweep plays for each person on your side.", StartsASweep),
             SweepChoice(
                 SweepKind.Neutral, ModSettings.SweepNeutralSoundKey, "Neutral in a sweep",
-                "What a sweep, Slash in a scene, plays for each person on no side, such as townsfolk and guards."),
+                "What a sweep plays for each person on no side, such as townsfolk and guards.", StartsASweep),
             SweepChoice(
                 SweepKind.Thing, ModSettings.SweepSoundKey, "Things in a sweep",
-                "What a sweep, Slash in a scene, plays for whatever is no person: a door, a seat, an item, a horse."),
+                "What a sweep plays for whatever is no person: a door, a seat, an item, a horse.", StartsASweep),
         };
 
         public static readonly ModOption BeaconDuringSweep = Switch(
@@ -150,7 +157,7 @@ namespace BannerlordAccess.Narration
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
             "How the mod's sounds are placed around you. The sound library's ear data is the most lifelike. "
             + "The mod's own head model is simpler: left and right differ more when a sound is only a little to one side. "
-            + "Plain stereo is for speakers. F11 says which one is on.",
+            + "Plain stereo is for speakers.",
             new[]
             {
                 new ModOptionChoice(Audio.SoundRendering.Library, "headphones, the sound library's ear data"),
@@ -159,7 +166,8 @@ namespace BannerlordAccess.Narration
             },
             Audio.SoundRendering.Library,
             AtTheNextStart,
-            heading: OutputHeading);
+            heading: OutputHeading,
+            keys: KeySentence.Of(AnywhereActions.SoundCheck, "{0} says which one is on."));
 
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
@@ -218,18 +226,18 @@ namespace BannerlordAccess.Narration
 
         private static ModOption Switch(
             string key, string tab, string label, string explanation, string? takesEffect = null, bool startsOn = false,
-            string? heading = null)
+            string? heading = null, KeySentence? keys = null)
         {
             return new ModOption(
                 key, tab, label, explanation, OffOrOn, startsOn ? "true" : "false", isSwitch: true, takesEffect: takesEffect,
-                heading: heading);
+                heading: heading, keys: keys);
         }
 
         private static ModOption Choice(
             string key, string tab, string label, string explanation, IReadOnlyList<ModOptionChoice> choices, string defaultValue,
-            string? takesEffect = null, string? heading = null)
+            string? takesEffect = null, string? heading = null, KeySentence? keys = null)
         {
-            return new ModOption(key, tab, label, explanation, choices, defaultValue, takesEffect: takesEffect, heading: heading);
+            return new ModOption(key, tab, label, explanation, choices, defaultValue, takesEffect: takesEffect, heading: heading, keys: keys);
         }
 
         /// <summary>Choices that are whole numbers of degrees, said with their unit.</summary>
@@ -253,9 +261,9 @@ namespace BannerlordAccess.Narration
         /// <summary>A number as the settings file holds it and as it is said: no more digits than it has.</summary>
         private static string Plain(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-        private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation)
+        private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation, KeySentence keys)
         {
-            return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, SweepHeading, label, kind.DefaultCue, explanation), kind);
+            return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, SweepHeading, label, kind.DefaultCue, explanation, keys), kind);
         }
 
         private static KeyValuePair<ModOption, SweepKind> PulseKind(SweepKind kind, string key, string label, string explanation)
@@ -264,9 +272,10 @@ namespace BannerlordAccess.Narration
                 Switch(key, Sound, label, explanation, startsOn: Audio.Pulses.StartsOnFor(kind), heading: PulsesHeading), kind);
         }
 
-        private static ModOption CueChoice(string key, string heading, string label, string defaultCue, string explanation)
+        private static ModOption CueChoice(
+            string key, string heading, string label, string defaultCue, string explanation, KeySentence? keys = null)
         {
-            return new ModOption(key, Sound, label, explanation, CueChoices, defaultCue, previewsSound: true, heading: heading);
+            return new ModOption(key, Sound, label, explanation, CueChoices, defaultCue, previewsSound: true, heading: heading, keys: keys);
         }
     }
 }

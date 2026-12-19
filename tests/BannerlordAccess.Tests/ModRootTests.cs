@@ -805,6 +805,63 @@ namespace BannerlordAccess.Tests
             Assert.Contains("Campaign map. F1 date, F2 gold and party, F3 location, F4 character. Brackets choose destinations, G travels.", Spoken);
         }
 
+        /// <summary>Round 153: the map's first line names the keys the player chose.</summary>
+        [Fact]
+        public void The_maps_line_names_the_keys_the_player_chose()
+        {
+            Root.Bindings.Choose(Root.Bindings.Choices.With(MapActions.Travel.Slots[0], KeyChord.Ctrl(Key.G)));
+            Root.BeforeInitialScreen();
+
+            Root.MapScreenPushed();
+            NextFrame();
+
+            Assert.Contains(
+                "Campaign map. F1 date, F2 gold and party, F3 location, F4 character. "
+                + "Next destination: right bracket. Previous destination: left bracket. Travel: Ctrl plus G.",
+                Spoken);
+        }
+
+        /// <summary>Round 153: the root gives the path beacon the player's keys.</summary>
+        [Fact]
+        public void The_path_beacon_names_the_key_the_player_chose_to_track()
+        {
+            Root.Bindings.Choose(Root.Bindings.Choices.With(SceneActions.Track.Slots[0], KeyChord.Ctrl(Key.T)));
+            Root.BeforeInitialScreen();
+
+            Root.PathBeacon.Toggle(tracking: false);
+
+            Assert.Contains("Path beacon on. Choose a target and press Ctrl plus T to track it.", Spoken);
+        }
+
+        /// <summary>Round 153: the root gives the sound check the player's keys, and the check answers its new key.</summary>
+        [Fact]
+        public void The_sound_check_names_the_key_the_player_chose_for_it()
+        {
+            Root.Bindings.Choose(Root.Bindings.Choices.With(AnywhereActions.SoundCheck.Slots[0], KeyChord.Ctrl(Key.F10)));
+            Root.BeforeInitialScreen();
+
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.F10);
+            NextFrame();
+            _input.Press(); // the key comes up
+            NextFrame();
+            _input.ReleaseAll();
+
+            Assert.Contains(Spoken, line => line.StartsWith("Sound check ready, ", StringComparison.Ordinal)
+                && line.EndsWith(" Press Ctrl plus F10 again for a tick on the left, then one on the right.", StringComparison.Ordinal));
+        }
+
+        /// <summary>Round 153: the root gives the screens the player's keys.</summary>
+        [Fact]
+        public void The_screens_name_the_keys_the_player_chose()
+        {
+            Root.Bindings.Choose(Root.Bindings.Choices.With(SmithyActions.MainRow.Slots[0], Key.F10));
+
+            ScreenDescriptor smithy = Root.Catalog.Find(SmithyTypes.Root + "CraftingVM")!;
+
+            Assert.Contains("F10 forges, smelts or refines at once.", smithy.DynamicAttachHint!(new object(), new LogService(_sink)), StringComparison.Ordinal);
+        }
+
         [Fact]
         public void A_destination_chosen_in_the_campaign_before_is_gone_when_a_campaigns_map_comes()
         {

@@ -1,4 +1,5 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -41,7 +42,29 @@ namespace BannerlordAccess.Tests.Services
                 + "M snaps you onto the walking path. Comma faces the target directly. "
                 + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
                 + "P picks up. B wields next weapon. Q reads equipment.",
-                SceneKeyHint.Line);
+                SceneKeyHint.Line(new KeyBindings(KeyActions.All)));
+        }
+
+        /// <summary>
+        /// Round 153: the hint names the keys the player chose. A sentence about one key puts
+        /// the player's in its place; one about two says the row of each, as the Controls tab
+        /// does; an action without a key is left out.
+        /// </summary>
+        [Fact]
+        public void The_hint_names_the_keys_the_player_chose()
+        {
+            var keys = new KeyBindings(KeyActions.All);
+            keys.Choose(keys.Choices
+                .With(SceneActions.NextTarget.Slots[0], Key.F10)
+                .With(SceneActions.TurnToPath.Slots[0], KeyChord.Ctrl(Key.K))
+                .WithNoKey(SceneActions.PickUp.Slots[0]));
+
+            Assert.Equal(
+                "Navigation available. Next target: F10. Previous target: left bracket. Shift brackets, categories. "
+                + "Ctrl plus K snaps you onto the walking path. Comma faces the target directly. "
+                + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
+                + "B wields next weapon. Q reads equipment.",
+                SceneKeyHint.Line(keys));
         }
 
         [Fact]

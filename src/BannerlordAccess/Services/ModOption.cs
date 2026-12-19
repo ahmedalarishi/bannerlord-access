@@ -13,8 +13,10 @@ namespace BannerlordAccess.Services
         public ModOption(
             string key, string tab, string label, string explanation,
             IReadOnlyList<ModOptionChoice> choices, string defaultValue,
-            bool isSwitch = false, string? takesEffect = null, bool previewsSound = false, string? heading = null)
+            bool isSwitch = false, string? takesEffect = null, bool previewsSound = false, string? heading = null,
+            KeySentence? keys = null)
         {
+            Keys = keys;
             Key = key;
             Tab = tab;
             Heading = heading;
@@ -40,6 +42,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>What it does, in a sentence or two: read on demand.</summary>
         public string Explanation { get; }
+
+        /// <summary>Words after the explanation that name a key a player can change, said with the player's (round 153). Null for none.</summary>
+        internal KeySentence? Keys { get; }
 
         public IReadOnlyList<ModOptionChoice> Choices { get; }
 

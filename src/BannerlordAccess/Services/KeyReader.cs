@@ -40,6 +40,9 @@ namespace BannerlordAccess.Services
             _claims = claims;
         }
 
+        /// <summary>The keys the player has, which the reader asks: the words that name a key name these (round 153).</summary>
+        internal KeyBindings Bindings => _bindings;
+
         /// <summary>What is held of Shift and Ctrl, the left or the right one.</summary>
         internal KeyModifiers Modifiers => ModifiersOn(_input);
 

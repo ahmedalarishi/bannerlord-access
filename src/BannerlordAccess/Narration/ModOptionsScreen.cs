@@ -122,7 +122,7 @@ namespace BannerlordAccess.Narration
                 DynamicAttachHint = (viewModel, log) => (viewModel as ModOptionsScreen)?.Hint,
                 ItemInspect = (item, log) => item switch
                 {
-                    ModOption option => Explain(option),
+                    OptionRow row => Explain(row.Option, row.Keys),
                     KeySlot slot => KeyChoiceWords.Explain(slot),
                     _ => null,
                 },
@@ -239,11 +239,13 @@ namespace BannerlordAccess.Narration
             _controls.Tick();
         }
 
-        /// <summary>What Period reads for an option.</summary>
-        internal static string Explain(ModOption option)
+        /// <summary>What Period reads for an option: a key it names is the player's.</summary>
+        internal static string Explain(ModOption option, KeyBindings keys)
         {
+            string named = option.Keys?.In(keys) ?? string.Empty;
+            string explained = named.Length == 0 ? option.Explanation : option.Explanation + " " + named;
             string when = option.TakesEffect == null ? string.Empty : $" A change takes effect {option.TakesEffect}.";
-            return $"{option.Explanation}{when} The default is {option.WordsFor(option.DefaultValue)}.";
+            return $"{explained}{when} The default is {option.WordsFor(option.DefaultValue)}.";
         }
 
         internal ListSource CreateSource()
@@ -299,14 +301,28 @@ namespace BannerlordAccess.Narration
                     text,
                     adjust: direction => Change(option, direction > 0 ? "true" : "false"),
                     activateForResult: () => Change(option, _store.IsOn(option) ? "false" : "true"),
-                    item: () => option);
+                    item: () => new OptionRow(option, _controls.Bindings));
             }
 
             return new PanelRow(
                 text,
                 adjust: direction => Change(option, Neighbor(option, direction)),
                 refusal: () => ListNavigator.ArrowsChangeIt,
-                item: () => option);
+                item: () => new OptionRow(option, _controls.Bindings));
+        }
+
+        /// <summary>An option's row as Period sees it: the option, and the keys the player has, which its words name.</summary>
+        private sealed class OptionRow
+        {
+            internal OptionRow(ModOption option, KeyBindings keys)
+            {
+                Option = option;
+                Keys = keys;
+            }
+
+            internal ModOption Option { get; }
+
+            internal KeyBindings Keys { get; }
         }
 
         /// <summary>The choice beside the one an option has now.</summary>

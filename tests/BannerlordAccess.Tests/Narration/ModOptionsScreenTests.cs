@@ -35,6 +35,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<string> _previews = new List<string>();
         private readonly FakeSoundOutput _output = new FakeSoundOutput();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+        private readonly KeyBindings _bindings = new KeyBindings(KeyActions.All);
         private readonly NarrationCoordinator _coordinator;
         private readonly NavigationHotkeys _keys;
         private readonly SettingsStore _store;
@@ -52,7 +53,7 @@ namespace BannerlordAccess.Tests.Narration
             _store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 _store,
-                new ControlsTab(new KeyBindings(KeyActions.All), new KeyModes(), _input, _speech, new LogService(_logSink)),
+                new ControlsTab(_bindings, new KeyModes(), _input, _speech, new LogService(_logSink)),
                 _speech,
                 log,
                 _host,
@@ -835,6 +836,46 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.StartsWith(ModOptions.StartInFirstPerson.Explanation, LastSpoken);
             Assert.EndsWith("A change takes effect in the next scene. The default is off.", LastSpoken);
+        }
+
+        /// <summary>Round 153: an option whose explanation names a key names the player's; while it is the one it came with, the words are as before.</summary>
+        [Fact]
+        public void PeriodNamesThePlayersKey_WhereTheExplanationNamesOne()
+        {
+            Open();
+            GoTo("Path beacon:");
+            Press(Key.Period);
+
+            Assert.Equal(
+                "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well. The default is off.",
+                LastSpoken);
+
+            _bindings.Choose(_bindings.Choices.With(SceneActions.ToggleBeacon.Slots[0], KeyChord.Ctrl(Key.F10)));
+            Press(Key.Period);
+
+            Assert.Equal(
+                "A sound that plays where the walking path to the tracked target leads. Ctrl plus F10 switches it in a scene as well. The default is off.",
+                LastSpoken);
+        }
+
+        /// <summary>Round 153: what a sweep plays is explained first, then the player's keys that start one.</summary>
+        [Fact]
+        public void PeriodOnASweepsSound_NamesThePlayersKeysForASweep()
+        {
+            _bindings.Choose(_bindings.Choices.With(SceneActions.SweepEnemies.Slots[0], Key.F10));
+            Open();
+            GoTo("Hostile in a sweep:");
+            Press(Key.Period);
+
+            Assert.StartsWith(
+                "What a sweep plays for each enemy. A sweep plays first what is ahead of you and beside you, from left to right, "
+                + "then after a pause what is behind you. A line with the counts follows. Sweep: Slash. Sweep of enemies: F10. The default is ",
+                LastSpoken);
+
+            GoTo("Friendly in a sweep:");
+            Press(Key.Period);
+
+            Assert.StartsWith("What a sweep plays for each person on your side. Slash in a scene starts a sweep. The default is ", LastSpoken);
         }
 
         [Fact]

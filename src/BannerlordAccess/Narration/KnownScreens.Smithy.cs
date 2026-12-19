@@ -9,9 +9,20 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
+        /// <summary>The smithy's hint; its key to forge at once is the player's (round 153).</summary>
+        private static readonly Services.KeySentence[] SmithyHint =
+        {
+            Services.KeySentence.Plain("Tab switches tabs, H jumps between parts. Space or Enter acts on the row."),
+            Services.KeySentence.Of(
+                Services.SmithyActions.MainRow, "{0} forges, smelts or refines at once.",
+                asWritten: "Shift plus Enter forges, smelts or refines at once."),
+            Services.KeySentence.Plain("F1 reads the numbers. Escape leaves."),
+        };
+
         /// <param name="game">The smithy's side of the game: Period's hints (round 139).</param>
         /// <param name="names">The game's dialog for a name, which names the finished weapon (rounds 139 and 150).</param>
-        private static void RegisterSmithy(ScreenDescriptorRegistry registry, ISmithyGame game, INameDialog names)
+        /// <param name="keys">The keys the player has: the hint names the player's key to forge at once (round 153).</param>
+        private static void RegisterSmithy(ScreenDescriptorRegistry registry, ISmithyGame game, INameDialog names, Services.KeyBindings keys)
         {
             // The smithy (movie 'Crafting'), from the town menu or the town's blacksmith. Its
             // own Enter would forge, smelt or refine from any row, at once; a patch leaves
@@ -24,8 +35,7 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Smithy")
                 {
                     AnnounceBody = (smithy, log) => new SmithyScreen(smithy, log, game).TabLine(),
-                    AttachHint = "Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
-                        + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
+                    DynamicAttachHint = (smithy, log) => Services.KeySentence.Say(keys, SmithyHint),
                     CustomListSource = (smithy, log) => new SmithyScreen(smithy, log, game).CreateList(),
                     HasMainRow = true,
                     ItemInspect = ScreenRows.ReadDetails,
