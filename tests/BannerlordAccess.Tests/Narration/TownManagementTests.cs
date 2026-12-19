@@ -41,13 +41,13 @@ namespace BannerlordAccess.Tests.Narration
             "Reserve: 500. Boosting a project adds +30 construction and costs 60 denars / day.",
             "Add gold to the reserve: 0 of 5432",
             "Projects",
-            "Granary, level 1, Completion: 3 Days (45%)",
-            "Walls, level 2, In Queue: 1 (10%)",
-            "Barracks, level 0 (30%)",
-            "Marketplace, level 3",
+            "Granary, level 1, Completion: 3 Days (45%), Granary explained.",
+            "Walls, level 2, In Queue: 1 (10%), Walls explained.",
+            "Barracks, level 0 (30%), Barracks explained.",
+            "Marketplace, level 3, Marketplace explained.",
             "Daily Defaults",
-            "Training, selected",
-            "Festival",
+            "Training, selected, Training explained.",
+            "Festival, Festival explained.",
             "(Daily defaults become active when there are no projects under construction)",
             "Queue",
             "Granary, Completion: 3 Days (45%)",
@@ -474,8 +474,8 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%)").Announcement);
-            Assert.Equal("Barracks, level 0 (30%)", Press(source, "Barracks, level 0, In Queue: 2 (30%)").Announcement);
+            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%), Barracks explained.").Announcement);
+            Assert.Equal("Barracks, level 0 (30%)", Press(source, "Barracks, level 0, In Queue: 2 (30%), Barracks explained.").Announcement);
             Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -484,8 +484,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source(new FakeTownManagement());
 
-            Assert.Equal("Already at Max", Press(source, "Marketplace, level 3").Announcement);
-            Assert.Equal("Already at Max", Second(source, "Marketplace, level 3"));
+            Assert.Equal("Already at Max", Press(source, "Marketplace, level 3, Marketplace explained.").Announcement);
+            Assert.Equal("Already at Max", Second(source, "Marketplace, level 3, Marketplace explained."));
         }
 
         [Fact]
@@ -494,7 +494,7 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Walls, level 2, Completion: 9 Days (10%)", Second(source, "Walls, level 2, In Queue: 1 (10%)"));
+            Assert.Equal("Walls, level 2, Completion: 9 Days (10%)", Second(source, "Walls, level 2, In Queue: 1 (10%), Walls explained."));
             Assert.Equal(new[] { "Walls", "Granary" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -504,7 +504,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
 
-            Assert.Equal("Already active development", Second(Source(town), "Granary, level 1, Completion: 3 Days (45%)"));
+            Assert.Equal("Already active development", Second(Source(town), "Granary, level 1, Completion: 3 Days (45%), Granary explained."));
             Assert.Equal(new[] { "Granary", "Walls" }, town.ProjectSelection.CurrentDevelopmentQueue.Select(project => project.Name));
         }
 
@@ -513,7 +513,40 @@ namespace BannerlordAccess.Tests.Narration
         {
             Assert.Equal(
                 "Granary. Completion: 3 Days (45%). Granary explained. L-I : Granary now. L-II : Granary next. Construction Cost: 2000",
-                Period(Source(new FakeTownManagement()), "Granary, level 1, Completion: 3 Days (45%)"));
+                Period(Source(new FakeTownManagement()), "Granary, level 1, Completion: 3 Days (45%), Granary explained."));
+        }
+
+        /// <summary>
+        /// Round 154, the owner's word: a project's row says what the project is for, the
+        /// details panel's explanation, last. An empty one is left out.
+        /// </summary>
+        [Fact]
+        public void AProjectsRow_EndsWithTheGamesExplanation()
+        {
+            var town = new FakeTownManagement();
+            FakeBuildingProject barracks = town.ProjectSelection.AvailableProjects[2];
+            barracks.Name = "Siege Workshop";
+            barracks.Level = 1;
+            barracks.Progress = 0;
+            barracks.Explanation = "Builds and maintains siege engines for defense of the settlement.";
+            town.ProjectSelection.AvailableProjects[3].Explanation = string.Empty;
+
+            string[] rows = Rows(Source(town));
+
+            Assert.Contains("Siege Workshop, level 1, Builds and maintains siege engines for defense of the settlement.", rows);
+            Assert.Contains("Marketplace, level 3", rows);
+        }
+
+        /// <summary>The answer to a key stays short: the explanation is the row's, and Period reads it with the rest of the panel.</summary>
+        [Fact]
+        public void TheAnswersOnAProject_LeaveTheExplanationOut()
+        {
+            var town = new FakeTownManagement();
+            ListSource source = Source(town);
+
+            Assert.Equal("Barracks, level 0, In Queue: 2 (30%)", Press(source, "Barracks, level 0 (30%), Barracks explained.").Announcement);
+            Assert.Equal("Barracks, level 0, Completion: 5 Days (30%)", Second(source, "Barracks, level 0, In Queue: 2 (30%), Barracks explained."));
+            Assert.Equal("Training, selected", Press(source, "Training, selected, Training explained.").Announcement);
         }
 
         // ---- the daily defaults ----
@@ -524,15 +557,15 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             ListSource source = Source(town);
 
-            Assert.Equal("Festival, selected", Press(source, "Festival").Announcement);
-            Assert.Contains("Training", Rows(source));
+            Assert.Equal("Festival, selected", Press(source, "Festival, Festival explained.").Announcement);
+            Assert.Contains("Training, Training explained.", Rows(source));
             Assert.Contains("Daily Defaults: Festival", Rows(source));
         }
 
         [Fact]
         public void PeriodOnADailyProject_ReadsTheDetailsPanel_WithoutTheNextLevel()
         {
-            Assert.Equal("Training. Training explained. Training every day", Period(Source(new FakeTownManagement()), "Training, selected"));
+            Assert.Equal("Training. Training explained. Training every day", Period(Source(new FakeTownManagement()), "Training, selected, Training explained."));
         }
 
         [Fact]

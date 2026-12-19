@@ -238,9 +238,11 @@ namespace BannerlordAccess.Narration
         /// panel says of its work. The card's bar shows how far it is built; the words say so
         /// where the game's text does not. At the highest level the game's number is not above
         /// 0: it divides by a cost of 0 there (BuildingHelper.GetProgressOfBuilding, v1.5.7).
+        /// The row ends with the panel's explanation of what the project is for (round 154, the
+        /// owner's word); the answers to the keys leave it out.
         /// </summary>
         private PanelRow ProjectRow(object project) => new PanelRow(
-            () => ProjectLine(project),
+            () => Listed(ProjectLine(project), Text(project, "Explanation")),
             activateForResult: () =>
             {
                 Run(project, "ExecuteAddRemoveToQueue");
@@ -281,16 +283,21 @@ namespace BannerlordAccess.Narration
             return after();
         }
 
-        /// <summary>A daily project: its name, and "selected" on the default.</summary>
+        /// <summary>
+        /// A daily project: its name, "selected" on the default, and last the panel's
+        /// explanation of what it does (round 154, the owner's word), which Space's answer leaves out.
+        /// </summary>
         private PanelRow DailyRow(object daily) => new PanelRow(
-            () => Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected())),
+            () => Listed(DailyLine(daily), Text(daily, "Explanation")),
             activateForResult: () =>
             {
                 Run(daily, "ExecuteSetAsActiveDevelopment");
-                return Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected()));
+                return DailyLine(daily);
             },
             item: Details(() => Panel(daily)),
             identity: daily);
+
+        private string DailyLine(object daily) => Listed(Text(daily, "Name"), When(Is(daily, "IsDefault"), RowWords.Selected()));
 
         /// <summary>
         /// A project in the queue, in the queue's order. Space takes it out, as its small button
