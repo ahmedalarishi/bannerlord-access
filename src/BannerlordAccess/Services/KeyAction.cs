@@ -10,8 +10,11 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal sealed class KeyAction
     {
-        /// <param name="id">What it is called inside its place. It stays as it is when the name changes: a key that a player changes will be kept under it.</param>
-        internal KeyAction(KeyPlace place, string id, string name, string explanation, KeyOwner owner, KeyReads reads, IReadOnlyList<KeyChord> defaults)
+        /// <param name="id">What it is called inside its place. It stays as it is when the name changes: a key that a player changes is kept under it.</param>
+        /// <param name="keysAreFixed">Whether its keys stay as they are where a player can change those of its place.</param>
+        internal KeyAction(
+            KeyPlace place, string id, string name, string explanation, KeyOwner owner, KeyReads reads, IReadOnlyList<KeyChord> defaults,
+            bool keysAreFixed = false)
         {
             Place = place;
             Id = place.Id + "." + id;
@@ -20,6 +23,8 @@ namespace BannerlordAccess.Services
             Owner = owner;
             Reads = reads;
             Defaults = defaults;
+            CanChange = owner == KeyOwner.Mod && place.KeysCanChange && !keysAreFixed;
+            Slots = CanChange ? KeySlot.Of(this) : Array.Empty<KeySlot>();
         }
 
         internal KeyPlace Place { get; }
@@ -39,6 +44,16 @@ namespace BannerlordAccess.Services
 
         /// <summary>The chords it starts with. Each does the same, unless the entry says that they count, as the answer keys 1 to 9 do.</summary>
         internal IReadOnlyList<KeyChord> Defaults { get; }
+
+        /// <summary>
+        /// Whether a player can change its keys (round 153): an action of the mod's, in a place
+        /// whose keys can change, that its entry does not declare fixed. The game's own keys
+        /// wait for a later round.
+        /// </summary>
+        internal bool CanChange { get; }
+
+        /// <summary>Its keys as a player can change them, one row each, in the order of its keys; none where they cannot be changed.</summary>
+        internal IReadOnlyList<KeySlot> Slots { get; }
     }
 
     /// <summary>Whose an action is.</summary>

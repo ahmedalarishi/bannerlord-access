@@ -10,29 +10,33 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal sealed class KeyPlace
     {
-        internal static readonly KeyPlace Anywhere = new KeyPlace("Anywhere", "Anywhere", within: null);
-        internal static readonly KeyPlace Screen = new KeyPlace("Screen", "On any menu or screen", Anywhere);
-        internal static readonly KeyPlace Smithy = new KeyPlace("Smithy", "In the smithy", Screen);
-        internal static readonly KeyPlace Map = new KeyPlace("Map", "On the campaign map", Anywhere);
-        internal static readonly KeyPlace Scene = new KeyPlace("Scene", "In a scene", Anywhere);
-        internal static readonly KeyPlace Quiz = new KeyPlace("Quiz", "In the hearing quiz", Screen);
+        // Whether a player can change the keys of a place's actions is the owner's word of
+        // round 153: the keys of every menu and screen stay as they are, and so do those of the
+        // quiz, the console and a text box.
+        internal static readonly KeyPlace Anywhere = new KeyPlace("Anywhere", "Anywhere", within: null, keysCanChange: true);
+        internal static readonly KeyPlace Screen = new KeyPlace("Screen", "On any menu or screen", Anywhere, keysCanChange: false);
+        internal static readonly KeyPlace Smithy = new KeyPlace("Smithy", "In the smithy", Screen, keysCanChange: true);
+        internal static readonly KeyPlace Map = new KeyPlace("Map", "On the campaign map", Anywhere, keysCanChange: true);
+        internal static readonly KeyPlace Scene = new KeyPlace("Scene", "In a scene", Anywhere, keysCanChange: true);
+        internal static readonly KeyPlace Quiz = new KeyPlace("Quiz", "In the hearing quiz", Screen, keysCanChange: false);
 
         /// <summary>Not within the screens: their keys are typed there, or are the console's own (round 149).</summary>
-        internal static readonly KeyPlace Console = new KeyPlace("Console", "In the console", Anywhere);
+        internal static readonly KeyPlace Console = new KeyPlace("Console", "In the console", Anywhere, keysCanChange: false);
 
         /// <summary>Not within the screens either: in the game's text field the arrows, Home and End move its cursor (round 150).</summary>
-        internal static readonly KeyPlace TextBox = new KeyPlace("TextBox", "In a text box", Anywhere);
+        internal static readonly KeyPlace TextBox = new KeyPlace("TextBox", "In a text box", Anywhere, keysCanChange: false);
 
         /// <summary>The places in the manual's order.</summary>
         internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz, Console, TextBox };
 
         private readonly KeyPlace? _within;
 
-        private KeyPlace(string id, string name, KeyPlace? within)
+        private KeyPlace(string id, string name, KeyPlace? within, bool keysCanChange)
         {
             Id = id;
             Name = name;
             _within = within;
+            KeysCanChange = keysCanChange;
         }
 
         /// <summary>The first part of the ids of its actions.</summary>
@@ -40,6 +44,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>Its heading in the manual.</summary>
         internal string Name { get; }
+
+        /// <summary>Whether a player can change the keys of its actions (round 153), but for those its catalog declares fixed.</summary>
+        internal bool KeysCanChange { get; }
 
         /// <summary>Whether the keys of another place work here too. A place lies within itself.</summary>
         internal bool LiesWithin(KeyPlace place) => this == place || (_within != null && _within.LiesWithin(place));

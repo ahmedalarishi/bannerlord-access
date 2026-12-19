@@ -85,23 +85,23 @@ namespace BannerlordAccess.Services
 
         // The view. An arrow turns or tilts by a step as it goes down, and goes on while it is
         // held. Shift and Ctrl count with each of the four.
-        internal static readonly KeyAction TurnLeft = Here.Mod(
+        internal static readonly KeyAction TurnLeft = Here.Fixed(
             "TurnLeft", "Turn left", "Turns your view to the left, a step at a press, and on while the key is held.", KeyReads.Held, Key.Left);
 
-        internal static readonly KeyAction TurnRight = Here.Mod(
+        internal static readonly KeyAction TurnRight = Here.Fixed(
             "TurnRight", "Turn right", "Turns your view to the right, a step at a press, and on while the key is held.", KeyReads.Held, Key.Right);
 
-        internal static readonly KeyAction TiltUp = Here.Mod(
+        internal static readonly KeyAction TiltUp = Here.Fixed(
             "TiltUp", "Tilt up", "Tilts your view up, a step at a press, and on while the key is held.", KeyReads.Held, Key.Up);
 
-        internal static readonly KeyAction TiltDown = Here.Mod(
+        internal static readonly KeyAction TiltDown = Here.Fixed(
             "TiltDown", "Tilt down", "Tilts your view down, a step at a press, and on while the key is held.", KeyReads.Held, Key.Down);
 
-        internal static readonly KeyAction FinerView = Here.Mod(
+        internal static readonly KeyAction FinerView = Here.Fixed(
             "FinerView", "Finer steps of the view", "Turns and tilts in finer steps, for aiming.", KeyReads.Held,
             Shift(Key.Left), Shift(Key.Right), Shift(Key.Up), Shift(Key.Down));
 
-        internal static readonly KeyAction LevelView = Here.Mod(
+        internal static readonly KeyAction LevelView = Here.Fixed(
             "LevelView", "Level the view", "Tilts your view back to level.", KeyReads.Held,
             Ctrl(Key.Left), Ctrl(Key.Right), Ctrl(Key.Up), Ctrl(Key.Down));
 

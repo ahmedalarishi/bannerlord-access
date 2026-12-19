@@ -15,13 +15,15 @@ namespace BannerlordAccess.Services
     internal readonly struct KeyChord
     {
         internal KeyChord(
-            Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false, KeyMode? mode = null, bool restsOutsideItsMode = false)
+            Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false, KeyMode? mode = null, bool restsOutsideItsMode = false,
+            bool isChosen = false)
         {
             Key = key;
             Modifiers = modifiers;
             IsExact = isExact;
             Mode = mode;
             RestsOutsideItsMode = restsOutsideItsMode;
+            IsChosen = isChosen;
         }
 
         internal Key Key { get; }
@@ -35,6 +37,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>Whether the chord does nothing while its mode is off: the key is then the game's alone.</summary>
         internal bool RestsOutsideItsMode { get; }
+
+        /// <summary>Whether a player chose it (round 153), in place of a key the action starts with.</summary>
+        internal bool IsChosen { get; }
 
         /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
         internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
@@ -53,11 +58,11 @@ namespace BannerlordAccess.Services
         internal static KeyChord Only(Key key) => new KeyChord(key, KeyModifiers.None, isExact: true);
 
         /// <summary>The chord as the mod's alone while the mode is on. It acts while the mode is off too, beside the game.</summary>
-        internal static KeyChord TakenIn(KeyMode mode, KeyChord chord) => new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode);
+        internal static KeyChord TakenIn(KeyMode mode, KeyChord chord) => new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode, isChosen: chord.IsChosen);
 
         /// <summary>The chord as the mod's alone while the mode is on, and as nothing of the mod's while it is off.</summary>
         internal static KeyChord OnlyIn(KeyMode mode, KeyChord chord) =>
-            new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode, restsOutsideItsMode: true);
+            new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode, restsOutsideItsMode: true, isChosen: chord.IsChosen);
 
         internal bool IsMetBy(KeyModifiers held) => (held & Modifiers) == Modifiers && (!IsExact || held == Modifiers);
 

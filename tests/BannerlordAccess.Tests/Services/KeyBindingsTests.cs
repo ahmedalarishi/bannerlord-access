@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Services
@@ -79,6 +80,133 @@ namespace BannerlordAccess.Tests.Services
             KeyAction mode = An(KeyPlace.Scene, "Mode", KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.N)));
 
             Assert.Equal(new[] { "J", "Ctrl+N" }, new KeyBindings(new[] { swing, walk, mode }).OfAMode.Select(chord => chord.ToString()));
+        }
+
+        // ---- the keys a player chose (round 153) ----
+
+        private static KeySlot Slot(KeyAction action, int index = 0) => action.Slots[index];
+
+        [Fact]
+        public void A_chosen_key_takes_its_slots_place_and_is_the_mods_alone_where_the_action_works()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(Slot(SceneActions.NextTarget), Key.K));
+
+            KeyChord chord = Assert.Single(bindings.Of(SceneActions.NextTarget)).Chord;
+            Assert.Equal("K", chord.ToString());
+            Assert.Equal(KeyMode.Always, chord.Mode);
+            Assert.False(chord.RestsOutsideItsMode);
+            Assert.True(chord.IsChosen);
+            Assert.Contains(bindings.OfAMode, each => each.Key == Key.K && each.IsChosen);
+            Assert.Equal(new[] { "K" }, bindings.Of(Slot(SceneActions.NextTarget)).Select(each => each.ToString()));
+        }
+
+        [Fact]
+        public void A_slot_chosen_to_have_no_key_has_none_and_its_default_comes_back_without_a_choice()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            KeyChoices none = KeyChoices.None.WithNoKey(Slot(SceneActions.TurnToPath));
+            bindings.Choose(none);
+            Assert.Empty(bindings.Of(SceneActions.TurnToPath));
+            Assert.Empty(bindings.Of(Slot(SceneActions.TurnToPath)));
+
+            bindings.Choose(none.Without(Slot(SceneActions.TurnToPath)));
+            Assert.Equal(new[] { "M" }, bindings.Of(SceneActions.TurnToPath).Select(bound => bound.Chord.ToString()));
+        }
+
+        [Fact]
+        public void A_key_chosen_for_a_letter_of_the_fight_acts_in_the_combat_mode_only_and_the_numpad_stays()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(Slot(SceneActions.SwingLeft), Key.U));
+
+            KeyChord[] chords = bindings.Of(SceneActions.SwingLeft).Select(bound => bound.Chord).ToArray();
+            Assert.Equal(new[] { "U", "Numpad7" }, chords.Select(each => each.ToString()));
+            Assert.Equal(KeyMode.Combat, chords[0].Mode);
+            Assert.True(chords[0].RestsOutsideItsMode);
+            Assert.Null(chords[1].Mode);
+        }
+
+        [Fact]
+        public void The_smithys_one_row_gives_up_both_its_keys_for_the_one_chosen_and_an_exact_key_stays_exact()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None
+                .With(Slot(SmithyActions.MainRow), KeyChord.Ctrl(Key.F))
+                .With(Slot(AnywhereActions.SoundCheck), Key.F10));
+
+            Assert.Equal(new[] { "Ctrl+F" }, bindings.Of(SmithyActions.MainRow).Select(bound => bound.Chord.ToString()));
+            Assert.True(Assert.Single(bindings.Of(AnywhereActions.SoundCheck)).Chord.IsExact);
+            Assert.False(Assert.Single(bindings.Of(SmithyActions.MainRow)).Chord.IsExact);
+        }
+
+        [Fact]
+        public void The_chords_that_go_before_are_those_of_now()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(Slot(SceneActions.TurnToTarget), KeyChord.Shift(Key.M)));
+
+            Assert.Equal(new[] { "M, after Ctrl+M, after Shift+M" }, Of(bindings, SceneActions.TurnToPath));
+        }
+
+        /// <summary>
+        /// The game's key gives way to a key a player chose (round 153): the mod has that press
+        /// for itself, so the game does not act on it, and the mod does not say what the game did.
+        /// A key chosen for the combat mode takes it there only.
+        /// </summary>
+        [Fact]
+        public void A_key_of_the_games_gives_way_to_a_chosen_key_wherever_that_key_acts()
+        {
+            var input = new FakeInputSource();
+            var bindings = new KeyBindings(KeyActions.All);
+            var modes = new KeyModes { Use = KeyModeUse.InUse };
+            var reader = new KeyReader(input, bindings, modes);
+            bindings.Choose(KeyChoices.None
+                .With(Slot(SceneActions.NextTarget), Key.G)
+                .With(Slot(SceneActions.SwingLeft), Key.X)
+                .With(Slot(MapActions.Travel), Key.F));
+
+            input.Press(Key.G);
+            Assert.True(reader.WentDown(SceneActions.NextTarget));
+            Assert.False(reader.WentDown(SceneActions.Drop));
+
+            // The map is not a scene: the game's F stays where it was.
+            input.Press(Key.F);
+            Assert.True(reader.WentDown(SceneActions.Interact));
+
+            input.Press(Key.X);
+            Assert.True(reader.WentDown(SceneActions.WeaponMode));
+            modes.Set(KeyMode.Combat, true);
+            input.Press(Key.X);
+            Assert.True(reader.WentDown(SceneActions.SwingLeft));
+            Assert.False(reader.WentDown(SceneActions.WeaponMode));
+
+            // With Ctrl, the chosen key leaves the plain one to the game.
+            bindings.Choose(KeyChoices.None.With(Slot(SceneActions.NextTarget), KeyChord.Ctrl(Key.G)));
+            input.Press(Key.G);
+            Assert.True(reader.WentDown(SceneActions.Drop));
+            input.Hold(Key.LeftControl);
+            input.Press(Key.G);
+            Assert.False(reader.WentDown(SceneActions.Drop));
+            Assert.True(reader.WentDown(SceneActions.NextTarget));
+        }
+
+        [Fact]
+        public void A_reader_made_before_a_choice_asks_the_keys_of_now_and_who_listens_hears_of_it()
+        {
+            var input = new FakeInputSource();
+            var bindings = new KeyBindings(KeyActions.All);
+            var reader = new KeyReader(input, bindings);
+            int heard = 0;
+            bindings.Changed += () => heard++;
+
+            bindings.Choose(KeyChoices.None.With(Slot(SceneActions.NextTarget), Key.K));
+            input.Press(Key.K);
+            Assert.True(reader.WentDown(SceneActions.NextTarget));
+            input.Press(Key.CloseBraces);
+            Assert.False(reader.WentDown(SceneActions.NextTarget));
+            Assert.Equal(1, heard);
+            Assert.Equal(KeyChoices.None.With(Slot(SceneActions.NextTarget), Key.K).Count, bindings.Choices.Count);
         }
 
         [Fact]

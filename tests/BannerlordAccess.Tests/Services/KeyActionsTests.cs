@@ -85,6 +85,54 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        /// <summary>
+        /// What a player can change (round 153, the owner's word): fixed are every key of a menu
+        /// or a screen, the arrows, Ctrl plus F11, and the keys of the console, the text box and
+        /// the quiz. The game's own keys wait for a later round.
+        /// </summary>
+        [Fact]
+        public void A_player_can_change_the_keys_the_owner_named_and_no_other()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "Anywhere.Objectives", "Anywhere.SoundCheck", "Anywhere.HearingQuiz",
+                    "Smithy.MainRow",
+                    "Map.DateAndTime", "Map.Resources", "Map.WhereYouAre", "Map.Character", "Map.NextDestination", "Map.PreviousDestination",
+                    "Map.NextCategory", "Map.PreviousCategory", "Map.RepeatDestination", "Map.Travel", "Map.ClickUnderTheCamera",
+                    "Map.BackToParty", "Map.Spot", "Map.ZoomIn", "Map.ZoomOut",
+                    "Scene.NextTarget", "Scene.PreviousTarget", "Scene.NextCategory", "Scene.PreviousCategory", "Scene.TurnToPath",
+                    "Scene.ToggleBeacon", "Scene.TurnToTarget", "Scene.RepeatTarget", "Scene.Track", "Scene.ChooseTracked", "Scene.Sweep",
+                    "Scene.SweepEnemies", "Scene.NextInteractable", "Scene.PreviousInteractable", "Scene.PickUp", "Scene.NextWeapon",
+                    "Scene.ReadEquipment", "Scene.SwingLeft", "Scene.SwingRight", "Scene.Overhead", "Scene.Thrust", "Scene.Block",
+                    "Scene.ToggleCombatMode",
+                },
+                KeyActions.All.Where(action => action.CanChange).Select(action => action.Id));
+            Assert.All(KeyActions.All.Where(action => !action.CanChange), action => Assert.Empty(action.Slots));
+        }
+
+        /// <summary>
+        /// A row of the Controls tab is a slot: one key of an action. A key that belongs to a mode
+        /// that comes and goes is a slot of its own, and keys that do the same in the same way are
+        /// one, as the smithy's Enter and the numpad's (round 153, the owner's word).
+        /// </summary>
+        [Fact]
+        public void A_key_of_a_mode_is_a_slot_of_its_own_and_two_keys_that_do_the_same_are_one()
+        {
+            static IEnumerable<string> SlotsOf(KeyAction action) =>
+                action.Slots.Select(slot => slot.Id + ": " + string.Join(", ", slot.Defaults));
+
+            Assert.Equal(new[] { "Scene.SwingLeft.Combat: J", "Scene.SwingLeft: Numpad7" }, SlotsOf(SceneActions.SwingLeft));
+            Assert.Equal(new[] { "Smithy.MainRow: Shift+Enter, Shift+NumpadEnter" }, SlotsOf(SmithyActions.MainRow));
+            Assert.Equal(new[] { "Scene.ToggleCombatMode: Ctrl+Tilde" }, SlotsOf(SceneActions.ToggleCombatMode));
+            Assert.Equal(new[] { "Scene.PickUp: P" }, SlotsOf(SceneActions.PickUp));
+            Assert.Equal(new[] { "Anywhere.SoundCheck: F11" }, SlotsOf(AnywhereActions.SoundCheck));
+
+            KeySlot[] all = KeyActions.All.SelectMany(action => action.Slots).ToArray();
+            Assert.Equal(47, all.Length);
+            Assert.Equal(all.Length, all.Select(slot => slot.Id).Distinct().Count());
+        }
+
         [Fact]
         public void No_two_actions_that_can_be_live_at_once_share_a_chord()
         {

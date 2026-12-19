@@ -148,11 +148,13 @@ namespace BannerlordAccess
 
             // The keys (rounds 146 and 148): one reader for all the key tables, the modes in
             // which a key is the mod's alone, and the filter that keeps such a key from the
-            // game. The catalog says which keys those are.
+            // game. The catalog says which keys those are, and the keys a player chose stand in
+            // their place (round 153): the filter's claims follow each choice.
             var bindings = new KeyBindings(KeyActions.All);
             var modes = new KeyModes();
             _keyModes = modes;
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
+            bindings.Changed += () => claims.Reset(bindings.OfAMode);
             Keys = new KeyReader(input, bindings, modes, claims);
             _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log);
             _repeatingKey = new RepeatingKey(input);

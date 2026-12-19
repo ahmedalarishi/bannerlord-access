@@ -26,8 +26,8 @@ namespace BannerlordAccess.Services
             "Opens the sound output and says how it renders. Pressed again, it plays a tick on the left, then one on the right.",
             Only(Key.F11));
 
-        /// <summary>The user's choice in round 111; it was Shift plus F11 before. The screen closes as the key comes up.</summary>
-        internal static readonly KeyAction Options = Here.Mod(
+        /// <summary>The user's choice in round 111; it was Shift plus F11 before. The screen closes as the key comes up. A player cannot change it: it is the way to the keys (round 153).</summary>
+        internal static readonly KeyAction Options = Here.Fixed(
             "Options", "The mod's options",
             "Opens the mod's options screen, and closes it.",
             KeyReads.WentDown | KeyReads.CameUp, Ctrl(Key.F11));
