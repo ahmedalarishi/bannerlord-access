@@ -381,7 +381,9 @@ namespace BannerlordAccess
             // Nothing of it exists in the game while it is closed.
             _modOptions = new ModOptionsScreen(
                 store,
-                new ControlsTab(bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions))),
+                new ControlsTab(
+                    bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions)),
+                    new GameKeyNames(GameKeys, _log).Of),
                 _screenReader,
                 _log,
                 _modalHost,
@@ -606,7 +608,8 @@ namespace BannerlordAccess
                 if (atTheMainMenu && !_atTheMainMenu)
                 {
                     bool read = GameKeys.TryRead(GameKeyCheck.Sample, out Key? bound);
-                    _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound));
+                    string? name = GameKeys.TryReadName(GameKeyCheck.Sample, out string named) ? named : null;
+                    _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound, name));
                     _log.DebugOnce(GameKeyClashes.Line(Bindings));
                 }
 

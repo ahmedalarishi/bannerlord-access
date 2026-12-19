@@ -251,6 +251,32 @@ namespace BannerlordAccess.Tests
         public void A_key_chosen_on_the_Controls_tab_is_written_into_keys_txt()
         {
             Root.BeforeInitialScreen();
+            OpenTheControlsTabAt("Next target");
+
+            Tap(Key.Enter);
+            Tap(Key.F10);
+
+            Assert.Equal("Next target: F10.", Spoken.Last());
+            Assert.Contains("Scene.NextTarget=F10", _keys);
+        }
+
+        /// <summary>Round 153: where a chosen key is one the game reads, the Controls tab names the game's action as the game's own options do.</summary>
+        [Fact]
+        public void A_key_the_game_reads_is_named_on_the_Controls_tab_in_the_games_words()
+        {
+            _gameKeys.Names[GameKeyId.DropWeapon] = "Let the weapon fall"; // no name the game's code could give
+            Root.BeforeInitialScreen();
+            OpenTheControlsTabAt("Next target");
+
+            Tap(Key.Enter);
+            Tap(Key.G);
+
+            Assert.StartsWith("G is the game's in a scene, for Let the weapon fall. ", Spoken.Last(), StringComparison.Ordinal);
+        }
+
+        /// <summary>The options screen opened, its Controls tab turned to, and Down until the row that begins with these words is read.</summary>
+        private void OpenTheControlsTabAt(string rowBegins)
+        {
             PressTheOptionsKey();
             _input.ReleaseAll();
             _input.Press();
@@ -261,17 +287,11 @@ namespace BannerlordAccess.Tests
                 Tap(Key.Tab);
             }
 
-            for (int presses = 0; !Spoken.Last().StartsWith("Next target", StringComparison.Ordinal); presses++)
+            for (int presses = 0; !Spoken.Last().StartsWith(rowBegins, StringComparison.Ordinal); presses++)
             {
-                Assert.True(presses < 80, "No row of Next target. The last line: " + Spoken.Last());
+                Assert.True(presses < 80, "No row of " + rowBegins + ". The last line: " + Spoken.Last());
                 Tap(Key.Down);
             }
-
-            Tap(Key.Enter);
-            Tap(Key.F10);
-
-            Assert.Equal("Next target: F10.", Spoken.Last());
-            Assert.Contains("Scene.NextTarget=F10", _keys);
         }
 
         [Fact]
@@ -561,11 +581,13 @@ namespace BannerlordAccess.Tests
         public void As_the_main_menu_comes_up_the_log_reads_one_of_the_games_keys_and_where_the_mods_keys_meet_the_games()
         {
             _gameKeys.Keys[GameKeyCheck.Sample] = Key.G;
+            _gameKeys.Names[GameKeyCheck.Sample] = "Let the weapon fall"; // no name the game's code could give
 
             ArriveAtTheMainMenu();
             NextFrame();
 
             Assert.Single(Logged(LogLevel.Debug), line => line.StartsWith(GameKeyCheck.ReadLine, StringComparison.Ordinal));
+            Assert.Contains($"The game's keys are read: {GameKeyCheck.Sample} is on G; the game's texts name it \"Let the weapon fall\".", Logged(LogLevel.Debug));
             Assert.Single(Logged(LogLevel.Debug), line => line == GameKeyClashes.Opening + " none.");
         }
 

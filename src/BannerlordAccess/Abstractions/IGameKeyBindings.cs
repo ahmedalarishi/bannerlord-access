@@ -1,9 +1,10 @@
 namespace BannerlordAccess.Abstractions
 {
     /// <summary>
-    /// The keys the game binds to its own actions, read afresh on every call (round 153). A
-    /// player can move one in the game's options, and the game changes it in place: the mod
-    /// says what came of the game's key that the player has now. The tests set the keys.
+    /// The keys the game binds to its own actions, and the names it gives them, read afresh on
+    /// every call (round 153). A player can move one in the game's options, and the game changes
+    /// it in place: the mod says what came of the game's key that the player has now. The tests
+    /// set the keys and the names.
     /// </summary>
     public interface IGameKeyBindings
     {
@@ -12,5 +13,11 @@ namespace BannerlordAccess.Abstractions
         /// where the game could not be read, and then the key is the one the action starts with.
         /// </summary>
         bool TryRead(GameKeyId gameKey, out Key? bound);
+
+        /// <summary>
+        /// The name the game's options screen gives that key of its own, in the game's language.
+        /// False where the game's texts have none for it, as after an update that renamed one.
+        /// </summary>
+        bool TryReadName(GameKeyId gameKey, out string name);
     }
 }
