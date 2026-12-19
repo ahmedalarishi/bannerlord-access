@@ -120,11 +120,6 @@ The options, tab by tab:
     change takes hold the next time the game starts. F11 then says which one is on:
     "binaural", "binaural with the mod's own head model" or "stereo".
 - **Scenes**
-  - Combat mode: on at first. In a fight the game does not hear J, K, L, I, H, P and B,
-    so that they fight, pick up and change weapons, and open no panel. Outside a fight
-    J, K, L, I and H are the game's alone. Off, there is no such mode: these keys act
-    for the mod and for the game at once, in every scene. A change holds at once. "The
-    combat mode" says more.
   - Start in first person: off at first. The game starts every session in third
     person and has no option of its own for it. With this on, the mod switches to
     first person once, as the first scene of a session begins, and says "First person
@@ -515,7 +510,7 @@ Ctrl plus Tilde switches it by hand, in any scene. Tilde is the key above Tab. W
 
 After a fall the keys of the fight say "You are down. The battle continues.", as the other keys of your body do. Ctrl plus Tilde still works then.
 
-You can do without the mode: switch off "Combat mode" on the Scenes tab of the mod's options screen (Ctrl plus F11). Then the letters fight in every scene, and the game hears all seven keys as well. Ctrl plus Tilde then only says "Combat mode is switched off in the mod's options."
+You can do without the mode, for example where an update of the game breaks it: the line CombatMode=false in settings.txt, in the mod's folder, switches it off from the next start of the game. Then the letters fight in every scene, and the game hears all seven keys as well. Ctrl plus Tilde then only says "Combat mode is switched off in settings.txt." The mod's options screen has no row for it.
 
 Where the mod cannot keep a key from the game, for example after an update of the game, it says so once: "Combat mode is not available: the game hears the fight's keys as well." All your keys still work. They then act for the mod and for the game at once.
 
@@ -1232,8 +1227,8 @@ How shares work, in the game's own model:
   hero selection.
 - While this screen is shown, Enter is the mod's alone: the game does not see it. So
   the Enter that begins the battle no longer opens the game's event log as well. T and
-  Y still open it. Where the mod cannot keep a key from the game, or "Combat mode" is
-  switched off on the mod's options screen, Enter acts for both as before.
+  Y still open it. Where the mod cannot keep a key from the game, or the combat mode is
+  switched off in settings.txt, Enter acts for both as before.
 - While this screen is open, the battle-orders readout ("Commanding..." and "No
   formation selected") stays quiet, because the screen rewrites the game's formation
   selection every time you pick a hero. It resumes as soon as the battle begins.

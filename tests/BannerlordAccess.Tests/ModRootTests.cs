@@ -995,19 +995,12 @@ namespace BannerlordAccess.Tests
         }
 
         [Fact]
-        public void The_row_of_the_combat_mode_takes_the_filter_out_and_puts_it_back_at_once()
+        public void Without_its_line_in_the_settings_the_filter_is_in_place_and_nothing_is_logged_of_it()
         {
             NextFrame();
+
             Assert.NotNull(_filter.Judge);
             Assert.DoesNotContain(ModRoot.CombatModeOffLine, Logged(LogLevel.Info));
-
-            Root.Settings.Set(ModOptions.CombatMode, "false");
-            NextFrame();
-            Assert.Null(_filter.Judge);
-
-            Root.Settings.Set(ModOptions.CombatMode, "true");
-            NextFrame();
-            Assert.NotNull(_filter.Judge);
         }
 
         // ---- a screen that takes keys from the game ----

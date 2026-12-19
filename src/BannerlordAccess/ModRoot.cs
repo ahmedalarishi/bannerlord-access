@@ -204,7 +204,7 @@ namespace BannerlordAccess
             Settings = store;
             _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
             ArrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
-            _keyFilter.IsWanted = store.IsOn(ModOptions.CombatMode);
+            _keyFilter.IsWanted = settings.CombatMode;
             if (!_keyFilter.IsWanted)
             {
                 _log.Info(CombatModeOffLine);
@@ -824,10 +824,6 @@ namespace BannerlordAccess
             else if (option == ModOptions.PulsesCalmPace)
             {
                 Pulses.Pace = Audio.PulsePace.FromSetting(store.Get(ModOptions.PulsesCalmPace));
-            }
-            else if (option == ModOptions.CombatMode)
-            {
-                _keyFilter.IsWanted = store.IsOn(ModOptions.CombatMode);
             }
             else if (option == ModOptions.SpeakingConsole)
             {

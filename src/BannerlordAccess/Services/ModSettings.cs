@@ -34,9 +34,10 @@ namespace BannerlordAccess.Services
         public const string StartInFirstPersonKey = "StartInFirstPerson";
 
         /// <summary>
-        /// "false" has the mod keep no key from the game: the fight's letters, P and B act
-        /// for both at once in every scene, as they did before there was a combat mode
-        /// (round 148). Left out, the mode is there and goes with the fight: the owner's word.
+        /// "false" has the mod keep no key from the game: the combat mode's keys act for both
+        /// at once in every scene, as they did before there was a combat mode (round 148).
+        /// Left out, the mode is there and goes with the fight: the owner's word. Since round
+        /// 153 the line is its only switch: the options screen has no row for it.
         /// </summary>
         public const string CombatModeKey = "CombatMode";
 
@@ -136,6 +137,13 @@ namespace BannerlordAccess.Services
             get => ReadBool(EnableAchievementsKey, false);
             set => _values[EnableAchievementsKey] = value ? "true" : "false";
         }
+
+        /// <summary>
+        /// The filter that keeps the combat mode's keys from the game (round 148): on unless
+        /// the line switches it off, for a game update that breaks it. Read when the game
+        /// starts.
+        /// </summary>
+        public bool CombatMode => ReadBool(CombatModeKey, true);
 
         /// <summary>
         /// The board game as it spoke before round 94: the game's own "You move a pawn."
@@ -285,8 +293,8 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for whatever is no enemy. "
                 + "Left out, 1.5.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
-            builder.AppendLine("# CombatMode: false has J, K, L, I, H, P and B act for the mod and for the game at once in every scene. "
-                + "Otherwise the mod has them for itself in a fight.");
+            builder.AppendLine("# CombatMode: false switches the combat mode off, for a game update that breaks it: its keys then act for the mod and for the game at once in every scene. "
+                + "Read when the game starts. The options screen has no row for it.");
             builder.AppendLine("# SpeakingConsole: false leaves Alt plus Tilde to the game's own console window, which no screen reader can read. "
                 + "Otherwise the mod's console comes up in its place.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");

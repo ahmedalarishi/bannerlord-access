@@ -466,13 +466,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Scenes tab, 2 of 5, 1 of 7",
-                    "Combat mode: on, 2 of 7",
-                    "Start in first person: off, 3 of 7",
-                    "Arrow turn, one press: 15 degrees, 4 of 7",
-                    "Arrow turn, held: 60 degrees a second, 5 of 7",
-                    "Fleet key message in scenes: off, 6 of 7",
-                    "Close, 7 of 7",
+                    "Scenes tab, 2 of 5, 1 of 6",
+                    "Start in first person: off, 2 of 6",
+                    "Arrow turn, one press: 15 degrees, 3 of 6",
+                    "Arrow turn, held: 60 degrees a second, 4 of 6",
+                    "Fleet key message in scenes: off, 5 of 6",
+                    "Close, 6 of 6",
                 },
                 RowsOfTheTab());
 
@@ -559,7 +558,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Tab);
             Assert.Equal(new[] { "Scenes tab, 2 of 5" }, SpokenSince(spoken));
             Press(Key.Down);
-            Assert.Equal("Combat mode: on, 2 of 7", LastSpoken);
+            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken);
 
             Press(Key.Tab, Key.LeftShift);
             Assert.Equal("Sound tab, 1 of 5", LastSpoken);
@@ -626,7 +625,7 @@ namespace BannerlordAccess.Tests.Narration
                 + "Space switches an option on or off. Left and Right choose. Period explains the option. Escape closes.",
                 LastSpoken);
             Press(Key.Down);
-            Assert.Equal("Scenes tab, 2 of 5, 1 of 7", LastSpoken);
+            Assert.Equal("Scenes tab, 2 of 5, 1 of 6", LastSpoken);
         }
 
         [Fact]
@@ -680,7 +679,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Empty(SpokenSince(spoken));
             Press(Key.Down);
-            Assert.Equal("Combat mode: on, 2 of 7", LastSpoken); // and the cursor stayed where it was
+            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken); // and the cursor stayed where it was
         }
 
         // ---- the options ---------------------------------------------------------------------------

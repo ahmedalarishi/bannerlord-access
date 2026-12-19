@@ -99,7 +99,7 @@ namespace BannerlordAccess.Services
     /// <summary>Whether the modes hold, and if not, why.</summary>
     internal enum KeyModeUse
     {
-        /// <summary>The player switched them off on the options screen.</summary>
+        /// <summary>The player switched them off, by a line of settings.txt.</summary>
         SwitchedOff,
 
         /// <summary>No key can be kept from the game: the filter in front of its keyboard is not in place.</summary>

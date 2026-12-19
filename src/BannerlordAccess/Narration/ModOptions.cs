@@ -12,11 +12,14 @@ namespace BannerlordAccess.Narration
     /// the player says otherwise: nothing the mod does by itself changes with an update.
     /// A few start switched on, on the owner's word: the path beacon during a sweep
     /// (round 122), the three kinds of people in pulses (round 143), which do nothing
-    /// while pulses themselves are off, and the combat mode (round 148). A row that is
-    /// no switch starts as the mod behaves without it.
+    /// while pulses themselves are off, and the speaking console (round 149). A row that
+    /// is no switch starts as the mod behaves without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
-    /// warning attached, and the setup program asks about it before it is made.
+    /// warning attached, and the setup program asks about it before it is made. Nor the
+    /// combat mode, by the owner's word of round 153: it comes on where you fight, its key
+    /// switches it by hand, and the filter under it is switched off, for a game update
+    /// that breaks it, by a line of settings.txt alone (<see cref="ModSettings.CombatMode"/>).
     ///
     /// It stands beside the options screen that shows it (round 132): its choices are the
     /// sound system's own cues and renderings, so it comes after Audio in the folders' order.
@@ -158,15 +161,6 @@ namespace BannerlordAccess.Narration
             AtTheNextStart,
             heading: OutputHeading);
 
-        /// <summary>The combat mode (round 148). Which keys it takes is declared in Services/SceneActions; a test holds these words to that.</summary>
-        public static readonly ModOption CombatMode = Switch(
-            ModSettings.CombatModeKey, Scenes, "Combat mode",
-            "In a fight J, K, L, I and H are the fight's alone, and so are P and B: the game does not hear them. "
-            + "Outside a fight J, K, L, I and H are the game's alone. "
-            + "The mode comes and goes by itself with a fight, and Ctrl plus Tilde switches it by hand in a scene. "
-            + "Off, there is no such mode: these keys act for the mod and for the game at once, in every scene.",
-            startsOn: true);
-
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
             "The game starts every session in third person, where it hears from the camera behind your character. "
@@ -216,7 +210,7 @@ namespace BannerlordAccess.Narration
             {
                 PulsesCalmPace,
                 SoundRendering,
-                CombatMode, StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
+                StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 SpeakingConsole, BoardGameRepeatsMoves,
                 AttackTimingLog,
             })

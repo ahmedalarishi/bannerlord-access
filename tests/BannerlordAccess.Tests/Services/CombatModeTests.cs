@@ -327,19 +327,19 @@ namespace BannerlordAccess.Tests.Services
         // ---- switched off, or not to be had ----
 
         [Fact]
-        public void Switched_off_in_the_options_it_says_nothing_by_itself_and_the_key_says_why()
+        public void Switched_off_in_the_settings_file_it_says_nothing_by_itself_and_the_key_says_where()
         {
             _modes.Use = KeyModeUse.SwitchedOff;
 
             Assert.Equal(string.Empty, Frame(SceneMark.Battle));
-            Assert.Equal("Interrupt: Combat mode is switched off in the mod's options.", SwitchByHand());
+            Assert.Equal("Interrupt: Combat mode is switched off in settings.txt.", SwitchByHand());
 
             // The key changed nothing: switched on in the middle of the fight, it goes by the mark.
             _modes.Use = KeyModeUse.InUse;
             Assert.Equal(On, Frame(SceneMark.Battle));
             Assert.True(IsOn);
 
-            // Off again is the player's own doing, and said on the options screen. Back on is heard.
+            // Off again says nothing by itself. Back on is heard.
             _modes.Use = KeyModeUse.SwitchedOff;
             Assert.Equal(string.Empty, Frame(SceneMark.Battle));
             _modes.Use = KeyModeUse.InUse;

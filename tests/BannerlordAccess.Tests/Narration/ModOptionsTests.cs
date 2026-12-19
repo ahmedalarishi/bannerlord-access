@@ -171,29 +171,21 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
                 Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
-            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "CombatMode", "SpeakingConsole" }, startOn);
+            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "SpeakingConsole" }, startOn);
         }
 
+        /// <summary>
+        /// The owner's word of round 153: the combat mode has no row. It comes on where you
+        /// fight, Ctrl plus Tilde switches it by hand, and the Controls tab has its keys; the
+        /// filter under it is switched off, for a game update that breaks it, by a line of
+        /// settings.txt alone.
+        /// </summary>
         [Fact]
-        public void TheCombatModeIsASwitch_On_AndItsRowNamesEveryKeyThatItTakes()
+        public void TheCombatModeHasNoRow_ItsFiltersSwitchIsALineOfTheSettingsFileAlone()
         {
-            ModOption option = ModOptions.CombatMode;
-
-            Assert.Equal("CombatMode", option.Key);
-            Assert.Equal("Combat mode", option.Label);
-            Assert.Equal(ModOptions.Scenes, option.Tab);
-            Assert.True(option.IsSwitch);
-            Assert.Equal("true", option.DefaultValue);
-            Assert.Null(option.TakesEffect); // the keys change at once
-            Assert.Same(option, ModOptions.All.First(each => each.Tab == ModOptions.Scenes));
-
-            // A key that the catalog gives to the mode is named here too, or the player is not told of it.
-            string[] taken = KeyActions.All.SelectMany(action => action.Defaults)
-                .Where(chord => chord.Mode == KeyMode.Combat).Select(chord => chord.Spoken).ToArray();
-            Assert.Equal(new[] { "B", "H", "I", "J", "K", "L", "P" }, taken.OrderBy(key => key, StringComparer.Ordinal));
-            Assert.All(taken, key => Assert.Matches(@"\b" + key + @"\b", option.Explanation));
-            Assert.Contains(SceneActions.ToggleCombatMode.Defaults.Single().Spoken, option.Explanation, StringComparison.Ordinal);
-            Assert.Contains("# CombatMode:", new ModSettings().Serialize());
+            Assert.DoesNotContain(ModOptions.All, option => option.Key == ModSettings.CombatModeKey);
+            Assert.True(new ModSettings().CombatMode);
+            Assert.Contains("# CombatMode: false switches the combat mode off", new ModSettings().Serialize());
         }
 
         /// <summary>The owner's word of round 149: a row gives the game's own window back.</summary>
@@ -417,7 +409,6 @@ namespace BannerlordAccess.Tests.Narration
                 new[] { ModSettings.PulsesHostileKey, ModSettings.PulsesFriendlyKey, ModSettings.PulsesNeutralKey, ModSettings.PulsesThingsKey },
                 ModOptions.PulseKinds.Select(kind => kind.Key.Key));
             Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
-            Assert.Equal(ModSettings.CombatModeKey, ModOptions.CombatMode.Key);
             Assert.Equal(ModSettings.SpeakingConsoleKey, ModOptions.SpeakingConsole.Key);
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);

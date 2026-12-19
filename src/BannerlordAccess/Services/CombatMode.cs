@@ -30,7 +30,7 @@ namespace BannerlordAccess.Services
     {
         internal const string OnLine = "Combat mode on.";
         internal const string OffLine = "Combat mode off.";
-        internal const string SwitchedOffLine = "Combat mode is switched off in the mod's options.";
+        internal const string SwitchedOffLine = "Combat mode is switched off in settings.txt.";
         internal const string NotAvailableLine = "Combat mode is not available: the game hears the fight's keys as well.";
 
         private readonly KeyModes _modes;
@@ -169,7 +169,7 @@ namespace BannerlordAccess.Services
                     break;
 
                 default:
-                    // Switched off by the player, who was told so on the options screen.
+                    // Switched off by a line of settings.txt, which the log named at the start.
                     _said = false;
                     break;
             }

@@ -19,6 +19,18 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(ModSettings.Parse("# nothing here\n").EnableAchievements);
         }
 
+        /// <summary>The filter under the combat mode (round 148), a line of the file alone since round 153: on unless the line says off.</summary>
+        [Theory]
+        [InlineData("", true)]
+        [InlineData("CombatMode=true", true)]
+        [InlineData("CombatMode=false", false)]
+        [InlineData("combatmode = off", false)]
+        [InlineData("CombatMode=maybe", true)]
+        public void TheCombatModesFilter_IsOnUnlessItsLineSwitchesItOff(string line, bool expected)
+        {
+            Assert.Equal(expected, ModSettings.Parse("# comment\n" + line + "\n").CombatMode);
+        }
+
         [Theory]
         [InlineData("EnableAchievements=true", true)]
         [InlineData("enableachievements = YES", true)]
