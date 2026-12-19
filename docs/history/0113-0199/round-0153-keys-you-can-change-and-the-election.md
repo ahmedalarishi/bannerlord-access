@@ -1,6 +1,6 @@
 # Round 153: keys you can change, and the election
 
-Started 2026-12-18. State: open.
+Started 2026-12-18, finished 2026-12-20. State: finished.
 
 ## The owner's notes
 
@@ -25,15 +25,46 @@ The plan for stage two was put to the owner in two rounds of questions, then the
 - Modes instead of a switch: regular play, combat, and later troop deployment, each with keys of its own. The combat mode loses its on and off row.
 - The plan of rounds 153 and 154 was approved. The game's keys on the Controls tab wait for the next round.
 
-## Progress
+## What was done
 
-- The record is opened.
-- The answers are taken in, and the plan is approved.
-- The election popup's left panel is done, by an agent on its own branch, in six commits, with 26 breaks on purpose, each caught once two tests were added. `main` took it in 1eb87f0. Its seven choices of words wait for the owner as Q83.
-- Step 1a, the groundwork, is done, from 01b28ad to 8f6a1b2. A player hears none of it but one thing: the mod follows a key of the game's moved in the game's options (X44). Each new rule was seen failing first.
-- 73 breaks on purpose in two scratch clones: 68 were caught at once. Each of the other five showed a rule no test held, and was caught once its test was written: df3a7e3 and b411560.
-- The documents: KEYS, the input plan, the code map and the build guide (9d0f180, 8f6a1b2); the decisions, the questions, the backlog, the manual and X44 (caa1cfd).
-- Round 154 ran beside it, by agents, and is finished. The push of this checkpoint follows the three checks.
-- Step 1b's code is done, from 233fc7e to 1d41039: the Controls tab; choosing a key, with its rules and questions; Backspace, and the row that puts every key back; keys.txt; the combat mode's row gone, its filter's switch a line of settings.txt; every hint that names a key a player can change names the player's; the game's own names for its keys; and the options check's line. Each new rule was seen failing first.
-- Round 154's work and step 1b's were deployed from 2316e25. The plain check start passed, verified on the development machine: the main menu, no warning, the game closed by itself, and the game's own name for its key read in the game, "Drop Weapon".
-- Next: the breaks on purpose for step 1b; its documents (the manual, the field tests, the decisions, the input plan, the code map, KEYS); a deploy with the options check's line, then the check starts with the console and with the options.
+- The election popup's left panel, by an agent on its own branch, in six commits, taken into `main` in 1eb87f0. The popup reads the panel on its left, one of ten by the decision's kind, before the options.
+- Step 1a, the groundwork, from 01b28ad to 8f6a1b2: one check of every key a player chooses, keys asked only where their action works, the bindings and the filter's claims made anew, the new keys F10 and the numpad's signs, and the game's own keys read from the game. A player hears one thing of it: the mod follows a key of the game's moved in the game's options (X44).
+- Step 1b, the Controls tab, from 233fc7e to 1d41039:
+  - the fifth tab of the mod's options, a row for each key a player can change, under its place or mode (233fc7e);
+  - Enter or Space waits for the new key, and the rules judge it, with a question where the key is taken (33b284a, dd14002);
+  - Backspace and the row that puts every key back (b80051b);
+  - keys.txt, beside settings.txt, with only what differs (5c5626e);
+  - the combat mode's row left the options screen; its filter's switch is the line CombatMode=false (7bdcfeb);
+  - every hint that names a key a player can change names the player's (3842e68);
+  - the game's actions named in the game's own words, read from its texts (2316e25);
+  - the options check start reads the tab (1d41039).
+- The documents: the manual's "Choosing your own keys", field tests A27 to A31, the input plan and the code map (7fac700); KEYS, the decisions, the questions and the backlog for step 1a (9d0f180, 8f6a1b2, caa1cfd).
+- Round 154 ran beside it, by agents, and was finished first.
+
+## What was decided
+
+- The owner's answers and the approved plan are above, and in `docs/DECISIONS.md` under "Keys".
+- Built the way that is easiest to undo, and put to the owner: the election popup's seven choices of words (Q83), and three of step 1b (Q94 to Q96): how a hint names a key a player changed, seven small choices on the Controls tab, and the sweep sounds' key sentence.
+
+## What was verified, and how
+
+Verified on the development machine:
+
+- Each new rule was seen failing first, and the whole suite ran before each commit: 6297 tests at the end.
+- Breaks on purpose in scratch clones, each rule broken alone. The election panel: 26, of which 24 were caught at once, and 2 once their tests were written. Step 1a: 73, of which 68 at once, and 5 with tests (df3a7e3, b411560). Step 1b, by an agent: 90, of which 81 at once. The other 9 passed the whole suite, and each was caught once its test was written (8c98d8a).
+- Before each push, every commit not yet pushed was built and tested by itself, the commits were compared, and the privacy scan ran. Its only findings are the hooks path in the repository's local git settings, which a push never sends.
+- The build went into the game. Three check starts on the build of 8c98d8a passed: the main menu, no warning, and the game closed by itself each time. The console's check passed. The options check read the Controls tab in the game, 47 keys, the first "Objectives and hints: Ctrl plus O", and the screen said "Sound tab, 1 of 5". Each start read the game's own name for its key, "Drop Weapon", from the game's texts. The plain start before it, on 2316e25's build, had passed as well.
+
+Not verified in the game yet: everything of step 1b (A27 to A31, F20), X44, X20, and round 154's items. Nothing of it is heard yet.
+
+## Measurements
+
+- The filter in front of the game's keys, in the check starts on the development machine: one question took 0.011 to 0.019 microseconds without it, and 0.015 to 0.027 with it.
+- Outside a scene the game asked 25 or 26 questions of its keys a frame, 77 at most; with the console up, 97, and 255 at most.
+
+## Left open
+
+- Q82 to Q96 await the owner's word, put to them as the round ends.
+- The game's own keys on the Controls tab wait for a later round: `docs/INPUT-SYSTEM.md`, stage three.
+- Alt stays out of the keys a player can choose. The backlog keeps it.
+- The compare of the commits found a few lines of test setup written twice, in the election panel's tests and on the Controls tab's. They are short, and left as they are.
