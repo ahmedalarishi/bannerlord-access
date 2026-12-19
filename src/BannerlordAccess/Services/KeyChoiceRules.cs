@@ -42,6 +42,9 @@ namespace BannerlordAccess.Services
             }
 
             KeyChord held = slot.Holding(chosen);
+
+            // A slot's own key gives it all of its keys again: each is taken back from whoever has it now.
+            IReadOnlyList<KeyChord> coming = itsOwn ? slot.Defaults : new[] { held };
             var losing = new List<KeySlot>();
             foreach (KeyAction other in bindings.Actions)
             {
@@ -52,7 +55,7 @@ namespace BannerlordAccess.Services
 
                 if (other.CanChange)
                 {
-                    losing.AddRange(other.Slots.Where(theirs => bindings.Of(theirs).Any(chord => BothAnswer(mine, held, other, chord))));
+                    losing.AddRange(other.Slots.Where(theirs => bindings.Of(theirs).Any(chord => coming.Any(back => BothAnswer(mine, back, other, chord)))));
                 }
                 else if (!itsOwn && bindings.Of(other).Any(bound => BothAnswer(mine, held, other, bound.Chord)))
                 {
@@ -110,7 +113,10 @@ namespace BannerlordAccess.Services
         /// <summary>For a key that stays as it is: the first action, in the catalog's order, whose key it is.</summary>
         internal KeyAction? FixedFor { get; }
 
-        /// <summary>The slots whose key it is now, in the catalog's order: each has no key after the choice.</summary>
+        /// <summary>
+        /// The slots whose key it is now, in the catalog's order: each has no key after the
+        /// choice. For one of the slot's own keys, each slot that has any of the keys it gets back.
+        /// </summary>
         internal IReadOnlyList<KeySlot> Losing { get; }
 
         /// <summary>Whether the key is one of the slot's own, so that the choice puts its keys back.</summary>

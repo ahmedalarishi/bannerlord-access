@@ -165,6 +165,28 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(left);
         }
 
+        /// <summary>
+        /// A slot's own key gives it all of its keys again, so each is taken back from whoever
+        /// has it now, not only the one pressed. The forge's row is the catalog's one slot with
+        /// two keys, and nothing else can take either of them where it works, so two made-up
+        /// actions stand for it.
+        /// </summary>
+        [Fact]
+        public void A_slots_own_key_takes_back_each_of_its_keys_that_another_has_now()
+        {
+            var scene = new KeyActionList(KeyPlace.Scene);
+            KeyAction both = scene.Mod("Both", "Both keys", "An action with two keys.", Key.F5, Key.F6);
+            KeyAction other = scene.Mod("Other", "Other", "An action with a key of its own.", Key.F7);
+            var bindings = new KeyBindings(scene.All);
+            bindings.Choose(KeyChoices.None.WithNoKey(both.Slots[0]).With(other.Slots[0], Key.F6));
+
+            KeyChoiceVerdict verdict = KeyChoiceRules.Judge(bindings, both.Slots[0], Key.F5);
+
+            Assert.True(verdict.PutsTheKeysBack);
+            Assert.Equal(new[] { "Scene.Other" }, verdict.Losing.Select(slot => slot.Id));
+            Assert.Equal(1, verdict.Apply(bindings.Choices).Count);
+        }
+
         [Theory]
         [InlineData("Scene.NextTarget", "G", "Scene DropWeapon")]
         [InlineData("Scene.NextTarget", "Ctrl+G", "")]
