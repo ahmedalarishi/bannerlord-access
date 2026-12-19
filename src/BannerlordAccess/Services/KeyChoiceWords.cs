@@ -31,6 +31,9 @@ namespace BannerlordAccess.Services
 
         internal const string AllAtTheirDefaults = "Every key has its default already.";
 
+        /// <summary>Said after the answer when keys.txt could not be written.</summary>
+        internal const string NotSaved = "keys.txt could not be saved; this holds until the game closes.";
+
         /// <summary>Escape at the question of the row that puts every key back.</summary>
         internal const string NothingPutBack = "Cancelled.";
 

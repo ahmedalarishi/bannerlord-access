@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
@@ -21,7 +22,7 @@ namespace BannerlordAccess.Tests.Narration
     /// or that the game reads where the action works, is said before it holds, and Enter or
     /// Escape decides: the owner's word. Backspace puts a row's default back, with the same
     /// question where another action has that key now, and the row before Close puts every key
-    /// back, once Enter says so.
+    /// back, once Enter says so. Every change is kept in keys.txt at once.
     /// </summary>
     public class ModOptionsControlsTests
     {
@@ -38,6 +39,12 @@ namespace BannerlordAccess.Tests.Narration
         private readonly ModOptionsHotkeys _optionKeys;
         private string _file = string.Empty;
 
+        /// <summary>keys.txt as the tab last wrote it; null before it wrote it.</summary>
+        private string? _saved;
+
+        /// <summary>Whether the drive refuses keys.txt.</summary>
+        private bool _saveFails;
+
         public ModOptionsControlsTests()
         {
             var log = new LogService(_logSink);
@@ -47,7 +54,7 @@ namespace BannerlordAccess.Tests.Narration
             var store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 store,
-                new ControlsTab(_bindings, _modes, _input, _speech, log),
+                new ControlsTab(_bindings, _modes, _input, _speech, log, Save),
                 _speech,
                 log,
                 _host,
@@ -55,6 +62,17 @@ namespace BannerlordAccess.Tests.Narration
                 hidden => _coordinator.OnMovieReleased(hidden),
                 isOnTop: () => _coordinator.IsOnTop(_screen!));
             _optionKeys = KeyTables.ModOptions(_input, _screen, _bindings, _modes);
+        }
+
+        /// <summary>What the tab keeps in keys.txt, as the file would hold it; or the drive's refusal.</summary>
+        private void Save(KeyChoices choices)
+        {
+            if (_saveFails)
+            {
+                throw new System.IO.IOException("The drive is gone.");
+            }
+
+            _saved = KeyFile.Write(choices, KeyActions.All);
         }
 
         /// <summary>One frame of the game: the screen keys, then the options screen's own.</summary>
@@ -660,6 +678,40 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Every key has its default already.", LastSpoken);
             Assert.False(_modes.IsChoosingAKey);
+        }
+
+        // ---- keys.txt ----------------------------------------------------------------------------------
+
+        [Fact]
+        public void EveryChange_IsKeptInKeysTxt()
+        {
+            ChooseFor("Next target");
+            Press(Key.F10);
+            Assert.Contains("Scene.NextTarget=F10", _saved);
+
+            Press(Key.BackSpace);
+            Assert.DoesNotContain("Scene.NextTarget", _saved);
+            Press(Key.Enter);
+            Press(Key.F10);
+            Assert.Contains("Scene.NextTarget=F10", _saved);
+            GoTo("Put all keys back");
+            Press(Key.Enter);
+            Press(Key.Enter);
+
+            Assert.DoesNotContain("Scene.", _saved);
+        }
+
+        [Fact]
+        public void AKeyKeysTxtCannotKeep_HoldsTillTheGameCloses_AndTheAnswerSaysSo()
+        {
+            _saveFails = true;
+            ChooseFor("Next target");
+
+            Press(Key.F10);
+
+            Assert.Equal("Next target: F10. keys.txt could not be saved; this holds until the game closes.", LastSpoken);
+            Assert.Equal("F10", KeysOf(SceneActions.NextTarget.Slots[0]));
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.StartsWith("keys.txt could not be written", StringComparison.Ordinal));
         }
     }
 }

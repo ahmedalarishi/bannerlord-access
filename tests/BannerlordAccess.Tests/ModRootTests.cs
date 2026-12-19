@@ -42,6 +42,12 @@ namespace BannerlordAccess.Tests
         private readonly List<string> _renderings = new List<string>();
         private ModSettings _file = new ModSettings();
         private Exception? _unreadable;
+
+        /// <summary>keys.txt as it is now: null where there is none.</summary>
+        private string? _keys;
+
+        /// <summary>Why keys.txt cannot be read, where it cannot.</summary>
+        private Exception? _keysUnreadable;
         private ModRoot? _root;
 
         public ModRootTests()
@@ -59,6 +65,8 @@ namespace BannerlordAccess.Tests
             _speech,
             () => _unreadable == null ? _file : throw _unreadable,
             saved => _file = saved,
+            () => _keysUnreadable == null ? _keys : throw _keysUnreadable,
+            written => _keys = written,
             _input,
             _filter,
             _gameKeys,
@@ -105,6 +113,15 @@ namespace BannerlordAccess.Tests
             _clock.Advance(TimeSpan.FromSeconds(1));
             _filter.Frame();
             Root.Tick(Frame);
+        }
+
+        /// <summary>A key goes down in one frame, and comes up in the next.</summary>
+        private void Tap(Key key)
+        {
+            _input.Press(key);
+            NextFrame();
+            _input.Press();
+            NextFrame();
         }
 
         /// <summary>Round 149: a line that came by itself under a held key was cut off, and is said again when the key is up.</summary>
@@ -178,6 +195,83 @@ namespace BannerlordAccess.Tests
             Assert.False(Root.SettingsAtStart.EnableAchievements);
             Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith(
                 "settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", StringComparison.Ordinal));
+        }
+
+        // ---- keys.txt (round 153) ----
+
+        [Fact]
+        public void The_keys_in_keys_txt_hold_from_the_start_and_the_log_names_them()
+        {
+            _keys = "Scene.TurnToPath=none\r\nScene.NextTarget=F10\r\n";
+
+            Assert.Equal("F10", string.Join(", ", Root.Bindings.Of(SceneActions.NextTarget.Slots[0])));
+            Assert.Contains("keys.txt: Scene.NextTarget=F10, Scene.TurnToPath=none.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_line_of_keys_txt_that_cannot_be_used_is_logged_and_said_once_after_ready()
+        {
+            _keys = "Scene.NextTarget=F11\r\nScene.TurnToPath=F10\r\n";
+
+            Root.BeforeInitialScreen();
+            Root.BeforeInitialScreen();
+
+            Assert.Equal(1, Spoken.Count(line => line == "keys.txt has a line the mod cannot use; the log names it."));
+            Assert.True(Spoken.IndexOf("Bannerlord Access ready.") < Spoken.IndexOf("keys.txt has a line the mod cannot use; the log names it."));
+            Assert.Contains(
+                "keys.txt, line 1, Scene.NextTarget=F11: the mod never keeps F11 from the game; the line is passed over.", Logged(LogLevel.Warning));
+            Assert.Equal("F10", string.Join(", ", Root.Bindings.Of(SceneActions.TurnToPath.Slots[0])));
+            Assert.Equal("Scene.NextTarget=F11\r\nScene.TurnToPath=F10\r\n", _keys);
+        }
+
+        [Fact]
+        public void Keys_txt_that_cannot_be_read_leaves_every_key_its_default_and_says_so()
+        {
+            _keys = "Scene.NextTarget=F10\r\n";
+            _keysUnreadable = new IOException("planted");
+
+            Root.BeforeInitialScreen();
+
+            Assert.Equal(0, Root.Bindings.Choices.Count);
+            Assert.Contains("keys.txt could not be read; every key has its default.", Spoken);
+            Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith(
+                "keys.txt could not be read; every key has its default, and the file is left as it is.", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Without_keys_txt_nothing_is_said_of_it()
+        {
+            Root.BeforeInitialScreen();
+
+            Assert.DoesNotContain(Spoken, line => line.StartsWith("keys.txt", StringComparison.Ordinal));
+            Assert.Null(_keys);
+        }
+
+        [Fact]
+        public void A_key_chosen_on_the_Controls_tab_is_written_into_keys_txt()
+        {
+            Root.BeforeInitialScreen();
+            PressTheOptionsKey();
+            _input.ReleaseAll();
+            _input.Press();
+            NextFrame();
+            for (int presses = 0; !Spoken.Last().StartsWith("Controls tab", StringComparison.Ordinal); presses++)
+            {
+                Assert.True(presses < 5, "No Controls tab. The last line: " + Spoken.Last());
+                Tap(Key.Tab);
+            }
+
+            for (int presses = 0; !Spoken.Last().StartsWith("Next target", StringComparison.Ordinal); presses++)
+            {
+                Assert.True(presses < 80, "No row of Next target. The last line: " + Spoken.Last());
+                Tap(Key.Down);
+            }
+
+            Tap(Key.Enter);
+            Tap(Key.F10);
+
+            Assert.Equal("Next target: F10.", Spoken.Last());
+            Assert.Contains("Scene.NextTarget=F10", _keys);
         }
 
         [Fact]

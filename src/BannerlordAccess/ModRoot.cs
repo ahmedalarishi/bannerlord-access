@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
@@ -104,6 +105,9 @@ namespace BannerlordAccess
         /// <summary>The setting for the fleet key's refusal in scenes: read at load, and kept up by the store.</summary>
         private bool _speakFleetRefusalInScenes;
 
+        /// <summary>What is said of keys.txt after the readiness: lines passed over, or a file that could not be read; null for nothing.</summary>
+        private readonly string? _keysNotice;
+
         private bool _speechInitialized;
         private bool _screenPopPending;
         private bool _mapArrivalPending;
@@ -111,6 +115,8 @@ namespace BannerlordAccess
         /// <param name="speech">The machine's speech: the screen reader's library, or silence.</param>
         /// <param name="loadSettings">Reads the settings file as it is now. It may throw.</param>
         /// <param name="saveSettings">Writes the settings file. It may throw.</param>
+        /// <param name="readKeys">Reads keys.txt as it is now: null where there is none. It may throw.</param>
+        /// <param name="writeKeys">Writes keys.txt. It may throw.</param>
         /// <param name="input">The keyboard, as the mod reads it.</param>
         /// <param name="keyboardFilter">The place in front of the game's keyboard, where the mod's filter is put in the first frame.</param>
         /// <param name="gameKeys">The keys the game binds to its own actions now: a player can move them in the game's options.</param>
@@ -124,6 +130,8 @@ namespace BannerlordAccess
             ISpeechProvider speech,
             Func<ModSettings> loadSettings,
             Action<ModSettings> saveSettings,
+            Func<string?> readKeys,
+            Action<string> writeKeys,
             IInputSource input,
             IKeyboardFilter keyboardFilter,
             IGameKeyBindings gameKeys,
@@ -171,6 +179,8 @@ namespace BannerlordAccess
             Keys = new KeyReader(input, bindings, modes, claims);
             _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log);
             _repeatingKey = new RepeatingKey(input);
+            _keysNotice = LoadKeys(bindings, readKeys ?? throw new ArgumentNullException(nameof(readKeys)));
+            _ = writeKeys ?? throw new ArgumentNullException(nameof(writeKeys));
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -370,7 +380,7 @@ namespace BannerlordAccess
             // Nothing of it exists in the game while it is closed.
             _modOptions = new ModOptionsScreen(
                 store,
-                new ControlsTab(bindings, modes, input, _screenReader, _log),
+                new ControlsTab(bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions))),
                 _screenReader,
                 _log,
                 _modalHost,
@@ -447,6 +457,46 @@ namespace BannerlordAccess
         internal CombatMode CombatMode { get; }
 
         /// <summary>
+        /// The keys a player chose on the Controls tab (round 153), from keys.txt beside
+        /// settings.txt. A line that cannot be used keeps its key's default and is logged; a file
+        /// that cannot be read leaves every key its default, and is left as it is. What the
+        /// player is to hear of it, after the readiness; null for nothing.
+        /// </summary>
+        private string? LoadKeys(KeyBindings bindings, Func<string?> readKeys)
+        {
+            string? text;
+            try
+            {
+                text = readKeys();
+            }
+            catch (Exception exception)
+            {
+                _log.Error("keys.txt could not be read; every key has its default, and the file is left as it is.", exception);
+                return KeyFile.Unreadable;
+            }
+
+            if (text == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<string> passedOver = KeyFile.Load(text, bindings);
+            foreach (string line in passedOver)
+            {
+                _log.Warn(line);
+            }
+
+            if (bindings.Choices.Count > 0)
+            {
+                _log.Info("keys.txt: " + string.Join(", ", bindings.Choices.All
+                    .OrderBy(choice => choice.Key, StringComparer.Ordinal)
+                    .Select(choice => choice.Key + "=" + (choice.Value?.ToString() ?? KeyFile.NoKey))) + ".");
+            }
+
+            return passedOver.Count == 0 ? null : KeyFile.LinesPassedOver(passedOver.Count);
+        }
+
+        /// <summary>
         /// The game is about to show its first screen, and again at every return to the main
         /// menu: speech is made ready the first time, and the readiness said.
         /// </summary>
@@ -463,6 +513,10 @@ namespace BannerlordAccess
                 _speechController.Initialize();
                 _screenReader.Announce("Bannerlord Access ready.", AnnouncementPriority.High);
                 _log.Info("Speech initialized; readiness announced.");
+                if (_keysNotice != null)
+                {
+                    _screenReader.Announce(_keysNotice, AnnouncementPriority.High);
+                }
                 if (_soundCheckAtStart)
                 {
                     _log.Info("Sound check asked for at start (" + SoundCheckAtStartVariable + ").");

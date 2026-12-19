@@ -119,6 +119,7 @@ namespace BannerlordAccess
                 // the mod's own parts from it (round 132). The settings file lies in the
                 // module's folder; the sound library writes its files into the module's Logs.
                 string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
+                string keysPath = Path.Combine(moduleRoot, KeyFile.FileName);
                 var root = new ModRoot(
                     _log,
                     _clock,
@@ -126,6 +127,8 @@ namespace BannerlordAccess
                     _speechProvider,
                     () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
+                    () => KeyFile.ReadFile(keysPath),
+                    text => KeyFile.WriteFile(keysPath, text),
                     _keyboard,
                     new Abstractions.Adapters.GameKeyboardFilter(_keyboard),
                     new Abstractions.Adapters.GameKeyBindings(_log),

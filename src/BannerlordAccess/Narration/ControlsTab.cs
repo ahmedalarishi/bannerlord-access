@@ -20,7 +20,9 @@ namespace BannerlordAccess.Narration
     /// Escape decides. Escape while it waits cancels, and leaves the screen open.
     ///
     /// Backspace on a row puts its default back, with the same question where another action
-    /// has that key now. The row before Close puts every key back, once Enter says so.
+    /// has that key now. The row before Close puts every key back, once Enter says so. Every
+    /// change is kept in keys.txt at once (<see cref="KeyFile"/>); one that could not be kept
+    /// holds until the game closes, and the answer says so.
     /// </summary>
     internal sealed class ControlsTab
     {
@@ -29,6 +31,7 @@ namespace BannerlordAccess.Narration
         private readonly KeyCapture _capture;
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
+        private readonly Action<KeyChoices>? _save;
         private readonly Func<GameKeyRead, string> _gameName;
         private readonly IReadOnlyList<KeySlot> _slots;
 
@@ -40,16 +43,18 @@ namespace BannerlordAccess.Narration
 
         /// <param name="modes">The modes the key tables are read with: they all rest while a key is chosen.</param>
         /// <param name="keyboard">The keyboard, where the key is waited for.</param>
+        /// <param name="save">Keeps the choices in keys.txt. It may throw. Left out, nothing is kept.</param>
         /// <param name="gameName">The game's own name for what one of its reads does. Left out, its name in the game's code.</param>
         internal ControlsTab(
             KeyBindings bindings, KeyModes modes, IInputSource keyboard, IScreenReaderService speech, LogService log,
-            Func<GameKeyRead, string>? gameName = null)
+            Action<KeyChoices>? save = null, Func<GameKeyRead, string>? gameName = null)
         {
             _bindings = bindings ?? throw new ArgumentNullException(nameof(bindings));
             _modes = modes ?? throw new ArgumentNullException(nameof(modes));
             _capture = new KeyCapture(keyboard ?? throw new ArgumentNullException(nameof(keyboard)));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _save = save;
             _gameName = gameName ?? KeyChoiceWords.NameInTheCode;
             _slots = KeySlot.InRowOrder(bindings.Actions);
         }
@@ -165,9 +170,9 @@ namespace BannerlordAccess.Narration
                 () =>
                 {
                     int dropped = _bindings.Choices.Count;
-                    _bindings.Choose(KeyChoices.None);
+                    string unsaved = Take(KeyChoices.None);
                     _log.Info($"Every key put back on the Controls tab: {dropped} choice{(dropped == 1 ? string.Empty : "s")} dropped.");
-                    return KeyChoiceWords.AllPutBack;
+                    return KeyChoiceWords.AllPutBack + unsaved;
                 },
                 () => KeyChoiceWords.NothingPutBack));
         }
@@ -241,7 +246,7 @@ namespace BannerlordAccess.Narration
         private string Hold(KeyChoiceVerdict verdict)
         {
             Stop();
-            _bindings.Choose(verdict.Apply(_bindings.Choices));
+            string unsaved = Take(verdict.Apply(_bindings.Choices));
             string done = verdict.PutsTheKeysBack
                 ? $"Key put back on the Controls tab: {verdict.Slot.Id}"
                 : $"Key chosen on the Controls tab: {verdict.Slot.Id}={verdict.Chord}";
@@ -249,7 +254,23 @@ namespace BannerlordAccess.Narration
                 + (verdict.Losing.Count == 0 ? string.Empty : ", which " + string.Join(" and ", verdict.Losing.Select(loser => loser.Id)) + " lost")
                 + (verdict.PutsTheKeysBack || verdict.GameLoses.Count == 0 ? string.Empty : ", which the game's " + string.Join(" and ", verdict.GameLoses) + " lost")
                 + ".");
-            return KeyChoiceWords.Row(verdict.Slot, _bindings.Of(verdict.Slot)) + ".";
+            return KeyChoiceWords.Row(verdict.Slot, _bindings.Of(verdict.Slot)) + "." + unsaved;
+        }
+
+        /// <summary>The choices hold, and are kept in keys.txt: nothing to add to the answer, or that they could not be kept.</summary>
+        private string Take(KeyChoices next)
+        {
+            _bindings.Choose(next);
+            try
+            {
+                _save?.Invoke(next);
+                return string.Empty;
+            }
+            catch (Exception exception)
+            {
+                _log.Error("keys.txt could not be written; the keys hold until the game closes.", exception);
+                return " " + KeyChoiceWords.NotSaved;
+            }
         }
 
         /// <summary>Whether the key pressed is one of the action's, whatever was held with it: the question's Enter and Escape are the screens' own.</summary>
