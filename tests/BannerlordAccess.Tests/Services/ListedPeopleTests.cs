@@ -37,5 +37,26 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(ListedPeople.Lists(isSpectator: true));
             Assert.True(ListedPeople.Lists(isSpectator: false));
         }
+
+        /// <summary>
+        /// Round 156, the owner's word: whoever the game's name markers name, the markers a
+        /// sighted player sees when they hold Alt, is listed at any distance; everyone else
+        /// within 75 meters, as before. Read from the game's code and files (v1.5.7): the game
+        /// seats a prisoner lord only at a prisoners' spot, and Poros's dungeon has eleven of
+        /// them, 85 to 202 meters from its door. The brackets there found only guards.
+        /// </summary>
+        [Theory]
+        [InlineData(0.0, false, true)]
+        [InlineData(30.0, false, true)]
+        [InlineData(75.0, false, true)] // the edge is in, as it was
+        [InlineData(75.5, false, false)]
+        [InlineData(202.0, false, false)]
+        [InlineData(30.0, true, true)]
+        [InlineData(202.0, true, true)] // the farthest prisoners' spot of Poros's dungeon
+        [InlineData(5000.0, true, true)]
+        public void ThoseTheGameNamesAreListedAtAnyDistance_OthersWithin75Meters(double meters, bool namedByTheGame, bool listed)
+        {
+            Assert.Equal(listed, ListedPeople.InReach(meters * meters, namedByTheGame));
+        }
     }
 }

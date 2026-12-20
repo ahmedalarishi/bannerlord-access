@@ -108,6 +108,8 @@ namespace BannerlordAccess.Hooks
             }
 
             var paths = new ScenePathSource(() => Mission?.Scene, WalkingBodysOwnPlace);
+            Func<object?> nameMarkers = () => _coordinator?.TryGetCompanionViewModel(
+                BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion);
             _navigator = new MissionNavigator(
                 _screenReader,
                 ReadPlayerState,
@@ -117,12 +119,9 @@ namespace BannerlordAccess.Hooks
                     new PassageNavTargetSource(_log),
                     new ChairNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
-                    new CharacterNavTargetSource(_log),
+                    new CharacterNavTargetSource(nameMarkers, _log),
                     new MountNavTargetSource(),
-                    new QuestMarkerNavTargetSource(
-                        () => _coordinator?.TryGetCompanionViewModel(
-                            BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion),
-                        _log),
+                    new QuestMarkerNavTargetSource(nameMarkers, _log),
                 },
                 _log,
                 _camera.ApplyFacing,

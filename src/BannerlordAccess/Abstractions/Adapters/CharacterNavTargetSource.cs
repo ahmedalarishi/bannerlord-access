@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -63,22 +64,32 @@ namespace BannerlordAccess.Abstractions.Adapters
     ///
     /// Round 145 (the owner's word): an arena's spectators are not listed. ListedPeople
     /// holds the rule and says why; this class reads its three facts.
+    ///
+    /// Round 156 (the owner's word): whoever the game's name markers name is listed at any
+    /// distance, everyone else within 75 meters. ListedPeople holds that rule too; the
+    /// people the game names are read once in each call, from the game's own list
+    /// (NameMarkerTargets).
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetCategories, IMissionNavSpotSource
     {
-        private const float MaxDistanceMeters = 75f;
-
         /// <summary>The talk verdict is asked only this close; farther away nobody is reached by any rule.</summary>
         private const float VerdictWithinMeters = 6f;
 
+        private readonly Func<object?> _nameMarkers;
         private readonly LogService _log;
 
         // The numbers asked for in one read by identity. Scratch, kept so that a read
         // many times a second takes no memory.
         private readonly List<int> _askedFor = new List<int>();
 
-        public CharacterNavTargetSource(LogService log)
+        // The people the game names, read once in each call. Scratch, as the numbers are.
+        private readonly HashSet<Agent> _named = new HashSet<Agent>();
+
+        /// <param name="nameMarkers">The game's name markers, the silent companion "NameMarker"; null in a scene without them.</param>
+        /// <param name="log">Where a failed read is logged.</param>
+        public CharacterNavTargetSource(Func<object?> nameMarkers, LogService log)
         {
+            _nameMarkers = nameMarkers ?? throw new ArgumentNullException(nameof(nameMarkers));
             _log = log;
         }
 
@@ -94,6 +105,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return;
             }
 
+            ReadTheNamed();
             Vec3 playerPosition = player.Position;
             foreach (Agent agent in mission.Agents)
             {
@@ -146,6 +158,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return;
             }
 
+            ReadTheNamed();
             Vec3 playerPosition = player.Position;
             foreach (Agent agent in mission.Agents)
             {
@@ -180,6 +193,11 @@ namespace BannerlordAccess.Abstractions.Adapters
                 toFind += isSomeone ? 1 : 0;
             }
 
+            if (toFind > 0)
+            {
+                ReadTheNamed();
+            }
+
             Vec3 playerPosition = player.Position;
             foreach (Agent agent in mission.Agents)
             {
@@ -204,10 +222,28 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Whether someone is listed: a living person who is not the player and no
-        /// spectator, within the range. With where they stand.
+        /// The people the game names now, read from its name markers for this call. A list that
+        /// cannot be read leaves nobody named: everyone is then listed within 75 meters, as before.
         /// </summary>
-        private static bool IsListed(Agent? agent, Agent player, Vec3 playerPosition, out Vec3 position)
+        private void ReadTheNamed()
+        {
+            _named.Clear();
+            try
+            {
+                NameMarkerTargets.Collect(_nameMarkers(), _named, _log);
+            }
+            catch (Exception exception)
+            {
+                _named.Clear();
+                _log.ErrorOnce("The game's name markers could not be read (CharacterNavTargetSource); the people it names are listed within 75 meters only.", exception);
+            }
+        }
+
+        /// <summary>
+        /// Whether someone is listed: a living person who is not the player and no
+        /// spectator, near enough or named by the game (ListedPeople). With where they stand.
+        /// </summary>
+        private bool IsListed(Agent? agent, Agent player, Vec3 playerPosition, out Vec3 position)
         {
             position = default;
             if (agent == null || agent == player || !agent.IsActive() || !agent.IsHuman)
@@ -227,7 +263,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
 
             position = agent.Position;
-            return WithinRange(playerPosition, position);
+            return ListedPeople.InReach(DistanceSquared(playerPosition, position), _named.Contains(agent));
         }
 
         /// <summary>
@@ -268,12 +304,12 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
-        private static bool WithinRange(Vec3 player, Vec3 target)
+        private static double DistanceSquared(Vec3 player, Vec3 target)
         {
             double dx = target.x - player.x;
             double dy = target.y - player.y;
             double dz = target.z - player.z;
-            return dx * dx + dy * dy + dz * dz <= MaxDistanceMeters * MaxDistanceMeters;
+            return dx * dx + dy * dy + dz * dz;
         }
     }
 }
