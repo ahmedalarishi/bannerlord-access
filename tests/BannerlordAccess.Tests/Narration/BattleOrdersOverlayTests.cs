@@ -48,6 +48,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeOrders _orders = new FakeOrders();
         private readonly List<FormationCard> _cards = new List<FormationCard>();
         private bool _sceneReadsThePanel = true;
+        private readonly FakeGameKeyBindings _game = new FakeGameKeyBindings();
         private readonly NarrationCoordinator _coordinator;
 
         public BattleOrdersOverlayTests()
@@ -56,7 +57,8 @@ namespace BannerlordAccess.Tests.Narration
             var noGame = new KnownScreens.NoGame();
             KnownScreens.RegisterAll(
                 real, new ModSettings(), noGame, noGame, noGame, noGame,
-                () => _sceneReadsThePanel ? new OrderPanel(_cards, new (string, string)[0]) : null);
+                () => _sceneReadsThePanel ? new OrderPanel(_cards, new (string, string)[0]) : null,
+                keys: new KeyBindings(KeyActions.All, _game));
             var registry = new ScreenDescriptorRegistry();
             registry.Register(typeof(FakeOrders).FullName!, real.Find(PanelType)!);
             _coordinator = new NarrationCoordinator(_reader, registry, Log);
@@ -131,6 +133,25 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Battle orders. F1 Movement, F2 Line. F9 goes back. Digits select formations.",
+                Said(() => _coordinator.OnMovieLoaded("OrderBar", _orders)));
+        }
+
+        /// <summary>Round 156: there too, the sets' keys and the keys after them are the ones the game binds now.</summary>
+        [Fact]
+        public void Without_the_scenes_reader_the_keys_are_the_ones_the_game_binds_now()
+        {
+            _sceneReadsThePanel = false;
+            _orders.OrderSets.Add(new FakeSet { Name = "Movement" });
+            _orders.OrderSets.Add(new FakeSet { Name = "Line" });
+            _game.Keys[GameKeyId.Orders[0]] = Key.Q;
+            _game.KeyTexts[Key.Q] = "Q";
+            _game.Keys[GameKeyId.Orders[1]] = null;
+            _game.Keys[GameKeyId.Orders[OrderPanelWords.ReturnIndex]] = Key.F10;
+            _game.KeyTexts[Key.F10] = "F10";
+            _game.Keys[GameKeyId.Hearers[1]] = Key.N;
+
+            Assert.Equal(
+                "Battle orders. Q Movement, Line. F10 goes back. Each formation's key selects it.",
                 Said(() => _coordinator.OnMovieLoaded("OrderBar", _orders)));
         }
     }

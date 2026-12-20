@@ -117,17 +117,6 @@ namespace BannerlordAccess.Tests.Services
 
         // ---- keys and sets --------------------------------------------------------------------------
 
-        [Theory]
-        [InlineData("F1", 0, "F1")]
-        [InlineData("F9", 6, "F9")]      // Return sits at the end of a set and is on the back key, wherever it stands
-        [InlineData("D3", 2, "3")]       // the digit row's keys are named D1 to D9 by the game
-        [InlineData("", 4, "F5")]        // no key known: the place in the list, as the game's default keys have it
-        [InlineData(null, 0, "F1")]
-        public void AKeyIsSaidAsItIsOnTheKeyboard(string? keyId, int index, string expected)
-        {
-            Assert.Equal(expected, OrderPanelWords.KeyWord(keyId, index));
-        }
-
         [Fact]
         public void TheSetsAreNamedWithTheirKeys()
         {
@@ -165,6 +154,63 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 "Orders open. 1: Infantry 24, morale 62. F1 Charge, F2 Line.",
                 OrderPanelWords.PanelOpened(cards, sets));
+        }
+
+        /// <summary>Round 156: the panel's own keys are named as the game binds them now, once one moved.</summary>
+        [Fact]
+        public void TheOverviewNamesThePanelsKeys_AsTheGameBindsThemNow()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.ViewOrders] = Key.V;
+            game.Keys[GameKeyId.Hearers[1]] = Key.N;
+            game.Keys[GameKeyId.Orders[8]] = Key.F10;
+            game.KeyTexts[Key.V] = "V";
+            game.KeyTexts[Key.F10] = "F10";
+
+            Assert.Equal(
+                "Battle orders. N: Infantry 24, morale 62. F1 Charge. "
+                + "V opens and closes the order panel. Each formation's key selects it. F10 goes back inside a set.",
+                OrderPanelWords.Overview(new[] { Card("N", 24, 62) }, new[] { ("F1", "Charge") }, new KeyBindings(KeyActions.All, game)));
+        }
+
+        /// <summary>Round 156: a formation's key on its card is its Select Group key as the game binds it now (OrderTroopItemVM, v1.5.7).</summary>
+        [Fact]
+        public void AFormationsKey_IsItsSelectGroupKey_AsTheGameBindsItNow()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            Assert.Equal("1", OrderPanelWords.FormationKey(game, 0));
+
+            game.Keys[GameKeyId.Hearers[1]] = Key.N;
+            Assert.Equal("N", OrderPanelWords.FormationKey(game, 0));
+
+            game.Keys[GameKeyId.Hearers[2]] = null;
+            Assert.Equal("2", OrderPanelWords.FormationKey(game, 1));
+            Assert.Equal("9", OrderPanelWords.FormationKey(game, 8));
+        }
+
+        /// <summary>Round 156: a set's or an order's key is the one the game's panel shows, said as the game says it; where it shows none, the key of its place in the list.</summary>
+        [Fact]
+        public void AnOrdersKey_IsTheOneThePanelShows_SaidAsTheGameSaysIt()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.KeyTexts[Key.OpenBraces] = "[";
+
+            Assert.Equal("F1", OrderPanelWords.KeyNow(game, Key.F1, 0));
+            Assert.Equal("1", OrderPanelWords.KeyNow(game, Key.D1, 0));
+            Assert.Equal("left bracket", OrderPanelWords.KeyNow(game, Key.OpenBraces, 0));
+            Assert.Equal("F3", OrderPanelWords.KeyNow(game, null, 2));
+            Assert.Equal("F9", OrderPanelWords.KeyNow(game, null, OrderPanelWords.ReturnIndex));
+
+            game.Keys[GameKeyId.Orders[2]] = null;
+            Assert.Equal(string.Empty, OrderPanelWords.KeyNow(game, null, 2));
+        }
+
+        [Fact]
+        public void AnOrderWithoutAKey_IsSaidByItsName()
+        {
+            Assert.Equal(
+                "Movement. F1 Move, Return.",
+                OrderPanelWords.SetOpened("Movement", new[] { ("F1", "Move", "Default"), (string.Empty, "Return", "Default") }));
         }
 
         [Fact]

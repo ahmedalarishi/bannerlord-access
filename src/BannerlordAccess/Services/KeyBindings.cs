@@ -89,8 +89,10 @@ namespace BannerlordAccess.Services
         /// The key the game binds to one of its keys, read at this question: none where it binds
         /// none, and where the game cannot be read the key it starts with (round 153).
         /// </summary>
-        internal Key? KeyOfTheGames(GameKeyId gameKey) =>
-            _game != null && _game.TryRead(gameKey, out Key? bound) ? bound : gameKey.AtStart;
+        internal Key? KeyOfTheGames(GameKeyId gameKey) => TheGamesKeys.Bound(_game, gameKey);
+
+        /// <summary>The game's keys as it binds them now, and its words for a key (round 156): none in the tests that leave the game out.</summary>
+        internal IGameKeyBindings? Game => _game;
 
         private bool TheGameMovedAKeyOf(KeyAction action)
         {

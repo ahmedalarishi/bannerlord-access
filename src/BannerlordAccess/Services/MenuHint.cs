@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
 {
@@ -23,7 +24,7 @@ namespace BannerlordAccess.Services
         /// </summary>
         private static readonly KeySentence[] TimeRuns =
         {
-            KeySentence.Plain("Space pauses or runs time."),
+            KeySentence.OfTheGames("Space pauses or runs time.", "{0} pauses or runs time.", GameKeyId.TimeTogglePause),
             KeySentence.OfEach(
                 "The brackets, M and Period read the map around you.", null,
                 MapActions.NextDestination, MapActions.PreviousDestination, MapActions.RepeatDestination, MapActions.Spot),

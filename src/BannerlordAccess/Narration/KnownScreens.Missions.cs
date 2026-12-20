@@ -158,7 +158,7 @@ namespace BannerlordAccess.Narration
         /// static events (see the mission behavior), not through this composer. Without troops
         /// the panel is no news, and only <paramref name="askedFor"/> is it read.
         /// </summary>
-        private static string? ComposeOrderSets(object viewModel, LogService log, Func<OrderPanel?>? readOrderPanel, bool askedFor)
+        private static string? ComposeOrderSets(object viewModel, LogService log, Func<OrderPanel?>? readOrderPanel, KeyBindings keys, bool askedFor)
         {
             // In a mission the order panel's own reader answers: the formation cards read
             // live, then the sets with their real keys (round 111). Without it (no
@@ -167,7 +167,7 @@ namespace BannerlordAccess.Narration
             OrderPanel? panel = ReflectionAccess.Guard<OrderPanel?>(log, "order panel overview", null, () => readOrderPanel?.Invoke());
             if (panel != null)
             {
-                return panel.Cards.Count > 0 || askedFor ? OrderPanelWords.Overview(panel.Cards, panel.Sets) : null;
+                return panel.Cards.Count > 0 || askedFor ? OrderPanelWords.Overview(panel.Cards, panel.Sets, keys) : null;
             }
 
             if (!(ReflectionAccess.ReadProperty<object>(viewModel, "OrderSets", log)
@@ -176,7 +176,7 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
-            var parts = new List<string>();
+            var named = new List<(string Key, string Name)>();
             for (int i = 0; i < sets.Count; i++)
             {
                 object? set = sets[i];
@@ -188,14 +188,21 @@ namespace BannerlordAccess.Narration
                 string? name = ReflectionAccess.ReadProperty<string>(set, "Name", log);
                 if (!string.IsNullOrWhiteSpace(name))
                 {
-                    parts.Add($"F{i + 1} {name}");
+                    named.Add((OrderPanelWords.KeyNow(keys.Game, null, i), name!));
                 }
             }
 
-            return parts.Count == 0
+            return named.Count == 0
                 ? null
-                : $"Battle orders. {string.Join(", ", parts)}. F9 goes back. Digits select formations.";
+                : $"Battle orders. {OrderPanelWords.Sets(named)}. {KeySentence.Say(keys, OrderSetsKeys)}";
         }
+
+        /// <summary>The keys said after the order sets alone, where the mod has no hand in the scene: as written while the game binds each as it starts (round 156).</summary>
+        private static readonly KeySentence[] OrderSetsKeys =
+        {
+            KeySentence.OfTheGames("F9 goes back.", "{0} goes back.", GameKeyId.Orders[OrderPanelWords.ReturnIndex]),
+            KeySentence.OfTheGames("Digits select formations.", "Each formation's key selects it.", GameKeyId.Hearers),
+        };
 
         internal const string OrderTransferHint =
             "Left and Right change how many troops go; with Shift ten at a time, with Ctrl all or one. "
@@ -807,7 +814,7 @@ namespace BannerlordAccess.Narration
         /// <param name="boardGame">The board game's side of the game: its board, and its moves (round 142).</param>
         private static void RegisterMissions(
             ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame,
-            Func<OrderPanel?>? readOrderPanel, Func<AreaEdge?>? readAreaEdge)
+            Func<OrderPanel?>? readOrderPanel, Func<AreaEdge?>? readAreaEdge, KeyBindings keys)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -988,8 +995,8 @@ namespace BannerlordAccess.Narration
                     // game then loads its bar anew, or only takes its mark off the radial menu.
                     ReannounceOnPropertyChange = new[] { "IsDeployment" },
                     SpeaksOncePerFrame = true,
-                    OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: false),
-                    OverlayReview = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: true),
+                    OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, keys, askedFor: false),
+                    OverlayReview = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, keys, askedFor: true),
                     // The order "Transfer" opens a popup inside this same movie: a slider for
                     // how many troops go, and the formations to send them to. Its flag is on
                     // the troop controller, a child view model, whose changes are routed here.

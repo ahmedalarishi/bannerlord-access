@@ -111,38 +111,59 @@ namespace BannerlordAccess.Services
             return LabelWords.Selected(JoinWithAnd(chosen)) + ".";
         }
 
-        /// <summary>
-        /// A key as it is on the keyboard. The game names a key by its code: an order key
-        /// is "F1", a digit of the top row "D1". Without a name the place in the list
-        /// stands for it, as the game's default keys have it.
-        /// </summary>
-        public static string KeyWord(string? keyId, int index)
+        /// <summary>The place of Return among the order keys: the game's Select Order Return, after the eight orders.</summary>
+        internal const int ReturnIndex = 8;
+
+        /// <summary>The panel's own keys, said after the overview: as written while the game binds each as it starts (round 156).</summary>
+        internal static readonly KeySentence[] PanelKeys =
         {
-            string id = (keyId ?? string.Empty).Trim();
-            if (id.Length == 0)
+            KeySentence.OfTheGames("Backspace opens and closes the order panel.", "{0} opens and closes the order panel.", GameKeyId.ViewOrders),
+            KeySentence.OfTheGames("Digits select formations.", "Each formation's key selects it.", GameKeyId.Hearers),
+            KeySentence.OfTheGames("F9 goes back inside a set.", "{0} goes back inside a set.", GameKeyId.Orders[ReturnIndex]),
+        };
+
+        /// <summary>
+        /// A formation's key on its card: its Select Group key, as the game binds it now and says
+        /// it (OrderTroopItemVM, read from the game's code, v1.5.7). Its number where the game
+        /// binds none, and past the eighth formation, which has no such key.
+        /// </summary>
+        internal static string FormationKey(IGameKeyBindings? game, int formationIndex)
+        {
+            GameKeyId[] hearers = GameKeyId.Hearers;
+            string number = Number(formationIndex + 1);
+            return formationIndex >= 0 && formationIndex + 1 < hearers.Length
+                ? TheGamesKeys.SaidNow(game, hearers[formationIndex + 1]) ?? number
+                : number;
+        }
+
+        /// <summary>
+        /// A set's or an order's key: the one the game's panel shows, said as the game says it
+        /// (round 156). Where the panel shows none, the key the game binds to its place in the
+        /// list, Select Order 1 to 8 and Return after them; none where it binds none.
+        /// </summary>
+        /// <param name="shown">The key the panel shows, read from its own item; null for none.</param>
+        internal static string KeyNow(IGameKeyBindings? game, Key? shown, int index)
+        {
+            if (shown is Key key)
             {
-                return "F" + Number(index + 1);
+                return TheGamesKeys.SaidOrItsNumber(game, key);
             }
 
-            if (id.Length == 2 && id[0] == 'D' && char.IsDigit(id[1]))
-            {
-                return id.Substring(1);
-            }
-
-            return id;
+            GameKeyId[] orders = GameKeyId.Orders;
+            return index >= 0 && index < orders.Length ? TheGamesKeys.SaidNow(game, orders[index]) ?? string.Empty : string.Empty;
         }
 
         /// <summary>The sets with their keys: "F1 Charge, F2 Line".</summary>
         public static string Sets(IReadOnlyList<(string Key, string Name)> sets)
         {
-            return sets == null ? string.Empty : string.Join(", ", sets.Select(set => $"{set.Key} {set.Name}"));
+            return sets == null ? string.Empty : string.Join(", ", sets.Select(set => WithItsKey(set.Key, set.Name)));
         }
 
         /// <summary>An opened set: its name, then its orders with their keys and their marks.</summary>
         public static string SetOpened(string setName, IReadOnlyList<(string Key, string Name, string State)> orders)
         {
             IEnumerable<string> parts = (orders ?? Array.Empty<(string, string, string)>())
-                .Select(order => $"{order.Key} {order.Name}{StateMark(order.State)}");
+                .Select(order => WithItsKey(order.Key, order.Name) + StateMark(order.State));
             return $"{setName}. {string.Join(", ", parts)}.";
         }
 
@@ -165,13 +186,14 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>The same on demand, without opening the panel.</summary>
-        public static string Overview(IReadOnlyList<FormationCard> cards, IReadOnlyList<(string Key, string Name)> sets)
+        /// <param name="keys">The keys the game binds now: the panel's own are named as it binds them (round 156). Left out, as they start.</param>
+        public static string Overview(IReadOnlyList<FormationCard> cards, IReadOnlyList<(string Key, string Name)> sets, KeyBindings? keys = null)
         {
             return JoinSentences(
                 "Battle orders.",
                 Cards(cards),
                 SetsSentence(sets),
-                "Backspace opens and closes the order panel. Digits select formations. F9 goes back inside a set.");
+                KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), PanelKeys));
         }
 
         /// <summary>
@@ -232,5 +254,8 @@ namespace BannerlordAccess.Services
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>"F1 Charge"; the name alone where the game binds no key to it.</summary>
+        private static string WithItsKey(string? key, string name) => string.IsNullOrEmpty(key) ? name : $"{key} {name}";
     }
 }

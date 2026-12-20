@@ -15,8 +15,8 @@ using TaleWorlds.ScreenSystem;
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// Reads the key the game binds to a key of its own, and the name its options screen gives
-    /// that key, afresh on every call (round 153). The game's options change a key in place, a
+    /// Reads the key the game binds to a key of its own, the name its options screen gives that
+    /// key, and its word for a key of the keyboard, afresh on every call (rounds 153 and 156). The game's options change a key in place, a
     /// load can put a new one in its place, and the game's language can change, so nothing is
     /// kept. A category lists its keys by their numbers (GameKeyContext.RegisteredGameKeys, read
     /// from the game's code, v1.5.7), and is found among all of them: the game's own lookup by

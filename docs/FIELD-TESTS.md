@@ -33,6 +33,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **A34.** On "Drop Weapon", Enter, then E. Expect the question that names Kick; Enter: "Drop Weapon: E. Kick: G.". Then Enter and M. Expect the question that names Turn to the path and Path beacon; Escape: "Cancelled.", and the row as it was. Then Ctrl plus V: "cannot be chosen". [156]
 - **A35.** On a row of the game's that you changed, Backspace. Expect its default back. Then move one again, and use "Put all keys back": the game's keys are back too, on this tab and in the game's own options. Close the game and start it again: a key of the game's that you moved stays moved. [156]
 - **A36.** Open the game's own options, then Ctrl plus F11. If the mod's options open over them, Enter on a row of the game's. Expect "Close the game's own options first: their Done puts back every key they show." [156]
+- **A37.** On the Controls tab, give the game's "Resume/Pause Time" another key. Then, in a wait that offers nothing to choose, such as a prisoner's, expect your key where it said "Space pauses or runs time.", and that key pauses. Put it back afterwards. [156]
 - **A31.** With "Next destination" on F10, come to the campaign map. Expect its line to say "Next destination: F10." where it said "Brackets choose destinations". In a scene, a key of the scene's that you changed is named the same way in its hint. [153]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
 

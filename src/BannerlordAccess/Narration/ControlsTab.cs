@@ -381,7 +381,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>A key as the game's tab says it; none where neither the game nor the mod has a name for it.</summary>
-        private string? NameOf(Key key) => GameKeyChoiceWords.KeyName(key, _theGames!.TryReadKeyText(key, out string text) ? text : null);
+        private string? NameOf(Key key) => TheGamesKeys.Said(_bindings.Game, key);
 
         /// <summary>Period on a row of the game's: its explanation, as the game's tab shows it, and the key it starts with.</summary>
         private string Explain(GameKeyOption option) =>

@@ -19,5 +19,11 @@ namespace BannerlordAccess.Abstractions
         /// False where the game's texts have none for it, as after an update that renamed one.
         /// </summary>
         bool TryReadName(GameKeyId gameKey, out string name);
+
+        /// <summary>
+        /// What the game's options screen calls a key of the keyboard, by the keyboard's layout,
+        /// such as "Left Shift" (round 156). False where its texts have nothing for it.
+        /// </summary>
+        bool TryReadKeyText(Key key, out string text);
     }
 }

@@ -52,6 +52,19 @@ namespace BannerlordAccess.Tests.Services
                 MenuHint.Compose(null, null, hasOptions: false, timeRuns: true, keys));
         }
 
+        /// <summary>Round 156: the game's own key for pausing time is named as the game binds it now.</summary>
+        [Fact]
+        public void TheGamesPauseKey_IsNamedAsTheGameBindsItNow()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.TimeTogglePause] = Key.P;
+            game.KeyTexts[Key.P] = "P";
+
+            Assert.StartsWith(
+                "P pauses or runs time. The brackets",
+                MenuHint.Compose(null, null, hasOptions: false, timeRuns: true, new KeyBindings(KeyActions.All, game)));
+        }
+
         /// <summary>GameMenu.MenuOverlayType, v1.5.7: the settlement's three kinds show its panel, an encounter its own, and None nothing.</summary>
         [Theory]
         [InlineData("SettlementWithParties", "settlement panel")]

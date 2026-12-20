@@ -240,6 +240,11 @@ mod's that you can change. This manual names every key as it is at first.
   they show." "Put all keys back" then puts back the mod's alone, and says so.
 - Where the game does not take a key, you hear "The game did not take the key.", then
   the row as it is.
+- **What the mod says follows them.** Where the mod names a key of the game's, it names
+  the one the game has now, as its options say it: the order panel's keys in a battle,
+  and Space in a wait with nothing to choose. With View Orders on V, a battle's overview
+  ends "V opens and closes the order panel." Words about an action with no key are left
+  out.
 
 ### Where your keys are kept
 
@@ -1341,7 +1346,8 @@ How shares work, in the game's own model:
 When a battle starts with troops under your command, the order system announces itself:
 "Battle orders", a line for each of your formations, then each order group with its key.
 Everything runs on the game's own keys; the mod says what a sighted player sees on the
-order panel.
+order panel. The keys below are the game's defaults: a key you moved, in the game's own
+options or on the mod's Controls tab, is named as you set it.
 
 - **Backspace opens the order panel**, and a second press closes it: "Orders open",
   then the formations, then the order groups, and "Orders closed." While the panel is

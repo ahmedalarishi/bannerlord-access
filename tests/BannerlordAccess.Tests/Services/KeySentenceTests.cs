@@ -22,11 +22,43 @@ namespace BannerlordAccess.Tests.Services
         private static readonly KeySentence Forge = KeySentence.Of(
             SmithyActions.MainRow, "{0} forges, smelts or refines at once.", asWritten: "Shift plus Enter forges, smelts or refines at once.");
 
+        private static readonly KeySentence Pause = KeySentence.OfTheGames("Space pauses or runs time.", "{0} pauses or runs time.", GameKeyId.TimeTogglePause);
+
+        private static readonly KeySentence Formations = KeySentence.OfTheGames("Digits select formations.", "Each formation's key selects it.", GameKeyId.Hearers);
+
         private readonly KeyBindings _keys = new KeyBindings(KeyActions.All);
 
         private void Give(KeyAction action, KeyChord key) => _keys.Choose(_keys.Choices.With(action.Slots[0], key));
 
         private void Take(KeyAction action) => _keys.Choose(_keys.Choices.WithNoKey(action.Slots[0]));
+
+        /// <summary>Round 156: a key of the game's that the player moved, on the Controls tab or in the game's own options, is named as the game binds it now.</summary>
+        [Fact]
+        public void AKeyOfTheGames_IsAsWrittenAtItsDefault_AndOtherwiseNamedAsTheGameSaysIt()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            var keys = new KeyBindings(KeyActions.All, game);
+            Assert.Equal("Space pauses or runs time.", Pause.In(keys));
+
+            game.Keys[GameKeyId.TimeTogglePause] = Key.P;
+            game.KeyTexts[Key.P] = "P";
+            Assert.Equal("P pauses or runs time.", Pause.In(keys));
+
+            game.Keys[GameKeyId.TimeTogglePause] = null;
+            Assert.Equal(string.Empty, Pause.In(keys));
+        }
+
+        /// <summary>Round 156: words about several keys of the game's stand while each is at its default, and the other words once one moved.</summary>
+        [Fact]
+        public void SeveralKeysOfTheGames_AreAsWrittenWhileEachIsAtItsDefault()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            var keys = new KeyBindings(KeyActions.All, game);
+            Assert.Equal("Digits select formations.", Formations.In(keys));
+
+            game.Keys[GameKeyId.Hearers[3]] = Key.V;
+            Assert.Equal("Each formation's key selects it.", Formations.In(keys));
+        }
 
         [Fact]
         public void WhileEachKeyIsTheOneItCameWith_TheWordsAreAsWritten()

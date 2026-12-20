@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
 {
@@ -13,6 +14,11 @@ namespace BannerlordAccess.Services
     /// key in the place of {0}, and a sentence about several says the row of each on the
     /// Controls tab instead, such as "Next target: F10.", after its lead where it has one. An
     /// action without a key is left out, and so is a sentence about one.
+    ///
+    /// Words about keys of the game's (round 156) stand as written while the game binds each
+    /// to the key it starts with. Otherwise the other words are said, with the first one's key
+    /// in the place of {0}, as the game says it (<see cref="TheGamesKeys"/>); words about one
+    /// such key say nothing where the game binds none.
     /// </summary>
     internal sealed class KeySentence
     {
@@ -20,8 +26,9 @@ namespace BannerlordAccess.Services
         private readonly string? _withTheKey;
         private readonly string? _lead;
         private readonly IReadOnlyList<KeyAction> _actions;
+        private readonly IReadOnlyList<GameKeyId> _gameKeys;
 
-        private KeySentence(string? asWritten, string? withTheKey, string? lead, IReadOnlyList<KeyAction> actions)
+        private KeySentence(string? asWritten, string? withTheKey, string? lead, IReadOnlyList<KeyAction> actions, IReadOnlyList<GameKeyId>? gameKeys = null)
         {
             if (actions.Any(action => action == null || action.Slots.Count == 0))
             {
@@ -32,6 +39,7 @@ namespace BannerlordAccess.Services
             _withTheKey = withTheKey;
             _lead = lead;
             _actions = actions;
+            _gameKeys = gameKeys ?? Array.Empty<GameKeyId>();
         }
 
         /// <summary>Words that name no key.</summary>
@@ -57,6 +65,21 @@ namespace BannerlordAccess.Services
         internal static KeySentence OfEach(string asWritten, string? lead, params KeyAction[] actions) =>
             new KeySentence(asWritten ?? throw new ArgumentNullException(nameof(asWritten)), null, lead, actions);
 
+        /// <summary>
+        /// Words about keys of the game's: as written while the game binds each to the key it
+        /// starts with; otherwise <paramref name="withTheKey"/>, with the first one's key, as the
+        /// game says it, in the place of {0}.
+        /// </summary>
+        internal static KeySentence OfTheGames(string asWritten, string withTheKey, params GameKeyId[] gameKeys) =>
+            gameKeys == null || gameKeys.Length == 0
+                ? throw new ArgumentException("Words about the game's keys name at least one.", nameof(gameKeys))
+                : new KeySentence(
+                    asWritten ?? throw new ArgumentNullException(nameof(asWritten)),
+                    withTheKey ?? throw new ArgumentNullException(nameof(withTheKey)),
+                    null,
+                    Array.Empty<KeyAction>(),
+                    gameKeys);
+
         /// <summary>The sentences one after another, those that say nothing left out.</summary>
         internal static string Say(KeyBindings keys, IEnumerable<KeySentence> sentences) =>
             string.Join(" ", sentences.Select(sentence => sentence.In(keys)).Where(said => said.Length > 0));
@@ -67,6 +90,11 @@ namespace BannerlordAccess.Services
             if (keys == null)
             {
                 throw new ArgumentNullException(nameof(keys));
+            }
+
+            if (_gameKeys.Count > 0)
+            {
+                return OfTheGamesIn(keys);
             }
 
             KeySlot[] slots = _actions.Select(OutsideAMode).ToArray();
@@ -87,6 +115,23 @@ namespace BannerlordAccess.Services
                 .Where(slot => keys.Of(slot).Count > 0)
                 .Select(slot => KeyChoiceWords.Row(slot, keys.Of(slot)) + ".");
             return string.Join(" ", _lead == null ? rows : new[] { _lead }.Concat(rows));
+        }
+
+        /// <summary>Words about keys of the game's, for the keys the game binds now.</summary>
+        private string OfTheGamesIn(KeyBindings keys)
+        {
+            if (_gameKeys.All(gameKey => keys.KeyOfTheGames(gameKey) == gameKey.AtStart))
+            {
+                return _asWritten!;
+            }
+
+            string? first = TheGamesKeys.SaidNow(keys.Game, _gameKeys[0]);
+            if (first == null && _gameKeys.Count == 1)
+            {
+                return string.Empty;
+            }
+
+            return KeyChoiceWords.Capitalized(string.Format(CultureInfo.InvariantCulture, _withTheKey!, first ?? string.Empty));
         }
 
         /// <summary>The slot a hint names: the one outside a mode, for no hint is said in one. An action with keys in a mode alone has that one.</summary>

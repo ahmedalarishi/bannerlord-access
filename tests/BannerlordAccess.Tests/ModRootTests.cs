@@ -1526,7 +1526,7 @@ namespace BannerlordAccess.Tests
                 _gameKeyOptions.Add("ActionCategory", GameKeyId.DropWeapon.Category, GameKeyId.DropWeapon.Number, GameKeyId.DropWeapon.Name, Key.G, "Drop Weapon");
                 _gameKeyOptions.Add("ActionCategory", GameKeyId.Kick.Category, GameKeyId.Kick.Number, GameKeyId.Kick.Name, Key.E, "Kick");
                 _gameKeyOptions.GroupNames["ActionCategory"] = "Action";
-                _gameKeyOptions.KeyTexts[Key.G] = "G";
+                _gameKeys.KeyTexts[Key.G] = "G";
                 _gameKeyOptions.Descriptions[GameKeyId.DropWeapon] = "Drops the weapon in your hands.";
             }
 

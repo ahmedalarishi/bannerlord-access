@@ -23,9 +23,6 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The name the tab gives each group.</summary>
         internal Dictionary<string, string> GroupNames { get; } = new Dictionary<string, string>();
 
-        /// <summary>What the tab calls each key of the keyboard.</summary>
-        internal Dictionary<Key, string> KeyTexts { get; } = new Dictionary<Key, string>();
-
         /// <summary>The tab's explanation of each key of the game's.</summary>
         internal Dictionary<GameKeyId, string> Descriptions { get; } = new Dictionary<GameKeyId, string>();
 
@@ -56,13 +53,6 @@ namespace BannerlordAccess.Tests.Fakes
         {
             bool named = GroupNames.TryGetValue(group, out string? given);
             name = given ?? string.Empty;
-            return named;
-        }
-
-        public bool TryReadKeyText(Key key, out string text)
-        {
-            bool named = KeyTexts.TryGetValue(key, out string? given);
-            text = given ?? string.Empty;
             return named;
         }
 

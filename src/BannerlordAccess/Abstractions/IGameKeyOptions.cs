@@ -16,9 +16,6 @@ namespace BannerlordAccess.Abstractions
         /// <summary>The name the game's tab gives a group, such as "Action". False where its texts have none.</summary>
         bool TryReadGroupName(string group, out string name);
 
-        /// <summary>What the game's tab calls a key of the keyboard, by the keyboard's layout, such as "Left Shift". False where its texts have nothing.</summary>
-        bool TryReadKeyText(Key key, out string text);
-
         /// <summary>The game's own explanation of one of its keys, as its tab shows it. False where its texts have none.</summary>
         bool TryReadDescription(GameKeyId gameKey, out string description);
 

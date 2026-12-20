@@ -62,7 +62,7 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge);
+            RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
             RegisterCampaign(registry, keys);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy, names, keys);

@@ -258,7 +258,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 cards.Add(new FormationCard(
-                    (formation.Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    OrderPanelWords.FormationKey(_gameKeys, formation.Index),
                     kinds,
                     formation.CountOfUnits,
                     ReadMorale(formation),
@@ -318,7 +318,7 @@ namespace BannerlordAccess.Hooks
             return max > 0 ? (int)Math.Round(100.0 * current / max) : (int?)null;
         }
 
-        private static List<(string, string)> ReadSets(MissionOrderVM panel)
+        private List<(string, string)> ReadSets(MissionOrderVM panel)
         {
             var sets = new List<(string, string)>();
             if (panel.OrderSets == null)
@@ -337,14 +337,23 @@ namespace BannerlordAccess.Hooks
                 set.RefreshState();
                 if (!string.IsNullOrWhiteSpace(set.Name))
                 {
-                    sets.Add((OrderPanelWords.KeyWord(set.ShortcutKey?.KeyID, index), set.Name));
+                    sets.Add((OrderPanelWords.KeyNow(_gameKeys, Shown(set.ShortcutKey?.KeyID), index), set.Name));
                 }
             }
 
             return sets;
         }
 
-        private static string DescribeSet(OrderSetVM set)
+        /// <summary>
+        /// The key an item of the panel shows, by the name of the game's key code
+        /// (InputKeyItemVM.GetKeyId, read from the game's code, v1.5.7); none where it shows none.
+        /// </summary>
+        private static Abstractions.Key? Shown(string? keyId) =>
+            !string.IsNullOrWhiteSpace(keyId) && Enum.TryParse(keyId!.Trim(), out InputKey key) && key != InputKey.Invalid
+                ? GameInputSource.Of(key)
+                : (Abstractions.Key?)null;
+
+        private string DescribeSet(OrderSetVM set)
         {
             var orders = new List<(string, string, string)>();
             for (int index = 0; index < set.Orders.Count; index++)
@@ -356,10 +365,10 @@ namespace BannerlordAccess.Hooks
                 }
 
                 order.RefreshState();
-                string? keyId = order.ShortcutKey?.KeyID;
-                string key = string.IsNullOrWhiteSpace(keyId) && order.Order is ReturnVisualOrder
-                    ? "F9" // the back key, wherever Return stands in the list
-                    : OrderPanelWords.KeyWord(keyId, index);
+                // Return is on its own key, wherever it stands in the list.
+                Abstractions.Key? shown = Shown(order.ShortcutKey?.KeyID);
+                string key = OrderPanelWords.KeyNow(
+                    _gameKeys, shown, shown == null && order.Order is ReturnVisualOrder ? OrderPanelWords.ReturnIndex : index);
                 orders.Add((key, order.Name, order.SelectionState ?? string.Empty));
             }
 
