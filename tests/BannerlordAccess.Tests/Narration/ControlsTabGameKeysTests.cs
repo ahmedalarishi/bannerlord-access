@@ -310,6 +310,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("The default is backslash.", descriptor.ItemInspect!(sheath!, new LogService(_sink)));
         }
 
+        /// <summary>The game's explanations often end without a period, such as Move Forward's "Up Double Press: Charge Forward" (round 156's check start).</summary>
+        [Fact]
+        public void PeriodOnARowOfTheGames_EndsTheGamesExplanationAsASentence()
+        {
+            _options.Descriptions[GameKeyId.Kick] = "Up Double Press: Charge Forward";
+            object? item = Row("Kick").Item?.Invoke();
+
+            Assert.Equal("Up Double Press: Charge Forward. The default is E.", ModOptionsScreen.CreateDescriptor().ItemInspect!(item!, new LogService(_sink)));
+        }
+
         [Fact]
         public void PuttingEveryKeyBack_PutsTheGamesKeyboardKeysBackToo()
         {

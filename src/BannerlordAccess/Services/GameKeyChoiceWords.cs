@@ -37,7 +37,7 @@ namespace BannerlordAccess.Services
 
         /// <summary>Period on a row: the game's own explanation, where it has one, and the default.</summary>
         internal static string Explain(string description, string atStart) =>
-            (string.IsNullOrWhiteSpace(description) ? string.Empty : description.Trim() + " ") + $"The default is {atStart}.";
+            Sentences.Join(new[] { description.Trim(), $"The default is {atStart}." });
 
         /// <summary>"Ctrl plus V cannot be chosen: ...".</summary>
         internal static string HeldWith(string chord) => $"{KeyChoiceWords.Capitalized(chord)} cannot be chosen: the game's keys take no notice of Shift or Ctrl.";

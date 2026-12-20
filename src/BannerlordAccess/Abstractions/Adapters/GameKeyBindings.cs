@@ -84,16 +84,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             try
             {
                 GameKey? key = Find(gameKey);
-                GameTextManager? texts = TaleWorlds.MountAndBlade.Module.CurrentModule?.GlobalTextManager;
-                if (key == null || texts == null
-                    || !texts.TryGetText(KeyNameText, key.GroupId + "_" + ((GameKeyDefinition)key.Id).ToString(), out TextObject text)
-                    || text == null)
-                {
-                    return false;
-                }
-
-                name = text.ToString();
-                return !string.IsNullOrWhiteSpace(name);
+                return key != null && TryReadText(KeyNameText, VariationOf(key), "a key's name", out name);
             }
             catch (Exception exception)
             {
@@ -164,7 +155,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             try
             {
                 GameKey? key = Find(gameKey);
-                return key != null && TryReadText(DescriptionText, key.GroupId + "_" + ((GameKeyDefinition)key.Id).ToString(), "a key's explanation", out description);
+                return key != null && TryReadText(DescriptionText, VariationOf(key), "a key's explanation", out description);
             }
             catch (Exception exception)
             {
@@ -218,6 +209,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return false;
             }
         }
+
+        /// <summary>A key's variation of the game's texts for its name and explanation, as the game's tab reads them (GameKeyOptionVM).</summary>
+        private static string VariationOf(GameKey key) => key.GroupId + "_" + ((GameKeyDefinition)key.Id).ToString();
 
         /// <summary>One of the game's texts, by its id and variation; false where the game's texts have none.</summary>
         private bool TryReadText(string id, string variation, string what, out string text)
