@@ -197,6 +197,41 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 156, from the field: a talk on the map ended, and the menu beneath came back
+        /// while the game still held its menu for the talk, whose whole text is "."
+        /// ("encounter_meeting", read from the game's code, v1.5.7). A lone "." was spoken.
+        /// A part of signs alone names nothing, as round 150 ruled for a menu's opening: the
+        /// first part that says something names the screen, and with none it says nothing.
+        /// </summary>
+        [Theory]
+        [InlineData("", ".", null)]
+        [InlineData("", " ... ", null)]
+        [InlineData(".", "You have encountered a band of looters.", "You have encountered a band of looters.")]
+        public void ComingBackToATextOfSignsAlone_SaysNoSign(string title, string description, string? expected)
+        {
+            var coordinator = CreateCoordinator();
+            var menu = Menu("Town Center", "Galend is governed by Derthert.");
+            coordinator.OnMovieLoaded("GameMenu", menu);
+            var pause = new FakePauseMenu();
+            coordinator.OnMovieLoaded("EscapeMenu", pause);
+            menu.Title = title;
+            menu.Description = description;
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(pause);
+            coordinator.Tick();
+
+            if (expected == null)
+            {
+                Assert.Equal(spoken, _screenReader.Announced.Count);
+            }
+            else
+            {
+                Assert.Equal(expected, _screenReader.Announced.Last().Text);
+            }
+        }
+
+        /// <summary>
         /// The field case: the town menu stays in the stack while the player walks the
         /// tavern (its layer inactive), and nothing announced it when the walk ended.
         /// </summary>

@@ -1088,8 +1088,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// What a screen is called when the player comes back to it: its name, or, for a
-        /// screen without one to say (SpokenName), the first part of its own text: a game
-        /// menu's title, or the description of an untitled one.
+        /// screen without one to say (SpokenName), the first part of its own text that says
+        /// something: a game menu's title, or the description of an untitled one. A part of
+        /// signs alone names nothing (round 156: the game's menu during a talk on the map has
+        /// the text ".", and the mod said it as the talk ended); with none, nothing is said.
         /// </summary>
         private string? RestoredName(NarrationContext context, bool inside = false)
         {
@@ -1099,8 +1101,7 @@ namespace BannerlordAccess.Narration
                 return name;
             }
 
-            List<string> content = BuildContentParts(context);
-            return content.Count == 0 ? null : content[0];
+            return BuildContentParts(context).Find(Sentences.SaysSomething);
         }
 
         /// <summary>
