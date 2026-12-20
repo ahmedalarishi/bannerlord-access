@@ -32,6 +32,8 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Keys
 
 - **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
+- **Q97.** Chosen while building, and easy to undo: on a row of the game's own keys, Shift, Ctrl or Alt alone can be chosen, as the game's own options allow; the game's Zoom has Left Shift from the start. The game's action then acts each time that key is held, also for a key of the mod's. Keep it, or refuse them as on the mod's rows? [156]
+- **Q98.** Chosen while building: a new key of the game's that a key of the mod's would meet names the mod's key in its question, and on Enter the mod's key has no key, as when another action of the mod's takes it. Keep it? [156]
 
 ## Sound
 

@@ -123,6 +123,7 @@ namespace BannerlordAccess
         /// <param name="input">The keyboard, as the mod reads it.</param>
         /// <param name="keyboardFilter">The place in front of the game's keyboard, where the mod's filter is put in the first frame.</param>
         /// <param name="gameKeys">The keys the game binds to its own actions now: a player can move them in the game's options.</param>
+        /// <param name="gameKeyOptions">The game's own key tab, whose keys the Controls tab shows and changes (round 156).</param>
         /// <param name="makeSoundDevice">Makes the sound device, which opens nothing yet, for the rendering the settings name.</param>
         /// <param name="readVariable">Reads a variable of the process's environment: the checks a start asks for.</param>
         /// <param name="runElsewhere">Where the sound device is opened. Left out, on a thread of its own; the tests pass their own.</param>
@@ -138,6 +139,7 @@ namespace BannerlordAccess
             IInputSource input,
             IKeyboardFilter keyboardFilter,
             IGameKeyBindings gameKeys,
+            IGameKeyOptions gameKeyOptions,
             IGameLocation location,
             ICampaignStatusProvider campaignStatus,
             IMapTravelProvider mapTravel,
@@ -382,9 +384,10 @@ namespace BannerlordAccess
             // is. While it is open it has the keyboard to itself and a running game
             // is paused, the way the game's own dialogs do both (the modal host).
             // Nothing of it exists in the game while it is closed.
+            var gameKeyNames = new GameKeyNames(GameKeys, _log);
             _controls = new ControlsTab(
                 bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions)),
-                new GameKeyNames(GameKeys, _log).Of);
+                gameKeyNames.Of, gameKeyOptions ?? throw new ArgumentNullException(nameof(gameKeyOptions)), gameKeyNames.Of);
             _modOptions = new ModOptionsScreen(
                 store,
                 _controls,
@@ -888,6 +891,16 @@ namespace BannerlordAccess
             // Round 153: the Controls tab's keys, as its rows read them in the game.
             PanelRow[] keys = _controls.Rows().Where(row => row.Item?.Invoke() is KeySlot).ToArray();
             _log.Info($"Options check: the Controls tab has {keys.Length} keys; the first reads \"{(keys.Length == 0 ? string.Empty : keys[0].Text())}\".");
+
+            // Round 156: the game's own keys, as the tab reads them from the game's own list,
+            // with its four texts: a group's name, a key's, a key of the keyboard's, and an explanation.
+            List<PanelRow> rows = _controls.Rows().ToList();
+            int first = rows.FindIndex(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
+            int count = rows.Count(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
+            _log.Info(first < 1
+                ? "Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read."
+                : $"Options check: the Controls tab has {count} keys of the game's; the first reads \"{rows[first].Text()}\" under \"{rows[first - 1].Text()}\", "
+                    + $"and Period on it \"{((ControlsTab.TheGamesKey)rows[first].Item!()!).Explain()}\"");
         }
 
         private void FinishOptionsCheck()

@@ -120,6 +120,7 @@ namespace BannerlordAccess
                 // module's folder; the sound library writes its files into the module's Logs.
                 string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
                 string keysPath = Path.Combine(moduleRoot, KeyFile.FileName);
+                var gameKeys = new Abstractions.Adapters.GameKeyBindings(_log);
                 var root = new ModRoot(
                     _log,
                     _clock,
@@ -131,7 +132,8 @@ namespace BannerlordAccess
                     text => KeyFile.WriteFile(keysPath, text),
                     _keyboard,
                     new Abstractions.Adapters.GameKeyboardFilter(_keyboard),
-                    new Abstractions.Adapters.GameKeyBindings(_log),
+                    gameKeys,
+                    gameKeys,
                     new Abstractions.Adapters.GameLocation(),
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),

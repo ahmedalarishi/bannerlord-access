@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
 {
@@ -16,17 +18,25 @@ namespace BannerlordAccess.Services
         internal const string Opening = "Where the mod's keys meet the game's, beyond the catalog's own:";
 
         /// <summary>Every meeting, in the catalog's order.</summary>
-        internal static IReadOnlyList<GameKeyClash> Of(KeyBindings bindings)
+        internal static IReadOnlyList<GameKeyClash> Of(KeyBindings bindings) =>
+            Of(bindings, bindings.Actions.Where(action => action.Owner == KeyOwner.Mod && action.Place.KeysCanChange), read => read.KeyNow(bindings));
+
+        /// <summary>
+        /// Every meeting of these actions' keys as the bindings have them with the reads of the
+        /// game's, each read on the key given for it: none where none is given. So a key of the
+        /// game's can be judged on a key it does not have yet (round 156).
+        /// </summary>
+        internal static IReadOnlyList<GameKeyClash> Of(KeyBindings bindings, IEnumerable<KeyAction> actions, Func<GameKeyRead, Key?> keyOf)
         {
             var clashes = new List<GameKeyClash>();
-            foreach (KeyAction action in bindings.Actions.Where(action => action.Owner == KeyOwner.Mod && action.Place.KeysCanChange))
+            foreach (KeyAction action in actions)
             {
                 IReadOnlyList<GameKeyRead> reads = GameKeyReads.Where(action.Place);
                 foreach (KeyChord chord in bindings.Of(action).Select(bound => bound.Chord))
                 {
-                    foreach (GameKeyRead read in reads.Where(read => read.KeyNow(bindings) == chord.Key))
+                    foreach (GameKeyRead read in reads.Where(read => keyOf(read) == chord.Key))
                     {
-                        if (chord.Mode != null && read.IsTakenBy(chord, bindings))
+                        if (chord.Mode != null && chord.IsMetBy(read.Needs))
                         {
                             clashes.Add(new GameKeyClash(action, chord, read, takesIt: true));
                         }

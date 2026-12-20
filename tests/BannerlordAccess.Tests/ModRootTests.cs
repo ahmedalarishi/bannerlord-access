@@ -38,6 +38,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
         private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
+        private readonly FakeGameKeyOptions _gameKeyOptions;
         private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
         private readonly List<string> _renderings = new List<string>();
         private ModSettings _file = new ModSettings();
@@ -54,6 +55,7 @@ namespace BannerlordAccess.Tests
         {
             _game.Texts[SceneMessageMutes.FleetRefusalTextId] = FleetRefusal;
             _console = new FakeConsoleGame(() => Root.Coordinator);
+            _gameKeyOptions = new FakeGameKeyOptions(_gameKeys);
         }
 
         public void Dispose() => _root?.Dispose();
@@ -70,6 +72,7 @@ namespace BannerlordAccess.Tests
             _input,
             _filter,
             _gameKeys,
+            _gameKeyOptions,
             _location,
             new FakeCampaignStatus(),
             _travel,
@@ -1505,6 +1508,41 @@ namespace BannerlordAccess.Tests
             Assert.True(keys > 40, "Too few keys for the Controls tab: " + keys);
             string line = $"Options check: the Controls tab has {keys} keys; the first reads \"Objectives and hints: Ctrl plus O\".";
             Assert.Equal(asked ? 1 : 0, Logged(LogLevel.Info).Count(logged => logged == line));
+        }
+
+        /// <summary>
+        /// The game's own keys on the Controls tab (round 156) are read from the game's own list,
+        /// so the check start says how many it found there and how the first reads: none means
+        /// that the game's list could not be read.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_options_check_counts_the_games_keys_on_the_Controls_tab_and_reads_the_first(bool listed)
+        {
+            _variables[ModRoot.OptionsAtStartVariable] = "1";
+            if (listed)
+            {
+                _gameKeyOptions.Add("ActionCategory", GameKeyId.DropWeapon.Category, GameKeyId.DropWeapon.Number, GameKeyId.DropWeapon.Name, Key.G, "Drop Weapon");
+                _gameKeyOptions.Add("ActionCategory", GameKeyId.Kick.Category, GameKeyId.Kick.Number, GameKeyId.Kick.Name, Key.E, "Kick");
+                _gameKeyOptions.GroupNames["ActionCategory"] = "Action";
+                _gameKeyOptions.KeyTexts[Key.G] = "G";
+                _gameKeyOptions.Descriptions[GameKeyId.DropWeapon] = "Drops the weapon in your hands.";
+            }
+
+            Root.BeforeInitialScreen();
+            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
+            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
+            for (int frame = 0; frame < 5; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.Contains(
+                listed ? "Options check: the Controls tab has 2 keys of the game's; the first reads \"Drop Weapon: G\" under \"Action, the game's keys\", "
+                    + "and Period on it \"Drops the weapon in your hands. The default is G.\""
+                    : "Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read.",
+                Logged(LogLevel.Info));
         }
 
         /// <summary>The quiz would come up over the console, and its answers would be typed into the field.</summary>

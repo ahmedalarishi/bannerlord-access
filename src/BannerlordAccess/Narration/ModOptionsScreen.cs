@@ -124,6 +124,7 @@ namespace BannerlordAccess.Narration
                 {
                     OptionRow row => Explain(row.Option, row.Keys),
                     KeySlot slot => KeyChoiceWords.Explain(slot),
+                    ControlsTab.TheGamesKey key => key.Explain(),
                     _ => null,
                 },
                 TabSwitch = (viewModel, log, direction) => (viewModel as ModOptionsScreen)?.TurnTab(direction) != null,

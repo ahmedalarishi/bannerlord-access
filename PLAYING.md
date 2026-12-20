@@ -172,8 +172,8 @@ mod's that you can change. This manual names every key as it is at first.
   default: "The default is right bracket."
 - **Some keys have no row**, and stay as they are: the keys of menus and screens, of a
   text box, of the console and of the hearing quiz; the arrows of a scene, also with
-  Shift or Ctrl; the game's own keys, which the game's options change; and Ctrl plus F11
-  itself, the way back to this tab.
+  Shift or Ctrl; and Ctrl plus F11 itself, the way back to this tab.
+- **The game's own keys** follow the mod's: "The game's own keys" below.
 
 ### A new key
 
@@ -191,7 +191,7 @@ mod's that you can change. This manual names every key as it is at first.
 - **A key the game reads there** is asked about first, with the game's own name for its
   action, as the game's options screen says it: "G is the game's in a scene, for Drop
   Weapon. Enter gives it to Next target, and the game's Drop Weapon then has no key
-  there, until the game's own options give it one. Escape cancels."
+  there, until you give it another below. Escape cancels."
 - At a question, **Enter** gives the key, and **Escape** leaves everything as it was:
   "Cancelled. Next target: right bracket." Any other key says the question again.
   Escape while the mod waits for the key cancels as well. The screen stays open.
@@ -204,7 +204,42 @@ mod's that you can change. This manual names every key as it is at first.
   Where another action has that key now, you are asked first, as for a new key. A row
   that has its default says so: "Next target has its default already."
 - **"Put all keys back"**, the row before Close, asks first: "Enter puts every key back
-  to its default. Escape cancels." Enter: "Every key has its default again."
+  to its default. Escape cancels." Enter: "Every key has its default again." The game's
+  keys on this tab go back to theirs as well.
+
+### The game's own keys
+
+- **After the mod's rows** come the game's own keys, as its own options list them for the
+  keyboard, under its headings: "Action, the game's keys", then the campaign map's and
+  the others. A row says the game's name for the action and its key, as the game's
+  options say them: "Drop Weapon: G". **Period** reads the game's explanation, and the
+  default: "The default is G."
+- **Enter or Space** waits for the new key, as on a row of the mod's. **A key nobody has**
+  holds at once: "Drop Weapon: V."
+- **The game keeps it** in its own key file, as its own options do. They show it too, and
+  it stays when the mod is not there.
+- **A key by itself only.** The game's keys take no notice of Shift or Ctrl: "Ctrl plus V
+  cannot be chosen: the game's keys take no notice of Shift or Ctrl." Shift, Ctrl or Alt
+  alone can be chosen, as in the game's own options. The game's action then acts each
+  time you hold it, also for a key of the mod's.
+- **A key that another of the same heading has** is swapped, as the game's own options
+  swap it, after a question: "E is Kick's. Enter gives E to Drop Weapon, and Kick then
+  has G. Escape cancels."
+- **A key of the mod's that would meet it** is named first. As the game takes no notice
+  of Ctrl, a key of the mod's with Ctrl on the same key is named too: "M is Turn to the
+  path's in a scene. Ctrl plus M is Path beacon's in a scene. Enter gives M to Drop
+  Weapon, and Turn to the path and Path beacon then have no key. Escape cancels."
+- **A key that stays the mod's** refuses it: "Up stays the key of Tilt up, in a scene."
+  F11 too: "F11 cannot be chosen: Ctrl plus F11 stays the key of The mod's options,
+  anywhere."
+- **Backspace** gives a row of the game's its keyboard default again, with the same
+  question where another key of its heading has that key now. A controller's keys are
+  never touched.
+- **While the game's own options are open**, behind the mod's, a key of the game's
+  cannot change: "Close the game's own options first: their Done puts back every key
+  they show." "Put all keys back" then puts back the mod's alone, and says so.
+- Where the game does not take a key, you hear "The game did not take the key.", then
+  the row as it is.
 
 ### Where your keys are kept
 

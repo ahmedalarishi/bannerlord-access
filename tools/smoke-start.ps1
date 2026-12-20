@@ -354,11 +354,12 @@ if ($Options -and $reachedMenu) {
     $optionsDeadline = (Get-Date).AddSeconds(30)
     while ((Get-Date) -lt $optionsDeadline) {
         $text = Get-Content -LiteralPath $log -Raw
-        if ($text -match 'Options check: NOT open' -or $text -match 'NOT the same' -or $text -match 'NOT as expected' -or $text -match 'does NOT have the keys') { break }
-        if ($text -match 'Options check: open; .* has the keys' -and $text -match 'Options check: closed; .*, as before') { $optionsOk = $true; break }
+        if ($text -match 'Options check: NOT open' -or $text -match 'NOT the same' -or $text -match 'NOT as expected' -or $text -match 'does NOT have the keys' -or $text -match 'could NOT be read') { break }
+        # Since round 156 the Controls tab also reads the game's own list of its keys.
+        if ($text -match 'Options check: open; .* has the keys' -and $text -match 'Options check: closed; .*, as before' -and $text -match 'has \d+ keys of the game''s; the first reads') { $optionsOk = $true; break }
         Start-Sleep -Seconds 1
     }
-    Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, read the game's own keys, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + 'Options' + 'keyboard'
 }
 

@@ -123,7 +123,10 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>The game's name for what a read does, where its own words cannot be read: "Drop Weapon" for "DropWeapon".</summary>
-        internal static string NameInTheCode(GameKeyRead read) => WordBoundary.Replace(read.Name, " ");
+        internal static string NameInTheCode(GameKeyRead read) => NameInTheCode(read.Name);
+
+        /// <summary>A name of the game's code in words: "Drop Weapon" for "DropWeapon", "Action Category" for "ActionCategory".</summary>
+        internal static string NameInTheCode(string name) => WordBoundary.Replace(name, " ");
 
         private static string NameWithItsMode(KeySlot slot) =>
             slot.OnlyIn is KeyMode mode ? slot.Action.Name + ", " + Lower(KeyModeNames.Heading(mode)) : slot.Action.Name;
@@ -135,10 +138,10 @@ namespace BannerlordAccess.Services
         internal static string Capitalized(string sentence) => char.ToUpperInvariant(sentence[0]) + sentence.Substring(1);
 
         /// <summary>A heading inside a sentence: "in a scene".</summary>
-        private static string Lower(string heading) => char.ToLowerInvariant(heading[0]) + heading.Substring(1);
+        internal static string Lower(string heading) => char.ToLowerInvariant(heading[0]) + heading.Substring(1);
 
         /// <summary>"A", "A and B", "A, B and C".</summary>
-        private static string Join(IReadOnlyList<string> parts) =>
+        internal static string Join(IReadOnlyList<string> parts) =>
             parts.Count <= 1 ? string.Concat(parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[parts.Count - 1];
     }
 }

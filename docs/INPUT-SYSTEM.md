@@ -57,13 +57,17 @@ Built, the Controls tab:
 
 ### Stage three: the game's own keys
 
-State: begun, in round 153.
+State: the game's keys on the Controls tab, built in round 156, and not heard in the game yet: field tests A32 to A36. The rest of the stage is begun.
 
 - Done: the catalog's entries for keys of the game's read the game's binding at each question, through `Abstractions/IGameKeyBindings.cs`. A key the player moved in the game's options is answered where it now is. The order panel's key is read at each frame.
 - Done: as the main menu comes up, the log says which key the game binds to Drop Weapon, and where the mod's keys meet the game's beyond the catalog's own (`Services/GameKeyClashes.cs`). The check start prints both.
 - Done: the Controls tab names a key of the game's by the game's own name for it, read from the game's texts at each question, as the game's options screen reads it. The check start's line gives that name too.
 - To build: the mod's spoken lines about keys of the game's follow its bindings.
-- The game's own keys on the Controls tab wait for a later round. The game's options screen writes its own copy back on Done, its key groups share keys across places, and its reset also resets a controller's keys. Until then the game's key binding tab moves them; today it says "Not narrated yet".
+- Built in round 156: the game's own keys on the Controls tab, after the mod's, as the game's own key binding tab lists them for the keyboard, in its groups and words (`Abstractions/IGameKeyOptions.cs`, read by `Abstractions/Adapters/GameKeyBindings.cs`). A key the game's text has no name for is said by the mod's name, and a sign alone by its word.
+- A new key is judged by `Services/GameKeyChoiceRules.cs`. Shift or Ctrl held refuses it, as the game's keys take no notice of them. A key of the same group is swapped, as the game's tab swaps it, and the swapped key's new key is judged too. Where the game would read the key, a key of the mod's that would take the press or answer with the game is named, and has no key on Enter; one that is fixed refuses the choice. Only what the catalog does not already know counts: the defaults meet as before.
+- The game changes and keeps the key, as its tab does on Done: the key's keyboard key in place, and its key file written in its next frame. Where it takes the key and not the swap, the first is put back. While the game's own options screen is open, no key of the game's changes: its Done writes back every key it shows.
+- Backspace and "Put all keys back" put back the keyboard's defaults. A controller's keys are never touched.
+- The check start counts the game's rows, and reads the first with its group's name and its explanation.
 
 ### Stage four: keeping a key from the game
 
@@ -124,7 +128,7 @@ State: not started.
 
 Asked when the stage comes, with the question dialog:
 
-- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`.
+- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`. Two choices made while building are asked at the round's end: `docs/OPEN-QUESTIONS.md`, Q97 and Q98.
 - Stage four, each further key that the mod would take: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
 - Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
 

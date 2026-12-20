@@ -52,6 +52,9 @@ namespace BannerlordAccess.Services
         /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
         internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
 
+        /// <summary>The chord as it is said, with its key said so: a key of the game's by the game's words (round 156).</summary>
+        internal string SpokenAs(string key) => Joined(" plus ", key);
+
         // The catalog's short ways to write one: a key by itself is a chord, and the others
         // read as "Shift(Key.M)".
         public static implicit operator KeyChord(Key key) => new KeyChord(key);
