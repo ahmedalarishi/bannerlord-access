@@ -8,7 +8,7 @@ What the game does with each key is `docs/KEYS.md`. The rules for a key table ar
 
 1. **One catalog of actions.** Each thing a player can do is one entry: an id, the place it works in, its name and explanation, its default chords, how it is read, and whose it is. A key table names no key; it asks whether an action was pressed. The pattern is the options' catalog, `Narration/ModOptions.cs`. [146]
 2. **Keys are bound by position**, as the game binds its own. What follows the keyboard's layout is a key's spoken name. [146]
-3. **The mod never changes the game's own bindings.** A player moves a key of the game's on the game's own screen, which the mod makes speak. The game's options screen saves every binding, so a binding changed for a while would land in the player's file. [146]
+3. **The mod changes a key of the game's only at the player's choice**, on the Controls tab, and as the game's own Keybindings tab does it: in place, and kept in the game's own key file. A binding changed for a while, as for a mode, would land in the player's file, so the mod never does that. [146, 156]
 4. **A key is kept from the game by one filter**, put in front of the one object the game asks for every key, and driven by what the catalog declares. A patch for each case stays for the smithy only. [146]
 5. **A mode is declared**: a chord of the catalog names the mode in which its key is the mod's alone. No other list says which keys a mode has. The combat mode is the first. [146, 148]
 6. **Each key that is taken from the game is put to the owner first.** [122, 146]
@@ -124,7 +124,7 @@ State: not started.
 
 Asked when the stage comes, with the question dialog:
 
-- Stage three: the game's own keys on the Controls tab, and how its options screen's Done and reset are met.
+- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`.
 - Stage four, each further key that the mod would take: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
 - Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
 
