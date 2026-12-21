@@ -375,6 +375,14 @@ namespace BannerlordAccess.Narration
         public bool TakesScreenKeys => PeekAvailableTop()?.Descriptor.TakesScreenKeys == true;
 
         /// <summary>
+        /// Whether a screen is open that keeps Escape from the scene underneath
+        /// (ScreenDescriptor.KeepsEscapeFromTheScene). What lies over it changes nothing: that
+        /// closes on an Escape of its own, and the press must not reach the scene as well.
+        /// </summary>
+        public bool KeepsEscapeFromTheScene =>
+            _contexts.Exists(context => context.Descriptor.KeepsEscapeFromTheScene && context.IsAvailable());
+
+        /// <summary>
         /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus);
         /// any stack mutation resets focus to the true top.
         /// </summary>

@@ -87,6 +87,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 - A board game: Escape forfeits. [1.4.8]
 - The campaign options, from the map's pause menu: Escape closes, through its Done. The screen reads no other key. [1.5.7]
 - The last stage of character creation, the campaign options: Enter goes on to the next stage while the game allows it, Escape goes back to the one before. Its one other key is the mouse button held to turn the figure. [1.5.7]
+- A barter: Enter proposes, and Escape calls it off, both on the key's release. In a scene the game's talk under it, though switched off, still hears Escape first and opens the pause menu, and the barter's own Escape then does nothing; the mod's patch keeps that press from the scene. On the map Escape works as it is. [1.5.7]
 - The game's Reset, which drops pending changes on the character sheet, barter and army management, is a gamepad button only. R is bound to the game's Randomize, which those screens do not read. [1.5.7]
 - Free of the game on panels, read from its code: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
 

@@ -21,6 +21,9 @@ namespace BannerlordAccess.Tests.Input
         private static KeyReader Keys(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null, KeyBindings? bindings = null) =>
             new KeyReader(input, bindings ?? Bindings, modes, claims);
 
+        /// <summary>The keyboard as the patches on the game's methods read it: every action on the keys it starts with.</summary>
+        internal static KeyReader ForThePatches(IInputSource input) => Keys(input);
+
         /// <summary>The claims on the catalog's keys, as the filter in front of the game's keyboard asks them: a table made with them claims its keys there.</summary>
         internal static KeyClaims Claims(IInputSource input) => new KeyClaims(input, Bindings.OfAMode, new LogService(new FakeLogSink()));
 

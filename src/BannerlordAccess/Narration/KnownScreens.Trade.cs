@@ -24,7 +24,8 @@ namespace BannerlordAccess.Narration
             // player should not see this" placeholder (field round 61: that line was
             // ALL a blind player heard). Priority 20 puts the barter above the
             // conversation while it is up; native Enter proposes the deal (gated on
-            // the game's own IsOfferDisabled), Escape calls it off. The game's Reset is
+            // the game's own IsOfferDisabled), Escape calls it off, in a scene too since
+            // round 155 (KeepsEscapeFromTheScene). The game's Reset is
             // a gamepad button only (read from the game's code, v1.5.7), so the keys
             // leave it out.
             registry.Register(
@@ -40,6 +41,7 @@ namespace BannerlordAccess.Narration
                     CustomListSource = CreateBarterSource,
                     StackPriority = 20,
                     SuppressEnterActivation = true,
+                    KeepsEscapeFromTheScene = true,
                     AdjustMagnitudes = true,
                 });
 

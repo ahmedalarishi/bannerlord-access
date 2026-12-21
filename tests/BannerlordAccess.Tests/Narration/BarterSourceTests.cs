@@ -287,6 +287,20 @@ namespace BannerlordAccess.Tests.Narration
                 registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!.AttachHint);
         }
 
+        /// <summary>
+        /// "Escape calls it off" holds in a scene too (round 155). There the game's talk, which
+        /// is switched off under the barter, still heard the key and opened the pause menu
+        /// (MissionGauntletConversationView, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void EscapeIsTheBartersInASceneToo()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+
+            Assert.True(registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!.KeepsEscapeFromTheScene);
+        }
+
         [Fact]
         public void SidesFlattenByOwnerAndCategory_EmptyPoolsSkipped()
         {

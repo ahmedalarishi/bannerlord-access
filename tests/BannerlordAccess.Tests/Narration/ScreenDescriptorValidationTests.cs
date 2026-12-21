@@ -462,6 +462,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(methodWithList), p => p.Contains("ActivateMethod"));
         }
 
+        /// <summary>Round 155: an overlay and a companion are never open in the sense that the scene's Escape asks for.</summary>
+        [Fact]
+        public void OnlyAScreenKeepsEscapeFromTheScene()
+        {
+            ScreenDescriptor screen = ListScreen();
+            screen.KeepsEscapeFromTheScene = true;
+            var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, KeepsEscapeFromTheScene = true };
+            var companion = new ScreenDescriptor("Bar") { CompanionName = "Bar", KeepsEscapeFromTheScene = true };
+
+            Assert.Empty(Problems(screen));
+            Assert.Contains(Problems(overlay), p => p.Contains("KeepsEscapeFromTheScene") && p.Contains("overlay"));
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+        }
+
         [Fact]
         public void ACompanionCarriesNothingElse()
         {

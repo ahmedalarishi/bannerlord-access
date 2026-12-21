@@ -1026,8 +1026,8 @@ things become unavailable while an incompatible thing is offered; those read as
 disabled.
 
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
-read), and Escape calls the whole thing off. The game's own reset of the table has
-no key on the keyboard: Space takes each thing back off the table.
+read), and Escape calls the whole thing off, on the map and in a scene. The game's own
+reset of the table has no key on the keyboard: Space takes each thing back off the table.
 
 ## The smithy
 

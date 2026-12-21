@@ -106,7 +106,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Shift or Ctrl alone may be the key of one of the game's, as in the game's own options, after a question. It names the mod's keys held with it where the game reads that key, which then set the game's action off too, and the other side's, which leaves it alone. Alt alone holds at once: no key of the mod's uses Alt. The owner's word, on Q97, after a deeper look; round 157's record has the ways weighed. [157]
 - A player may choose F10 and the numpad's plus, minus, star, slash and period, which NVDA leaves alone while NumLock is on. Insert, F12, Delete and Backslash stay out; Backslash is the game's Sheath Weapon in a scene. Alt stays out for now: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. [153]
 - Ctrl plus O is the mod's alone in a scene, so the game's taunt wheel does not open with it; a plain O stays the game's. The owner's word, once told what each does. [155]
-- Escape in a barter calls it off in a scene too, as on the map: the owner's word. To build. [155]
+- Escape in a barter calls it off in a scene too, as on the map: the owner's word. [155]
 - The keys a player chose are named in a hint as the Controls tab says them, once one of the hint's keys was changed; an action with no key is left out. The seven small choices of the Controls tab stay as built. The owner's word. [153, 155]
 
 ## Wording and what is spoken

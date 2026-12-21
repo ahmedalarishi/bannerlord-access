@@ -45,6 +45,16 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool TakesScreenKeys { get; set; }
 
+        /// <summary>
+        /// While the screen is open, Escape is its own and not the scene's underneath (round
+        /// 155, the owner's word for a barter). In a scene the game switches the talk under a
+        /// barter off, and the talk hears Escape all the same: it opens the pause menu first,
+        /// the menu takes the keyboard, and the barter's own cancel never hears the key
+        /// (MissionGauntletConversationView, ScreenManager and ScreenLayer, read from the
+        /// game's code, v1.5.7). A patch on the scene's Escape asks for this.
+        /// </summary>
+        public bool KeepsEscapeFromTheScene { get; set; }
+
         /// <summary>Name of the ViewModel property holding the navigable item list, e.g. "MenuOptions".</summary>
         public string? ListPropertyName { get; set; }
 
@@ -871,7 +881,8 @@ namespace BannerlordAccess.Narration
                     || TabNextMethod != null || TabSwitch != null
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
-                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys)
+                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
+                    || KeepsEscapeFromTheScene)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -892,6 +903,11 @@ namespace BannerlordAccess.Narration
             if (StandIns != null && IsOverlay)
             {
                 Problem("StandIns are asked as a screen comes up; an overlay is there before it shows anything.");
+            }
+
+            if (KeepsEscapeFromTheScene && IsOverlay)
+            {
+                Problem("KeepsEscapeFromTheScene is asked of the screens that are open; on an overlay it is dead.");
             }
 
             if (HasItsOwnKeys && (hasList || ActivateMethod != null || IsOverlay))
