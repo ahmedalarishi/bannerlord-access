@@ -792,8 +792,9 @@ colour and nothing extra is spoken.
 - Left always gives one back, from your row, or on their row one that you took. If the
   other side is out, or you have none to give, the row says so instead.
 - A row that reads "disabled" is one the game moves neither way, such as anything but
-  trade goods in a warehouse. Space, Left and Right then say the row with that word, and
-  nothing moves.
+  trade goods in a warehouse: "Hunting Bow, disabled: This item cannot be traded or
+  discarded". The screen shows no count and no price on it. Space, Left and Right say the
+  row like that, and nothing moves.
 - Hold Left or Right, and one item after the other goes, ten a second, until you let go or
   there are no more. Then the row is read again, or, where none are left, what the last
   step moved.

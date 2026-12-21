@@ -41,6 +41,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsTransferable { get; set; } = true;
 
+            /// <summary>The hint of the arrow that gives the item away. On one that cannot be moved the game puts its reason there (SPItemVM.UpdateHintTexts).</summary>
+            public FakeBasicTooltip SellHint => new FakeBasicTooltip(() => IsTransferable ? "Sell" : "This item cannot be traded or discarded");
+
             /// <summary>Whose the row is (ItemVM.InventorySide): by it U tells what is worn from what can be put on.</summary>
             public InventorySide InventorySide { get; set; }
 
@@ -928,15 +931,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("U unequips it.", navigator.Activate(9).Announcement);
         }
 
+        /// <summary>
+        /// Round 155, the owner's answers: such a row is the item's name, for its screen shows
+        /// neither the count nor the price there (InventoryItemTuple.xml, read from the game's
+        /// files, v1.5.7), and the reason is the game's own, from the hint of the item's arrow.
+        /// </summary>
         [Fact]
-        public void ARowTheGameCannotTrade_ReadsDisabled()
+        public void ARowTheGameCannotMove_IsTheItemsName_AndTheGamesReason()
         {
             var trade = TradeWithGrainBothSides();
             trade.RightItemListVM[1].IsTransferable = false;
+            trade.RightItemListVM[1].ProfitType = 2;
             var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.True(source.IsDisabledAt(7));
+            Assert.Equal("Hunting Bow", source.TextAt(7));
+            Assert.Equal("This item cannot be traded or discarded", source.DisabledReasonAt!(7));
             Assert.False(source.IsDisabledAt(6));
+            Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
         }
 
         /// <summary>
@@ -955,12 +967,12 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateTradeSource(trade, Log)!;
             var navigator = new ListNavigator(source);
 
-            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", navigator.Activate(7).Announcement);
-            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", source.AdjustAt!(7, -1));
-            Assert.Equal("Hunting Bow, price 190, you have 1, disabled", source.AdjustAt!(7, +1));
-            Assert.Equal("Grain, cost 12, stock 40, disabled", navigator.Activate(4).Announcement);
-            Assert.Equal("Grain, cost 12, stock 40, disabled", source.AdjustAt!(4, +1));
-            Assert.Equal("Grain, cost 12, stock 40, disabled", source.AdjustAt!(4, -1));
+            Assert.Equal("Hunting Bow, disabled: This item cannot be traded or discarded", navigator.Activate(7).Announcement);
+            Assert.Equal("Hunting Bow, disabled: This item cannot be traded or discarded", source.AdjustAt!(7, -1));
+            Assert.Equal("Hunting Bow, disabled: This item cannot be traded or discarded", source.AdjustAt!(7, +1));
+            Assert.Equal("Grain, disabled: This item cannot be traded or discarded", navigator.Activate(4).Announcement);
+            Assert.Equal("Grain, disabled: This item cannot be traded or discarded", source.AdjustAt!(4, +1));
+            Assert.Equal("Grain, disabled: This item cannot be traded or discarded", source.AdjustAt!(4, -1));
             Assert.Equal(0, trade.RightItemListVM[1].Sold + trade.RightItemListVM[1].Bought);
             Assert.Equal(0, trade.LeftItemListVM[0].Sold + trade.LeftItemListVM[0].Bought);
         }

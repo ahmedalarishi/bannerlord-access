@@ -194,8 +194,11 @@ namespace BannerlordAccess.Narration
         {
             // What the game moves neither way, a quest's item or, in a warehouse, anything but
             // trade goods (SPItemVM.IsTransferable, ProcessSellItem and ProcessBuyItem, read from
-            // the game's code, v1.5.7): the arrows answer as Space does (round 154).
-            bool Stays() => !Is(item, "IsTransferable");
+            // the game's code, v1.5.7): the arrows answer as Space does (round 154). The reason
+            // is the game's own (round 155), from the hint of the arrow that gives an item away.
+            // The row on the screen has no arrow then; the game shows the hint on a worn item.
+            bool Stays() => CannotMove(item);
+            string? WhyItStays() => Tooltip(item, "SellHint");
             return new PanelRow(
                 text: () => ItemText(item, theirSide),
                 // The game's own id of the item and its quality (ItemVM.StringId, the key of
@@ -203,10 +206,11 @@ namespace BannerlordAccess.Narration
                 // and the same item can stand on both sides.
                 identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
                 adjust: direction => Stays()
-                    ? ListNavigator.DisabledRow(ItemText(item, theirSide), null)
+                    ? ListNavigator.DisabledRow(ItemText(item, theirSide), WhyItStays())
                     : direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
                 activateForResult: () => Transfer(item, theirSide),
                 disabled: Stays,
+                disabledReason: WhyItStays,
                 item: () => item,
                 // U pre-check with HOST context (round 66): the game's own equip
                 // gate refuses non-set items silently (IsItemEquipmentPossible
@@ -266,10 +270,23 @@ namespace BannerlordAccess.Narration
         /// <summary>How many things a side shows that may go, counted as its rows count them. What is locked may, by hand.</summary>
         private int OnOffer(bool theirSide) =>
             VisibleItems(theirSide ? "LeftItemListVM" : "RightItemListVM")
-                .Where(item => Is(item, "IsTransferable")).Sum(item => Number(item, "ItemCount"));
+                .Where(item => !CannotMove(item)).Sum(item => Number(item, "ItemCount"));
 
+        /// <summary>Whether the game moves this item neither way (SPItemVM.IsTransferable, v1.5.7).</summary>
+        private bool CannotMove(object item) => !Is(item, "IsTransferable");
+
+        /// <summary>
+        /// A row as the screen shows it. Where the game cannot move the item, the screen hides its
+        /// count and its price (InventoryItemTuple.xml, read from the game's files, v1.5.7), and
+        /// the row is the item's name: the owner's word of round 155.
+        /// </summary>
         private string ItemText(object item, bool theirSide)
         {
+            if (CannotMove(item))
+            {
+                return Text(item, "ItemDescription");
+            }
+
             // The price colour, in words (round 86): the game's ProfitType,
             // non-zero only with the Trade perks that colour prices.
             string? cue = Services.TradeWords.DescribeProfit(Number(item, "ProfitType"), theirSide);
