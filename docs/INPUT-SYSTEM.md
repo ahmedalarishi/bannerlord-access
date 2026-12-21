@@ -128,7 +128,7 @@ State: not started.
 
 Asked when the stage comes, with the question dialog:
 
-- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`. Two choices made while building are asked at the round's end: `docs/OPEN-QUESTIONS.md`, Q97 and Q98.
+- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`. Of two choices made while building, Q98 is answered in round 157: the decisions. Q97 waits for a deeper look: `docs/OPEN-QUESTIONS.md`.
 - Stage four, each further key that the mod would take: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
 - Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
 

@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 157: the answers of round 156](round-0157-the-answers-of-round-156.md)
 - [Round 156: the prisoners, and the game's keys](round-0156-the-prisoners-and-the-games-keys.md)
 - [Round 155: the answers of rounds 153 and 154](round-0155-the-answers-of-rounds-153-and-154.md)
 - [Round 154: the town screen again, and the signs back](round-0154-the-town-screen-again-and-the-signs-back.md)
