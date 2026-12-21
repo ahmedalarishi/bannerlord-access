@@ -9,7 +9,27 @@ The owner's answers to the two questions that ended round 156, given in the assi
 1. Q97, Shift, Ctrl or Alt alone on a key of the game's: before a choice, the owner asks for a deeper look, to be sure there is no other way around the game's action acting whenever that key is held for a key of the mod's.
 2. Q98: a key of the mod's that a new key of the game's would meet is named in the question, and has no key on Enter. Kept, by the owner's word.
 
+## What the deeper look found
+
+Read from the game's code, v1.5.7:
+
+- Three of the game's keys that can move start on a modifier alone: Zoom on Left Shift and Show Indicators on Left Alt in a scene, and Fast Move on Left Shift on the map. The inventory's Switch Alternative, on Left Alt, is a key that never moves.
+- All three are read as held, and only change what is seen: the camera's zoom and the free camera's speed, the name markers, the map camera's speed. With the defaults, Shift held for a key of the mod's zooms the camera for that moment, and nothing else.
+- A pressed action acts in the frame its key goes down. On a modifier alone, that is before the key of a chord goes down, so nothing can know yet that a chord follows.
+- The game asks about a modifier for one of its keys with the same question as for every other read of it, through `Input.InputManager`, which the mod's filter stands in for. The filter cannot hide a modifier from one action alone, and the game reads Shift and Ctrl for choices of its own: `docs/KEYS.md` has four.
+
+Read from the mod's code: its Shift and its Ctrl are either side's, and no key of the mod's uses Alt. A key of the game's is one side only, so a game action on Left Shift does not act with Right Shift.
+
+The ways weighed:
+
+1. The other side: with a game action on Left Shift, Right Shift with the mod's keys leaves it alone. It works today.
+2. Hiding the modifier from the game while a chord of the mod's is held. The game owns the press from its first frame; a held action would stop when the chord's key goes down, and a pressed one has already acted. Partial, and against the filter's rule that a press keeps its owner.
+3. Holding a lone modifier back from the game for a moment. Every action on it comes late, the game's own reads of Shift and Ctrl go wrong in that moment, and a slow chord still sets the action off.
+4. A patch on the game's reading of its keys, so that an action on a modifier alone acts when the modifier comes up with no key joined. The only full way for a pressed action; the action then comes as late as the key is held, and it is a patch on the game's input, the last resort.
+5. Refusing Shift and Ctrl alone on the game's rows, and allowing Alt alone, which no key of the mod's uses. Simple, and a departure from the game's own options.
+6. Allowing them, as now, with a question that names the mod's keys that use that modifier where the action works, and the other side as the way around.
+
 ## Progress
 
-- The record is opened. Q98's answer is in `docs/DECISIONS.md`; Q97 stays in `docs/OPEN-QUESTIONS.md` until the deeper look is put to the owner.
-- Next: Q97 from the game's code, v1.5.7: which keys of the game's sit on Shift, Ctrl or Alt alone, and where; how the game reads them; and what the mod's filter in front of the game's keys could do about a modifier held for a key of the mod's.
+- The record is opened. Q98's answer is in `docs/DECISIONS.md`; Q97 stays in `docs/OPEN-QUESTIONS.md` until the owner chooses among the ways above.
+- Next: the owner's choice on Q97, then its building, tests first.
