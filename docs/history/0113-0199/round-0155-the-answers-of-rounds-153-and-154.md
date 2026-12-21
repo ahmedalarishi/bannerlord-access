@@ -21,5 +21,25 @@ The owner's answers to Q82 to Q96, put at the end of round 153, given in the ass
 ## Progress
 
 - The record is opened. The answers are in `docs/DECISIONS.md`, and what stays open in `docs/OPEN-QUESTIONS.md`.
-- Next, tests first: Q82, Q84, Q85, Q87, Q88 and Q89. With Q82 the manual's line on O changes: it says that O makes the character cheer and that Ctrl plus O fires the cheer too, which the game's code of v1.5.7 does not do (`docs/KEYS.md`).
-- Then: Q83, Q90 and Q91 one by one, and the research for Q92.
+- Q82, Q84, Q85, Q87, Q88 and Q89 are built, beside round 158's research. What was done stands below.
+- Q92 is taken up by round 158: the owner's third note there asks for the slider.
+- Left: Q83, Q90 and Q91, which the owner wants to go through one by one.
+
+## What was done
+
+- Q82: Ctrl plus O is the mod's alone in a scene, and a plain O stays the game's. The manual said that O makes the character cheer and that Ctrl plus O fires the cheer too; the game's code of v1.5.7 does neither, and the manual's line is right now. 647dcfb.
+- Q85: why Escape failed was read from the game's code and seen five times in an older log. In a scene the talk's layer is switched off under the barter and still counts as the one with the keyboard, so the scene hears Escape first and opens the pause menu, before the barter looks at the key. The scene's Escape is held back while a barter is open, and the barter's own one acts in the same frame. 17dc13d.
+- Q84: a menu's hint is made of one sentence for each key, and after a change in place only the sentences the player has not heard follow the new text. 73a146a.
+- Q87 and Q88: a trade row that cannot move is the item's name and the game's reason. The game's file shows that such a row has no arrow at all: the words are the hint the game keeps for it, and shows on a worn item. 1759b17.
+- Q89: Space on a perk that cannot be chosen says its name and its state, and on an attribute with no point to give its name and its value. 81edc1d.
+
+## What was verified, and how
+
+Verified on the development machine:
+
+- Each new test failed before the code, and the whole suite ran before each commit: 6425 tests at the last.
+- Breaks on purpose in scratch copies, each rule broken alone: 22, each caught. Three of them are round 158's, on the deployment screen's shares.
+
+Not verified:
+
+- Nothing of it has been heard in the game: S40, S41, T21, T22 and P42 await the owner.
