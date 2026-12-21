@@ -620,6 +620,15 @@ namespace BannerlordAccess.Narration
 
                 bool Adjustable() => ReflectionAccess.ReadProperty<bool>(classVm, "IsAdjustable", log);
 
+                // Why the share cannot move, true whatever the count says: a formation set to a kind
+                // can hold troops of another. In a siege one set to Ranged held 119, none of them
+                // ranged, and the row read "0 of 0 troops" (round 158).
+                bool NobodyIsOne() => Services.SpokenCount.IsOutOfNone(Text(classVm, "TroopCountText"));
+
+                string WhyFixed(string type) => NobodyIsOne()
+                    ? $"You have no {type} troops in this battle"
+                    : $"Only this formation is set to {type}";
+
                 string State()
                 {
                     int weight = ReflectionAccess.ReadProperty<int>(classVm, "Weight", log);
@@ -648,7 +657,9 @@ namespace BannerlordAccess.Narration
 
                     if (!Adjustable())
                     {
-                        return $"All your {type} are here. Give another formation {type} with Left and Right on its row to split them";
+                        return NobodyIsOne()
+                            ? WhyFixed(type)
+                            : $"{WhyFixed(type)}. Give another formation {type} with Left and Right on its row to split them";
                     }
 
                     return Locked()
@@ -669,8 +680,10 @@ namespace BannerlordAccess.Narration
                         // The root reason first: unlocking a single-holder share changes nothing.
                         if (!Adjustable())
                         {
-                            return $"Only this formation holds {type}, so its share is all of them. "
-                                + $"Give another formation {type} with Left and Right on its row, and the shares become adjustable.";
+                            string reason = $"{WhyFixed(type)}, so there is no share to move.";
+                            return NobodyIsOne()
+                                ? reason
+                                : $"{reason} Give another formation {type} with Left and Right on its row, and the shares become adjustable.";
                         }
 
                         if (Locked())

@@ -28,5 +28,12 @@ namespace BannerlordAccess.Services
                 match => (match.Index == 0 ? string.Empty : ", ") + $"{match.Groups[1].Value} of {match.Groups[2].Value}");
             return BareCount.Replace(result, "$1 of $2");
         }
+
+        /// <summary>Whether a count is out of none at all, "0 / 0": the deployment screen writes it for a kind of troop that nobody is.</summary>
+        public static bool IsOutOfNone(string? text)
+        {
+            Match count = BareCount.Match(text ?? string.Empty);
+            return count.Success && int.TryParse(count.Groups[2].Value, out int whole) && whole == 0;
+        }
     }
 }

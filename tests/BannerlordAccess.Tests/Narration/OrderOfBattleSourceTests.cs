@@ -424,14 +424,37 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal(
-                "Infantry: 60 percent, 12 of 30 troops, locked. All your infantry are here. "
+                "Infantry: 60 percent, 12 of 30 troops, locked. Only this formation is set to infantry. "
                 + "Give another formation infantry with Left and Right on its row to split them",
                 source.TextAt(3));
             Assert.Equal(
-                "Only this formation holds infantry, so its share is all of them. "
+                "Only this formation is set to infantry, so there is no share to move. "
                 + "Give another formation infantry with Left and Right on its row, and the shares become adjustable.",
                 source.AdjustAt!(3, +1));
             Assert.Equal(60, share.Weight);
+        }
+
+        /// <summary>
+        /// Round 158, from a siege's log: a formation set to Ranged held 119 troops, none of them
+        /// ranged, and the row said "0 of 0 troops. All your ranged are here."
+        /// </summary>
+        [Fact]
+        public void AShareOfAKindThatNobodyIs_SaysThatThereAreNone()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var share = deployment.FormationsFirstHalf[0].Classes[0];
+            share.IsAdjustable = false;
+            share.Weight = 0;
+            share.TroopCountText = "0 / 0";
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
+
+            Assert.Equal(
+                "Infantry: 0 percent, 0 of 0 troops. You have no infantry troops in this battle",
+                source.TextAt(3));
+            Assert.Equal(
+                "You have no infantry troops in this battle, so there is no share to move.",
+                source.AdjustAt!(3, +1));
+            Assert.Equal(0, share.Weight);
         }
 
         [Fact]

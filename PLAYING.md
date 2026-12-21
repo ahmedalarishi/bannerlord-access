@@ -1297,9 +1297,10 @@ it.
   Space on it clears the selection.
 - Each formation reads its number, troop type, size, and captain: "Formation 1:
   Infantry, 24 troops, captain none", plus its hero troops when it has any.
-  Under a formation, one row per troop type it holds gives that type's share,
-  "Infantry: 60 percent, 12 of 30 troops". Formations the battle does not use
-  read "not in use".
+  Under a formation, one row per troop type it is set to gives that type's
+  share, "Infantry: 60 percent, 12 of 30 troops". The game may put troops of
+  another type into it: the row then counts only those of its own. Formations
+  the battle does not use read "not in use".
 - Then the heroes to assign, marked ", you" for yourself and ", selected" once
   picked. Then the two buttons: the auto-deploy button (it reads "Reset
   Deployment") and Ready.
@@ -1321,11 +1322,12 @@ Building your army:
 How shares work, in the game's own model:
 
 - A troop-type row is that formation's share of all your troops of that type.
-  While a single formation holds infantry, its share is all of it and cannot
-  move; the row says so, and Left and Right explain the way out: give another
+  While a single formation is set to infantry, its share cannot move; the row
+  says so, and Left and Right explain the way out: give another
   formation infantry too, with Left and Right on that formation's row. Once two
   formations hold the same type, Left and Right move a share in steps of five
-  percent and the other formations of that type rebalance automatically.
+  percent and the other formations of that type rebalance automatically. Where
+  you have no troops of that type at all, the row says that instead.
 - Space on a share row locks or unlocks it, and says so. A locked share keeps
   its value while the others rebalance. Locking never makes a share adjustable;
   it only protects one. Period on a share row reads the game's own hint for the

@@ -30,5 +30,20 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(text, SpokenCount.Speak(text));
         }
+
+        /// <summary>Round 158: a kind of troop that nobody in the battle is reads "0 / 0" on the deployment screen.</summary>
+        [Theory]
+        [InlineData("0 / 0", true)]
+        [InlineData("0/0", true)]
+        [InlineData("0 / 239", false)]
+        [InlineData("120 / 239", false)]
+        [InlineData("10 / 10", false)]
+        [InlineData("Infantry", false)]
+        [InlineData("", false)]
+        [InlineData(null, false)]
+        public void ACountOutOfNoneIsKnown(string? text, bool expected)
+        {
+            Assert.Equal(expected, SpokenCount.IsOutOfNone(text));
+        }
     }
 }
