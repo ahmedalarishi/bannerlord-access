@@ -1,6 +1,6 @@
 # Round 157: the answers of round 156
 
-Started 2026-12-21. State: open.
+Started 2026-12-21, finished 2026-12-21. State: finished.
 
 ## The owner's notes
 
@@ -36,7 +36,32 @@ The ways weighed:
 - The check of where the mod's keys meet the game's gains a third kind of meeting, so the log at the start names a key of the game's moved onto a Shift or a Ctrl as well. The game's zoom and the map camera's speed, on Left Shift from the start, are among the catalog's known meetings, with why.
 - The mod's own rows ask nothing more: a key of the mod's with Shift where the game has an action on Left Shift is what every Shift key of the mod's already is with the zoom.
 
-## Progress
+## What was done
 
-- The record is opened. Q98's answer is in `docs/DECISIONS.md`.
-- Q97's answer is built, tests first, with its documents, and each new rule was broken once in a scratch clone. Next: the deploy and the check starts, then the round's finish.
+- The record was opened with the answers, and Q98's went into the decisions: 1000dc1.
+- What the deeper look at Q97 found, put to the owner with the ways weighed: a07002f.
+- Q97's answer: on the Controls tab, a Shift or a Ctrl alone for a key of the game's asks first. The question names the mod's keys held with it where the game reads that key, and the other side's as the way around; Alt alone holds at once. The check of where the mod's keys meet the game's has a third kind of meeting for it, so the log at the main menu names such a key too. The manual, A38, the decisions, the open questions, the input plan and a fact of the game's in `docs/KEYS.md` came with it. a67f714.
+- The status and this record: the round's last commit.
+
+## What was verified, and how
+
+Verified on the development machine:
+
+- Of the 25 new or rewritten tests, 20 failed before the code. The other five, three on Alt alone and two on the Shift a key starts on, passed before it and failed in the breaks. The list of the catalog's known meetings failed before the code too.
+- Breaks on purpose in a scratch clone, each rule broken alone: 18, each caught.
+- The whole suite before each commit: 6369 tests at the round's start, then 6393.
+- Check starts on the build of a67f714: the main menu, no warning, and the game closed by itself each time; the console's check passed; the options check read 47 keys of the mod's and 91 of the game's on the Controls tab. With the game's keys read live, the log named no meeting of the mod's keys with the game's beyond the catalog's own.
+- The owner's two logs were copied aside before the check starts and were unchanged after them.
+- Before the push, every commit not yet pushed was built and tested by itself, the commits were compared, and the privacy scan ran.
+
+Not verified:
+
+- Nothing of the round has been heard in the game: A38 awaits the owner.
+
+## Measurements
+
+- The breaks: a build of 5.5 to 6.3 seconds and tests of 6.7 to 7.6 seconds each, over 19 runs.
+
+## Left open
+
+- Round 155's answers are built in a round of their own: `docs/DECISIONS.md` marks them "To build".
