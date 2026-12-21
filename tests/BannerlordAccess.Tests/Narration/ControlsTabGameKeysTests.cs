@@ -14,7 +14,8 @@ namespace BannerlordAccess.Tests.Narration
     /// after the mod's keys, a heading for each group of the game's tab and a row for each of its
     /// keys, in the game's words. A key chosen is changed as the game's own tab changes it, a
     /// key of the same group is swapped after a question, Backspace puts back the keyboard's
-    /// default, and the row that puts every key back puts back the game's too.
+    /// default, and the row that puts every key back puts back the game's too. A Shift or a Ctrl
+    /// alone is asked first, with the mod's keys held with it (round 157).
     /// </summary>
     public class ControlsTabGameKeysTests
     {
@@ -45,6 +46,11 @@ namespace BannerlordAccess.Tests.Narration
             _game.KeyTexts[Key.Up] = "Up";
             _game.KeyTexts[Key.Space] = "Space";
             _game.KeyTexts[Backslash] = "\\";
+            _game.KeyTexts[Key.LeftShift] = "Left Shift";
+            _game.KeyTexts[Key.RightShift] = "Right Shift";
+            _game.KeyTexts[Key.LeftControl] = "Left Control";
+            _game.KeyTexts[Key.RightControl] = "Right Control";
+            _game.KeyTexts[Key.LeftAlt] = "Left Alt";
             Listed(GameKeyId.DropWeapon, "Drop Weapon");
             Listed(GameKeyId.Kick, "Kick");
             Listed(GameKeyId.Jump, "Jump");
@@ -206,6 +212,84 @@ namespace BannerlordAccess.Tests.Narration
             Activate("Drop Weapon");
 
             Assert.Equal("F11 cannot be chosen: Ctrl plus F11 stays the key of The mod's options, anywhere.", Pressed(Key.F11));
+        }
+
+        [Fact]
+        public void ShiftAlone_AsksFirst_NamingTheModsKeysWithShiftThere_AndTheOtherSide()
+        {
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "Left Shift is held for the mod's keys with Shift in a scene, such as Shift plus right bracket: Drop Weapon then acts with them, and Right Shift leaves it alone. Enter gives Left Shift to Drop Weapon. Escape cancels.",
+                Pressed(Key.LeftShift));
+            Assert.Empty(_options.Changes);
+
+            Assert.Equal("Drop Weapon: Left Shift.", Pressed(Key.Enter));
+            Assert.Equal(new[] { "DropWeapon=LeftShift" }, _options.Changes);
+            Assert.Contains("Key of the game's chosen on the Controls tab: " + GameKeyId.DropWeapon + "=LeftShift, set off by Anywhere.HearingQuiz, Scene.NextCategory, ", Logged);
+        }
+
+        [Fact]
+        public void RightShift_NamesLeftShiftAsTheWayAround()
+        {
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "Right Shift is held for the mod's keys with Shift in a scene, such as Shift plus right bracket: Drop Weapon then acts with them, and Left Shift leaves it alone. Enter gives Right Shift to Drop Weapon. Escape cancels.",
+                Pressed(Key.RightShift));
+        }
+
+        [Fact]
+        public void CtrlAlone_AsksFirst_TheSameWay()
+        {
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "Left Control is held for the mod's keys with Ctrl in a scene, such as Ctrl plus O: Drop Weapon then acts with them, and Right Control leaves it alone. Enter gives Left Control to Drop Weapon. Escape cancels.",
+                Pressed(Key.LeftControl));
+        }
+
+        [Fact]
+        public void AltAlone_HoldsAtOnce_NoKeyOfTheModsHoldsAlt()
+        {
+            Activate("Drop Weapon");
+
+            Assert.Equal("Drop Weapon: Left Alt.", Pressed(Key.LeftAlt));
+            Assert.Equal(new[] { "DropWeapon=LeftAlt" }, _options.Changes);
+        }
+
+        [Fact]
+        public void AKeyTheGameReadsInTwoPlaces_NamesBoth()
+        {
+            Listed(GameKeyId.Leave, "Leave");
+            Activate("Leave: ");
+
+            Assert.Equal(
+                "Left Shift is held for the mod's keys with Shift on the campaign map and in a scene, such as Shift plus right bracket: Leave then acts with them, and Right Shift leaves it alone. Enter gives Left Shift to Leave. Escape cancels.",
+                Pressed(Key.LeftShift));
+        }
+
+        [Fact]
+        public void AShiftAnotherOfTheGroupHas_IsSaidAsTheirs_AndThenWhatItSetsOff()
+        {
+            Listed(GameKeyId.Zoom, "Zoom");
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "Left Shift is Zoom's. Left Shift is held for the mod's keys with Shift in a scene, such as Shift plus right bracket: Drop Weapon then acts with them, and Right Shift leaves it alone. Enter gives Left Shift to Drop Weapon, and Zoom then has G. Escape cancels.",
+                Pressed(Key.LeftShift));
+        }
+
+        [Fact]
+        public void Backspace_PutsBackTheShiftAKeyStartsOn_WithoutAQuestion()
+        {
+            GameKeyId zoom = GameKeyId.Zoom;
+            _options.GroupNames["CameraCategory"] = "Camera";
+            _options.Add("CameraCategory", zoom.Category, zoom.Number, zoom.Name, zoom.AtStart!.Value, "Zoom");
+            _game.Keys[zoom] = Key.V;
+
+            Assert.Equal("Zoom: Left Shift.", PutBack("Zoom: "));
+            Assert.Equal(new[] { "Zoom=LeftShift" }, _options.Changes);
         }
 
         [Fact]

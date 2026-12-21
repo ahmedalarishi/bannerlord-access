@@ -9,7 +9,9 @@ namespace BannerlordAccess.Services
     /// The rules for a key a player chooses for one of the game's own keys on the Controls tab
     /// (round 156, stage three of docs/INPUT-SYSTEM.md). The game's keys take no notice of Shift
     /// or Ctrl, so a key with one held is refused; Shift alone is a key like any other, as the
-    /// game's zoom is. A key that another key of the same group of the game's has is swapped, as
+    /// game's zoom is. On a Shift or a Ctrl alone the game's key acts with every key of the
+    /// mod's held with it on that side: they are named first, and keep their keys (Q97, round
+    /// 157). A key that another key of the same group of the game's has is swapped, as
     /// the game's own tab swaps it, by the owner's word; another group may keep the same key, as
     /// the game lets it.
     ///
@@ -37,7 +39,7 @@ namespace BannerlordAccess.Services
             Key? before = bindings.KeyOfTheGames(option.Id);
             if (chosen.Modifiers != KeyModifiers.None)
             {
-                return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.HeldWith, null, null, Array.Empty<GameKeyLoss>());
+                return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.HeldWith, null, null, Array.Empty<GameKeyLoss>(), Array.Empty<GameKeyClash>());
             }
 
             Key key = chosen.Key;
@@ -66,6 +68,7 @@ namespace BannerlordAccess.Services
             var known = new HashSet<string>(
                 GameKeyClashes.Of(new KeyBindings(bindings.Actions), mods, read => On(read, atStart)).Select(clash => clash.ToString()));
             var losing = new List<GameKeyLoss>();
+            var setOff = new List<GameKeyClash>();
             foreach (GameKeyClash clash in GameKeyClashes.Of(bindings, mods, read => On(read, after)))
             {
                 if (known.Contains(clash.ToString()))
@@ -73,9 +76,16 @@ namespace BannerlordAccess.Services
                     continue;
                 }
 
+                if (clash.Meeting == GameKeyMeeting.SetsOff)
+                {
+                    // The mod's key keeps acting, and the game's acts with it: asked first (Q97).
+                    setOff.Add(clash);
+                    continue;
+                }
+
                 if (!clash.Action.CanChange)
                 {
-                    return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.Fixed, clash, partner, Array.Empty<GameKeyLoss>());
+                    return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.Fixed, clash, partner, Array.Empty<GameKeyLoss>(), Array.Empty<GameKeyClash>());
                 }
 
                 foreach (KeySlot slot in clash.Action.Slots)
@@ -87,7 +97,8 @@ namespace BannerlordAccess.Services
                 }
             }
 
-            return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.None, null, partner, losing);
+            GameKeyClash[] chosenFirst = setOff.OrderBy(clash => clash.Read.GameKey == option.Id ? 0 : 1).ToArray();
+            return new GameKeyChoiceVerdict(option, chosen, before, GameKeyRefusal.None, null, partner, losing, chosenFirst);
         }
 
         /// <summary>The key a read is on: the one given for its key of the game's; none for a read of any other.</summary>
@@ -102,7 +113,14 @@ namespace BannerlordAccess.Services
     internal sealed class GameKeyChoiceVerdict
     {
         internal GameKeyChoiceVerdict(
-            GameKeyOption option, KeyChord chord, Key? before, GameKeyRefusal refusal, GameKeyClash? fixedBy, GameKeyOption? partner, IReadOnlyList<GameKeyLoss> losing)
+            GameKeyOption option,
+            KeyChord chord,
+            Key? before,
+            GameKeyRefusal refusal,
+            GameKeyClash? fixedBy,
+            GameKeyOption? partner,
+            IReadOnlyList<GameKeyLoss> losing,
+            IReadOnlyList<GameKeyClash> setOffBy)
         {
             Option = option;
             Chord = chord;
@@ -111,6 +129,7 @@ namespace BannerlordAccess.Services
             FixedBy = fixedBy;
             Partner = partner;
             Losing = losing;
+            SetOffBy = setOffBy;
         }
 
         /// <summary>The game's key a new key was chosen for.</summary>
@@ -133,13 +152,20 @@ namespace BannerlordAccess.Services
         /// <summary>The mod's keys that would meet it, each of which then has no key.</summary>
         internal IReadOnlyList<GameKeyLoss> Losing { get; }
 
+        /// <summary>
+        /// The mod's keys whose Shift or Ctrl would set off the chosen key, or the swapped one,
+        /// where the game reads it: the chosen key's first, each in the catalog's order. They
+        /// keep their keys; the question names them (Q97, round 157).
+        /// </summary>
+        internal IReadOnlyList<GameKeyClash> SetOffBy { get; }
+
         internal bool IsAllowed => Refusal == GameKeyRefusal.None;
 
         /// <summary>Whether it is the key the game's code gives it: Backspace's.</summary>
         internal bool PutsBack => Chord.Key == Option.AtStart;
 
         /// <summary>Whether nothing changes: the key it has, which no key of the mod's meets.</summary>
-        internal bool ChangesNothing => Before == Chord.Key && Partner == null && Losing.Count == 0;
+        internal bool ChangesNothing => Before == Chord.Key && Partner == null && Losing.Count == 0 && SetOffBy.Count == 0;
 
         /// <summary>The mod's keys with those that lose theirs: the game's keys change apart, through the game.</summary>
         internal KeyChoices Apply(KeyChoices choices)

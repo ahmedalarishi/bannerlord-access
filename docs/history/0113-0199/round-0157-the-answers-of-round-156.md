@@ -8,6 +8,7 @@ The owner's answers to the two questions that ended round 156, given in the assi
 
 1. Q97, Shift, Ctrl or Alt alone on a key of the game's: before a choice, the owner asks for a deeper look, to be sure there is no other way around the game's action acting whenever that key is held for a key of the mod's.
 2. Q98: a key of the mod's that a new key of the game's would meet is named in the question, and has no key on Enter. Kept, by the owner's word.
+3. Q97, after the deeper look: allowed, with a warning. The question names the mod's keys held with that Shift or Ctrl where the game reads the key, and the other side's as the way around.
 
 ## What the deeper look found
 
@@ -29,7 +30,13 @@ The ways weighed:
 5. Refusing Shift and Ctrl alone on the game's rows, and allowing Alt alone, which no key of the mod's uses. Simple, and a departure from the game's own options.
 6. Allowing them, as now, with a question that names the mod's keys that use that modifier where the action works, and the other side as the way around.
 
+## What was decided
+
+- Q97: the sixth way. A Shift or a Ctrl alone is asked first, and Alt alone holds at once, since no key of the mod's uses Alt. Both answers are in `docs/DECISIONS.md`.
+- The check of where the mod's keys meet the game's gains a third kind of meeting, so the log at the start names a key of the game's moved onto a Shift or a Ctrl as well. The game's zoom and the map camera's speed, on Left Shift from the start, are among the catalog's known meetings, with why.
+- The mod's own rows ask nothing more: a key of the mod's with Shift where the game has an action on Left Shift is what every Shift key of the mod's already is with the zoom.
+
 ## Progress
 
-- The record is opened. Q98's answer is in `docs/DECISIONS.md`; Q97 stays in `docs/OPEN-QUESTIONS.md` until the owner chooses among the ways above.
-- Next: the owner's choice on Q97, then its building, tests first.
+- The record is opened. Q98's answer is in `docs/DECISIONS.md`.
+- Q97's answer is built, tests first, with its documents, and each new rule was broken once in a scratch clone. Next: the deploy and the check starts, then the round's finish.

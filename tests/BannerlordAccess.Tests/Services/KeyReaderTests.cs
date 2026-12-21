@@ -341,5 +341,32 @@ namespace BannerlordAccess.Tests.Services
             Assert.Throws<InvalidOperationException>(() => keys.IsHeld(down));
             Assert.Throws<InvalidOperationException>(() => keys.IsHeld(up));
         }
+
+        /// <summary>A Shift or a Ctrl is held with a key, and has one of the other side, which the mod's keys take as the same (round 157).</summary>
+        [Theory]
+        [InlineData("LeftShift", "Shift", "RightShift")]
+        [InlineData("RightShift", "Shift", "LeftShift")]
+        [InlineData("LeftControl", "Ctrl", "RightControl")]
+        [InlineData("RightControl", "Ctrl", "LeftControl")]
+        public void A_Shift_or_a_Ctrl_is_what_it_holds_and_has_one_of_the_other_side(string key, string holds, string otherSide)
+        {
+            var each = (Key)Enum.Parse(typeof(Key), key);
+
+            Assert.True(KeyReader.IsHeldWithAKey(each));
+            Assert.Equal(holds, KeyReader.ModifierOf(each).ToString());
+            Assert.Equal(otherSide, KeyReader.OtherSide(each).ToString());
+        }
+
+        [Theory]
+        [InlineData("LeftAlt")]
+        [InlineData("G")]
+        public void Any_other_key_holds_nothing_and_has_no_other_side(string key)
+        {
+            var each = (Key)Enum.Parse(typeof(Key), key);
+
+            Assert.False(KeyReader.IsHeldWithAKey(each));
+            Assert.Equal(KeyModifiers.None, KeyReader.ModifierOf(each));
+            Assert.Throws<ArgumentException>(() => KeyReader.OtherSide(each));
+        }
     }
 }

@@ -456,7 +456,7 @@ namespace BannerlordAccess.Narration
                 return RowOf(option) + ".";
             }
 
-            if (verdict.Partner == null && verdict.Losing.Count == 0)
+            if (verdict.Partner == null && verdict.Losing.Count == 0 && verdict.SetOffBy.Count == 0)
             {
                 return HoldTheGames(verdict);
             }
@@ -464,10 +464,18 @@ namespace BannerlordAccess.Narration
             string? partner = verdict.Partner is GameKeyOption other ? _gameKeyName(other.Id) : null;
             return Ask(new Question(
                 option.Id + "=" + verdict.Chord,
-                GameKeyChoiceWords.Question(key, _gameKeyName(option.Id), verdict.PutsBack, partner, KeyName(verdict.Before), verdict.Losing),
+                GameKeyChoiceWords.Question(key, _gameKeyName(option.Id), verdict.PutsBack, partner, KeyName(verdict.Before), verdict.Losing, SetOff(verdict)),
                 () => HoldTheGames(verdict),
                 () => GameKeyChoiceWords.Cancelled(RowOf(option))));
         }
+
+        /// <summary>What the question says of each key of the game's that a Shift or a Ctrl alone would set off, in the verdict's order.</summary>
+        private string[] SetOff(GameKeyChoiceVerdict verdict) =>
+            verdict.SetOffBy
+                .GroupBy(clash => clash.Read.GameKey)
+                .Select(clashes => GameKeyChoiceWords.SetOff(
+                    KeyName(clashes.First().ReadOn), KeyName(KeyReader.OtherSide(clashes.First().ReadOn)), _gameKeyName(clashes.Key!.Value), clashes.ToArray()))
+                .ToArray();
 
         /// <summary>
         /// A new key for one of the game's, taken: the game changes it, the key of the same group
@@ -495,6 +503,7 @@ namespace BannerlordAccess.Narration
             _log.Info($"Key of the game's chosen on the Controls tab: {option.Id}={verdict.Chord}"
                 + (verdict.Partner is GameKeyOption swapped ? $", swapped with {swapped.Id}, which has {verdict.Before?.ToString() ?? KeyFile.NoKey} now" : string.Empty)
                 + (verdict.Losing.Count == 0 ? string.Empty : ", which " + string.Join(" and ", verdict.Losing.Select(loss => loss.Slot.Id)) + " lost")
+                + (verdict.SetOffBy.Count == 0 ? string.Empty : ", set off by " + string.Join(", ", verdict.SetOffBy.Select(clash => clash.Action.Id).Distinct()))
                 + ".");
             return RowOf(option) + "." + (verdict.Partner is GameKeyOption other ? " " + RowOf(other) + "." : string.Empty) + unsaved;
         }

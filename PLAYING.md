@@ -220,8 +220,13 @@ mod's that you can change. This manual names every key as it is at first.
   it stays when the mod is not there.
 - **A key by itself only.** The game's keys take no notice of Shift or Ctrl: "Ctrl plus V
   cannot be chosen: the game's keys take no notice of Shift or Ctrl." Shift, Ctrl or Alt
-  alone can be chosen, as in the game's own options. The game's action then acts each
-  time you hold it, also for a key of the mod's.
+  alone can be chosen, as in the game's own options.
+- **Shift or Ctrl alone** is asked first. The game's action then acts each time you hold
+  that key, also for the mod's keys held with it, and the one of the other side leaves
+  it alone: "Left Shift is held for the mod's keys with Shift in a scene, such as Shift
+  plus right bracket: Drop Weapon then acts with them, and Right Shift leaves it alone.
+  Enter gives Left Shift to Drop Weapon. Escape cancels." The mod's keys take either
+  side. Alt alone holds at once: no key of the mod's uses Alt.
 - **A key that another of the same heading has** is swapped, as the game's own options
   swap it, after a question: "E is Kick's. Enter gives E to Drop Weapon, and Kick then
   has G. Escape cancels."

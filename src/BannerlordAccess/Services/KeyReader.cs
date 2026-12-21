@@ -47,8 +47,28 @@ namespace BannerlordAccess.Services
         internal KeyModifiers Modifiers => ModifiersOn(_input);
 
         /// <summary>Whether the key is a Shift or a Ctrl: one that is held with a key, and is none itself.</summary>
-        internal static bool IsHeldWithAKey(Key key) =>
-            key == Key.LeftShift || key == Key.RightShift || key == Key.LeftControl || key == Key.RightControl;
+        internal static bool IsHeldWithAKey(Key key) => ModifierOf(key) != KeyModifiers.None;
+
+        /// <summary>What a key is of Shift and Ctrl: Shift for either Shift, Ctrl for either Ctrl, none for any other key.</summary>
+        internal static KeyModifiers ModifierOf(Key key) => key switch
+        {
+            Key.LeftShift or Key.RightShift => KeyModifiers.Shift,
+            Key.LeftControl or Key.RightControl => KeyModifiers.Ctrl,
+            _ => KeyModifiers.None,
+        };
+
+        /// <summary>
+        /// The Shift or the Ctrl of the other side, which the mod's keys take as the same one, and
+        /// a key of the game's as another (round 157).
+        /// </summary>
+        internal static Key OtherSide(Key key) => key switch
+        {
+            Key.LeftShift => Key.RightShift,
+            Key.RightShift => Key.LeftShift,
+            Key.LeftControl => Key.RightControl,
+            Key.RightControl => Key.LeftControl,
+            _ => throw new ArgumentException($"{key} is no Shift and no Ctrl.", nameof(key)),
+        };
 
         /// <summary>What is held of Shift and Ctrl on a keyboard.</summary>
         internal static KeyModifiers ModifiersOn(IInputSource keyboard) =>

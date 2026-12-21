@@ -12,7 +12,8 @@ namespace BannerlordAccess.Tests.Services
     /// (round 156, stage three): a key with Shift or Ctrl is refused, a key of the same group of
     /// the game's is swapped, a key of the mod's that would meet it where the game reads it is
     /// named and then has no key, a fixed one refuses it, and a default meets the mod's keys only
-    /// as the catalog knows they meet. The keys are the catalog's and the game's own.
+    /// as the catalog knows they meet. A Shift or a Ctrl alone is allowed, and the mod's keys
+    /// held with it are named (round 157). The keys are the catalog's and the game's own.
     /// </summary>
     public class GameKeyChoiceRulesTests
     {
@@ -40,6 +41,8 @@ namespace BannerlordAccess.Tests.Services
 
         private GameKeyChoiceVerdict Judge(GameKeyOption option, KeyChord chosen) =>
             GameKeyChoiceRules.Judge(_bindings, option, chosen, _options.Keys());
+
+        private static string[] SetOff(GameKeyChoiceVerdict verdict) => verdict.SetOffBy.Select(clash => clash.ToString()).ToArray();
 
         private static string[] Losers(GameKeyChoiceVerdict verdict) => verdict.Losing.Select(loss => loss.Slot.Id + " on " + loss.Chord).ToArray();
 
@@ -132,12 +135,94 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void ShiftAlone_IsAKeyLikeAnyOther_AsTheGamesZoomIsLeftShift()
+        public void ShiftAlone_IsAllowed_AsTheGamesZoomIsLeftShift_AndTheModsKeysWithShiftThereSetItOff()
         {
+            // Q97, round 157: allowed, with a question that names them first.
             GameKeyChoiceVerdict verdict = Judge(_drop, Key.LeftShift);
 
             Assert.True(verdict.IsAllowed);
             Assert.Empty(verdict.Losing);
+            Assert.Null(verdict.Partner);
+            Assert.False(verdict.ChangesNothing);
+            Assert.Contains("Scene.SweepEnemies on Shift+Slash holds LeftShift, which sets off CombatHotKeyCategory DropWeapon in Scene", SetOff(verdict));
+            Assert.All(verdict.SetOffBy, clash => Assert.Equal(GameKeyId.DropWeapon, clash.Read.GameKey));
+        }
+
+        [Fact]
+        public void CtrlAlone_IsSetOffByTheModsKeysWithCtrl_AndAFixedOneRefusesNothing_ItsCtrlStillReachesTheMod()
+        {
+            // Ctrl plus F11 opens the mod's options whatever the game does with Left Control.
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.LeftControl);
+
+            Assert.Equal(GameKeyRefusal.None, verdict.Refusal);
+            Assert.Contains("Anywhere.Objectives on Ctrl+O holds LeftControl, which sets off CombatHotKeyCategory DropWeapon in Scene", SetOff(verdict));
+            Assert.Contains("Anywhere.Options on Ctrl+F11 holds LeftControl, which sets off CombatHotKeyCategory DropWeapon in Scene", SetOff(verdict));
+            Assert.DoesNotContain(SetOff(verdict), clash => clash.Contains("Shift+Slash"));
+        }
+
+        [Fact]
+        public void AltAlone_IsSetOffByNothing_NoKeyOfTheModsHoldsAlt()
+        {
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.LeftAlt);
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Empty(verdict.SetOffBy);
+            Assert.Empty(verdict.Losing);
+        }
+
+        [Fact]
+        public void TheShiftAKeyStartsOn_SetsOffNothingBeyondWhatTheCatalogKnows()
+        {
+            // The game's zoom starts on Left Shift: putting it back asks nothing.
+            GameKeyOption zoom = _options.Add("CameraCategory", GameKeyId.Zoom.Category, GameKeyId.Zoom.Number, GameKeyId.Zoom.Name, Key.LeftShift, "Zoom");
+            _game.Keys[GameKeyId.Zoom] = Key.Z;
+
+            GameKeyChoiceVerdict verdict = Judge(zoom, Key.LeftShift);
+
+            Assert.True(verdict.PutsBack);
+            Assert.Empty(verdict.SetOffBy);
+            Assert.False(verdict.ChangesNothing);
+        }
+
+        [Fact]
+        public void TheKeyItHas_OnAShiftTheModsKeysHold_IsAskedAgain_AsAKeyTheyMeet()
+        {
+            // Moved in the game's own options, where nothing asked.
+            _game.Keys[GameKeyId.DropWeapon] = Key.LeftShift;
+
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.LeftShift);
+
+            Assert.False(verdict.ChangesNothing);
+            Assert.NotEmpty(verdict.SetOffBy);
+        }
+
+        [Fact]
+        public void TheSwappedKey_OnAShiftThen_IsJudgedOnItToo_AfterTheChosenOne()
+        {
+            // Drop Weapon on Left Shift, moved in the game's own options: E for it gives Kick
+            // Left Shift.
+            _game.Keys[GameKeyId.DropWeapon] = Key.LeftShift;
+
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.E);
+
+            Assert.Equal(GameKeyId.Kick, verdict.Partner?.Id);
+            Assert.Contains("Scene.SweepEnemies on Shift+Slash holds LeftShift, which sets off CombatHotKeyCategory Kick in Scene", SetOff(verdict));
+            Assert.DoesNotContain(SetOff(verdict), clash => clash.Contains("DropWeapon"));
+        }
+
+        [Fact]
+        public void BothOnAShiftOrACtrl_TheChosenOnesComeFirst()
+        {
+            // Drop Weapon on Left Control and Kick on Left Shift: Left Shift for Drop Weapon
+            // swaps them. In the catalog's order Kick is set off first, by Ctrl plus O.
+            _game.Keys[GameKeyId.DropWeapon] = Key.LeftControl;
+            _game.Keys[GameKeyId.Kick] = Key.LeftShift;
+
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.LeftShift);
+
+            Assert.Equal(GameKeyId.Kick, verdict.Partner?.Id);
+            GameKeyId?[] order = verdict.SetOffBy.Select(clash => clash.Read.GameKey).Distinct().ToArray();
+            Assert.Equal(new GameKeyId?[] { GameKeyId.DropWeapon, GameKeyId.Kick }, order);
         }
 
         [Fact]

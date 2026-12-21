@@ -53,9 +53,10 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// The question before a key of the same group is swapped, or keys of the mod's lose
-        /// theirs: "E is Kick's. Enter gives E to Drop Weapon, and Kick then has G. Escape
-        /// cancels." A key of the mod's is said with where it works: "M is Turn to the path's in a scene."
+        /// The question before a key of the same group is swapped, keys of the mod's lose theirs,
+        /// or a Shift or a Ctrl alone is set off by them: "E is Kick's. Enter gives E to Drop
+        /// Weapon, and Kick then has G. Escape cancels." A key of the mod's is said with where it
+        /// works: "M is Turn to the path's in a scene."
         /// </summary>
         /// <param name="key">The key chosen, as it is said.</param>
         /// <param name="name">The game's name of the key it is chosen for.</param>
@@ -63,7 +64,9 @@ namespace BannerlordAccess.Services
         /// <param name="partner">The game's name of the key of the same group that has it now; none for none.</param>
         /// <param name="partnersNext">What the swapped key has then, as it is said.</param>
         /// <param name="losing">The mod's keys that lose theirs.</param>
-        internal static string Question(string key, string name, bool back, string? partner, string partnersNext, IReadOnlyList<GameKeyLoss> losing)
+        /// <param name="setOff">What a Shift or a Ctrl alone would set off, each said by <see cref="SetOff"/>.</param>
+        internal static string Question(
+            string key, string name, bool back, string? partner, string partnersNext, IReadOnlyList<GameKeyLoss> losing, IReadOnlyList<string> setOff)
         {
             var whose = new List<string>();
             var then = new List<string>();
@@ -84,7 +87,28 @@ namespace BannerlordAccess.Services
                 then.Add(KeyChoiceWords.Join(losers) + (losers.Length == 1 ? " then has no key" : " then have no key"));
             }
 
-            return $"{string.Join(" ", whose)} Enter gives {key}{(back ? " back" : string.Empty)} to {name}, and {KeyChoiceWords.Join(then)}. Escape cancels.";
+            whose.AddRange(setOff);
+            string after = then.Count == 0 ? string.Empty : ", and " + KeyChoiceWords.Join(then);
+            return $"{string.Join(" ", whose)} Enter gives {key}{(back ? " back" : string.Empty)} to {name}{after}. Escape cancels.";
+        }
+
+        /// <summary>
+        /// A key of the game's on a Shift or a Ctrl alone, which the mod's keys hold where the game
+        /// reads it (Q97, round 157): "Left Shift is held for the mod's keys with Shift in a scene,
+        /// such as Shift plus right bracket: Drop Weapon then acts with them, and Right Shift leaves
+        /// it alone." The example is the first that holds nothing else.
+        /// </summary>
+        /// <param name="key">The Shift or the Ctrl, as it is said.</param>
+        /// <param name="otherSide">The one of the other side, as it is said.</param>
+        /// <param name="name">The game's name of the key it sets off.</param>
+        /// <param name="setOffBy">The mod's keys that hold it, in the catalog's order.</param>
+        internal static string SetOff(string key, string otherSide, string name, IReadOnlyList<GameKeyClash> setOffBy)
+        {
+            KeyModifiers held = KeyReader.ModifierOf(setOffBy[0].ReadOn);
+            string[] places = setOffBy.Select(clash => clash.Read.Place).Distinct().Select(place => KeyChoiceWords.Lower(place.Name)).ToArray();
+            GameKeyClash example = setOffBy.FirstOrDefault(clash => clash.Chord.Modifiers == held) ?? setOffBy[0];
+            return $"{KeyChoiceWords.Capitalized(key)} is held for the mod's keys with {held} {KeyChoiceWords.Join(places)}, such as {example.Chord.Spoken}: "
+                + $"{name} then acts with them, and {otherSide} leaves it alone.";
         }
 
         /// <summary>

@@ -128,10 +128,27 @@ namespace BannerlordAccess.Tests.Services
             // it opens while Ctrl plus O is down. Q82 asks the owner whether the mod takes it.
             "Anywhere.Objectives on Ctrl+O and CombatHotKeyCategory Cheer in Scene both answer",
 
+            // Q97, round 157: the map camera's speed and the camera's zoom start on Left Shift,
+            // which the mod never takes from the game. They act while Left Shift is held for
+            // these keys, the camera alone, and Right Shift leaves them alone.
+            "Anywhere.HearingQuiz on Ctrl+Shift+F11 holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
+            "Anywhere.HearingQuiz on Ctrl+Shift+F11 holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+
             // The game's Enter does nothing in the smithy the mod narrates: SmithyEnterPatch, by
             // the owner's answer of round 122.
             "Smithy.MainRow on Shift+Enter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
             "Smithy.MainRow on Shift+NumpadEnter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
+
+            // Q97: the map camera's speed on Left Shift.
+            "Map.NextCategory on Shift+CloseBraces holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
+            "Map.PreviousCategory on Shift+OpenBraces holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
+            "Map.ClickUnderTheCamera on Shift+G holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
+
+            // Q97: the camera's zoom on Left Shift.
+            "Scene.NextCategory on Shift+CloseBraces holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.PreviousCategory on Shift+OpenBraces holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.ChooseTracked on Shift+EqualsSign holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.SweepEnemies on Shift+Slash holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
 
             // Ruling 148: in the combat mode P and B are the mod's alone; outside it they do what
             // they did before, and the game may act on them too.
@@ -139,6 +156,12 @@ namespace BannerlordAccess.Tests.Services
             "Scene.PickUp on P and GenericCampaignPanelsGameKeyCategory PartyWindow in Scene both answer, outside the Combat mode",
             "Scene.NextWeapon on B takes GenericCampaignPanelsGameKeyCategory BannerWindow in Scene, in the Combat mode",
             "Scene.NextWeapon on B and GenericCampaignPanelsGameKeyCategory BannerWindow in Scene both answer, outside the Combat mode",
+
+            // Q97: the camera's zoom on Left Shift.
+            "Scene.FinerView on Shift+Left holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.FinerView on Shift+Right holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.FinerView on Shift+Up holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
+            "Scene.FinerView on Shift+Down holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",
 
             // Ruling 148: in the combat mode J, K, L and I are the fight's alone, and outside it
             // the game's alone.

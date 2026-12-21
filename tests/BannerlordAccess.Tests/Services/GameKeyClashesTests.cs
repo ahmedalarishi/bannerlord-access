@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
@@ -9,7 +10,8 @@ namespace BannerlordAccess.Tests.Services
     /// <summary>
     /// Where the mod's keys as they are now meet what the game reads (round 153): a key the
     /// mod takes there takes the game's press with it, and a key it leaves to the game is
-    /// answered by both. The log names those beyond the catalog's own.
+    /// answered by both. A key of the game's on a Shift or a Ctrl alone is set off by the mod's
+    /// keys held with it (round 157). The log names those beyond the catalog's own.
     /// </summary>
     public class GameKeyClashesTests
     {
@@ -83,6 +85,77 @@ namespace BannerlordAccess.Tests.Services
             Assert.DoesNotContain("Ctrl+O", line);
             Assert.EndsWith(".", line);
         }
+
+        [Fact]
+        public void A_game_key_on_a_Shift_alone_is_set_off_by_the_mods_keys_with_Shift_where_the_game_reads_it()
+        {
+            // The game's keys take no notice of what is held, and the mod never takes a Shift
+            // from the game: a key of the game's on Left Shift acts whenever Left Shift goes
+            // down, also for a key of the mod's (Q97, round 157).
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.DropWeapon] = Key.LeftShift;
+
+            string[] clashes = ClashesOf("DropWeapon", new KeyBindings(KeyActions.All, game));
+
+            Assert.Contains("Scene.SweepEnemies on Shift+Slash holds LeftShift, which sets off CombatHotKeyCategory DropWeapon in Scene", clashes);
+            Assert.Contains("Anywhere.HearingQuiz on Ctrl+Shift+F11 holds LeftShift, which sets off CombatHotKeyCategory DropWeapon in Scene", clashes);
+            Assert.DoesNotContain(clashes, clash => clash.StartsWith("Scene.ToggleBeacon", StringComparison.Ordinal));
+            Assert.DoesNotContain(clashes, clash => clash.StartsWith("Map.", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_game_key_on_a_Ctrl_alone_is_set_off_by_the_mods_keys_with_Ctrl_on_the_side_it_is()
+        {
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.DropWeapon] = Key.RightControl;
+
+            string[] clashes = ClashesOf("DropWeapon", new KeyBindings(KeyActions.All, game));
+
+            Assert.Contains("Scene.ToggleBeacon on Ctrl+M holds RightControl, which sets off CombatHotKeyCategory DropWeapon in Scene", clashes);
+            Assert.DoesNotContain(clashes, clash => clash.StartsWith("Scene.SweepEnemies", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_game_key_on_an_Alt_alone_is_set_off_by_nothing_No_key_of_the_mods_holds_Alt()
+        {
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.DropWeapon] = Key.LeftAlt;
+
+            Assert.Empty(ClashesOf("DropWeapon", new KeyBindings(KeyActions.All, game)));
+        }
+
+        [Fact]
+        public void A_game_key_that_rests_while_its_Shift_is_held_is_set_off_by_nothing()
+        {
+            // On the map the game leaves its panel keys while Shift or Ctrl is down
+            // (MapScreen.TickNavigationInput, read from the game's code, v1.5.7): on Left Shift
+            // the inventory opens there at no time. The map camera's speed, on Left Shift as it
+            // starts, rests under nothing.
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.InventoryWindow] = Key.LeftShift;
+            KeyAction withShift = new KeyActionList(KeyPlace.Map).Mod("WithShift", "With Shift", "Shift plus K.", KeyChord.Shift(Key.K));
+
+            Assert.Equal(
+                new[] { "Map.WithShift on Shift+K holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map" },
+                Clashes(new KeyBindings(new[] { withShift }, game)));
+        }
+
+        [Fact]
+        public void The_log_names_a_key_of_the_games_moved_onto_a_Shift()
+        {
+            var game = new FakeGameKeyBindings();
+            var bindings = new KeyBindings(KeyActions.All, game);
+            game.Keys[GameKeyId.DropWeapon] = Key.LeftShift;
+
+            string line = GameKeyClashes.Line(bindings);
+
+            Assert.Contains("Scene.SweepEnemies on Shift+Slash holds LeftShift, which sets off CombatHotKeyCategory DropWeapon in Scene", line);
+            Assert.DoesNotContain("CombatHotKeyCategory Zoom", line);
+        }
+
+        /// <summary>The meetings with one key of the game's.</summary>
+        private static string[] ClashesOf(string gameKey, KeyBindings bindings) =>
+            Clashes(bindings).Where(clash => clash.Contains("Category " + gameKey + " in ")).ToArray();
 
         private static string[] Clashes(KeyBindings bindings) => GameKeyClashes.Of(bindings).Select(clash => clash.ToString()).ToArray();
     }
