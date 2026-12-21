@@ -238,17 +238,30 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void ADefaultMeetsTheModsKeys_OnlyAsTheCatalogKnowsTheyMeet()
         {
-            // Ctrl plus O, the objectives, also cheers in a scene: the catalog knows it. Cheer
-            // put back on O takes nothing from them; Drop Weapon on O would.
-            _game.Keys[GameKeyId.Cheer] = Key.V;
+            // P, the mod's pick up, is also the game's party screen in a scene: the catalog knows
+            // it. The party screen put back on P takes nothing from it; Drop Weapon on P would.
+            GameKeyOption party = Listed(GameKeyId.PartyWindow, "Party");
+            _game.Keys[GameKeyId.PartyWindow] = Key.V;
 
-            GameKeyChoiceVerdict back = Judge(_cheer, Key.O);
-            GameKeyChoiceVerdict drop = Judge(_drop, Key.O);
+            GameKeyChoiceVerdict back = Judge(party, Key.P);
+            GameKeyChoiceVerdict drop = Judge(_drop, Key.P);
 
             Assert.True(back.IsAllowed);
             Assert.True(back.PutsBack);
             Assert.Empty(back.Losing);
-            Assert.Equal(new[] { "Anywhere.Objectives on Ctrl+O" }, Losers(drop));
+            Assert.Equal(new[] { "Scene.PickUp on P" }, Losers(drop));
+        }
+
+        /// <summary>Round 155: Ctrl plus O is the mod's alone, so a key of the game's on O leaves it as it is.</summary>
+        [Fact]
+        public void AKeyTheModTakesWithCtrl_LosesNothingToTheGamesPlainKey()
+        {
+            _game.Keys[GameKeyId.Cheer] = Key.V;
+
+            GameKeyChoiceVerdict verdict = Judge(_drop, Key.O);
+
+            Assert.True(verdict.IsAllowed);
+            Assert.Empty(verdict.Losing);
         }
 
         [Fact]

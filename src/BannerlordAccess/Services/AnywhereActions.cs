@@ -14,11 +14,15 @@ namespace BannerlordAccess.Services
     {
         private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Anywhere);
 
-        /// <summary>In a scene O is also the game's cheer, which takes no notice of Ctrl and so comes with it.</summary>
+        /// <summary>
+        /// The mod's alone: in a scene the game's taunt wheel is on O and takes no notice of Ctrl,
+        /// so it opened with this key (round 155, the owner's answer to Q82). A plain O stays the
+        /// game's.
+        /// </summary>
         internal static readonly KeyAction Objectives = Here.Mod(
             "Objectives", "Objectives and hints",
             "Reads the objectives and hints that are showing, in a battle the formation cards, and in an arena's practice round its panel.",
-            Ctrl(Key.O));
+            TakenIn(KeyMode.Always, Ctrl(Key.O)));
 
         /// <summary>F11 with nothing else held: with Ctrl it is the options' key, with Ctrl and Shift the quiz's, and with Shift alone nobody's (round 120).</summary>
         internal static readonly KeyAction SoundCheck = Here.Mod(

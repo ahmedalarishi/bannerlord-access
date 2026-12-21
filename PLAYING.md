@@ -630,7 +630,7 @@ Where the mod cannot keep a key from the game, for example after an update of th
 ## Keys to avoid in missions
 
 - T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
-- O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
+- O, held, opens the game's wheel of taunts, which only the mouse can choose from. Ctrl plus O is the mod's alone: it reads the objectives and opens no wheel.
 - Backspace is the game's own "view orders" key: in a battle it opens and closes the order panel. That is why tracking sits on Equals, the key beside it.
 - In campaign missions the game keeps its panel keys live (B banner, C character,
   I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where

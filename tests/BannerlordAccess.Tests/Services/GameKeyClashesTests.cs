@@ -28,8 +28,17 @@ namespace BannerlordAccess.Tests.Services
         public void A_key_the_mod_leaves_to_the_game_is_answered_by_both()
         {
             Assert.Contains(
-                "Anywhere.Objectives on Ctrl+O and CombatHotKeyCategory Cheer in Scene both answer",
+                "Smithy.MainRow on Shift+Enter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
                 Clashes(new KeyBindings(KeyActions.All)));
+        }
+
+        /// <summary>Round 155, the owner's answer to Q82: the taunt wheel, on O, opened with the mod's Ctrl plus O.</summary>
+        [Fact]
+        public void A_key_the_mod_takes_with_Ctrl_meets_the_games_plain_key_no_more()
+        {
+            Assert.DoesNotContain(
+                Clashes(new KeyBindings(KeyActions.All)),
+                clash => clash.StartsWith("Anywhere.Objectives on", StringComparison.Ordinal));
         }
 
         [Fact]

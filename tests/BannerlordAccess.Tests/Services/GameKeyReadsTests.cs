@@ -124,10 +124,6 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>Where the catalog's own keys meet the game's, in the catalog's order.</summary>
         private static readonly string[] Known =
         {
-            // Found in round 153: in a scene the game's taunt wheel reads O whatever is held, so
-            // it opens while Ctrl plus O is down. Q82 asks the owner whether the mod takes it.
-            "Anywhere.Objectives on Ctrl+O and CombatHotKeyCategory Cheer in Scene both answer",
-
             // Q97, round 157: the map camera's speed and the camera's zoom start on Left Shift,
             // which the mod never takes from the game. They act while Left Shift is held for
             // these keys, the camera alone, and Right Shift leaves them alone.

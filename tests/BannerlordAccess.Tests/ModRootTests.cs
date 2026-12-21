@@ -1266,6 +1266,28 @@ namespace BannerlordAccess.Tests
             Assert.True(TheGameSees(Key.Home));
         }
 
+        /// <summary>
+        /// Round 155, the owner's answer to Q82: the game's taunt wheel is on O and takes no
+        /// notice of Ctrl, so it opened with the mod's Ctrl plus O. That is the mod's alone now,
+        /// and a plain O stays the game's.
+        /// </summary>
+        [Fact]
+        public void Ctrl_plus_O_is_kept_from_the_game_and_a_plain_O_is_the_games()
+        {
+            NextFrame();
+            Assert.True(TheGameSees(Key.O));
+            NextFrame();
+
+            _input.Hold(Key.LeftControl);
+            NextFrame();
+            Assert.False(TheGameSees(Key.O));
+            NextFrame();
+
+            _input.ReleaseAll();
+            NextFrame();
+            Assert.True(TheGameSees(Key.O));
+        }
+
         // ---- the console ----
 
         /// <summary>The narration knows the fake of the game's dialog for a text as it knows the game's own, and speech is ready.</summary>
