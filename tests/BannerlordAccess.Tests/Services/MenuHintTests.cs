@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
@@ -20,7 +21,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("settlement panel", "Back to town center", "Up and down browse options, Space selects. Slash opens the settlement panel. Tab chooses Back to town center.")]
         public void TheHint_SaysOnlyWhatTheMenuHas(string? panel, string? leaveOption, string hint)
         {
-            Assert.Equal(hint, MenuHint.Compose(panel, leaveOption, hasOptions: true, timeRuns: false));
+            Assert.Equal(hint, Said(panel, leaveOption, hasOptions: true, timeRuns: false));
         }
 
         /// <summary>
@@ -36,7 +37,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(true, false, "Up and down browse options, Space selects.")]
         public void TheHint_SaysToBrowseOnlyWhereThereAreOptions(bool hasOptions, bool timeRuns, string hint)
         {
-            Assert.Equal(hint, MenuHint.Compose(null, null, hasOptions, timeRuns));
+            Assert.Equal(hint, Said(null, null, hasOptions, timeRuns));
         }
 
         /// <summary>Round 153: the map's keys that read under such a menu are the player's.</summary>
@@ -49,7 +50,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 "Space pauses or runs time. Next destination: right bracket. Previous destination: left bracket. "
                 + "Repeat the destination: M. Details of the spot: Ctrl plus F10.",
-                MenuHint.Compose(null, null, hasOptions: false, timeRuns: true, keys));
+                Said(null, null, hasOptions: false, timeRuns: true, keys));
         }
 
         /// <summary>Round 156: the game's own key for pausing time is named as the game binds it now.</summary>
@@ -62,8 +63,20 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.StartsWith(
                 "P pauses or runs time. The brackets",
-                MenuHint.Compose(null, null, hasOptions: false, timeRuns: true, new KeyBindings(KeyActions.All, game)));
+                Said(null, null, hasOptions: false, timeRuns: true, new KeyBindings(KeyActions.All, game)));
         }
+
+        /// <summary>Round 155: each key's words are a part of their own, so that a menu that changes in place can say only the ones that changed.</summary>
+        [Fact]
+        public void TheHint_HasAPartForEachKey()
+        {
+            Assert.Equal(
+                new[] { "Up and down browse options, Space selects.", "Slash opens the settlement panel.", "Tab chooses Leave." },
+                MenuHint.Parts("settlement panel", "Leave", hasOptions: true, timeRuns: false));
+        }
+
+        private static string Said(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null) =>
+            Sentences.Join(MenuHint.Parts(panel, leaveOption, hasOptions, timeRuns, keys));
 
         /// <summary>GameMenu.MenuOverlayType, v1.5.7: the settlement's three kinds show its panel, an encounter its own, and None nothing.</summary>
         [Theory]

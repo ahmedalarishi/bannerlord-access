@@ -888,7 +888,8 @@ its backstreet and its arena it is Back to town center. The menu's hint names it
 example "Tab chooses Leave." Where a menu has no such option, as when bandits block your
 way, Tab does nothing, and the hint leaves it out. The hint names Slash only where a
 panel stands beside the menu: the settlement panel, or in an encounter the encounter
-panel.
+panel. When one menu turns into another, as when you go from the town into its keep, you
+hear the new text and then only the keys that changed: "Tab chooses Back to town center."
 The panel starts with the settlement's name, as the top of the screen shows it. A
 village that is being raided or has been looted says so beside its name: "Ulbas
 (Being Raided)". The numbers sighted players see as icons follow, left to right as

@@ -480,13 +480,6 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, bool>? GameTimeKeys { get; set; }
 
         /// <summary>
-        /// A declared change that brings rows to a list that had none ends its reading with the
-        /// hint, as a new screen's opening does (round 152: captivity's wait turns in place into
-        /// the ransom offer, which has options).
-        /// </summary>
-        public bool HintFollowsNewRows { get; set; }
-
-        /// <summary>
         /// Reads the focused item's full inspection — the hover tooltip a sighted
         /// player gets (item stats on the trade screen). Bound to Period; return null
         /// for "No details." Screens without it ignore the key.
@@ -608,6 +601,15 @@ namespace BannerlordAccess.Narration
         /// omit the hint entirely.
         /// </summary>
         public Func<object, LogService, string?>? DynamicAttachHint { get; set; }
+
+        /// <summary>
+        /// The hint in parts, each key's words a sentence of their own, for a screen that the
+        /// game changes in place (round 155, the owner's word for the game's menus). The opening
+        /// says all of them, as any hint. A declared change ends with the parts that the player
+        /// did not hear the last time, such as "Tab chooses Back to town center." in a keep, and
+        /// says nothing of the keys where none changed. In the place of the other two hints.
+        /// </summary>
+        public Func<object, LogService, IReadOnlyList<string>>? AttachHintParts { get; set; }
 
         /// <summary>
         /// Parameterless method on the ViewModel itself, invoked by Enter when the screen has
@@ -875,7 +877,7 @@ namespace BannerlordAccess.Narration
             {
                 // A companion never speaks or navigates: everything else is dead.
                 if (hasList || hasItemOptions || IsOverlay || IsAuxiliary
-                    || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null
+                    || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null || AttachHintParts != null
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
                     || TabNextMethod != null || TabSwitch != null
@@ -1142,6 +1144,20 @@ namespace BannerlordAccess.Narration
             if (AttachHint != null && DynamicAttachHint != null)
             {
                 Problem("AttachHint and DynamicAttachHint are both set; DynamicAttachHint wins and AttachHint is dead.");
+            }
+
+            if (AttachHintParts != null)
+            {
+                if (AttachHint != null || DynamicAttachHint != null)
+                {
+                    Problem("AttachHintParts is the screen's one hint; the AttachHint or DynamicAttachHint beside it is dead.");
+                }
+
+                if (ReannounceOnPropertyChange.Count == 0 || ReannounceRestartsScreen)
+                {
+                    Problem("AttachHintParts says the parts that changed with a change in place: it needs ReannounceOnPropertyChange, "
+                        + "and ReannounceRestartsScreen says the whole hint each time.");
+                }
             }
 
             if (PopContextOnActivate && ActivateMethod == null)

@@ -1,5 +1,6 @@
 using System.Linq;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -52,11 +53,61 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Up and down browse options, Space selects.", Hint());
         }
 
-        private string? Hint()
+        /// <summary>
+        /// Round 155, the owner's word: from the town into its keep, the menu changes in place,
+        /// and Tab then does something else. Only that is said behind the keep's text, and the
+        /// way back says it again.
+        /// </summary>
+        [Fact]
+        public void FromATownIntoItsKeep_TheKeyThatChangedIsSaid_AndOnTheWayBackToo()
+        {
+            _menu.MenuContext.GameMenu.OverlayType = FakeMenuOverlayType.SettlementWithBoth;
+            TheMenuBecomes("Town Center", "You have arrived at your fief of Lycaron.", "Go to the keep", "Leave");
+            var play = new ScreenInPlay(Declaration(), _menu, Log);
+            Assert.Equal(
+                "Town Center. You have arrived at your fief of Lycaron. Up and down browse options, Space selects. "
+                + "Slash opens the settlement panel. Tab chooses Leave.",
+                Assert.Single(play.Opening));
+
+            TheMenuBecomes("Keep", "You are in your town of Lycaron.", "Go to the dungeon", "Back to town center");
+            Assert.Equal(
+                new[] { "Keep. You are in your town of Lycaron. Tab chooses Back to town center." },
+                play.Said(() => play.Report("ContextText")));
+
+            TheMenuBecomes("Town Center", "You have arrived at your fief of Lycaron.", "Go to the keep", "Leave");
+            Assert.Equal(
+                new[] { "Town Center. You have arrived at your fief of Lycaron. Tab chooses Leave." },
+                play.Said(() => play.Report("ContextText")));
+        }
+
+        /// <summary>From the keep into the dungeon Tab chooses the same option, and nothing is said of it.</summary>
+        [Fact]
+        public void WhereNoKeyChanged_AMenuThatChangesInPlaceKeepsItsHintToItself()
+        {
+            TheMenuBecomes("Backstreet", "You are in the backstreets.", "Go to the tavern", "Back to town center");
+            var play = new ScreenInPlay(Declaration(), _menu, Log);
+
+            TheMenuBecomes("Arena", "You are at the arena.", "Join a practice fight", "Back to town center");
+            Assert.Equal(new[] { "Arena. You are at the arena." }, play.Said(() => play.Report("ContextText")));
+        }
+
+        /// <summary>The game fills the options before the text (GameMenuVM.Refresh, read from the game's code, v1.5.7).</summary>
+        private void TheMenuBecomes(string title, string text, string option, string wayOut)
+        {
+            _menu.TitleText = title;
+            _menu.ItemList.Clear();
+            _menu.ItemList.Add(new FakeGameMenuItemVM(option));
+            _menu.ItemList.Add(new FakeGameMenuItemVM(wayOut, leaves: true));
+            _menu.ContextText = text;
+        }
+
+        private static ScreenDescriptor Declaration()
         {
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
-            return registry.Find(Screen)!.DynamicAttachHint!(_menu, Log);
+            return registry.Find(Screen)!;
         }
+
+        private string Hint() => Sentences.Join(Declaration().AttachHintParts!(_menu, Log));
     }
 }

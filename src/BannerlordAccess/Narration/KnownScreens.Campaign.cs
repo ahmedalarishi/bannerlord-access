@@ -363,14 +363,15 @@ namespace BannerlordAccess.Narration
                     // Round 152, captivity: a menu says to browse only where it has options.
                     // The game fills them before its text (GameMenuVM.Refresh, read from the
                     // game's code, v1.5.7), so the hint finds them there.
-                    DynamicAttachHint = (viewModel, log) => Services.MenuHint.Compose(
+                    // Round 155: the game changes the menu in place, as from a town into its
+                    // keep, and the parts of the hint that changed follow the new text.
+                    AttachHintParts = (viewModel, log) => Services.MenuHint.Parts(
                         Services.MenuHint.PanelOf(ReflectionAccess.ReadProperty<object>(viewModel, "MenuContext.GameMenu.OverlayType", log)?.ToString()),
                         LeaveOptionOf(viewModel, log),
                         hasOptions: ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0,
                         timeRuns: WaitRunsTime(viewModel, log),
                         keys: keys),
                     GameTimeKeys = WaitRunsTime,
-                    HintFollowsNewRows = true,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The
                     // game keeps Tab; the panel lives on Slash.
                     SuppressTabFocusCycle = true,

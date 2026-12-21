@@ -226,7 +226,8 @@ namespace BannerlordAccess.Narration
         /// A declared change re-reads the screen's live content. The usage hint spoke at
         /// attach and would be noise here; so is the screen's name where the descriptor
         /// says so (ScreenNameSpeech: the board game's turn switches, every conversation
-        /// line). An introduction still waiting for its content (IntroductionWaitsForContent)
+        /// line). Of a hint in parts, those that are new follow the content (AttachHintParts).
+        /// An introduction still waiting for its content (IntroductionWaitsForContent)
         /// completes on the first change that brings some: the content, then the hint,
         /// without the name the attach already spoke.
         /// </summary>
@@ -242,25 +243,31 @@ namespace BannerlordAccess.Narration
 
                 context.IntroductionPending = false;
                 List<string> parts = AssembleParts(context, content, includeHint: true, name: string.Empty);
-                NoteTheRowsHeard(context);
                 _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
                 return;
             }
 
-            // Round 152: captivity's wait turns in place into the ransom offer, whose options
-            // need the hint the wait did not have.
-            bool rowsCame = context.Descriptor.HintFollowsNewRows
-                && context.HeardWithoutRows
-                && context.Navigator?.VisibleCount > 0;
-            string text = Sentences.Join(BuildAttachParts(
+            List<string> changed = BuildAttachParts(
                 context,
-                includeHint: rowsCame,
-                includeScreenName: context.Descriptor.ScreenNameSpeech == ScreenNameSpeech.Always));
-            NoteTheRowsHeard(context);
+                includeHint: false,
+                includeScreenName: context.Descriptor.ScreenNameSpeech == ScreenNameSpeech.Always);
+            if (changed.Exists(Sentences.SaysSomething))
+            {
+                changed.AddRange(NewPartsOfTheHint(context));
+            }
+
+            string text = Sentences.Join(changed);
             if (text.Length > 0)
             {
                 _screenReader.Announce(text, AnnouncementPriority.High);
             }
+        }
+
+        /// <summary>The parts of the hint that the player did not hear with the screen's last text (ScreenDescriptor.AttachHintParts); none where the hint is one text.</summary>
+        private IEnumerable<string> NewPartsOfTheHint(NarrationContext context)
+        {
+            IReadOnlyList<string> heard = context.HintHeard;
+            return context.Descriptor.AttachHintParts == null ? Array.Empty<string>() : Hint(context).Except(heard);
         }
 
         /// <summary>

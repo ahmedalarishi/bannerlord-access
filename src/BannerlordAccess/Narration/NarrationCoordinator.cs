@@ -118,8 +118,8 @@ namespace BannerlordAccess.Narration
             /// <summary>A declared change that waits for the frame's upkeep (SpeaksOncePerFrame).</summary>
             public bool ChangeIsDue { get; set; }
 
-            /// <summary>The list had no row when the player last heard the screen (ScreenDescriptor.HintFollowsNewRows).</summary>
-            public bool HeardWithoutRows { get; set; }
+            /// <summary>The parts of the hint as the player last heard the screen: only others are news after a change (ScreenDescriptor.AttachHintParts).</summary>
+            public IReadOnlyList<string> HintHeard { get; set; } = Array.Empty<string>();
 
             /// <summary>
             /// The player has been told this screen is in charge, and it has not been
@@ -921,17 +921,10 @@ namespace BannerlordAccess.Narration
             }
 
             List<string> parts = AssembleParts(context, content, includeHint: true, name);
-            NoteTheRowsHeard(context);
             if (parts.Count > 0)
             {
                 _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
             }
-        }
-
-        /// <summary>Notes whether the list had rows as the player heard the screen (ScreenDescriptor.HintFollowsNewRows).</summary>
-        private static void NoteTheRowsHeard(NarrationContext context)
-        {
-            context.HeardWithoutRows = context.Navigator?.VisibleCount == 0;
         }
 
         /// <summary>
@@ -1142,17 +1135,30 @@ namespace BannerlordAccess.Narration
             parts.AddRange(context.TabParts);
             if (includeHint)
             {
-                string? hint = context.Descriptor.DynamicAttachHint != null
-                    ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
-                        () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
-                    : context.Descriptor.AttachHint;
-                if (!string.IsNullOrEmpty(hint))
-                {
-                    parts.Add(hint!);
-                }
+                parts.AddRange(Hint(context));
             }
 
             return parts;
+        }
+
+        /// <summary>
+        /// The usage hint as it is now, for an announcement that says it: one text, or its parts
+        /// (ScreenDescriptor.AttachHintParts), which count as heard from here on.
+        /// </summary>
+        private IReadOnlyList<string> Hint(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.AttachHintParts != null)
+            {
+                context.HintHeard = ReflectionAccess.Guard<IReadOnlyList<string>>(_log, "the hint's parts", Array.Empty<string>(),
+                    () => descriptor.AttachHintParts(context.ViewModel, _log));
+                return context.HintHeard;
+            }
+
+            string? hint = descriptor.DynamicAttachHint != null
+                ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null, () => descriptor.DynamicAttachHint(context.ViewModel, _log))
+                : descriptor.AttachHint;
+            return string.IsNullOrEmpty(hint) ? Array.Empty<string>() : new[] { hint! };
         }
 
         /// <summary>

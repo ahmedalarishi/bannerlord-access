@@ -418,6 +418,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(twoHints), p => p.Contains("DynamicAttachHint"));
         }
 
+        /// <summary>Round 155: a hint in parts is the screen's one hint, and its parts matter only where the game changes the screen in place.</summary>
+        [Fact]
+        public void AHintInPartsNeedsAChangeInPlace_AndIsTheOnlyHint()
+        {
+            ScreenDescriptor screen = ListScreen();
+            screen.AttachHintParts = (vm, log) => new[] { "Up and down browse." };
+            screen.ReannounceOnPropertyChange = new[] { "Title" };
+            Assert.Empty(Problems(screen));
+
+            screen.AttachHint = "Fixed.";
+            Assert.Contains(Problems(screen), p => p.Contains("AttachHintParts") && p.Contains("AttachHint "));
+
+            screen.AttachHint = null;
+            screen.DynamicAttachHint = (vm, log) => "Live.";
+            Assert.Contains(Problems(screen), p => p.Contains("AttachHintParts") && p.Contains("DynamicAttachHint"));
+
+            screen.DynamicAttachHint = null;
+            screen.ReannounceOnPropertyChange = new string[0];
+            Assert.Contains(Problems(screen), p => p.Contains("AttachHintParts") && p.Contains("ReannounceOnPropertyChange"));
+
+            screen.ReannounceOnPropertyChange = new[] { "Title" };
+            screen.ReannounceRestartsScreen = true;
+            Assert.Contains(Problems(screen), p => p.Contains("AttachHintParts") && p.Contains("ReannounceRestartsScreen"));
+        }
+
         [Fact]
         public void ItemOptionsNeedAList()
         {

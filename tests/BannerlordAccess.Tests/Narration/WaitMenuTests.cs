@@ -103,22 +103,6 @@ namespace BannerlordAccess.Tests.Narration
                 play.Said(() => play.Report("ContextText")));
         }
 
-        [Fact]
-        public void AMenuThatChangesInPlace_WithOptionsBeforeAndAfter_KeepsItsHintToItself()
-        {
-            _menu.TitleText = "Town Center";
-            _menu.ContextText = "You have arrived at Lycaron.";
-            _menu.ItemList.Add(new FakeGameMenuItemVM("Go to the backstreet"));
-            ScreenInPlay play = Open();
-            _menu.TitleText = "Backstreet";
-            _menu.ContextText = "You are in the backstreets.";
-            _menu.ItemList.Add(new FakeGameMenuItemVM("Back to town center", leaves: true));
-
-            Assert.Equal(
-                new[] { "Backstreet. You are in the backstreets." },
-                play.Said(() => play.Report("ContextText")));
-        }
-
         /// <summary>Round 153: the map's keys that the hint names under the wait are the player's.</summary>
         [Fact]
         public void TheMapsKeysTheHintNames_AreThePlayers()

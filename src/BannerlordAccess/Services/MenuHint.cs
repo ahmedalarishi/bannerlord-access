@@ -9,7 +9,8 @@ namespace BannerlordAccess.Services
     /// carries the key's sign: "Leave" in a town, "Back to town center" in its keep, and none
     /// where bandits block the way (MapScreen.OnFrameTick and GameMenuVM.Refresh, read from the
     /// game's code, v1.5.7). Every menu said the settlement panel and leaving the settlement
-    /// before.
+    /// before. Each key's words are a part of their own (round 155): where the game changes the
+    /// menu in place, only the parts that changed are said behind its text.
     /// </summary>
     public static class MenuHint
     {
@@ -35,29 +36,29 @@ namespace BannerlordAccess.Services
         /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
         /// <param name="timeRuns">Whether the game runs time in the menu and reads its own time keys there.</param>
         /// <param name="keys">The keys the player has, which the hint names. Left out, the keys as they come.</param>
-        internal static string Compose(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null)
+        internal static IReadOnlyList<string> Parts(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null)
         {
-            var pieces = new List<string>();
+            var parts = new List<string>();
             if (hasOptions)
             {
-                pieces.Add(Browse);
+                parts.Add(Browse);
             }
             else if (timeRuns)
             {
-                pieces.Add(KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), TimeRuns));
+                parts.Add(KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), TimeRuns));
             }
 
             if (panel != null)
             {
-                pieces.Add($"Slash opens the {panel}");
+                parts.Add($"Slash opens the {panel}.");
             }
 
             if (!string.IsNullOrWhiteSpace(leaveOption))
             {
-                pieces.Add($"Tab chooses {leaveOption}");
+                parts.Add(Sentences.Finish($"Tab chooses {leaveOption}"));
             }
 
-            return Sentences.Finish(Sentences.Join(pieces));
+            return parts;
         }
 
         /// <summary>The panel the game shows beside a menu of this overlay type (GameMenu.MenuOverlayType, v1.5.7), by the mod's name for it; null for none.</summary>
