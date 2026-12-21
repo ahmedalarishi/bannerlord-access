@@ -590,5 +590,44 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, ((FakePerk)oneHanded.Perks[0]).SelectionsStarted);
             Assert.Equal(0, ((FakePerk)oneHanded.Perks[1]).SelectionsStarted);
         }
+
+        /// <summary>
+        /// Round 155, the owner's answer: Space on a perk that cannot be chosen read its whole row
+        /// again, description and all. The game gives no reason there (PerkVM.ExecuteStartSelection,
+        /// read from the game's code, v1.5.7), so Space says the short name and the state.
+        /// </summary>
+        [Fact]
+        public void Space_on_a_perk_that_cannot_be_chosen_says_its_name_and_its_state()
+        {
+            ListSource source = OneHandedWithAPerkInEachState();
+            var navigator = new ListNavigator(source);
+            int locked = source.Count() - 5;
+
+            Assert.Equal("Wrapped Handles, locked.", Refused(navigator, locked));
+            Assert.True(navigator.Activate(locked + 1).Activated);
+            Assert.Equal("Trained Hands, active.", Refused(navigator, locked + 2));
+            Assert.Equal("Shield Bash, not chosen.", Refused(navigator, locked + 3));
+            Assert.Equal("Counter Weight, choose the earlier perk first.", Refused(navigator, locked + 4));
+        }
+
+        /// <summary>The same for an attribute with no point to give: its name and its value, without the skills it governs.</summary>
+        [Fact]
+        public void Space_on_an_attribute_with_no_point_to_give_says_its_name_and_its_value()
+        {
+            (FakeSheet sheet, FakeAttribute vigor, _, _) = Polmarc();
+            vigor.CanAddPoint = false;
+            var navigator = new ListNavigator(KnownScreens.CreateCharacterSheetSource(sheet, Log)!);
+
+            Assert.Equal("Vigor: 4.", Refused(navigator, 5));
+            Assert.Equal(0, vigor.PointsAdded);
+        }
+
+        /// <summary>What Space answers on a row where the game takes nothing.</summary>
+        private static string Refused(ListNavigator navigator, int index)
+        {
+            ActivationResult result = navigator.Activate(index);
+            Assert.False(result.Activated);
+            return result.Announcement;
+        }
     }
 }

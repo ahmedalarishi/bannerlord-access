@@ -9,6 +9,9 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
+        /// <summary>The one state in which the game opens its perk chooser (PerkVM.PerkStates.EarnedButNotSelected, v1.5.7).</summary>
+        private const int PerkReadyToChoose = 1;
+
         /// <summary>
         /// A perk's state in words, by the game's PerkVM.PerkStates (read from the game's
         /// code, v1.5.7): not earned, earned and ready, chosen, its other choice taken, and
@@ -19,7 +22,7 @@ namespace BannerlordAccess.Narration
             switch (state)
             {
                 case 0: return Services.ShortWords.Locked();
-                case 1: return Services.StateWords.PerkReadyToChoose();
+                case PerkReadyToChoose: return Services.StateWords.PerkReadyToChoose();
                 case 2: return Services.StateWords.PerkActive();
                 case 3: return Services.StateWords.PerkNotChosen();
                 case 4: return Services.StateWords.PerkEarlierPerkFirst();
@@ -133,7 +136,7 @@ namespace BannerlordAccess.Narration
                 return string.Join(", ", parts);
             }
 
-            string PerkRowText(object perk)
+            string PerkName(object perk)
             {
                 // The real localized name lives on the underlying PerkObject
                 // (PropertyObject.Name, verified); the VM's PerkId is an internal
@@ -147,9 +150,16 @@ namespace BannerlordAccess.Narration
                     name = Services.CamelCase.Split(cut >= 0 ? id.Substring(cut + 1) : id);
                 }
 
+                return name!;
+            }
+
+            int PerkState(object perk) => ReflectionAccess.ReadProperty<int>(perk, "PerkState", log);
+
+            string PerkRowText(object perk)
+            {
                 int level = ReflectionAccess.ReadProperty<int>(perk, "Level", log);
-                string state = DescribePerkState(ReflectionAccess.ReadProperty<int>(perk, "PerkState", log));
-                string text = $"{name}, at {level}";
+                string state = DescribePerkState(PerkState(perk));
+                string text = $"{PerkName(perk)}, at {level}";
                 if (state.Length > 0)
                 {
                     text = $"{text}, {state}";
@@ -158,6 +168,47 @@ namespace BannerlordAccess.Narration
                 // Sighted players read the description on hover — it rides the row here.
                 string? description = ReflectionAccess.ReadPropertyAsText(perk, "Perk.Description", log);
                 return string.IsNullOrWhiteSpace(description) ? text : $"{text}. {description}";
+            }
+
+            // "Vigor: 4". The view model's Name is the abbreviation ("VIG") and its Description
+            // a composite ending in the sighted panel's bound-skills intro line (both verified,
+            // field round 44); the underlying AttributeType, a PropertyObject, carries the pure
+            // full name and description.
+            string AttributeWithValue(object attribute)
+            {
+                string? name = ReflectionAccess.ReadPropertyAsText(attribute, "AttributeType.Name", log);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = ReflectionAccess.ReadProperty<string>(attribute, "Name", log) ?? "Attribute";
+                }
+
+                return $"{name}: {ReflectionAccess.ReadProperty<int>(attribute, "AttributeValue", log)}";
+            }
+
+            // Why Space does nothing on a row. A skill whose focus cannot rise says the game's
+            // reason (round 154). For a perk that cannot be chosen and an attribute with no
+            // point to give the game has none, so they say the short name and the state
+            // (round 155, the owner's answer). Null where Space does something.
+            string? WhySpaceDoesNothing(string kind, object item)
+            {
+                switch (kind)
+                {
+                    case "skill":
+                    case "skillRow":
+                        return ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log)
+                            ? null
+                            : WhyNoFocus(item, log);
+                    case "attribute":
+                        return ReflectionAccess.ReadProperty<bool>(item, "CanAddPoint", log)
+                            ? null
+                            : AttributeWithValue(item) + ".";
+                    case "perk":
+                        return PerkState(item) == PerkReadyToChoose
+                            ? null
+                            : $"{PerkName(item)}, {DescribePerkState(PerkState(item))}.";
+                    default:
+                        return null;
+                }
             }
 
             List<(string? FixedText, object? Item, string Kind)> Flatten()
@@ -312,20 +363,11 @@ namespace BannerlordAccess.Narration
                         return HeroRowText();
                     case "attribute":
                     {
-                        // The VM's Name is the ABBREVIATION ("VIG") and its Description a
-                        // composite ending in the sighted panel's bound-skills intro line
-                        // (both verified, field round 44) — the underlying AttributeType
-                        // (a PropertyObject) carries the pure full name and description.
-                        string? name = ReflectionAccess.ReadPropertyAsText(entry.Item, "AttributeType.Name", log);
-                        if (string.IsNullOrWhiteSpace(name))
+                        string text = AttributeWithValue(entry.Item!);
+                        if (ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log))
                         {
-                            name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Attribute";
+                            text += ", can increase";
                         }
-
-                        int value = ReflectionAccess.ReadProperty<int>(entry.Item, "AttributeValue", log);
-                        string text = ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log)
-                            ? $"{name}: {value}, can increase"
-                            : $"{name}: {value}";
 
                         // The governed skills, as the sighted inspect panel shows them.
                         var governed = new List<string>();
@@ -397,19 +439,12 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
+                    // A perk or an attribute that takes nothing has answered already: its refusal below.
                     (_, object? item, string kind) = flat[index];
                     switch (kind)
                     {
                         case "attribute":
-                            if (ReflectionAccess.ReadProperty<bool>(item, "CanAddPoint", log))
-                            {
-                                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAddAttributePoint", log);
-                            }
-                            else
-                            {
-                                log.Debug("Attribute point not addable here.");
-                            }
-
+                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAddAttributePoint", log);
                             break;
                         case "skillRow":
                         case "skill":
@@ -424,20 +459,10 @@ namespace BannerlordAccess.Narration
 
                             break;
                         case "perk":
-                            // Only "ready to choose" perks open the game's chooser.
-                            if (ReflectionAccess.ReadProperty<int>(item, "PerkState", log) == 1)
-                            {
-                                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteStartSelection", log);
-                            }
-                            else
-                            {
-                                log.Debug("Perk is not in a selectable state.");
-                            }
-
+                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteStartSelection", log);
                             break;
                     }
                 },
-                // Round 154: a skill whose focus cannot rise says why, in the game's words.
                 activationRefusalAt: index =>
                 {
                     var flat = Flatten();
@@ -447,10 +472,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     (_, object? item, string kind) = flat[index];
-                    return (kind == "skill" || kind == "skillRow") && item != null
-                        && !ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log)
-                        ? WhyNoFocus(item, log)
-                        : null;
+                    return item == null ? null : WhySpaceDoesNothing(kind, item);
                 },
                 itemAt: index =>
                 {

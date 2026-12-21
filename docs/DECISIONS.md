@@ -164,7 +164,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
 - A menu that the game changes in place says, after its new text, only the keys that changed: "Tab chooses Back to town center." in a keep. The owner's word. [155]
 - A row of the trade screen that the game cannot move, as in a warehouse, gives the game's words as its reason, "This item cannot be traded or discarded", and leaves out the count and the price. The owner's word. The screen hides the count, the price and the arrow on such a row; the words are the hint the game keeps for that arrow, and shows on a worn item. [155]
-- Space on a perk that cannot be chosen, or on an attribute with no point to give, says the short name and the state: "Warrior's Diet, not chosen." The owner's word. To build. [155]
+- Space on a perk that cannot be chosen, or on an attribute with no point to give, says the short name and the state: "Warrior's Diet, not chosen.", "Vigor: 4." The owner's word; the game gives no reason there. [155]
 - The town management screen's queue says "-2147483648%" where the game shows it, on a building at its top level: the game's own text. The owner's word. [155]
 - Period on each of a sweep's four sounds ends with the key that starts a sweep, the player's where it was changed: the owner's word. [153, 155]
 

@@ -1492,7 +1492,8 @@ browses as one list:
 - The Attributes section: each attribute with its value, "can increase" when a point
   can go into it, the skills it governs, and its description. Attributes are spoken
   by their full names ("Vigor"), while the screen itself shows abbreviations like
-  "VIG". Space spends an attribute point on the focused attribute.
+  "VIG". Space spends an attribute point on the focused attribute. With no point to
+  give, Space says its name and value alone, "Vigor: 4."
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
   focus". Space spends a focus point on the focused skill. Where none can go, Space
   says the game's reason, as its grey button's hint has it: "You don't have enough
@@ -1506,7 +1507,8 @@ browses as one list:
 
 When a perk reads "ready to choose", press Space on it: the game's own chooser opens
 and reads each candidate with its full name, role, and description. Space picks one,
-and the chooser closes.
+and the chooser closes. On any other perk Space says its name and state alone:
+"Warrior's Diet, not chosen."
 
 Spent points stay pending until you leave: Enter saves and closes the screen,
 Escape cancels. The game's own reset of pending points has no key on the keyboard.
