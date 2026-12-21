@@ -7,14 +7,13 @@ The part of `docs/FIELD-TESTS.md` for the places you walk in: a town, a tavern a
 - **S4.** With the head model on (A2), walk with the path beacon. To tell me: is a path a little to one side easier to tell from straight ahead than before. [111]
 - **S7.** Someone greeting. Expect: "greeting someone". [98]
 - **S8.** Someone waiting at a spot reads "standing"; someone on the way into a seat "sitting down"; a seat that is not a chair is named, as in "sitting on a log". [95]
-- **S9.** F at a busy person from behind. Expect: "Tavern Keeper is busy, cooking. Come around to face them.", with "busy" said once. [94]
-- **S10.** Look at someone who sits or works and whom you are not facing. Expect ", busy" after the name. In the Apostrophe list: "Tavern Keeper, busy, come around to face them". [92]
+- **S10.** Someone who sits or works and whom you are not facing, in the Apostrophe list. Expect: "Tavern Keeper, busy, come around to face them". The look at such a person, "Ransom Broker, busy", and F from behind them are in round 158's log. [92]
 - **S11.** Look at an item. Expect the game's own prompt, such as "Bodkin Arrows, 23 of 30, Fill" or "Hunting Bow, Equip, Hold F Select Item to Replace". F on an item the game refuses: the game's reason, or "not available". Log: a "Focus prompt for" line shows the game's raw prompt for the item. [92]
 - **S12.** Escape in a conversation, then "Return to the Game". Expect: "Conversation", and the talk carries on. [94]
 - **S13.** Enter on "Return to the Game" in the pause menu, also the pause menu that appears when the game window loses focus. Expect: the event log does not open by itself. [96]
 - **S14.** A weapon with two uses in hand (a javelin, a throwing axe, a long sword): X. Expect: "One Handed Polearm mode.", and X again "Javelin mode.". A short press of U does the same. Log: "Weapon mode changed" marks each change; an X press without that line means the game refused the switch. "No other mode.", with a one-use weapon, is in round 149's log. [96]
 - **S16.** Choose a chair with Apostrophe, walk away, press F. Expect: "Chair is no longer in reach." [87]
-- **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
+- **S17.** A seat someone is walking to. Expect ", reserved" after its name. "The seat is taken.", on F beside a seat someone sits on, is in round 158's log. [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. The first stop, at a town's gate, is in the log of round 136, a second, on the way to a person, in round 154's; more decide it. [121, 136]
@@ -23,7 +22,7 @@ The part of `docs/FIELD-TESTS.md` for the places you walk in: a town, a tavern a
 - **S35.** With pulses on, switch "Things in pulses" on, in a town or a tavern. Expect doors, seats, items and horses to ping once in a second and a half each, as the people do, however near they are; nearer is higher and louder. Period on the row explains it. To tell me: is that calm enough to leave on. [149]
 - **S36.** In any scene, take a shield after your weapon. Expect the weapon not named again, and "Hands empty." only when the hand stays empty. Log: one "Spoke" line for each. A weapon named once as it comes into your hand, and the line about the keys only once a talk that the scene begins with is over, are in round 154's log. [149]
 - **S37.** Over the edge of the area, stay out once: the last five seconds are counted, and the game takes you out. To tell me: does the way back lead in, and does the count get in the way of an answer you asked for? The warning, "You are leaving the area! 10 seconds. Back: behind you to the right, 1 meter", and "Back inside." are confirmed, in a siege. Log: "Outside the area at", once a second. [149, 156]
-- **S39.** A dungeon with prisoners, by "Enter the dungeon" on a town's or a castle's menu. At the door, Right bracket through the people. Expect each prisoner by name, with the way to them, after the guards who stand near. In a town's center, the notables and the smith are in the lists from anywhere as well. Log: the names in the "Spoke" lines of the bracket presses. [156]
+- **S39.** A town's center: Right bracket through the people, from anywhere. Expect the notables and the smith among them by name. A dungeon's prisoners, named from its door, are confirmed. Log: the names in the "Spoke" lines of the bracket presses. [156]
 - **S38.** A weapon rack, such as the training field's: F to take a weapon. Expect no "Hands empty." while you use the rack; a weapon you drop still says it. [150]
 - **S31.** In an arena, before you join a practice round: the bracket lists, and Slash. Expect the fighters under Neutral, with the coo; under Friendly only your own people; and no spectator anywhere: not in a list, not in a sweep, not in pulses. Then join a round: the fighters are under Hostile, with the growl. Log: a sweep's line counts its targets, "N of M targets"; in round 145's log M was 263 in an arena, and it should be far fewer now. [145]
 - **S32.** With pulses on, at the moment a practice round begins. Expect each fighter near you to growl right away, the nearer the faster, and not only a second or two later. [145]
@@ -46,7 +45,6 @@ The part of `docs/FIELD-TESTS.md` for the places you walk in: a town, a tavern a
 
 - **H2.** Comma on a horse turns you to its body, not its feet. [97]
 - **H4.** Look at a horse the game will not let you ride. Expect its reason, such as "Riding Skill Not Adequate To Mount". The prompt "Rouncey, Mount" is in round 149's log. [92]
-- **H6.** On a horse, M twice on a straight way. Expect "Turning your horse." only where there is something to turn: not on the second press, while the horse heads there already. [149]
 
 ## A fight
 
