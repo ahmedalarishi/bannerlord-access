@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 161: the answers of round 160](round-0161-the-answers-of-round-160.md)
 - [Round 160: the four silent screens of the campaign](round-0160-the-four-silent-screens-of-the-campaign.md)
 - [Round 159: story notices with buttons, and the map from every menu](round-0159-story-notices-with-buttons-and-the-map-from-every-menu.md)
 - [Round 158: the kingdom's lists, the map's notices and the siege](round-0158-the-kingdoms-lists-the-notices-and-the-siege.md)
