@@ -16,7 +16,8 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// own rule for that kind of name, which keeps Done grey and gives the reason as the name
     /// is typed. A screen's own text field would hear the mod's keys as well; the dialog takes
     /// the keyboard for itself. The smithy's weapon begins empty (round 139); a name in
-    /// character creation begins as it stands.
+    /// character creation begins as it stands. An amount begins empty too, and is held to a
+    /// rule of the mod's (round 158): the game's own dialogs of this kind ask for names alone.
     /// </summary>
     internal sealed class NameDialogAdapter : INameDialog
     {
@@ -53,6 +54,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             NameKind.Hero => CampaignUIHelper.IsStringApplicableForHeroName,
             NameKind.Clan => FactionHelper.IsClanNameApplicable,
+            NameKind.Amount => AmountRule,
             _ => ItemRule,
         };
 
@@ -60,6 +62,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             Tuple<bool, TextObject> answer = CampaignUIHelper.IsStringApplicableForItemName(name);
             return Tuple.Create(answer.Item1, answer.Item2.ToString());
+        }
+
+        private static Tuple<bool, string> AmountRule(string typed)
+        {
+            string? refusal = TypedAmount.Refusal(typed);
+            return Tuple.Create(refusal == null, refusal ?? string.Empty);
         }
     }
 }

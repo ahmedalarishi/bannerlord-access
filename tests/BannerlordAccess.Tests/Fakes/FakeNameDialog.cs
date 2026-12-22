@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
 {
-    /// <summary>The game's dialog for a name as the tests have it (round 150): it keeps what it was asked, and the test answers it.</summary>
+    /// <summary>The game's dialog for a name or an amount as the tests have it (rounds 150 and 158): it keeps what it was asked, and the test answers it.</summary>
     public sealed class FakeNameDialog : INameDialog
     {
+        /// <summary>The titles of all dialogs asked for, in order.</summary>
+        public List<string> AskedTitles { get; } = new List<string>();
+
         /// <summary>The rule the last dialog held the name to; null while none was asked for.</summary>
         public NameKind? AskedKind { get; private set; }
 
@@ -22,6 +26,7 @@ namespace BannerlordAccess.Tests.Fakes
         {
             AskedKind = kind;
             AskedTitle = title;
+            AskedTitles.Add(title);
             AskedStart = startsWith;
             Answer = named;
         }

@@ -523,6 +523,7 @@ namespace BannerlordAccess.Narration
                 popupOutcomeAt: index => index < prefix ? null : inner?.PopupOutcomeAt?.Invoke(index - prefix),
                 detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix),
                 putBackAt: index => index < prefix ? null : inner?.PutBackAt?.Invoke(index - prefix),
+                enterAt: index => index < prefix ? null : inner?.EnterAt?.Invoke(index - prefix),
                 marksAt: inner?.MarksAt == null
                     ? (Func<int, RowMarks>?)null
                     : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix),

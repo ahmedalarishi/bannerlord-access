@@ -25,7 +25,8 @@ namespace BannerlordAccess.Narration
             object? identity = null,
             string? sound = null,
             Func<string?>? details = null,
-            Func<string?>? putBack = null)
+            Func<string?>? putBack = null,
+            Func<string?>? enter = null)
         {
             Text = text;
             Adjust = adjust;
@@ -43,12 +44,13 @@ namespace BannerlordAccess.Narration
             Sound = sound;
             Details = details;
             PutBack = putBack;
+            Enter = enter;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack);
+            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack, Enter);
 
         /// <summary>
         /// A heading over the rows that follow: read with "heading", a stop for the heading key
@@ -105,6 +107,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Backspace: the row's default back, and what came of it (ListSource.PutBackAt).</summary>
         public Func<string?>? PutBack { get; }
+
+        /// <summary>What Enter does on this row, whatever it does on the screen's others (ListSource.EnterAt).</summary>
+        public Func<string?>? Enter { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -200,6 +205,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].PutBack?.Invoke() : null;
+                },
+                enterAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Enter : null;
                 },
                 marksAt: index =>
                 {

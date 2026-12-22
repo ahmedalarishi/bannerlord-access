@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -13,6 +14,8 @@ namespace BannerlordAccess.Narration
     /// Left/Right set how many of a stack or how much gold BEFORE offering (the
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
+    /// On gold Enter asks for the amount instead, which is typed (round 158, the owner's
+    /// answer); Hooks/HarmonyPatches/BarterEnterPatch.cs holds the proposal back there.
     /// Every row has an identity (round 147), its list and the game's own object, which an
     /// offered thing has in both of its lists: taking one back shortens the offers, and the
     /// cursor there then stood on another thing, which the next Space took back too.
@@ -37,12 +40,20 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's word for the kind of a thing that is an item (ItemBarterable.StringID, read from the game's code, v1.5.7).</summary>
         private const string ItemKind = "item_barterable";
 
-        private readonly object _viewModel;
+        /// <summary>The same for gold (GoldBarterable.StringID).</summary>
+        private const string GoldKind = "gold_barterable";
 
-        internal BarterList(object viewModel, LogService log)
+        private readonly object _viewModel;
+        private readonly INameDialog _dialog;
+
+        /// <summary>The gold whose amount was asked for and answered, and that was not said yet.</summary>
+        private object? _answered;
+
+        internal BarterList(object viewModel, INameDialog dialog, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
+            _dialog = dialog;
         }
 
         /// <summary>The rows, made anew from the screen at each read: the offer's appeal, each side's pools, then the two offers.</summary>
@@ -71,9 +82,11 @@ namespace BannerlordAccess.Narration
         /// null for gold, a prisoner, a fief and a promise.
         /// </summary>
         internal static object? ItemBehind(object row, LogService log) =>
-            ReflectionAccess.ReadPropertyAsText(row, "BarterableType", log) == ItemKind
-                ? ReflectionAccess.ReadProperty<object>(row, "Barterable", log)
-                : null;
+            IsOf(row, ItemKind, log) ? ReflectionAccess.ReadProperty<object>(row, "Barterable", log) : null;
+
+        /// <summary>Whether a row stands for a thing of that kind, by the game's word for the kind.</summary>
+        private static bool IsOf(object row, string kind, LogService log) =>
+            ReflectionAccess.ReadPropertyAsText(row, "BarterableType", log) == kind;
 
         /// <summary>
         /// What a thing is called. An item goes by its name with its quality, "Masterwork Spatha",
@@ -126,8 +139,53 @@ namespace BannerlordAccess.Narration
                 disabled: () => !Is(item, "IsItemTransferrable"),
                 item: () => item,
                 identity: (listProperty, item),
-                marks: Is(item, "IsMultiple") ? RowMarks.Scale : RowMarks.None);
+                marks: Is(item, "IsMultiple") ? RowMarks.Scale : RowMarks.None,
+                enter: IsOf(item, GoldKind, Log) ? () => AskForTheAmount(item) : null);
         }
+
+        /// <summary>
+        /// Enter on gold: the game's dialog for a text asks how much, under the row's own words,
+        /// which have the amount as it stands and the most there is. Its box is empty: the game
+        /// does not select what stands in one as it opens, and a number would be written behind
+        /// it (EditableTextWidget, read from the game's code, v1.5.7). The dialog opens as Enter
+        /// comes up, and that Enter does not confirm it: a layer that takes the keyboard forgets
+        /// what was down before, and hears no release of it (ScreenLayer.HandleGainFocus and
+        /// InputContext, v1.5.7).
+        /// </summary>
+        private string? AskForTheAmount(object gold)
+        {
+            _dialog.Ask(NameKind.Amount, RowText(gold), string.Empty, typed =>
+            {
+                if (TypedAmount.Read(typed) is int amount)
+                {
+                    SetAmount(gold, amount);
+                }
+
+                _answered = gold;
+            });
+            return null;
+        }
+
+        /// <summary>The gold's row with the amount it has now, once, after the dialog was answered (ListSource.WhatHappened).</summary>
+        internal string? WhatHappened()
+        {
+            object? gold = _answered;
+            _answered = null;
+            return gold == null ? null : RowText(gold);
+        }
+
+        /// <summary>Sets how many of a stack, as the slider would: at least one, and at most as many as there are.</summary>
+        private void SetAmount(object stack, int amount) =>
+            Write(stack, "CurrentOfferedAmount", Math.Max(1, Math.Min(Number(stack, "TotalItemCount"), amount)));
+
+        /// <summary>
+        /// How many of a stack, both numbers in full. The screen has them so in the box that takes
+        /// the amount and on the pile, and shortens them beside the slider from ten thousand on,
+        /// "43.1k" (BarterOfferItemTuple and BarterItemTuple, read from the game's files, v1.5.7).
+        /// After a typed amount the short form could not say which number was set (round 158).
+        /// </summary>
+        private string HowMany(object stack) =>
+            $"{Number(stack, "CurrentOfferedAmount")} of {Number(stack, "TotalItemCount")} to offer";
 
         /// <summary>
         /// In or out of the offer. The game sets the amount of a stack back to one as the stack
@@ -158,8 +216,7 @@ namespace BannerlordAccess.Narration
             string text = NameOf(item);
             if (Is(item, "IsMultiple"))
             {
-                text += $", {Text(item, "CurrentOfferedAmountText")} of "
-                    + $"{Text(item, "TotalItemCountText")} to offer";
+                text += ", " + HowMany(item);
             }
 
             if (Is(item, "IsOffered"))
@@ -186,14 +243,10 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                int total = Number(item, "TotalItemCount");
-                int current = Number(item, "CurrentOfferedAmount");
-                int target = Math.Max(1, Math.Min(total, current + direction));
-                Write(item, "CurrentOfferedAmount", target);
+                SetAmount(item, Number(item, "CurrentOfferedAmount") + direction);
             }
 
-            return $"{Text(item, "CurrentOfferedAmountText")} of "
-                + $"{Text(item, "TotalItemCountText")} to offer";
+            return HowMany(item);
         }
     }
 }

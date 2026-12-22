@@ -31,7 +31,8 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? soundAt = null,
             Func<string?>? whatHappened = null,
             Func<IReadOnlyList<RowMarks>>? allMarks = null,
-            Func<int, string?>? putBackAt = null)
+            Func<int, string?>? putBackAt = null,
+            Func<int, Func<string?>?>? enterAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -55,6 +56,7 @@ namespace BannerlordAccess.Narration
             WhatHappened = whatHappened;
             AllMarks = allMarks;
             PutBackAt = putBackAt;
+            EnterAt = enterAt;
         }
 
         public Func<int> Count { get; }
@@ -194,5 +196,14 @@ namespace BannerlordAccess.Narration
         /// without one, which leaves the key alone.
         /// </summary>
         public Func<int, string?>? PutBackAt { get; }
+
+        /// <summary>
+        /// What Enter does on the row itself (round 158), as something to run, which says what
+        /// came of it or null. A row that has one has the key to itself even where the screen
+        /// leaves Enter to the game: a barter's gold asks for its amount, and on every other row
+        /// the game's Enter proposes the deal. Asked without being run, to know whose the key
+        /// is. Null, the delegate or its answer: Enter is the screen's, as ever.
+        /// </summary>
+        public Func<int, Func<string?>?>? EnterAt { get; }
     }
 }

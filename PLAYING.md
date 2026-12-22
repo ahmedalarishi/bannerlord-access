@@ -338,7 +338,7 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 ## Typing text
 
-Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names.
+Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names, the gold of a barter.
 
 Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet.
 
@@ -1016,11 +1016,11 @@ and sometimes fiefs or promises. The screen announces itself as "Barter" with th
 other person's name.
 
 The list starts with the offer appeal: how favorably the other side values what
-they would get against what they would give, recalculated on every change; higher
-means they are more likely to accept. Then come both sides' offerable things
-grouped by owner and category, and finally what each side has already put on the
-table ("Offered by..."). Press Space on anything to move it in or out of the offer. It
-says what it did: "Offered Sumpter Horse.", "Took back 500 Denars."
+they would get against what they would give, recalculated on every change. At 100
+percent and more they accept. Then come both sides' offerable things, grouped by owner
+and category, and finally what each side has already put on the table ("Offered by...").
+Press Space on anything to move it in or out of the offer. It says what it did: "Offered
+Sumpter Horse.", "Took back 500 Denars."
 An item goes by its name with its quality, as in a trade: "Masterwork Spatha". Period
 reads its stats. Ctrl plus Period on a prisoner, a fief or a kingdom opens its page in
 the encyclopedia.
@@ -1031,9 +1031,17 @@ way, with Left and Right where the thing stands, and the appeal follows at once.
 things become unavailable while an incompatible thing is offered; those read as
 disabled.
 
-Enter proposes the deal (the other side accepts or refuses, and the outcome is
-read), and Escape calls the whole thing off, on the map and in a scene. The game's own
-reset of the table has no key on the keyboard: Space takes each thing back off the table.
+For gold, yours or theirs, you can type the amount too. Enter on the gold opens a text
+dialog named after the row: "Denars, 1 of 43125 to offer". Its box is empty. Type the
+number, and Enter sets it: you hear the row with the amount that was set. More than there
+is sets all there is. Escape leaves the amount as it was, and so does Enter on an empty
+box. Space then offers the amount. Where the gold is on the table already, the offer
+changes at once.
+
+On every other row Enter proposes the deal. The game lets you do that only once the other
+side would accept; while the appeal is below 100 percent, Enter does nothing. Escape calls
+the whole thing off, on the map and in a scene. The game's own reset of the table has no
+key on the keyboard: Space takes each thing back off the table.
 
 ## The smithy
 

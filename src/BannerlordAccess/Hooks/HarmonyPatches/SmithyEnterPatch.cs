@@ -1,5 +1,3 @@
-using System;
-using BannerlordAccess.Services;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 
@@ -18,23 +16,15 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     [HarmonyPatch(typeof(CraftingVM), nameof(CraftingVM.ExecuteConfirm))]
     internal static class SmithyEnterPatch
     {
-
         private static bool Prefix(CraftingVM __instance, ref (bool, bool) __result)
         {
-            try
+            if (ModsEnter.GoesOnToTheGame(__instance))
             {
-                if (PatchContext.Keys.CameUp(ScreenActions.Confirm) && PatchContext.Coordinator?.TakesEnterFrom(__instance) == true)
-                {
-                    __result = (false, false);
-                    return false;
-                }
-            }
-            catch (Exception exception)
-            {
-                PatchContext.Log.ErrorOnce("The smithy's Enter prefix failed (further failures suppressed).", exception);
+                return true;
             }
 
-            return true;
+            __result = (false, false);
+            return false;
         }
     }
 }

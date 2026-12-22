@@ -235,6 +235,9 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's own sound for this row's button (ListSource.SoundAt); null when the click will do.</summary>
         public string? SoundAt(int index) => index < 0 ? null : _source.SoundAt?.Invoke(index);
 
+        /// <summary>What Enter does on the row itself (ListSource.EnterAt), not run; null where Enter is the screen's.</summary>
+        public Func<string?>? EnterAt(int index) => index < 0 ? null : _source.EnterAt?.Invoke(index);
+
         /// <summary>
         /// From the screen's main row, and from no other, the cursor goes to the row with this
         /// identity, without a word (ScreenDescriptor.PopupClosedRow).

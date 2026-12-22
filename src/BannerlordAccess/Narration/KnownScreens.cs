@@ -34,7 +34,8 @@ namespace BannerlordAccess.Narration
         /// weapon's name go through <paramref name="smithy"/> (round 139). The board game
         /// reads its board and makes its moves through <paramref name="boardGame"/> (round
         /// 142). The game's dialog for a name is <paramref name="names"/>: the smithy's, and
-        /// character creation's for the hero and the clan (round 150). In a scene, the order overlay reads the order panel through
+        /// character creation's for the hero and the clan (round 150). A barter's gold asks it for
+        /// an amount (round 158). In a scene, the order overlay reads the order panel through
         /// <paramref name="readOrderPanel"/>, which asks the game's scene for the mod's
         /// behavior in it; without one it reads the panel's sets alone. The warning at the edge
         /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back. A hint that names
@@ -56,7 +57,7 @@ namespace BannerlordAccess.Narration
             RegisterCharacterCreation(registry, names);
             RegisterAppearance(registry);
             RegisterConversations(registry);
-            RegisterTrade(registry, itemPopup);
+            RegisterTrade(registry, itemPopup, names);
             RegisterSettlement(registry);
             RegisterJournal(registry);
             RegisterClan(registry);

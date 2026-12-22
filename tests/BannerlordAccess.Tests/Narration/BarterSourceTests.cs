@@ -42,10 +42,11 @@ namespace BannerlordAccess.Tests.Narration
 
             public int TotalItemCount { get; set; } = 1;
 
-            // The game writes an amount below ten thousand in full (CampaignUIHelper, v1.5.7).
-            public string CurrentOfferedAmountText => $"{CurrentOfferedAmount}";
+            // The game shortens an amount from ten thousand on, for the slider
+            // (CampaignUIHelper.GetAbbreviatedValueTextFromValue, read from the game's code, v1.5.7).
+            public string CurrentOfferedAmountText => Shortened(CurrentOfferedAmount);
 
-            public string TotalItemCountText => $"{TotalItemCount}";
+            public string TotalItemCountText => Shortened(TotalItemCount);
 
             public bool IsOffered { get; set; }
 
@@ -96,6 +97,8 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteAddOffered() => Added++;
 
             public void ExecuteRemoveOffered() => Removed++;
+
+            private static string Shortened(int amount) => amount < 10000 ? $"{amount}" : $"{amount / 1000}k";
         }
 
         private const string Barterables = "TaleWorlds.CampaignSystem.BarterSystem.Barterables.";
@@ -175,17 +178,21 @@ namespace BannerlordAccess.Tests.Narration
         private static FakeBarter SimpleDeal()
         {
             var barter = new FakeBarter();
-            barter.LeftGoldList.Add(new FakeBarterItem("Denars")
-            {
-                BarterableType = "gold_barterable",
-                Barterable = new FakeGold(),
-                IsMultiple = true,
-                TotalItemCount = 1500,
-                Offer = barter.LeftOfferList,
-            });
+            barter.LeftGoldList.Add(Gold(1500, barter.LeftOfferList));
             barter.RightItemList.Add(Item("Sumpter Horse", offer: barter.RightOfferList));
             return barter;
         }
+
+        /// <summary>The row of a side's gold.</summary>
+        private static FakeBarterItem Gold(int count, List<FakeBarterItem>? offer = null) =>
+            new FakeBarterItem("Denars")
+            {
+                BarterableType = "gold_barterable",
+                Barterable = new FakeGold(),
+                IsMultiple = count > 1,
+                TotalItemCount = count,
+                Offer = offer,
+            };
 
         /// <summary>The row of an item, whose name on it is the plain one.</summary>
         private static FakeBarterItem Item(string name, string? quality = null, int count = 1, List<FakeBarterItem>? offer = null) =>
@@ -198,12 +205,18 @@ namespace BannerlordAccess.Tests.Narration
                 Offer = offer,
             };
 
-        /// <summary>The registered screen, with the game's item popup as a test sets it.</summary>
-        private static ScreenDescriptor Screen(IItemPopup? popup = null)
+        /// <summary>The game's dialog that asks for the amount of gold.</summary>
+        private readonly FakeNameDialog _dialog = new FakeNameDialog();
+
+        /// <summary>The table's list, as the screen has it.</summary>
+        private ListSource Table(FakeBarter barter) => KnownScreens.CreateBarterSource(barter, _dialog, Log)!;
+
+        /// <summary>The registered screen, with the game's item popup and its dialog as a test sets them.</summary>
+        private static ScreenDescriptor Screen(IItemPopup? popup = null, INameDialog? dialog = null)
         {
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(registry, new ModSettings(), popup ?? noGame, noGame, noGame, noGame);
+            KnownScreens.RegisterAll(registry, new ModSettings(), popup ?? noGame, noGame, noGame, dialog ?? noGame);
             return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!;
         }
 
@@ -228,7 +241,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarter barter = SimpleDeal();
             barter.RightItemList.Add(Item("Spatha", "Masterwork", offer: barter.RightOfferList));
             barter.RightItemList.Add(Item("Spatha", "Rusty", count: 2, offer: barter.RightOfferList));
-            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            ListSource source = Table(barter);
 
             Assert.Equal("Sumpter Horse", source.TextAt(4));
             Assert.Equal("Masterwork Spatha", source.TextAt(5));
@@ -247,7 +260,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarter barter = SimpleDeal();
             barter.RightPrisonerList.Add(new FakeBarterItem("Caladog") { Barterable = new FakePrisoner() });
             barter.RightItemList[0].Barterable = null;
-            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            ListSource source = Table(barter);
 
             Assert.Equal(
                 new[]
@@ -330,7 +343,7 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList[0].ExecuteAction();
             barter.RightItemList[0].ExecuteAction();
 
-            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreateBarterSource(barter, Log)!);
+            AssertEveryRowHasAnIdentityOfItsOwn(Table(barter));
         }
 
         // Round 147: what each side offers comes last, under a heading that stands there only
@@ -344,7 +357,7 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList[0].ExecuteAction();
             barter.LeftItemList[0].ExecuteAction();
             barter.RightItemList[0].ExecuteAction();
-            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            var navigator = new ListNavigator(Table(barter));
             Assert.True(navigator.TryFocusIndex(8));
             Assert.Equal("Denars, 1 of 1500 to offer, offered, 9 of 12", navigator.ReadCurrent());
 
@@ -363,7 +376,7 @@ namespace BannerlordAccess.Tests.Narration
                 FakeBarter barter = SimpleDeal();
                 barter.LeftGoldList[0].ExecuteAction();
                 barter.RightItemList[0].ExecuteAction();
-                var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+                var navigator = new ListNavigator(Table(barter));
                 Assert.True(navigator.TryFocusIndex(6));
 
                 navigator.Activate();
@@ -380,7 +393,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeBarter barter = SimpleDeal();
             barter.RightItemList[0].ExecuteAction();
-            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            var navigator = new ListNavigator(Table(barter));
             Assert.True(navigator.TryFocusIndex(6));
             Assert.Equal("Sumpter Horse, offered, 7 of 7", navigator.ReadCurrent());
 
@@ -403,7 +416,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeBarter barter = SimpleDeal();
             FakeBarterItem denars = barter.LeftGoldList[0];
-            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            ListSource source = Table(barter);
             denars.CurrentOfferedAmount = chosen;
 
             Assert.Equal(chosen == 1 ? "Offered one Denars." : $"Offered {chosen} Denars.", Space(source, 2));
@@ -419,7 +432,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeBarter barter = SimpleDeal();
             FakeBarterItem denars = barter.LeftGoldList[0];
-            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            ListSource source = Table(barter);
             denars.CurrentOfferedAmount = 500;
             Space(source, 2);
 
@@ -434,7 +447,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceSaysWhatWasOffered_AndWhatWasTakenBack()
         {
             FakeBarter barter = SimpleDeal();
-            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            ListSource source = Table(barter);
 
             Assert.Equal("Offered Sumpter Horse.", Space(source, 4));
             Assert.Equal("Took back Sumpter Horse.", Space(source, 4));
@@ -452,6 +465,116 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 158, the owner's answer: Enter on gold, either side's and on the table too, asks
+        /// for the amount in the game's own dialog for a text. Its title is the row, which has the
+        /// amount as it stands and the most there is. Its box is empty, since the keys would
+        /// write behind what stands in it. On every other row Enter stays the game's, which
+        /// proposes the deal.
+        /// </summary>
+        [Fact]
+        public void EnterOnGoldAsksForTheAmount_AndIsTheGamesOnEveryOtherRow()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightGoldList.Add(Gold(9550, barter.RightOfferList));
+            barter.RightGoldList[0].ExecuteAction();
+            barter.RightPrisonerList.Add(new FakeBarterItem("Caladog") { Barterable = new FakePrisoner() });
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+            var gold = new List<string>();
+            foreach (string row in Rows(Table(barter)))
+            {
+                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
+                int askedBefore = _dialog.AskedTitles.Count;
+
+                Assert.Empty(play.SaidAtEnter());
+
+                bool wasAsked = _dialog.AskedTitles.Count > askedBefore;
+                Assert.Equal(wasAsked, play.Keys.TakesEnterFrom(barter));
+                if (wasAsked)
+                {
+                    Assert.Equal(row, _dialog.AskedTitle);
+                    Assert.Equal((NameKind.Amount, string.Empty), (_dialog.AskedKind, _dialog.AskedStart));
+                    gold.Add(row);
+                }
+            }
+
+            Assert.Equal(
+                new[] { "Denars, 1 of 1500 to offer", "Denars, 1 of 9550 to offer, offered", "Denars, 1 of 9550 to offer, offered" },
+                gold);
+        }
+
+        /// <summary>The number typed is set as the slider sets it, and the row says the amount that was set. An empty box leaves it as it was.</summary>
+        [Theory]
+        [InlineData("500", 500)]
+        [InlineData("1500", 1500)]
+        [InlineData("1501", 1500)]
+        [InlineData("99999999999999999999", 1500)]
+        [InlineData("0", 1)]
+        [InlineData("", 20)]
+        public void TheAmountTyped_IsHeldToWhatThereIs_AndTheRowSaysItOnce(string typed, int amount)
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = barter.LeftGoldList[0];
+            denars.CurrentOfferedAmount = 20;
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+            GoTo(play, 2);
+
+            play.SaidAtEnter();
+            Assert.Equal(20, denars.CurrentOfferedAmount);
+
+            Assert.Equal(new[] { $"Denars, {amount} of 1500 to offer" }, play.Said(() => _dialog.Answer!(typed)));
+            Assert.Equal(amount, denars.CurrentOfferedAmount);
+            Assert.Empty(play.Said(() => { }));
+        }
+
+        /// <summary>Typed for gold that lies on the table, the amount is changed there, and it goes on lying there.</summary>
+        [Fact]
+        public void TheAmountOfOfferedGold_IsChangedOnTheTable()
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = barter.LeftGoldList[0];
+            denars.ExecuteAction();
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+            play.Keys.FocusLast();
+
+            play.SaidAtEnter();
+
+            Assert.Equal(new[] { "Denars, 500 of 1500 to offer, offered" }, play.Said(() => _dialog.Answer!("500")));
+            Assert.Equal((500, true, 1), (denars.CurrentOfferedAmount, denars.IsOffered, denars.Transfers));
+        }
+
+        /// <summary>A side's one coin is gold too: Enter there asks, and proposes nothing.</summary>
+        [Fact]
+        public void EnterOnASingleCoinAsksToo()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.LeftGoldList[0] = Gold(1, barter.LeftOfferList);
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+            GoTo(play, 2);
+
+            play.SaidAtEnter();
+
+            Assert.Equal("Denars", _dialog.AskedTitle);
+            Assert.True(play.Keys.TakesEnterFrom(barter));
+        }
+
+        /// <summary>
+        /// An amount is said in full, as the box that takes it and the pile on the table have it
+        /// (round 158). The short form beside the slider, "43k", could not say whether the number
+        /// that was typed is the one that was set.
+        /// </summary>
+        [Fact]
+        public void AnAmountIsSaidInFull()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.LeftGoldList[0].TotalItemCount = 9550123;
+            barter.LeftGoldList[0].CurrentOfferedAmount = 43125;
+            ListSource source = Table(barter);
+
+            Assert.Equal("Denars, 43125 of 9550123 to offer", source.TextAt(2));
+            Assert.Equal("44125 of 9550123 to offer", source.AdjustAt!(2, +1000));
+        }
+
+        /// <summary>
         /// The keys name only keys that act on a keyboard. The game's reset of the offer has none:
         /// both barter views reset on the game's Reset, a gamepad button only, and R is the
         /// game's Randomize, which they do not read (MissionGauntletBarterView,
@@ -466,8 +589,9 @@ namespace BannerlordAccess.Tests.Narration
                     + "Space moves the focused thing in or out of the offer. "
                     + "Left and Right choose how many first, "
                     + "Shift steps by hundreds and Ctrl by thousands. "
-                    + "Period reads an item's stats. "
-                    + "Enter proposes the deal, Escape calls it off.",
+                    + "Enter on gold lets you type the amount, and on any other row it proposes the deal. "
+                    + "Escape calls it off. "
+                    + "Period reads an item's stats.",
                 Screen().AttachHint);
         }
 
@@ -485,7 +609,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void SidesFlattenByOwnerAndCategory_EmptyPoolsSkipped()
         {
-            var source = KnownScreens.CreateBarterSource(SimpleDeal(), Log)!;
+            var source = Table(SimpleDeal());
 
             Assert.Equal(5, source.Count());
             Assert.Equal("Offer appeal: 40 percent, higher pleases them", source.TextAt(0));
@@ -500,7 +624,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceTransfers_AndLeftRightDriveThePendingAmount()
         {
             var barter = SimpleDeal();
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Space(source, 4); // on the horse: into the offer
             Assert.Equal(1, barter.RightItemList[0].Transfers);
@@ -514,7 +638,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheAmountOfAStackGoesOnWhileHeld()
         {
-            ListSource source = KnownScreens.CreateBarterSource(SimpleDeal(), Log)!;
+            ListSource source = Table(SimpleDeal());
 
             Assert.Equal(Spoken(source).Where(row => row.EndsWith(" to offer", StringComparison.Ordinal)), RowsThatGoOn(source));
             Assert.NotEmpty(RowsThatGoOn(source));
@@ -527,7 +651,7 @@ namespace BannerlordAccess.Tests.Narration
             // slider at one per press). The signed step arrives whole; the game's
             // one-step spinner stays in charge of bare presses.
             var barter = SimpleDeal();
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.NotNull(source.AdjustAt!(2, +100));
             Assert.Equal(101, barter.LeftGoldList[0].CurrentOfferedAmount);
@@ -549,7 +673,7 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             barter.RightItemList[0].IsOffered = true;
             barter.RightItemList[0].IsItemTransferrable = false;
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.Equal("Sumpter Horse, offered", source.TextAt(4));
             Assert.True(source.IsDisabledAt(4));
@@ -561,7 +685,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var barter = SimpleDeal();
             barter.LeftItemList.Add(new FakeBarterItem("Grain"));
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.Equal("Minarvina, gold", source.TextAt(1));
             Assert.Equal("Minarvina, items", source.TextAt(3));
@@ -574,7 +698,7 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             barter.LeftOfferList.Add(new FakeBarterItem("Denars"));
             barter.RightOfferList.Add(new FakeBarterItem("Sumpter Horse"));
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.Equal(9, source.Count());
             Assert.Equal("Offered by Minarvina", source.TextAt(5));
@@ -588,7 +712,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ABareLeft_UsesTheGamesOwnSpinnerToo()
         {
             var barter = SimpleDeal();
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, -1));
             Assert.Equal(1, barter.LeftGoldList[0].Removed);
@@ -600,7 +724,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var barter = SimpleDeal();
             barter.LeftGoldList[0].CurrentOfferedAmount = 500;
-            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+            var source = Table(barter);
 
             Assert.NotNull(source.AdjustAt!(2, -1000));
             Assert.Equal(1, barter.LeftGoldList[0].CurrentOfferedAmount);

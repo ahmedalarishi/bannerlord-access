@@ -12,11 +12,15 @@ namespace BannerlordAccess.Narration
             PanelRow.ToSource(new TradeList(viewModel, log).BuildRows);
 
         /// <summary>The list of the barter table: <see cref="BarterList"/>, made anew at each read of the screen.</summary>
-        internal static ListSource? CreateBarterSource(object viewModel, Services.LogService log) =>
-            PanelRow.ToSource(new BarterList(viewModel, log).BuildRows);
+        internal static ListSource? CreateBarterSource(object viewModel, Abstractions.INameDialog dialog, Services.LogService log)
+        {
+            var list = new BarterList(viewModel, dialog, log);
+            return PanelRow.ToSource(list.BuildRows, whatHappened: list.WhatHappened);
+        }
 
         /// <summary>The inventory in trade, loot, and stash modes (filters, equipment sets, equipping, item stats) and the barter table.</summary>
-        private static void RegisterTrade(ScreenDescriptorRegistry registry, Abstractions.IItemPopup itemPopup)
+        private static void RegisterTrade(
+            ScreenDescriptorRegistry registry, Abstractions.IItemPopup itemPopup, Abstractions.INameDialog names)
         {
             // Barter (movie 'BarterScreen', scene and map conversations alike): the
             // deal table behind "I have a proposal that will benefit us both" — the
@@ -24,7 +28,8 @@ namespace BannerlordAccess.Narration
             // player should not see this" placeholder (field round 61: that line was
             // ALL a blind player heard). Priority 20 puts the barter above the
             // conversation while it is up; native Enter proposes the deal (gated on
-            // the game's own IsOfferDisabled), Escape calls it off, in a scene too since
+            // the game's own IsOfferDisabled), but on gold it is the row's own and asks for
+            // the amount (round 158, BarterEnterPatch); Escape calls it off, in a scene too since
             // round 155 (KeepsEscapeFromTheScene). The game's Reset is
             // a gamepad button only (read from the game's code, v1.5.7), so the keys
             // leave it out.
@@ -37,9 +42,10 @@ namespace BannerlordAccess.Narration
                         + "Space moves the focused thing in or out of the offer. "
                         + "Left and Right choose how many first, "
                         + "Shift steps by hundreds and Ctrl by thousands. "
-                        + "Period reads an item's stats. "
-                        + "Enter proposes the deal, Escape calls it off.",
-                    CustomListSource = CreateBarterSource,
+                        + "Enter on gold lets you type the amount, and on any other row it proposes the deal. "
+                        + "Escape calls it off. "
+                        + "Period reads an item's stats.",
+                    CustomListSource = (viewModel, log) => CreateBarterSource(viewModel, names, log),
                     // Period: an item's numbers, as on the trade screen (round 158). Ctrl plus
                     // Period: the page that a right click on the row opens, a prisoner's, a
                     // fief's or a kingdom's (EncyclopediaLinkVM and the prefab BarterItemTuple,

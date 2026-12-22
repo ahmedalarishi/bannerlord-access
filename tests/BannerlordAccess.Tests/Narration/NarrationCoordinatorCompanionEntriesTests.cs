@@ -123,6 +123,36 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Forward, 1 of 3", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>A row of the page's with an Enter of its own (ListSource.EnterAt, round 158) has it behind the entries too, and no entry gets it.</summary>
+        [Fact]
+        public void CompanionEntries_LeaveARowsOwnEnterToThatRow()
+        {
+            RegisterBarAndArticle(withLinks: false);
+            int entered = 0;
+            _registry.Resolve(typeof(FakeArticle))!.CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+            {
+                new PanelRow(() => "Denars", enter: () =>
+                {
+                    entered++;
+                    return null;
+                }),
+            });
+            var bar = new FakeBar();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("EncyclopediaBar", bar);
+            coordinator.OnMovieLoaded("EncyclopediaFactionPage", new FakeArticle());
+
+            coordinator.MoveNext();
+            Assert.Equal("Forward, 1 of 2", _screenReader.Announced.Last().Text);
+            coordinator.Activate();
+            Assert.Equal((1, 0), (bar.ForwardCalls, entered));
+
+            coordinator.MoveNext();
+            Assert.Equal("Denars, 2 of 2", _screenReader.Announced.Last().Text);
+            coordinator.Activate();
+            Assert.Equal((1, 1), (bar.ForwardCalls, entered));
+        }
+
         [Fact]
         public void ActivatingTheEntry_InvokesTheCompanionMethod_Silently()
         {

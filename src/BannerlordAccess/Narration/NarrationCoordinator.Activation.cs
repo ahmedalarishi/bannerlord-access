@@ -16,19 +16,38 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private Func<bool>? _enterUp;
 
-        private static bool EnterBelongsToTheGame(NarrationContext context) =>
-            context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation;
+        /// <summary>
+        /// The screen on which Enter last went down, and whether the press is the mod's there.
+        /// It is kept until the next press: the game and the mod both act as the key comes up,
+        /// and which of them does so first cannot be known (round 158).
+        /// </summary>
+        private (NarrationContext Screen, bool IsTheMods)? _enterDown;
+
+        /// <summary>Whether Enter is left to the game here: the screen says so, and the row it is for has none of its own.</summary>
+        private bool EnterBelongsToTheGame(NarrationContext context, bool mainRow = false) =>
+            (context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            && (IsGridActive(context) || context.Navigator?.EnterAt(RowOfEnter(context, context.Navigator, mainRow)) == null);
+
+        /// <summary>The row that Enter is for: the screen's main row, where the press or the screen asks for it and there is one, else the row in focus.</summary>
+        private static int RowOfEnter(NarrationContext context, ListNavigator navigator, bool mainRow) =>
+            (mainRow || context.Descriptor.EnterPressesMainRow ? navigator.FindMainRow() : null) ?? navigator.CurrentIndex;
 
         /// <summary>
         /// Whether the mod's Enter stands in the place of the game's on this screen: the mod
-        /// narrates it and acts on its rows itself. Asked by the patch that keeps the
-        /// smithy's own Enter from forging (Hooks/HarmonyPatches/SmithyEnterPatch.cs, round
-        /// 122). A popup over the screen changes nothing.
+        /// narrates it and acts on its rows itself, or on the one row that the press went down
+        /// on (round 158). Asked by the patches that keep the smithy's own Enter from forging
+        /// and a barter's from proposing (Hooks/HarmonyPatches/ModsEnter.cs). A popup over the
+        /// screen changes nothing.
         /// </summary>
         public bool TakesEnterFrom(object viewModel)
         {
             NarrationContext? context = _contexts.Find(c => ReferenceEquals(c.ViewModel, viewModel));
-            return context != null && !EnterBelongsToTheGame(context);
+            if (context == null)
+            {
+                return false;
+            }
+
+            return _enterDown is { } down && ReferenceEquals(down.Screen, context) ? down.IsTheMods : !EnterBelongsToTheGame(context);
         }
 
         /// <summary>
@@ -41,7 +60,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public void NoteEnterPressed(bool shift = false)
         {
-            _enterUp = null;
+            ForgetEnter();
             if (IsModalOverlayShowing)
             {
                 _enterUp = TryActivateModalOverlay;
@@ -56,9 +75,11 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (EnterBelongsToTheGame(context))
+            bool isTheGames = EnterBelongsToTheGame(context, shift);
+            _enterDown = (context, !isTheGames);
+            if (isTheGames)
             {
-                Activate();
+                Activate(shift);
                 return;
             }
 
@@ -99,13 +120,18 @@ namespace BannerlordAccess.Narration
         /// The Enter that went down is nobody's any more (round 149). A screen with a key table
         /// of its own has come up over what it was for, and takes its release.
         /// </summary>
-        public void ForgetEnter() => _enterUp = null;
+        public void ForgetEnter()
+        {
+            _enterUp = null;
+            _enterDown = null;
+        }
 
         /// <summary>
         /// The Enter action itself, on the screen that owns the keys now. On tabbed options
         /// hosts this does nothing: the screen's own tick already maps Enter to
         /// save-and-close and Escape to discard-and-close, and double-acting would toggle
-        /// an item in the same instant the screen closes. The key table reaches it through
+        /// an item in the same instant the screen closes. A row with an Enter of its own has
+        /// it there too (ListSource.EnterAt). The key table reaches it through
         /// <see cref="NoteEnterPressed"/> and <see cref="NoteEnterReleased"/>.
         /// </summary>
         /// <param name="mainRow">
@@ -121,7 +147,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (EnterBelongsToTheGame(context))
+            if (EnterBelongsToTheGame(context, mainRow))
             {
                 // Enter is the game's here, and does nothing while the button it presses is
                 // grey: the mod says why (round 147, the owner's choice).
@@ -149,8 +175,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// What Enter does on this screen as it stands now, to be run at once or when the key
-        /// comes up: the board's, else the row's, else the screen's own. False when what it
-        /// was for is no longer there.
+        /// comes up: the board's, else the row's, else the screen's own. A row does what Space
+        /// does, or what it has for Enter alone. False when what it was for is no longer there.
         /// </summary>
         private Func<bool> EnterAction(NarrationContext context, bool mainRow)
         {
@@ -170,8 +196,8 @@ namespace BannerlordAccess.Narration
                 };
             }
 
-            int index = (mainRow || context.Descriptor.EnterPressesMainRow ? navigator.FindMainRow() : null)
-                ?? navigator.CurrentIndex;
+            int index = RowOfEnter(context, navigator, mainRow);
+            bool hasItsOwn = navigator.EnterAt(index) != null;
             Func<int> row = navigator.Remember(index);
             return () =>
             {
@@ -180,9 +206,35 @@ namespace BannerlordAccess.Narration
                     return false;
                 }
 
+                if (hasItsOwn)
+                {
+                    return RunOwnEnter(context, navigator, row());
+                }
+
                 ActivateItemOn(context, row);
                 return true;
             };
+        }
+
+        /// <summary>The Enter that a row has for itself (ListSource.EnterAt): it sounds as a press does, and says what came of it. What it opened speaks for itself.</summary>
+        private bool RunOwnEnter(NarrationContext context, ListNavigator navigator, int row)
+        {
+            Func<string?>? enter = navigator.EnterAt(row);
+            if (enter == null)
+            {
+                return false;
+            }
+
+            _log.Debug($"Enter on '{context.Descriptor.ScreenName}' row: {navigator.Read(row)}");
+            string? sound = navigator.SoundAt(row);
+            string? outcome = ReflectionAccess.Guard<string?>(_log, "a row's own Enter", null, enter);
+            PlayPressSound(sound);
+            if (!string.IsNullOrWhiteSpace(outcome))
+            {
+                _screenReader.Announce(outcome!, AnnouncementPriority.Interrupt);
+            }
+
+            return true;
         }
 
         private void ActivateScreen(NarrationContext context)
