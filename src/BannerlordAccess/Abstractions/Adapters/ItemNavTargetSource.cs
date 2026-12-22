@@ -8,8 +8,9 @@ namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
     /// Pickable items lying in the world (weapon racks, dropped weapons) as "Items"
-    /// navigation targets, named by their actual item ("Hunting Bow"). Radius-limited so
-    /// battlefields don't flood the list. Re-scans live per query.
+    /// navigation targets, named by their actual item with its quality ("Hunting Bow",
+    /// "Rusty Falchion"). Radius-limited so battlefields don't flood the list. Re-scans live
+    /// per query.
     /// </summary>
     public sealed class ItemNavTargetSource : IMissionNavTargetSource, INavTargetCategories
     {
@@ -48,7 +49,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string? name = item.WeaponCopy.Item?.Name?.ToString();
+                string? name = SpawnedItemName.Of(item);
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;

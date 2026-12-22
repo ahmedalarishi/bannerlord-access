@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Input;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
@@ -163,7 +164,7 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                string? name = item?.WeaponCopy.Item?.Name?.ToString();
+                string? name = SpawnedItemName.Of(item);
                 _log.Debug($"Item event: {verb} {(string.IsNullOrWhiteSpace(name) ? "unnamed item" : name)}.");
                 _screenReader.Announce(PlayerBodyWords.ItemEvent(verb, name), AnnouncementPriority.Normal);
             }
@@ -355,7 +356,7 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                _log.Debug($"Pickup key: taking {nearest.WeaponCopy.Item?.Name?.ToString() ?? "unnamed item"}.");
+                _log.Debug($"Pickup key: taking {SpawnedItemName.Of(nearest) ?? "unnamed item"}.");
                 agent.OnItemPickup(nearest, EquipmentIndex.None, out _);
             }
             catch (Exception exception)

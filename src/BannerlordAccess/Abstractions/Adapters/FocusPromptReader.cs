@@ -129,7 +129,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             if (target is SpawnedItemEntity spawnedItem)
             {
-                string? itemName = spawnedItem.WeaponCopy.Item?.Name?.ToString();
+                string? itemName = SpawnedItemName.Of(spawnedItem);
                 if (!string.IsNullOrWhiteSpace(itemName))
                 {
                     return itemName;
