@@ -43,6 +43,24 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(line, Sentences.Join(pieces));
         }
 
+        /// <summary>
+        /// Round 159: what the game writes in lines, a list with a dash before each entry too, is one
+        /// line with a sentence for each. A line that begins with a small letter is one as well: many
+        /// of its clans are written so. A number keeps its sign.
+        /// </summary>
+        [Theory]
+        [InlineData("Hurts your reputation. Starts a blood feud", "- Hurts your reputation\n- Starts a blood feud")]
+        [InlineData("Relation Changes: dey Tihr: -20. dey Meroc: -10", "Relation Changes:\ndey Tihr: -20\ndey Meroc: -10")]
+        [InlineData("The option is off. Start a new campaign.", "The option is off.\r\n\r\n  Start a new campaign.  ")]
+        [InlineData("-3 loyalty", "-3 loyalty")]
+        [InlineData("One line.", "One line.")]
+        [InlineData("", " \n ")]
+        [InlineData("", null)]
+        public void TheLinesOfAText_AreASentenceEach(string line, string? text)
+        {
+            Assert.Equal(line, Sentences.OfLines(text));
+        }
+
         /// <summary>Round 150: a piece of spaces and full stops adds nothing to a line, not even a mark between two pieces, and the line still ends as its last word does.</summary>
         [Theory]
         [InlineData("Village. Up and down browse options.", "Village.", " ", "Up and down browse options.")]

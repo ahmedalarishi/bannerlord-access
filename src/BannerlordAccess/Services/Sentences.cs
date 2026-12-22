@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -49,6 +50,25 @@ namespace BannerlordAccess.Services
 
             return line.ToString();
         }
+
+        /// <summary>
+        /// What the game writes in lines, as one line with a sentence for each (round 159). An empty
+        /// line says nothing, and a dash before a list's entry goes.
+        /// </summary>
+        public static string OfLines(string? text)
+        {
+            var lines = new List<string>();
+            foreach (string line in (text ?? string.Empty).Split('\n'))
+            {
+                lines.Add(WithoutTheListsDash(line.Trim()));
+            }
+
+            return Join(lines);
+        }
+
+        /// <summary>An entry of a list without the dash that the game sets before it ("- Ira"); "-3" keeps its sign.</summary>
+        internal static string WithoutTheListsDash(string entry) =>
+            entry.StartsWith("- ", StringComparison.Ordinal) ? entry.Substring(2).TrimStart() : entry;
 
         /// <summary>
         /// A text that ends a line, as one sentence: its own full stops give way to one period,

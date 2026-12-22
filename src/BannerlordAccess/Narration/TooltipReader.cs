@@ -14,7 +14,8 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal static class TooltipReader
     {
-        internal static string? ReadBasicTooltip(object? hintViewModel, LogService log)
+        /// <param name="longerView">The tooltip as it is while the game's key for more is held, for one whose first view leaves out what matters.</param>
+        internal static string? ReadBasicTooltip(object? hintViewModel, LogService log, bool longerView = false)
         {
             if (hintViewModel == null)
             {
@@ -35,7 +36,7 @@ namespace BannerlordAccess.Narration
                     return null;
                 }
 
-                return ComposeRows(rows, log);
+                return ComposeRows(rows, log, longerView: longerView);
             });
         }
 
@@ -95,9 +96,15 @@ namespace BannerlordAccess.Narration
         /// such: the campaign map's numbers of troops (round 158). It gets the label in front of the
         /// cell, empty for a label's own cell, and then the cell as it reads.
         /// </param>
+        /// <param name="longerView">
+        /// The rows that show while the game's key for more is held (round 159), some of which
+        /// stand in the place of others (TooltipProperty.OnlyShowWhenNotExtended, v1.5.7).
+        /// </param>
         internal static string? ComposeRows(
-            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null)
+            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null,
+            bool longerView = false)
         {
+            string isOnlyInTheOtherView = longerView ? "OnlyShowWhenNotExtended" : "OnlyShowWhenExtended";
             string name = Clean(title);
             bool named = name.Length == 0; // nothing to put in a title's place
             var lines = new List<string>();
@@ -105,7 +112,7 @@ namespace BannerlordAccess.Narration
             foreach (object? row in rows)
             {
                 if (row == null
-                    || ReflectionAccess.ReadProperty<bool>(row, "OnlyShowWhenExtended", log))
+                    || ReflectionAccess.ReadProperty<bool>(row, isOnlyInTheOtherView, log))
                 {
                     continue;
                 }
@@ -226,13 +233,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A tooltip cell without its full stop, the game's own in Japanese and Chinese too (round
-        /// 132), and without the dash that stands before a name in a list ("- Ira"); "-3" keeps its sign.
+        /// 132), and without the dash that stands before a name in a list.
         /// </summary>
-        private static string Clean(string? cell)
-        {
-            string text = SentenceMarks.TrimFullStops((cell ?? string.Empty).Trim(), ' ');
-            return text.StartsWith("- ", StringComparison.Ordinal) ? text.Substring(2).TrimStart() : text;
-        }
+        private static string Clean(string? cell) =>
+            Sentences.WithoutTheListsDash(SentenceMarks.TrimFullStops((cell ?? string.Empty).Trim(), ' '));
 
         private static object? InvokeDelegate(object target, string fieldName, LogService log)
         {

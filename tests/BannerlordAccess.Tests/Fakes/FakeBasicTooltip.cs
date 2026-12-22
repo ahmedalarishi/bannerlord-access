@@ -39,7 +39,7 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// One row of a tooltip: its label, its value, whether it shows only in the tooltip's
-    /// longer view, and whether it is the tooltip's title.
+    /// longer view or only outside of it, and whether it is the tooltip's title.
     /// </summary>
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.TooltipProperty")]
     internal sealed class FakeTooltipRow
@@ -53,11 +53,13 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's mark on the row after them: BattleModeOver (v1.5.7).</summary>
         public const int SidesOverFlag = 4;
 
-        public FakeTooltipRow(string definition, string value, bool onlyExtended = false, bool title = false, int mark = 0)
+        public FakeTooltipRow(
+            string definition, string value, bool onlyExtended = false, bool title = false, int mark = 0, bool onlyShort = false)
         {
             DefinitionLabel = definition;
             ValueLabel = value;
             OnlyShowWhenExtended = onlyExtended;
+            OnlyShowWhenNotExtended = onlyShort;
             PropertyModifier = title ? TitleFlag : mark;
         }
 
@@ -72,6 +74,9 @@ namespace BannerlordAccess.Tests.Fakes
         public string ValueLabel { get; }
 
         public bool OnlyShowWhenExtended { get; }
+
+        /// <summary>The row gives way to another one in the longer view, as the short list of a story notice's button does.</summary>
+        public bool OnlyShowWhenNotExtended { get; }
 
         /// <summary>The row's flags, as a number.</summary>
         public int PropertyModifier { get; }

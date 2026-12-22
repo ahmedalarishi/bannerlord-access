@@ -64,6 +64,25 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 159: with the game's key for more held, a tooltip shows its further rows, and leaves
+        /// out those that only stand in for them. A story notice's button has the clans that would
+        /// turn on the player in a short list and in a whole one (SceneNotificationVM, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheLongerView_HasTheFurtherRows_AndNotTheOnesTheyReplace()
+        {
+            var hint = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow(string.Empty, "Relation Changes"),
+                new FakeTooltipRow(string.Empty, "dey Tihr: -20, and 1 more", onlyShort: true),
+                new FakeTooltipRow(string.Empty, "dey Tihr: -20, dey Meroc: -10", onlyExtended: true),
+            });
+
+            Assert.Equal("Relation Changes. dey Tihr: -20, dey Meroc: -10", TooltipReader.ReadBasicTooltip(hint, _log, longerView: true));
+            Assert.Equal("Relation Changes. dey Tihr: -20, and 1 more", TooltipReader.ReadBasicTooltip(hint, _log));
+        }
+
+        /// <summary>
         /// A smithing piece's hint, as the game writes it (RefreshCraftingPartTooltip,
         /// v1.5.7): some labels bring their colon and a space, some only the space.
         /// </summary>

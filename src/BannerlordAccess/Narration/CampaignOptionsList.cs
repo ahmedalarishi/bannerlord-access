@@ -52,7 +52,7 @@ namespace BannerlordAccess.Narration
             {
                 object? data = ReflectionAccess.ReadProperty<object>(option, "OptionData", log);
                 object? status = ReflectionAccess.InvokeParameterlessFunction(data, "GetIsDisabledWithReason", log);
-                string reason = OneLine(ReflectionAccess.ReadProperty<string>(status, "DisabledReason", log));
+                string reason = Sentences.OfLines(ReflectionAccess.ReadProperty<string>(status, "DisabledReason", log));
                 return reason.Length == 0 ? null : reason;
             }
 
@@ -139,24 +139,9 @@ namespace BannerlordAccess.Narration
         /// <summary>Period: the row's description, and the game's reason after it where the row has one (its hover hint).</summary>
         internal static string? Inspect(object item, LogService log)
         {
-            string text = OneLine(ReflectionAccess.ReadPropertyAsText(item, "Hint.HintText", log));
+            // The game's texts here put a reason on a line of its own, after an empty one.
+            string text = Sentences.OfLines(ReflectionAccess.ReadPropertyAsText(item, "Hint.HintText", log));
             return text.Length == 0 ? null : text;
-        }
-
-        // The game's texts here put a reason on a line of its own, after an empty one.
-        private static string OneLine(string? text)
-        {
-            var lines = new List<string>();
-            foreach (string line in (text ?? string.Empty).Split('\n'))
-            {
-                string trimmed = line.Trim();
-                if (trimmed.Length > 0)
-                {
-                    lines.Add(trimmed);
-                }
-            }
-
-            return Sentences.Join(lines);
         }
     }
 }
