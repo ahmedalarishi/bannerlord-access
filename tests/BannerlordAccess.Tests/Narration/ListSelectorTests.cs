@@ -225,5 +225,28 @@ namespace BannerlordAccess.Tests.Narration
             source.FocusAt!(0);
             Assert.Equal(new[] { 0, 1 }, _active.Select(entry => entry.Clicks));
         }
+
+        /// <summary>
+        /// Round 160: a part whose entries the game chooses in another way says how. The arrows and
+        /// landing on the row go that way then, and nothing is clicked.
+        /// </summary>
+        [Fact]
+        public void APartThatSaysHowTheGameChooses_IsChosenFromThatWay()
+        {
+            Fill(_active, "General", "Battles");
+            _active[0].IsSelected = true;
+            var chosen = new List<string>();
+            ListSource source = Source(new ListSelector.Part(() => Entries(_active), Name, choose: entry =>
+            {
+                chosen.Add(Name(entry));
+                _active.ForEach(other => other.IsSelected = other == entry);
+            }));
+
+            Assert.Equal("Battles, 2 of 2", source.AdjustAt!(0, 1));
+            source.FocusAt!(0);
+
+            Assert.Equal(new[] { "Battles", "Battles" }, chosen);
+            Assert.Equal(new[] { 0, 0 }, _active.Select(entry => entry.Clicks));
+        }
     }
 }

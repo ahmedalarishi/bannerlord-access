@@ -2098,6 +2098,28 @@ them. A dead hero's page announces their death notice.
 Not narrated yet inside the encyclopedia: filters and sorting, the full troop tree
 beyond a troop's direct neighbours, and troop equipment sets.
 
+## The end of a campaign
+
+A campaign ends when your character retires, or dies without an heir. The game then shows a
+screen of its own, and it shows the same one after the victory of the main story. You hear what
+happened, and the keys: "You have retired. Statistics. Up and down browse; Left and Right on
+the first row change the category. Escape leaves: Main Menu."
+
+The screen looks back on the whole campaign in numbers:
+
+- The first row is the category: "Statistics, selector, General, 1 of 5". Left and Right go
+  through the five: General, Battles, Finances, Crafting, and Companions.
+- Then come the numbers of that category, a row each, such as "Influence Earned: 1650". Some
+  rows hold more than one, and their name says in which order: "Battles(W, L, ALL): 12, 3, 15"
+  is 12 won, 3 lost, and 15 in all.
+- The last row is the screen's one button, "Main Menu". Enter or Space presses it.
+- Escape does the same from every row. It is the game's own key.
+
+After the victory the button is "Return To The Map", and you play on.
+
+To retire, your character has to go to a place named The Retreat. The bracket keys do not list
+it yet. The encyclopedia says more under Concepts, on the page Retirement.
+
 ## Sound cues: the sound check
 
 Sound cues are being built: short sounds placed around you that say where things are

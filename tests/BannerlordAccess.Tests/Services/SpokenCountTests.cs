@@ -31,6 +31,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(text, SpokenCount.Speak(text));
         }
 
+        /// <summary>
+        /// Round 160: at the end of a campaign the game sets things beside each other with the same
+        /// slash, and none is a count out of another: the battles won, lost and in all, a weapon
+        /// and its value. They are said as a list, and so is the label that names them.
+        /// </summary>
+        [Theory]
+        [InlineData("12/3/15", "12, 3, 15")]
+        [InlineData("Alympia / 7", "Alympia, 7")]
+        [InlineData("Battles(W/L/ALL): 12/3/15", "Battles(W, L, ALL): 12, 3, 15")]
+        [InlineData("Troops Recruited: 480", "Troops Recruited: 480")]
+        [InlineData("", "")]
+        [InlineData(null, "")]
+        public void ThingsBesideEachOtherReadAsAList(string? text, string expected)
+        {
+            Assert.Equal(expected, SpokenCount.AsList(text));
+        }
+
         /// <summary>Round 158: a kind of troop that nobody in the battle is reads "0 / 0" on the deployment screen.</summary>
         [Theory]
         [InlineData("0 / 0", true)]

@@ -15,8 +15,9 @@ namespace BannerlordAccess.Narration
     /// no selector.
     ///
     /// It is for lists whose entries the game marks as chosen and chooses at a click, as its
-    /// KingdomItemVM does (read from the game's code, v1.5.7). Which one is chosen is the game's
-    /// to say, and is read anew on every call: nothing is kept between two of them.
+    /// KingdomItemVM does (read from the game's code, v1.5.7), or in the way their part names.
+    /// Which one is chosen is the game's to say, and is read anew on every call: nothing is kept
+    /// between two of them.
     /// </summary>
     internal sealed class ListSelector
     {
@@ -47,16 +48,19 @@ namespace BannerlordAccess.Narration
             /// <param name="words">An entry as the screen's row shows it.</param>
             /// <param name="heading">The heading over the part, with its count where the screen has one.</param>
             /// <param name="description">What an entry is, a sentence after its place.</param>
+            /// <param name="choose">How the game chooses an entry; left out, a click on it (OnSelect).</param>
             public Part(
                 Func<List<object>> entries,
                 Func<object, string> words,
                 Func<string>? heading = null,
-                Func<object, string>? description = null)
+                Func<object, string>? description = null,
+                Action<object>? choose = null)
             {
                 Entries = entries;
                 Words = words;
                 Heading = heading;
                 Description = description;
+                Choose = choose;
             }
 
             public Func<List<object>> Entries { get; }
@@ -66,6 +70,8 @@ namespace BannerlordAccess.Narration
             public Func<string>? Heading { get; }
 
             public Func<object, string>? Description { get; }
+
+            public Action<object>? Choose { get; }
         }
 
         /// <summary>The list's rows, for a source that builds its rows anew on every call: the selector, and the heading of each part that is empty.</summary>
@@ -107,7 +113,7 @@ namespace BannerlordAccess.Narration
             int target = chosen >= 0 ? chosen + step : (step > 0 ? 0 : walk.Count - 1);
             if (target >= 0 && target < walk.Count)
             {
-                ClickOn(walk[target].Entry);
+                ClickOn(walk[target]);
             }
 
             return ChosenWords(step);
@@ -151,15 +157,25 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private void ClickTheChosenOne()
         {
-            object? entry = ChosenEntry();
-            if (entry != null)
+            List<(Part Part, object Entry)> walk = Walk();
+            int chosen = PlaceOfTheChosenOne(walk);
+            if (chosen >= 0)
             {
-                ClickOn(entry);
+                ClickOn(walk[chosen]);
             }
         }
 
-        /// <summary>What a click on an entry does (KingdomItemVM, read from the game's code, v1.5.7).</summary>
-        private void ClickOn(object entry) => ReflectionAccess.InvokeParameterlessMethod(entry, "OnSelect", _log);
+        /// <summary>What a click on an entry does: as its part says, or its OnSelect (KingdomItemVM, read from the game's code, v1.5.7).</summary>
+        private void ClickOn((Part Part, object Entry) stop)
+        {
+            if (stop.Part.Choose != null)
+            {
+                stop.Part.Choose(stop.Entry);
+                return;
+            }
+
+            ReflectionAccess.InvokeParameterlessMethod(stop.Entry, "OnSelect", _log);
+        }
 
         private object? ChosenEntry()
         {
