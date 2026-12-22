@@ -24,7 +24,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
 - `docs/FIELD-TESTS-MAP.md`: its part for the campaign map.
 - `docs/FIELD-TESTS-SCENES.md`: its part for a scene, with the tavern's board, a horse and a fight.
-- `docs/FIELD-TESTS-KINGDOM.md`: its part for what needs a kingdom.
+- `docs/FIELD-TESTS-KINGDOM.md`: its part for what needs a kingdom or a siege.
 - `docs/FIELD-TESTS-SPECIAL.md`: its part for what waits for something else first, such as a tournament.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
