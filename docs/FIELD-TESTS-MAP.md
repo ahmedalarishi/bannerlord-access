@@ -16,7 +16,7 @@ The part of `docs/FIELD-TESTS.md` for the campaign map: what you hear there, its
 - **M25.** Ride on until an enemy comes into sight. Expect "Hostile Looters in sight." by itself and at once, over a line of the message log but not over the answer to a key; in a menu that waits, such as "Wait here for some time" in a town, the same; after any other menu, who came meanwhile; after a load, nothing. To tell me: does it come too often. Log: "Spoke [Warning]:". [158]
 - **M26.** With "Caravans in sight" switched on (A39), near a town. Expect "Caravan of ... in sight.", and "3 parties in sight." where many come. [158]
 - **M27.** G on a party faster than yours. When it gets away, expect "Temion's Party out of sight." once. Then M: the same, and the nearest party after it. Under Quest targets, G on a party you do not see says that it is out of sight. [158]
-- **M43.** The place where your party stands. Leave a town, stay at its gate, and go to it with the brackets. Expect "Poros, yours, your party is here, Southern Empire, 1 of 53.": no direction and no time. M says the same, and so does the category Quest targets for a person in that town. In your siege camp the town you besiege says it too. Ride on a little: the direction is back. [160]
+- **M43.** The place where your party stands. Leave a town, stay at its gate, and go to it with the brackets. Expect "Poros, yours, your party is here, Southern Empire, 1 of 53.": no direction and no time. M says the same, and so does the category Quest targets for a person in that town. In your siege camp the town you besiege says it too. At the gate Home, then Period: the last words are "Nearest settlement: Poros, your party is here." Ride on a little: the direction is back. [160, 161]
 
 ## The notices on the map
 
