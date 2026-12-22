@@ -269,30 +269,8 @@ namespace BannerlordAccess.Narration
                 });
         }
 
-        /// <summary>
-        /// The game masks stats it withholds (an unmet hero's age, an unvisited town's
-        /// numbers) with its "???" indicator (str_missing_info_indicator, verified) —
-        /// which many screen reader verbosity settings render as silence. Speak the
-        /// word instead; everything else passes through.
-        /// </summary>
-        private static string DescribeMaskedValue(string value)
-        {
-            string trimmed = value.Trim();
-            if (trimmed.Length == 0)
-            {
-                return value;
-            }
-
-            foreach (char character in trimmed)
-            {
-                if (character != '?')
-                {
-                    return value;
-                }
-            }
-
-            return "unknown";
-        }
+        /// <summary>A stat the game withholds, an unmet hero's age or an unvisited town's numbers, as the word every tooltip has for it too.</summary>
+        private static string DescribeMaskedValue(string value) => Services.MaskedValue.InWords(value);
 
         /// <summary>
         /// The troop tree the sighted unit page draws (EncyclopediaUnitPageVM.Tree: nested

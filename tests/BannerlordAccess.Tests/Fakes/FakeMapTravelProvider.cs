@@ -17,6 +17,11 @@ namespace BannerlordAccess.Tests.Fakes
         public bool ThrowOnCollect;
         public bool ThrowOnTravel;
 
+        /// <summary>The game's tooltip over a destination, by the destination's id. One that is not here has none.</summary>
+        public readonly Dictionary<string, string> Tooltips = new Dictionary<string, string>();
+
+        public bool ThrowOnDescribe;
+
         /// <summary>
         /// A party at a place, 10 units an hour fast, with time stopped or in normal play. The clock
         /// waits for nobody here: a test of that takes CampaignStatusComposer.PartyStateOf.
@@ -37,6 +42,16 @@ namespace BannerlordAccess.Tests.Fakes
             }
 
             into.AddRange(Destinations);
+        }
+
+        public string? DescribeDestination(string destinationId)
+        {
+            if (ThrowOnDescribe)
+            {
+                throw new System.InvalidOperationException("boom");
+            }
+
+            return Tooltips.TryGetValue(destinationId, out string? tooltip) ? tooltip : null;
         }
 
         public TravelVerdict TryTravelTo(string destinationId)

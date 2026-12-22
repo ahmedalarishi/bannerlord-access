@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 using Helpers;
 using TaleWorlds.CampaignSystem;
@@ -425,29 +426,80 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return TravelVerdict.Refused;
             }
 
-            // Quest-target ids wrap the underlying object's id; strip and dispatch —
-            // settlements travel, parties engage, heroes resolve to wherever they are now.
-            if (destinationId.StartsWith(QuestIdPrefix, StringComparison.Ordinal))
+            switch (Find(destinationId))
             {
-                destinationId = destinationId.Substring(QuestIdPrefix.Length);
-                if (destinationId.StartsWith(HeroIdPrefix, StringComparison.Ordinal))
-                {
-                    return TryTravelToHero(destinationId.Substring(HeroIdPrefix.Length));
-                }
+                case Settlement settlement:
+                    return TravelTo(settlement);
+                case MobileParty party:
+                    return Engage(party);
+                case Hero hero:
+                    return TravelTo(hero);
+                default:
+                    _log.Warn($"Travel target '{destinationId}' is not on the map any more.");
+                    return TravelVerdict.Refused;
+            }
+        }
+
+        /// <summary>
+        /// What a row of the brackets stands for, found anew by the row's id: a settlement, a
+        /// party, or a quest's person, whose id is wrapped as its quest's. Null where it is gone.
+        /// </summary>
+        private static object? Find(string destinationId)
+        {
+            string id = Without(QuestIdPrefix, destinationId);
+            if (id.StartsWith(PartyIdPrefix, StringComparison.Ordinal))
+            {
+                id = Without(PartyIdPrefix, id);
+                return Campaign.Current.MobileParties.FirstOrDefault(party => party != null && party.StringId == id && party.IsActive);
             }
 
-            if (destinationId.StartsWith(PartyIdPrefix, StringComparison.Ordinal))
+            if (id.StartsWith(HeroIdPrefix, StringComparison.Ordinal))
             {
-                return TryEngageParty(destinationId.Substring(PartyIdPrefix.Length));
+                id = Without(HeroIdPrefix, id);
+                return Hero.AllAliveHeroes.FirstOrDefault(hero => hero != null && hero.StringId == id);
             }
 
-            Settlement? destination = Settlement.Find(destinationId);
-            if (destination == null)
+            return Settlement.Find(id);
+        }
+
+        private static string Without(string prefix, string id) =>
+            id.StartsWith(prefix, StringComparison.Ordinal) ? id.Substring(prefix.Length) : id;
+
+        /// <summary>
+        /// Where a quest's person is now, never remembered: a settlement, or a party they are with.
+        /// Null where they are in neither, or travel with the player.
+        /// </summary>
+        private static object? WhereaboutsOf(Hero hero)
+        {
+            if (hero.CurrentSettlement != null)
             {
-                _log.Warn($"Travel target '{destinationId}' no longer resolves to a settlement.");
-                return TravelVerdict.Refused;
+                return hero.CurrentSettlement;
             }
 
+            return hero.PartyBelongedTo == MobileParty.MainParty ? null : hero.PartyBelongedTo;
+        }
+
+        public string? DescribeDestination(string destinationId)
+        {
+            if (Campaign.Current == null || MobileParty.MainParty == null)
+            {
+                return null;
+            }
+
+            object? target = Find(destinationId);
+            switch (target is Hero hero ? WhereaboutsOf(hero) : target)
+            {
+                case Settlement settlement:
+                    return MapTooltip.Over(settlement, _log);
+                case MobileParty party:
+                    return MapTooltip.Over(party, _log);
+                default:
+                    return null;
+            }
+        }
+
+        private TravelVerdict TravelTo(Settlement destination)
+        {
             NavigationHelper.GetInteractionDataForMainParty(
                 destination,
                 out bool canNavigate,
@@ -602,24 +654,8 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// decompile-verified): same-sea check, CanPlayerNavigateToPosition for the
         /// navigation type, then SetMoveEngageParty.
         /// </summary>
-        private TravelVerdict TryEngageParty(string partyId)
+        private TravelVerdict Engage(MobileParty target)
         {
-            MobileParty? target = null;
-            foreach (MobileParty party in Campaign.Current.MobileParties)
-            {
-                if (party != null && party.StringId == partyId)
-                {
-                    target = party;
-                    break;
-                }
-            }
-
-            if (target == null || !target.IsActive)
-            {
-                _log.Warn($"Engage target '{partyId}' no longer resolves to a party.");
-                return TravelVerdict.Refused;
-            }
-
             if (target.IsCurrentlyAtSea != MobileParty.MainParty.IsCurrentlyAtSea
                 || !NavigationHelper.CanPlayerNavigateToPosition(
                     target.Position, out MobileParty.NavigationType navigationType))
@@ -633,41 +669,19 @@ namespace BannerlordAccess.Abstractions.Adapters
             return OrderGiven("Engage", target.Name, navigationType);
         }
 
-        /// <summary>
-        /// A hero target is wherever the hero is NOW (re-resolved at travel time, never
-        /// cached): their settlement travels there, their party engages it.
-        /// </summary>
-        private TravelVerdict TryTravelToHero(string heroId)
+        /// <summary>To a person is to where they are now: their settlement travels there, their party engages it.</summary>
+        private TravelVerdict TravelTo(Hero target)
         {
-            Hero? target = null;
-            foreach (Hero hero in Hero.AllAliveHeroes)
+            switch (WhereaboutsOf(target))
             {
-                if (hero != null && hero.StringId == heroId)
-                {
-                    target = hero;
-                    break;
-                }
+                case Settlement settlement:
+                    return TravelTo(settlement);
+                case MobileParty party when party.IsActive:
+                    return Engage(party);
+                default:
+                    _log.Info($"Hero '{target.Name}' is neither in a settlement nor a party; cannot travel.");
+                    return TravelVerdict.Refused;
             }
-
-            if (target == null)
-            {
-                _log.Warn($"Travel target hero '{heroId}' no longer resolves.");
-                return TravelVerdict.Refused;
-            }
-
-            if (target.CurrentSettlement != null)
-            {
-                return TryTravelTo(target.CurrentSettlement.StringId);
-            }
-
-            MobileParty? party = target.PartyBelongedTo;
-            if (party != null && party != MobileParty.MainParty)
-            {
-                return TryEngageParty(party.StringId);
-            }
-
-            _log.Info($"Hero '{target.Name}' is neither in a settlement nor a party; cannot travel.");
-            return TravelVerdict.Refused;
         }
 
         public void Stop()

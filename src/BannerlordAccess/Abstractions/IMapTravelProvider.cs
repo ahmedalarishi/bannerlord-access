@@ -144,6 +144,12 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Issue the game's own map-click travel to a point (round 85).</summary>
         PointTravelVerdict TryTravelToPoint(float x, float y);
 
+        /// <summary>
+        /// All that the game's own tooltip says over a destination, in words, or null where a hover
+        /// shows none, as for a quest's party that is out of sight (round 158).
+        /// </summary>
+        string? DescribeDestination(string destinationId);
+
         void Stop();
 
         /// <summary>

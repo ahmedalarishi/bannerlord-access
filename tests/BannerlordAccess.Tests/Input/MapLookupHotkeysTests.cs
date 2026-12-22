@@ -11,7 +11,8 @@ namespace BannerlordAccess.Tests.Input
     /// <summary>
     /// Map lookup through the real key table (rounds 84 and 85): a camera panned away
     /// from the party and at rest speaks one short line; a following camera stays
-    /// quiet; Period reads the details, on the party too; Shift+G clicks where the
+    /// quiet; Period reads the details of what the player turned to last, the chosen
+    /// place or the ground (round 158), on the party too; Shift+G clicks where the
     /// camera looks (travel there, or hold position on the party); PageUp and
     /// PageDown zoom with tap-or-hold; Home returns the camera through the game's own
     /// move; nothing happens off the map or while a screen owns the keys.
@@ -23,14 +24,44 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeGameLocation _location = new FakeGameLocation { IsOnCampaignMap = true };
         private readonly FakeMapLookupProvider _lookup = new FakeMapLookupProvider();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
+        private readonly MapTravelNavigator _navigator;
+        private readonly LogService _log = new LogService(new FakeLogSink());
         private MapKeysReach _reach = MapKeysReach.Everything;
+
+        public MapLookupHotkeysTests()
+        {
+            _navigator = new MapTravelNavigator(_reader, _travel, _log);
+        }
 
         private MapLookupHotkeys Create()
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns));
-            var log = new LogService(new FakeLogSink());
-            return KeyTables.MapLookup(
-                _reader, _lookup, new MapTravelNavigator(_reader, _travel, log), () => _reach, _input, _location, log);
+            _travel.Tooltips["poros"] = PorosTooltip;
+            return KeyTables.MapLookup(_reader, _lookup, _navigator, () => _reach, _input, _location, _log);
+        }
+
+        private const string PorosTooltip = "Poros. Owner. Clan: Leonipardes";
+        private const string PorosDetails = PorosTooltip + ".";
+        private const string PorosRow = "Poros, northeast, about 2 hours away, 1 of 1.";
+        private const string GroundAt20 = "Steppe, east, about 2 hours away.";
+
+        /// <summary>The camera stands 2 units beside the party and is then panned to a point 20 units east of it.</summary>
+        private void PanTo20(MapLookupHotkeys hotkeys)
+        {
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+        }
+
+        /// <summary>The camera moves on along the same line, a frame of a fiftieth of a second for each step.</summary>
+        private void MoveOn(MapLookupHotkeys hotkeys, params float[] steps)
+        {
+            foreach (float step in steps)
+            {
+                _lookup.Camera = new MapCameraPoint(_lookup.Camera!.Value.X + step, 0f, isLockedToParty: false);
+                Tick(hotkeys, 0.02f);
+            }
         }
 
         private void Tick(MapLookupHotkeys hotkeys, float dt, params Key[] keys)
@@ -88,6 +119,109 @@ namespace BannerlordAccess.Tests.Input
             Assert.Contains("Nearest settlement", announcement.Text);
         }
 
+        /// <summary>
+        /// Found in round 146: the short line of the resting camera came 0.26 seconds after Period's
+        /// answer began, and cut it off. Once Period has told the point, the short line is not said.
+        /// </summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.2f)]
+        public void OnceAKeyHasAnswered_TheShortLineOfTheSamePanIsNotSaidIntoIt(float rested)
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            Tick(hotkeys, rested);
+
+            Tick(hotkeys, 0.016f, Key.Period);
+            Tick(hotkeys, 0.2f);
+            Tick(hotkeys, 0.2f);
+            Tick(hotkeys, 2f);
+
+            Assert.StartsWith(GroundAt20 + " Nearest settlement", Assert.Single(_reader.Announced).Text);
+        }
+
+        /// <summary>The same for a bracket, a category key and M: their line stands, and Period reads the place they named.</summary>
+        [Fact]
+        public void ABracketBeforeTheShortLine_TakesItsPlace_AndPeriodReadsThePlace()
+        {
+            foreach ((System.Action key, string said) in new (System.Action, string)[]
+            {
+                (_navigator.CycleNext, PorosRow),
+                (_navigator.CycleCategoryNext, "Towns: 1 destination."),
+                (_navigator.AnnounceCurrent, PorosRow),
+            })
+            {
+                _reader.Announced.Clear();
+                _travel.Destinations.Clear();
+                MapLookupHotkeys hotkeys = Create();
+                PanTo20(hotkeys);
+                Tick(hotkeys, 0.2f);
+
+                key();
+                Tick(hotkeys, 0.2f);
+                Tick(hotkeys, 0.2f);
+                Tick(hotkeys, 2f);
+                Assert.Equal(said, Assert.Single(_reader.Announced).Text);
+
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.Equal(PorosDetails, Last);
+            }
+        }
+
+        /// <summary>
+        /// A camera that is zoomed while it is free eases to its new height, and its point moves
+        /// towards the mouse pointer meanwhile, an eighth of a second's worth of its speed in all
+        /// (MapCameraView.GetMapCameraInput, read from the game's code, v1.5.7). What is left of
+        /// that way when a key answers is no new pan, however long it takes.
+        /// </summary>
+        [Fact]
+        public void ACameraThatEasesOnAfterTheAnswer_IsNoNewPan()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            float[] easing = Enumerable.Range(0, 30).Select(step => (float)System.Math.Pow(0.84, step)).ToArray();
+            MoveOn(hotkeys, 1f);
+
+            Tick(hotkeys, 0.02f, Key.Period);
+            MoveOn(hotkeys, easing);
+            Tick(hotkeys, 2f);
+
+            Assert.Contains("Nearest settlement", Assert.Single(_reader.Announced).Text);
+        }
+
+        /// <summary>A pan that goes on after the answer is a pan: the point where it ends is read, and is what Period reads then.</summary>
+        [Fact]
+        public void ACameraThatIsPannedOnAfterTheAnswer_IsReadWhereItComesToRest()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            MoveOn(hotkeys, 1f);
+
+            _navigator.CycleNext();
+            MoveOn(hotkeys, Enumerable.Repeat(1f, 20).ToArray());
+            Tick(hotkeys, 0.5f);
+            Assert.Equal(new[] { PorosRow, "Steppe, east, about 4 hours away." }, _reader.Announced.Select(line => line.Text));
+
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith("Steppe, east, about 4 hours away. Nearest settlement", Last);
+        }
+
+        /// <summary>Once the camera has stood still, the next move is a pan again, however short it is.</summary>
+        [Fact]
+        public void AfterTheCameraStoodStill_AShortMoveIsAPan()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            Tick(hotkeys, 0.016f, Key.Period);
+            Tick(hotkeys, 0.016f);
+
+            MoveOn(hotkeys, 0.5f);
+            Tick(hotkeys, 0.5f);
+
+            Assert.Equal(2, _reader.Announced.Count);
+            Assert.Equal(GroundAt20, Last);
+        }
+
         [Fact]
         public void ACameraFollowingThePartyStaysQuiet()
         {
@@ -100,6 +234,99 @@ namespace BannerlordAccess.Tests.Input
 
             Tick(hotkeys, 1f);
             Assert.Empty(_reader.Announced);
+        }
+
+        /// <summary>
+        /// Round 158, the owner's word: Period reads the details of whatever was turned to last.
+        /// With nothing chosen that is the ground; after a bracket, a category key or M the chosen
+        /// place; and after the camera was panned the ground again.
+        /// </summary>
+        [Fact]
+        public void PeriodReadsWhatWasTurnedToLast_TheChosenPlaceOrTheGround()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            Tick(hotkeys, 0.5f);
+
+            foreach (System.Action key in new System.Action[] { _navigator.CycleNext, _navigator.CycleCategoryNext, _navigator.AnnounceCurrent })
+            {
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.StartsWith("Steppe, ", Last);
+
+                key();
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.Equal(PorosDetails, Last);
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.Equal(PorosDetails, Last);
+
+                PanTo20(hotkeys);
+                Tick(hotkeys, 0.5f);
+                Assert.Equal(GroundAt20, Last);
+            }
+        }
+
+        /// <summary>Home turns to the ground, where the party is: so Period reads the party's speed after it.</summary>
+        [Fact]
+        public void AfterHome_PeriodReadsTheParty()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.PartySpeed = "Party Speed. Total: 4.3";
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+            _navigator.CycleNext();
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.Equal(PorosDetails, Last);
+
+            Tick(hotkeys, 0.016f, Key.Home);
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.StartsWith("Steppe, your party is here. Party Speed. Total: 4.3.", Last);
+        }
+
+        /// <summary>The zoom, the click and the camera that follows the party turn to nothing: the chosen place stays what Period reads.</summary>
+        [Fact]
+        public void TheZoom_TheClickAndTheFollowingCamera_LeaveTheChosenPlace()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            _navigator.CycleNext();
+
+            Tick(hotkeys, 0.016f, Key.PageUp);
+            ShiftG(hotkeys);
+            for (int i = 0; i < 5; i++)
+            {
+                _lookup.Camera = new MapCameraPoint(i * 3f, 0f, isLockedToParty: true);
+                Tick(hotkeys, 0.016f);
+            }
+
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.Equal(PorosDetails, Last);
+        }
+
+        /// <summary>A screen over the map changes nothing about it: a town's menu, the encyclopedia and a scene come and go.</summary>
+        [Fact]
+        public void AScreenThatCameAndWent_LeavesTheChosenPlace()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+            _navigator.CycleNext();
+
+            _reach = MapKeysReach.Nothing;
+            Tick(hotkeys, 0.016f);
+            _reach = MapKeysReach.Everything;
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.Equal(PorosDetails, Last);
+
+            _location.IsOnCampaignMap = false;
+            Tick(hotkeys, 0.016f);
+            _location.IsOnCampaignMap = true;
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.Equal(PorosDetails, Last);
+
+            _navigator.Forget();
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith("Steppe, ", Last);
         }
 
         [Fact]
@@ -343,6 +570,9 @@ namespace BannerlordAccess.Tests.Input
 
             Tick(hotkeys, 0.016f, Key.Period);
             Assert.StartsWith("Steppe, your party is here.", Last);
+            _navigator.CycleNext();
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.Equal(PorosDetails, Last);
             Tick(hotkeys, 0.016f, Key.PageUp);
             Assert.NotEmpty(_lookup.ZoomTargets);
             Tick(hotkeys, 0.016f, Key.Home);

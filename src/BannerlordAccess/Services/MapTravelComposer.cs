@@ -75,6 +75,14 @@ namespace BannerlordAccess.Services
             return $"{name}{platePart}, {CompassWord(dx, dy)}{etaPart}{detailPart}{notePart}, {position} of {total}.";
         }
 
+        /// <summary>
+        /// What the game's tooltip says over a chosen place or party (round 158). It begins with
+        /// what it is about, and that is the chosen name, or a siege of it. Where it is something
+        /// else, a battle the party fights in or the town a person is in, the chosen name goes first.
+        /// </summary>
+        public static string ComposeDetails(string name, string details) => Sentences.Finish(
+            details.StartsWith(name, StringComparison.Ordinal) ? details : Sentences.Join(new[] { name, details }));
+
         public static string ComposeTravelStarted(
             string name, string? eta, bool timePaused, bool timeLocked = false)
         {

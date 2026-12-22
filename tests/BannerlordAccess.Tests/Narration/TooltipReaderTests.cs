@@ -167,6 +167,74 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 158: a town far away has "Parties: ???" in the game's tooltip
+        /// (RefreshSettlementTooltip, v1.5.7). The encyclopedia had said such a value as "unknown"
+        /// for long, and a tooltip had left it to the screen reader.
+        /// </summary>
+        [Fact]
+        public void AValueTheGameWithholds_IsSaidAsUnknown()
+        {
+            var tooltip = new FakeBasicTooltip(() => new List<object>
+            {
+                FakeTooltipRow.Title("Poros"),
+                new FakeTooltipRow("Parties", "???"),
+            });
+
+            Assert.Equal("Poros. Parties: unknown", TooltipReader.ReadBasicTooltip(tooltip, _log));
+        }
+
+        /// <summary>
+        /// A battle's tooltip has two columns, the attackers' on the left and the defenders' on the
+        /// right (AddEncounterParties, v1.5.7): their parties, their kingdoms, their numbers. Read
+        /// row by row, "Derthert's Party: Looters", they had made no sense.
+        /// </summary>
+        [Fact]
+        public void TheTwoSidesOfABattle_AreReadOneAfterTheOther()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Field Battle"),
+                new FakeTooltipRow(string.Empty, string.Empty),
+                FakeTooltipRow.Marked(FakeTooltipRow.SidesFlag),
+                new FakeTooltipRow("Derthert's Party   ", "Temion's Party   "),
+                new FakeTooltipRow("Aldric's Party   ", "   "),
+                new FakeTooltipRow(string.Empty, string.Empty),
+                new FakeTooltipRow("Vlandia   ", "Southern Empire   "),
+                new FakeTooltipRow(" Troops (420+12w)", " Troops (?)"),
+                FakeTooltipRow.Marked(FakeTooltipRow.SidesOverFlag),
+                new FakeTooltipRow("Since", "2 hours"),
+            };
+
+            Assert.Equal(
+                "Field Battle. Attackers: Derthert's Party, Aldric's Party, Vlandia, Troops 420, 12 wounded. "
+                    + "Defenders: Temion's Party, Southern Empire, Troops unknown. Since: 2 hours",
+                TooltipReader.ComposeRows(rows, _log, inWords: TroopNumbers.InWords));
+        }
+
+        [Fact]
+        public void ASideWithNobody_IsLeftOut_AndSidesWithoutTheMarkAfterThem_AreReadAllTheSame()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Sagora's Raid"),
+                FakeTooltipRow.Marked(FakeTooltipRow.SidesFlag),
+                new FakeTooltipRow("Looters   ", "   "),
+            };
+
+            Assert.Equal("Sagora's Raid. Attackers: Looters", TooltipReader.ComposeRows(rows, _log));
+        }
+
+        /// <summary>How a cell is put into words is the caller's: an item's "45+3 damage" is no number of troops.</summary>
+        [Fact]
+        public void OnlyWhereTheCallerAsksForIt_IsANumberOfTroopsPutIntoWords()
+        {
+            var rows = new List<object> { new FakeTooltipRow("Troops", " (45+3w)") };
+
+            Assert.Equal("Troops: (45+3w)", TooltipReader.ComposeRows(rows, _log));
+            Assert.Equal("Troops: 45, 3 wounded", TooltipReader.ComposeRows(rows, _log, inWords: TroopNumbers.InWords));
+        }
+
+        /// <summary>
         /// A picture with no words of its own is called by its tooltip's title (round 152: the
         /// town management screen's consumption icon, whose tooltip the game titles
         /// "Consumption", CampaignUIHelper.GetSettlementConsumptionTooltip, v1.5.7).

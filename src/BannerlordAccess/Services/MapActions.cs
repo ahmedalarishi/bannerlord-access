@@ -55,8 +55,15 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction BackToParty = Here.Mod(
             "BackToParty", "Camera to your party", "Moves the camera back to your party.", Key.Home);
 
+        /// <summary>
+        /// Round 158, the owner's word: it reads what the player turned to last. It keeps the name
+        /// it is stored by from the time it read the spot under the camera only, so that a player's
+        /// own key for it stays.
+        /// </summary>
         internal static readonly KeyAction Spot = Here.Mod(
-            "Spot", "Details of the spot", "Reads the details of the spot under the camera.", Key.Period);
+            "Spot", "Details",
+            "Reads the details of the place or the party you chose last, or of the spot under the camera after you moved the camera.",
+            Key.Period);
 
         internal static readonly KeyAction ZoomIn = Here.Mod(
             "ZoomIn", "Zoom in", "Moves the camera closer, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageUp);

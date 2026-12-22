@@ -119,7 +119,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "You are taken captive by Deserters. Space pauses or runs time. Next destination: right bracket. Previous destination: left bracket. "
-                + "Repeat the destination: M. Details of the spot: Ctrl plus F10.",
+                + "Repeat the destination: M. Details: Ctrl plus F10.",
                 Assert.Single(play.Opening));
         }
     }

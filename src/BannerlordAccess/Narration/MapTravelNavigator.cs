@@ -12,6 +12,9 @@ namespace BannerlordAccess.Narration
     /// categories (in a fixed order, <see cref="CategoryRank"/>), M re-reads the selection
     /// live, G issues the game's own travel command. Shift+G is the map lookup's key.
     /// Selection is tracked by identity; every announcement re-queries live state.
+    ///
+    /// It also keeps what the player turned to last, the selection or the ground under the map's
+    /// camera, for Period, which reads the details of the one or the other (round 158).
     /// </summary>
     public sealed class MapTravelNavigator
     {
@@ -38,7 +41,17 @@ namespace BannerlordAccess.Narration
         {
             _currentId = null;
             _currentCategory = null;
+            IsChoiceInFocus = false;
         }
+
+        /// <summary>
+        /// The player turned to the selection last, with a bracket, a category key or M, and not to
+        /// the ground under the camera. The keys that travel, stop or tell the time turn to neither.
+        /// </summary>
+        public bool IsChoiceInFocus { get; private set; }
+
+        /// <summary>The camera was panned, or brought back to the party: the ground under it is what the player looks at now.</summary>
+        public void LookAtTheGround() => IsChoiceInFocus = false;
 
         public void CycleNext() => Cycle(+1);
 
@@ -57,6 +70,51 @@ namespace BannerlordAccess.Narration
 
             int index = IndexOfCurrent(destinations);
             Announce(destinations, index < 0 ? 0 : index, party);
+        }
+
+        /// <summary>
+        /// All that the game's tooltip says over the selection now (round 158, the owner's word).
+        /// With nothing selected yet, as after a category key, that is the nearest, as for M. Where
+        /// the game shows no tooltip, the row is read again: a key that says nothing looks broken.
+        /// </summary>
+        public void AnnounceDetails()
+        {
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            {
+                return;
+            }
+
+            int index = Math.Max(0, IndexOfCurrent(destinations));
+            MapDestination destination = destinations[index];
+            string? details = ReadDetailsSafely(destination.Id);
+            if (string.IsNullOrWhiteSpace(details))
+            {
+                Announce(destinations, index, party);
+                return;
+            }
+
+            Choose(destination);
+            _screenReader.Announce(
+                MapTravelComposer.ComposeDetails(destination.Name, details!), AnnouncementPriority.Interrupt);
+        }
+
+        private string? ReadDetailsSafely(string destinationId)
+        {
+            try
+            {
+                string? details = _provider.DescribeDestination(destinationId);
+                if (string.IsNullOrWhiteSpace(details))
+                {
+                    _log.Debug($"The game shows no tooltip over '{destinationId}' now: no details to read, its row is read again.");
+                }
+
+                return details;
+            }
+            catch (Exception exception)
+            {
+                _log.Error($"Reading the details of '{destinationId}' failed; its row is read again.", exception);
+                return null;
+            }
         }
 
         public void TravelToSelected()
@@ -277,6 +335,7 @@ namespace BannerlordAccess.Narration
                 _currentId = null;
             }
 
+            IsChoiceInFocus = true;
             int count = all.Count(d => d.Category == _currentCategory);
             string noun = count == 1 ? "destination" : "destinations";
             _screenReader.Announce($"{_currentCategory}: {count} {noun}.", AnnouncementPriority.Interrupt);
@@ -285,7 +344,7 @@ namespace BannerlordAccess.Narration
         private void Announce(List<MapDestination> destinations, int index, MapPartyState party)
         {
             MapDestination destination = destinations[index];
-            _currentId = destination.Id;
+            Choose(destination);
             _screenReader.Announce(
                 MapTravelComposer.ComposeDestination(
                     destination.Name,
@@ -298,6 +357,12 @@ namespace BannerlordAccess.Narration
                     destination.Note,
                     destination.Plate),
                 AnnouncementPriority.Interrupt);
+        }
+
+        private void Choose(MapDestination destination)
+        {
+            _currentId = destination.Id;
+            IsChoiceInFocus = true;
         }
 
         private bool TryGetContext(out MapPartyState party, out List<MapDestination> destinations)

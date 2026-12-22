@@ -47,16 +47,25 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's mark on a title row: TooltipProperty.TooltipPropertyFlags.Title (v1.5.7).</summary>
         public const int TitleFlag = 0x1000;
 
-        public FakeTooltipRow(string definition, string value, bool onlyExtended = false, bool title = false)
+        /// <summary>The game's mark on the row before the two sides of a battle: BattleMode (v1.5.7).</summary>
+        public const int SidesFlag = 2;
+
+        /// <summary>The game's mark on the row after them: BattleModeOver (v1.5.7).</summary>
+        public const int SidesOverFlag = 4;
+
+        public FakeTooltipRow(string definition, string value, bool onlyExtended = false, bool title = false, int mark = 0)
         {
             DefinitionLabel = definition;
             ValueLabel = value;
             OnlyShowWhenExtended = onlyExtended;
-            PropertyModifier = title ? TitleFlag : 0;
+            PropertyModifier = title ? TitleFlag : mark;
         }
 
         /// <summary>The row that the game's item tooltip begins with: no label, the item's plain name, marked as the title.</summary>
         public static FakeTooltipRow Title(string name) => new FakeTooltipRow(string.Empty, name, title: true);
+
+        /// <summary>A row without words that only carries a mark, as the game sets one before and after a battle's sides.</summary>
+        public static FakeTooltipRow Marked(int mark) => new FakeTooltipRow(string.Empty, string.Empty, mark: mark);
 
         public string DefinitionLabel { get; }
 

@@ -389,6 +389,108 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Time is locked by the game.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>Round 158, the owner's word: Period reads all that the game's tooltip has over what was chosen, read anew at each press.</summary>
+        [Fact]
+        public void Details_AreTheGamesTooltipOverTheChosen()
+        {
+            AddTowns();
+            _provider.Tooltips["ortysia"] = "Ortysia. Owner. Clan: Neretzes";
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.CycleNext();
+
+            navigator.AnnounceDetails();
+            Assert.Equal("Ortysia. Owner. Clan: Neretzes.", _reader.Announced.Last().Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, _reader.Announced.Last().Priority);
+
+            _provider.Tooltips["ortysia"] = "Ortysia's Siege. Attackers: Vlandia";
+            navigator.AnnounceDetails();
+            Assert.Equal("Ortysia's Siege. Attackers: Vlandia.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>After a category key nothing is chosen there yet: Period takes the nearest, as M does, and it is the chosen one then.</summary>
+        [Fact]
+        public void Details_WithNothingChosen_AreTheNearests_WhichIsChosenThen()
+        {
+            AddTowns();
+            _provider.Tooltips["poros"] = "Poros. Owner. Clan: Leonipardes";
+            var navigator = CreateNavigator();
+
+            navigator.AnnounceDetails();
+            Assert.Equal("Poros. Owner. Clan: Leonipardes.", _reader.Announced.Last().Text);
+
+            navigator.TravelToSelected();
+            Assert.Equal("poros", Assert.Single(_provider.TravelRequests));
+        }
+
+        /// <summary>A quest's target that is out of sight has no tooltip: its row is read again, and the log says why.</summary>
+        [Theory]
+        [InlineData(false, LogLevel.Debug)]
+        [InlineData(true, LogLevel.Error)]
+        public void WhereTheGameShowsNoTooltip_TheRowIsReadAgain(bool fails, LogLevel logged)
+        {
+            AddTowns();
+            _provider.ThrowOnDescribe = fails;
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            _logSink.Entries.Clear();
+
+            navigator.AnnounceDetails();
+
+            Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", _reader.Announced.Last().Text);
+            Assert.Contains(_logSink.Entries, entry => entry.Level == logged && entry.Message.Contains("details"));
+        }
+
+        /// <summary>
+        /// Which of the two Period reads: the chosen place, or the ground under the camera. A
+        /// bracket, a category key and M turn to the first. The keys that travel, stop or tell the
+        /// time turn to nothing, and a campaign that comes up begins with the ground.
+        /// </summary>
+        [Fact]
+        public void ABracket_ACategoryKeyAndM_TurnToTheChosen_AndNoOtherKeyDoes()
+        {
+            AddTowns();
+            var navigator = CreateNavigator();
+            Assert.False(navigator.IsChoiceInFocus);
+
+            foreach (System.Action key in new System.Action[]
+                { navigator.CycleNext, navigator.CyclePrevious, navigator.CycleCategoryNext, navigator.CycleCategoryPrevious, navigator.AnnounceCurrent })
+            {
+                key();
+                Assert.True(navigator.IsChoiceInFocus);
+                navigator.LookAtTheGround();
+                Assert.False(navigator.IsChoiceInFocus);
+            }
+
+            foreach (System.Action key in new System.Action[]
+                { navigator.TravelToSelected, () => navigator.TravelToPoint(0f, 20f), navigator.StopParty, () => navigator.AnnounceTimeState() })
+            {
+                key();
+                Assert.False(navigator.IsChoiceInFocus);
+            }
+
+            navigator.AnnounceCurrent();
+            navigator.TravelToSelected();
+            Assert.True(navigator.IsChoiceInFocus);
+
+            navigator.Forget();
+            Assert.False(navigator.IsChoiceInFocus);
+        }
+
+        /// <summary>A key that found nothing to say about a place has not turned to one.</summary>
+        [Fact]
+        public void AKeyThatFindsNoDestination_TurnsToNone()
+        {
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.CycleCategoryNext();
+            navigator.AnnounceCurrent();
+            navigator.AnnounceDetails();
+
+            Assert.False(navigator.IsChoiceInFocus);
+            Assert.All(_reader.Announced, line => Assert.Equal("No destinations.", line.Text));
+        }
+
         [Fact]
         public void ProviderFailureIsContainedAndLogged()
         {

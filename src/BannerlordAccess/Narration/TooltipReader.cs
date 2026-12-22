@@ -74,6 +74,12 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's mark on the row that is a tooltip's title (TooltipProperty.TooltipPropertyFlags.Title, v1.5.7).</summary>
         internal const int TitleFlag = 0x1000;
 
+        /// <summary>The game's mark on the row before the two sides of a battle (TooltipPropertyFlags.BattleMode, v1.5.7).</summary>
+        internal const int SidesFlag = 2;
+
+        /// <summary>The game's mark on the row after them (TooltipPropertyFlags.BattleModeOver, v1.5.7).</summary>
+        internal const int SidesOverFlag = 4;
+
         /// <summary>
         /// Composes a spoken line from TooltipProperty rows — the shared walker behind
         /// hover hints and the item-stats tooltip. Extended-only rows are skipped to
@@ -84,11 +90,17 @@ namespace BannerlordAccess.Narration
         /// title is not what the screen calls the thing. Where no row is marked as the
         /// title, the name is said first and the rows follow as they stand.
         /// </param>
-        internal static string? ComposeRows(System.Collections.IEnumerable rows, LogService log, string? title = null)
+        /// <param name="inWords">
+        /// What puts a cell into words that the screen writes in signs, for a tooltip that has
+        /// such: the campaign map's numbers of troops (round 158). It gets each cell as it reads.
+        /// </param>
+        internal static string? ComposeRows(
+            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string>? inWords = null)
         {
             string name = Clean(title);
             bool named = name.Length == 0; // nothing to put in a title's place
             var lines = new List<string>();
+            BattleSides? sides = null; // between the two marks around them
             foreach (object? row in rows)
             {
                 if (row == null
@@ -104,13 +116,31 @@ namespace BannerlordAccess.Narration
                     continue;
                 }
 
-                string text = RowText(row, log);
+                if (HasMark(row, SidesFlag, log))
+                {
+                    sides = new BattleSides();
+                }
+                else if (HasMark(row, SidesOverFlag, log))
+                {
+                    sides?.AddTo(lines);
+                    sides = null;
+                }
+
+                (string definition, string value) = Cells(row, log, inWords);
+                if (sides != null)
+                {
+                    sides.Add(definition, value);
+                    continue;
+                }
+
+                string text = Join(definition, value);
                 if (text.Length > 0)
                 {
                     lines.Add(text);
                 }
             }
 
+            sides?.AddTo(lines);
             if (lines.Count == 0)
             {
                 return null; // nothing was read, and a name is not put in front of nothing
@@ -124,21 +154,72 @@ namespace BannerlordAccess.Narration
             return Sentences.Join(lines);
         }
 
-        private static bool IsTitle(object row, LogService log) =>
-            (ReflectionAccess.ReadProperty<int>(row, "PropertyModifier", log) & TitleFlag) != 0;
+        /// <summary>
+        /// The two columns of a battle's tooltip, the attackers' on the left and the defenders' on
+        /// the right (TooltipRefresherCollection.AddEncounterParties, read from the game's code,
+        /// v1.5.7): each side's parties, its kingdom, its number. A row's label is no label there,
+        /// so one side is read after the other. The words for the two are the mod's: the screen
+        /// has only their places.
+        /// </summary>
+        private sealed class BattleSides
+        {
+            private readonly List<string> _attackers = new List<string>();
+            private readonly List<string> _defenders = new List<string>();
+
+            public void Add(string attacker, string defender)
+            {
+                AddUnlessEmpty(_attackers, attacker);
+                AddUnlessEmpty(_defenders, defender);
+            }
+
+            public void AddTo(List<string> lines)
+            {
+                AddUnlessEmpty(lines, Say("Attackers", _attackers));
+                AddUnlessEmpty(lines, Say("Defenders", _defenders));
+            }
+
+            private static string Say(string side, List<string> cells) =>
+                cells.Count == 0 ? string.Empty : LabelValue.Join(side, string.Join(", ", cells));
+
+            private static void AddUnlessEmpty(List<string> into, string text)
+            {
+                if (text.Length > 0)
+                {
+                    into.Add(text);
+                }
+            }
+        }
+
+        private static bool IsTitle(object row, LogService log) => HasMark(row, TitleFlag, log);
+
+        private static bool HasMark(object row, int mark, LogService log) =>
+            (ReflectionAccess.ReadProperty<int>(row, "PropertyModifier", log) & mark) != 0;
+
+        /// <summary>A row's words as the tooltip shows them: its label and its value, or the one it has.</summary>
+        private static string RowText(object row, LogService log)
+        {
+            (string definition, string value) = Cells(row, log, inWords: null);
+            return Join(definition, value);
+        }
+
+        private static string Join(string definition, string value) =>
+            definition.Length > 0 && value.Length > 0 ? LabelValue.Join(definition, value) : definition + value;
 
         /// <summary>
-        /// A row's words as the tooltip shows them: its label and its value, or the one it has.
-        /// Delegate-backed rows refresh their labels first; rows without the methods are
-        /// passed over quietly.
+        /// A row's two cells. Delegate-backed rows refresh their labels first; rows without the
+        /// methods are passed over quietly. A value the game withholds, "???", is a word (round 158).
         /// </summary>
-        private static string RowText(object row, LogService log)
+        private static (string Definition, string Value) Cells(object row, LogService log, Func<string, string>? inWords)
         {
             ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
             ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
-            string definition = Clean(ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log));
-            string value = Clean(ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log));
-            return definition.Length > 0 && value.Length > 0 ? LabelValue.Join(definition, value) : definition + value;
+            return (Cell("DefinitionLabel"), Cell("ValueLabel"));
+
+            string Cell(string label)
+            {
+                string cell = MaskedValue.InWords(Clean(ReflectionAccess.ReadProperty<string>(row, label, log)));
+                return inWords == null ? cell : inWords(cell);
+            }
         }
 
         /// <summary>

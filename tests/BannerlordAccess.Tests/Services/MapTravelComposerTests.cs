@@ -118,6 +118,20 @@ namespace BannerlordAccess.Tests.Services
                     detail: "Rid the area of looters", plate: "hostile, 12 troops"));
         }
 
+        /// <summary>
+        /// Round 158: the game's tooltip begins with the name of what it is about. That is the
+        /// chosen one's, or a battle's that names it. Else the chosen name goes first.
+        /// </summary>
+        [Theory]
+        [InlineData("Poros", "Poros. Owner. Clan: Leonipardes", "Poros. Owner. Clan: Leonipardes.")]
+        [InlineData("Poros", "Poros's Siege. Attackers: Vlandia", "Poros's Siege. Attackers: Vlandia.")]
+        [InlineData("Looters", "Field Battle. Attackers: Looters", "Looters. Field Battle. Attackers: Looters.")]
+        [InlineData("Ira", "Poros. Owner. Clan: Leonipardes.", "Ira. Poros. Owner. Clan: Leonipardes.")]
+        public void DetailsBeginWithTheChosenName(string name, string tooltip, string expected)
+        {
+            Assert.Equal(expected, MapTravelComposer.ComposeDetails(name, tooltip));
+        }
+
         [Fact]
         public void TravelStartedMentionsPauseOnlyWhenPaused()
         {

@@ -689,7 +689,9 @@ pairs well with the bracket keys' compass bearings. Steering and destination tra
 override each other: pressing G hands control back to a destination, and touching an
 arrow takes it back to manual driving.
 
-Travel by keyboard:
+Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
+
+### Travel by keyboard
 
 - Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, then what the screen shows beside the name, and the place in the list: "Poros, hostile, southeast, about 9 hours away, Southern Empire, 2 of 53."
 - Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
@@ -704,28 +706,33 @@ Travel by keyboard:
   - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, hostile, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". What the screen shows beside the name follows, as in the other categories. Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press.
   - A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed under Quest targets, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
 - M: repeat the selected destination from your current position. After you load a game or begin a new one, nothing is selected yet.
+- Period: the details of the destination you chose last, with a bracket, a category key or M: all that the game shows while the mouse is over it. For a town far away that is "Poros. Owner. Clan: Leonipardes. Faction: Southern Empire. Culture: Empire. Bound village(s): Canoros, Tevea, Zestea. Parties: unknown." In a town you know more about, its walls, food, prosperity, loyalty and defenders follow.
+  - A party's details are its clan and kingdom, and near you also what it does, its speed and its kinds of troops: "Troops: 45, 3 wounded". What the game hides, you hear as "unknown".
+  - At a battle, a raid or a siege the game shows the two sides, and so you hear them one after the other: "Field Battle. Attackers: Temion's Party, Southern Empire, Troops 60, 4 wounded. Defenders: Looters, Looters, Troops 21."
+  - Once you have moved the camera, Period reads the ground under it instead, as told below. The next bracket, category key or M turns it back to your destination.
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused, so that Space has to start it. When you are already there, at a town's gate for example, G says "Already there." and the game opens the place at once, even while time is paused.
 - Space, 1, 2 and 3: the game's own time keys. Space pauses and starts time, 1 pauses it, 2 plays and 3 is fast forward. The mod says what time does then, in the words of F1: "Paused.", "Playing." or "Fast forward."
 - Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
 
-Looking around the map:
+### Looking around the map
 
-Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Where the game has no ground to travel on, as under a town's walls, "No open ground" stands in the terrain's place. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
+Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." When you press a key of the map before that, you hear its answer, and the line is left out.
+Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Where the game has no ground to travel on, as under a town's walls, "No open ground" stands in the terrain's place. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
-- Period: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away." On your party ("Plain, your party is here") it reads your party's own speed breakdown instead, the same hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
+- Period, after you moved the camera: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away."
+- Home, then Period: your party's own speed breakdown. The point is "Plain, your party is here", and what follows is the hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
 - Shift plus G: the map click, on whatever the camera looks at. On a spot you panned to it travels there: "Traveling there, about 2 hours away." follows the same rules as G, the pause reminder and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one), and afterwards the camera goes back to following your party, as it does after a sighted click. On your own party it is the click on your party, which the game treats as an order to stop: "Holding position." The game itself has no keyboard key for the click, so this one is the mod's.
 - PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Near the ground a step is small, so below 1 percent and above 99 the height has one decimal: one tap of PageDown from the closest view says "Camera height 0.2 percent." or so. Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
-- Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
+- Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party."). Period then reads the point your party stands on.
 
-Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them. Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
-
-Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
+Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them.
+Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Home and then Period read.
 
 ### Held prisoner
 
 While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."
 Space there is the game's own time key, as on the map, and the mod says what it did: "Paused.", "Playing." or "Fast forward." So do 1, 2 and 3.
-The brackets and M choose and read the places around you, Period reads the ground where the camera looks, and PageUp and PageDown zoom. The camera follows your captor.
+The brackets and M choose and read the places around you, and PageUp and PageDown zoom. The camera follows your captor. Period reads the details of the place or party you chose last. Until you choose one, it reads the ground where the camera looks.
 G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
 When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.
 F3 then says where you are held, in the game's words, for example "Prisoner of Deserters."
@@ -2290,7 +2297,8 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - M: repeats the chosen destination. G: travel to it.
 - Shift plus G: the map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.
 - W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
-- Period: details of the spot under the camera. PageUp and PageDown: zoom. Home: the camera back to your party.
+- Period: details of the destination you chose last, or of the spot under the camera after you moved the camera.
+- PageUp and PageDown: zoom. Home: the camera back to your party.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result.
 - F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character, and in character creation the panel of your choices.

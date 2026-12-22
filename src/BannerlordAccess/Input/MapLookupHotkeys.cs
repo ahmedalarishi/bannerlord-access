@@ -13,7 +13,8 @@ namespace BannerlordAccess.Input
     /// from the party, travel time. A camera following the party stays quiet (it moves
     /// constantly while traveling).
     ///
-    /// Its keys read the point's details, the terrain's travel penalty, the nearest
+    /// Its keys read the details of what the player turned to last (round 158): the chosen
+    /// place or party, or the point under the camera, its travel penalty, the nearest
     /// settlement, and on the party its speed breakdown; make the map click where the
     /// camera looks, which on open terrain travels there, and on the party is the click on
     /// your own party, which the game treats as hold position; zoom, a tap for one wheel
@@ -22,12 +23,6 @@ namespace BannerlordAccess.Input
     /// </summary>
     internal sealed class MapLookupHotkeys
     {
-        /// <summary>How long the camera must stand still after a pan before the point is read.</summary>
-        public const float RestSecondsBeforeReading = 0.35f;
-
-        /// <summary>Camera movement smaller than this, in map units, counts as standing still.</summary>
-        public const float StillEpsilon = 0.05f;
-
         /// <summary>Holding a zoom key past this repeats it continuously.</summary>
         public const float ZoomHoldDelaySeconds = 0.35f;
 
@@ -52,10 +47,8 @@ namespace BannerlordAccess.Input
         private readonly FirstPressed _atThePoint;
         private readonly HoldRepeatTracker _zoomIn = new HoldRepeatTracker(ZoomHoldDelaySeconds);
         private readonly HoldRepeatTracker _zoomOut = new HoldRepeatTracker(ZoomHoldDelaySeconds);
+        private readonly CameraPan _pan = new CameraPan();
 
-        private MapCameraPoint? _lastPoint;
-        private bool _panned;
-        private float _restSeconds;
         private bool _zoomHeldMoved;
 
         internal MapLookupHotkeys(
@@ -86,8 +79,7 @@ namespace BannerlordAccess.Input
         {
             if (!_location.IsOnCampaignMap)
             {
-                _lastPoint = null;
-                _panned = false;
+                _pan.Forget();
                 ResetZoomHold();
                 return;
             }
@@ -103,16 +95,20 @@ namespace BannerlordAccess.Input
             {
                 HandleZoom(dt);
 
-                if (!_atThePoint.Act() && reach == MapKeysReach.Everything)
-                {
-                    WatchTheCamera(dt);
-                }
-                else if (reach != MapKeysReach.Everything)
+                bool answered = _atThePoint.Act();
+                if (reach != MapKeysReach.Everything)
                 {
                     // Under a wait (round 152, captivity) the camera follows the captor, and
                     // no key of the game's pans it at a menu: no glance to read.
-                    _lastPoint = null;
-                    _panned = false;
+                    _pan.Forget();
+                }
+                else if (answered)
+                {
+                    _pan.Answered();
+                }
+                else
+                {
+                    WatchTheCamera(dt);
                 }
             }
             catch (Exception exception)
@@ -129,41 +125,21 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            MapCameraPoint point = camera.Value;
-            if (point.IsLockedToParty)
+            if (_pan.IsLineDue && _travel.IsChoiceInFocus)
             {
-                // Following the party: the camera moves with every step; nothing to read.
-                _lastPoint = point;
-                _panned = false;
-                return;
+                // A pan turns to the ground. The player has turned to a place since then, so a
+                // bracket, a category key or M has answered.
+                _pan.Answered();
             }
 
-            if (_lastPoint == null)
+            switch (_pan.Watch(camera.Value, dt))
             {
-                _lastPoint = point;
-                return;
-            }
-
-            float dx = point.X - _lastPoint.Value.X;
-            float dy = point.Y - _lastPoint.Value.Y;
-            _lastPoint = point;
-            if (Math.Sqrt(dx * dx + dy * dy) > StillEpsilon)
-            {
-                _panned = true;
-                _restSeconds = 0f;
-                return;
-            }
-
-            if (!_panned)
-            {
-                return;
-            }
-
-            _restSeconds += dt;
-            if (_restSeconds >= RestSecondsBeforeReading)
-            {
-                _panned = false;
-                ReadGlance();
+                case CameraPan.Step.Moves:
+                    _travel.LookAtTheGround();
+                    break;
+                case CameraPan.Step.Rests:
+                    ReadGlance();
+                    break;
             }
         }
 
@@ -198,8 +174,21 @@ namespace BannerlordAccess.Input
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 
-        /// <summary>The point's details: the travel penalty, the nearest settlement, the party's speed on the party.</summary>
+        /// <summary>The details of what the player turned to last: the chosen place or party, or the ground under the camera (round 158).</summary>
         private void ReadDetails()
+        {
+            if (_travel.IsChoiceInFocus)
+            {
+                _travel.AnnounceDetails();
+            }
+            else
+            {
+                ReadTheGround();
+            }
+        }
+
+        /// <summary>The point's details: the travel penalty, the nearest settlement, the party's speed on the party.</summary>
+        private void ReadTheGround()
         {
             if (!TryReadPoint(out float x, out float y, out MapPartyState? party, out MapTerrain? terrain))
             {
@@ -251,7 +240,6 @@ namespace BannerlordAccess.Input
             {
                 // As after a sighted click: the camera follows the party again.
                 _lookup.FollowParty();
-                _panned = false;
             }
         }
 
@@ -289,7 +277,7 @@ namespace BannerlordAccess.Input
         {
             if (_lookup.ReturnCameraToParty())
             {
-                _panned = false;
+                _travel.LookAtTheGround();
                 _screenReader.Announce(MapLookupComposer.BackOnParty, AnnouncementPriority.Interrupt);
             }
         }
