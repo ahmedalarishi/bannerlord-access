@@ -93,7 +93,7 @@ namespace BannerlordAccess.Input
                 { ScreenActions.StepForward, () => coordinator.AdjustCurrent(+1, Step), () => coordinator.GoOnAdjusting(+1, Step) },
                 { ScreenActions.BigStepForward, () => coordinator.AdjustCurrent(+1, BigStep), () => coordinator.GoOnAdjusting(+1, BigStep) },
                 { ScreenActions.BiggestStepForward, () => coordinator.AdjustCurrent(+1, BiggestStep), () => coordinator.GoOnAdjusting(+1, BiggestStep) },
-                { ScreenActions.ScreenText, coordinator.FocusHeader },
+                { ScreenActions.ScreenText, ReadTheScreensText },
                 { ScreenActions.LastRow, coordinator.FocusLast },
                 // On a screen without headings the coordinator does nothing at all, so an "h"
                 // typed into a name field or the encyclopedia's search box stays just a letter.
@@ -314,6 +314,20 @@ namespace BannerlordAccess.Input
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Under a wait with nothing to choose the map's keys are asked in the same frame. The one
+        /// that would take the camera back to the party says there why it stays (round 152, the
+        /// owner's word). Both start on Home: where the map's went down, the screen's rests, so a
+        /// press gives one line (round 158).
+        /// </summary>
+        private void ReadTheScreensText()
+        {
+            if (_coordinator.MapKeysReach != MapKeysReach.TimeAndLook || !_keys.WentDown(MapActions.BackToParty))
+            {
+                _coordinator.FocusHeader();
+            }
         }
 
         /// <summary>A text field of the game's deletes a letter with Backspace: the row behind it keeps its default (round 153).</summary>

@@ -793,7 +793,7 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."
 Space there is the game's own time key, as on the map, and the mod says what it did: "Paused.", "Playing." or "Fast forward." So do 1, 2 and 3.
 The brackets and M choose and read the places around you, and PageUp and PageDown zoom. The camera follows your captor. Period reads the details of the place or party you chose last, and Ctrl plus Period opens its encyclopedia page. Until you choose one, Period reads the ground where the camera looks.
-G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
+G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned." Up reads the menu's text again.
 When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.
 F3 then says where you are held, in the game's words, for example "Prisoner of Deserters."
 

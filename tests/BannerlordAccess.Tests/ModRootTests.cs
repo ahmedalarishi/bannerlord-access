@@ -1405,9 +1405,7 @@ namespace BannerlordAccess.Tests
         {
             _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
             _location.IsOnCampaignMap = true;
-            var wait = new FakeGameMenuVM { ContextText = "You are taken captive by Deserters." };
-            wait.MenuContext.GameMenu.IsWaitActive = true;
-            TheGameLoads(GameMenu, wait);
+            ThePlayerIsTakenPrisoner();
 
             Tap(Key.Slash);
 
@@ -1452,6 +1450,38 @@ namespace BannerlordAccess.Tests
 
             Assert.Equal("Close the notices first.", Spoken.Last());
             Assert.Equal(1, _modalHost.Taken);
+        }
+
+        // ---- one press, one line (round 158) ----
+
+        /// <summary>The game's menu for it: a wait that offers nothing to choose.</summary>
+        private void ThePlayerIsTakenPrisoner()
+        {
+            var wait = new FakeGameMenuVM { ContextText = "You are taken captive by Deserters." };
+            wait.MenuContext.GameMenu.IsWaitActive = true;
+            TheGameLoads(GameMenu, wait);
+        }
+
+        /// <summary>
+        /// In a wait that offers nothing to choose the menu's own keys and the map's are both
+        /// asked, and some of them are the same key. Home is the map's there, by the owner's word
+        /// of round 152: the camera follows the captor, and it says the game's reason.
+        /// </summary>
+        [Fact]
+        public void In_captivity_no_key_says_two_lines_and_Home_says_the_games_reason()
+        {
+            const string Reason = "You cannot perform this action while you are imprisoned.";
+            _travel.MapActionRefusalText = Reason;
+            OnTheCampaignMap();
+            ThePlayerIsTakenPrisoner();
+
+            Problems.AssertNone(KeysOfScreensAndOfTheMap
+                .Select(press => (press.Key, press.Held, Said: SaidAt(press.Key, press.Held)))
+                .Where(press => press.Said.Count > 1)
+                .Select(press => $"{string.Join("+", press.Held.Append(press.Key))}: {string.Join(" | ", press.Said)}"));
+
+            Assert.Equal(new[] { Reason }, SaidAt(Key.Home));
+            Assert.StartsWith("You are taken captive by Deserters.", Assert.Single(SaidAt(Key.Up)));
         }
 
         // ---- a story notice has the keyboard (round 158) ----
@@ -1503,9 +1533,7 @@ namespace BannerlordAccess.Tests
                     Assert.True(Root.Coordinator.IsTurnedToTheMap);
                     break;
                 case "captivity":
-                    var wait = new FakeGameMenuVM { ContextText = "You are taken captive by Deserters." };
-                    wait.MenuContext.GameMenu.IsWaitActive = true;
-                    TheGameLoads(GameMenu, wait);
+                    ThePlayerIsTakenPrisoner();
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(where), where, "Nothing is known of it.");
