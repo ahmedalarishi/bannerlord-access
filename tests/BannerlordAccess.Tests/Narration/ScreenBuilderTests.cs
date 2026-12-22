@@ -85,7 +85,8 @@ namespace BannerlordAccess.Tests.Narration
                 _viewModel = viewModel;
                 // The game's jump to a page is refused with the link itself, so Ctrl plus Period
                 // says which page it would have been.
-                Keys = new NarrationCoordinator(_screenReader, registry, log, openEncyclopediaLink: link => link);
+                Keys = new NarrationCoordinator(
+                    _screenReader, registry, log, openEncyclopediaLink: link => link, openTheGamesMenu: () => ++MenusOpened > 0);
                 Keys.OnMovieLoaded("the screen", viewModel, buttons: buttons ?? _buttons);
                 Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }
@@ -97,6 +98,9 @@ namespace BannerlordAccess.Tests.Narration
 
             /// <summary>What the screen said as it opened.</summary>
             public string[] Opening { get; }
+
+            /// <summary>How often the game's menu was opened over the screen, as an Escape of the mod's can do (ScreenEscape).</summary>
+            public int MenusOpened { get; private set; }
 
             /// <summary>The game tells of a change, on the screen's view model or on one of the parts it is made of.</summary>
             public void Report(string property) => Keys.OnViewModelPropertyChanged(_viewModel, property);
@@ -115,6 +119,13 @@ namespace BannerlordAccess.Tests.Narration
             {
                 Keys.NoteEnterPressed();
                 Keys.NoteEnterReleased();
+            });
+
+            /// <summary>Everything said at Escape, pressed and let go, where the screen has one of the mod's.</summary>
+            public string[] SaidAtEscape() => Said(() =>
+            {
+                Keys.NoteEscapeWentDown();
+                Assert.True(Keys.NoteEscapeReleasedOn(_viewModel), "The key is the game's here.");
             });
 
             /// <summary>Everything said at a key, pressed while others are held, through the mod's own key table.</summary>

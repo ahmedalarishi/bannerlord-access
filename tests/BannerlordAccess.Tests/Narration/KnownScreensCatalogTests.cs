@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(64, registry.RegisteredTypeNames.Count);
+            Assert.Equal(65, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
@@ -39,6 +39,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM", "Barter")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM", "Party")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM", "Clan")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Map.MarriageOfferPopup.MarriageOfferPopupVM", "Marriage offer")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.KingdomManagementVM", "Kingdom")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM", "Encyclopedia, hero")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.CharacterDeveloperVM", "Character sheet")]

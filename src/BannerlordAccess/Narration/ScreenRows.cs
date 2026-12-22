@@ -46,7 +46,8 @@ namespace BannerlordAccess.Narration
         /// <summary>What the mouse would show over this: the text of a tooltip; null when it has none.</summary>
         protected string? Tooltip(object? target, string path) => TooltipReader.ReadBasicTooltip(Read(target, path), Log);
 
-        protected void Run(object? target, string method) => ReflectionAccess.InvokeParameterlessMethod(target, method, Log);
+        /// <summary>Runs a method of the game's. False where it could not or where it failed, which the log says.</summary>
+        protected bool Run(object? target, string method) => ReflectionAccess.InvokeParameterlessMethod(target, method, Log);
 
         protected void Write(object? target, string property, object? value) =>
             ReflectionAccess.WriteProperty(target, property, value, Log);

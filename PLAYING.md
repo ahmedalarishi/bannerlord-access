@@ -926,6 +926,34 @@ then the notices." When you close the list there, you hear the menu's title agai
 menu the game's camera stays where it is, so a notice that would only move it says "No
 action here."
 
+## An offer of marriage
+
+Another clan can offer a marriage for someone of your clan. It comes as a notice on the map,
+and Space on it in the list of notices opens it. Its notice is gone then, and the offer stays
+up until you answer it. An offer that you leave unopened lapses after two days.
+
+The game shows two people side by side: the one of your clan, and the one who is offered. The
+mod reads one after the other. It opens with the game's title and the keys: "Marriage offer
+from dey Meroc. Up and down read, H goes to the next person. The last two rows decline and
+accept."
+
+- Each of the two: the name, then the clan, the age, the occupation and the relation with you.
+  Then the traits, and each attribute with its skills: "Vigor (3)", "One Handed 40".
+- "Consequences" says what the marriage brings: who joins which clan, and what you gain.
+- The last two rows are the game's buttons, "Decline" and "Accept". Enter or Space on one of
+  them answers at once, and you hear "Offer declined." or "Offer accepted." On any other row
+  they say "No action here."
+- Escape opens the pause menu, as on the map. The offer stays open beneath it. A game saved
+  from there does not keep the offer: answer it first.
+- H goes from the one to the other, then to the consequences and to the buttons.
+- F1 says in one line who the two are, how old they are, and what the marriage brings.
+- Period on a trait or a skill reads what the mouse shows over it. Ctrl plus Period on a name
+  opens that person's page in the encyclopedia, and on a clan the clan's. Escape there comes
+  back to the offer.
+
+After you accept, the game shows the wedding as a story notice. If the two cannot marry yet,
+it says that the ceremony is being prepared.
+
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old
@@ -2504,7 +2532,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has.
+- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings.
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.

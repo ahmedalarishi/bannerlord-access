@@ -68,6 +68,7 @@ namespace BannerlordAccess.Narration
             RegisterSettlement(registry, notices);
             RegisterJournal(registry);
             RegisterClan(registry);
+            RegisterDynasty(registry);
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterEducation(registry);
