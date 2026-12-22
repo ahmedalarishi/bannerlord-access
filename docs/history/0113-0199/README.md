@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 159: story notices with buttons, and the map from every menu](round-0159-story-notices-with-buttons-and-the-map-from-every-menu.md)
 - [Round 158: the kingdom's lists, the map's notices and the siege](round-0158-the-kingdoms-lists-the-notices-and-the-siege.md)
 - [Round 157: the answers of round 156](round-0157-the-answers-of-round-156.md)
 - [Round 156: the prisoners, and the game's keys](round-0156-the-prisoners-and-the-games-keys.md)
