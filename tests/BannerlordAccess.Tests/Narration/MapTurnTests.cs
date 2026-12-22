@@ -26,6 +26,7 @@ namespace BannerlordAccess.Tests.Narration
             "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.";
         private const string AtRest = "On the map. Shift plus Tab returns to the menu.";
         private const string OnlyInAWait = "Shift plus Tab turns to the map only in a menu that waits.";
+        private const string StoryNoticeIsUp = "A story notice is up. Enter closes it.";
         private const string HintOfASiege =
             "Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map.";
         private const string Assault = "Lead an assault, disabled: You need to wait for the siege equipment to be prepared, 1 of 2";
@@ -662,20 +663,66 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_screens.IsTurnedToTheMap);
         }
 
+        /// <summary>The game brings up a story notice over whatever is there.</summary>
+        private void AStoryNoticeComes()
+        {
+            _screens.OnMovieLoaded("SceneNotification", _story);
+            _story.IsShown = true;
+            Assert.Equal(new[] { _story.Text }, Said(() => _screens.OnViewModelPropertyChanged(_story, "IsShown")));
+        }
+
         /// <summary>A story notice waits for Enter over the map as over the menu, and the player is on the map as it closes.</summary>
         [Fact]
         public void A_story_notice_is_closed_with_Enter_and_ends_nothing()
         {
-            _screens.OnMovieLoaded("SceneNotification", _story);
             Siege();
             ShiftTab();
-            _story.IsShown = true;
-            _screens.OnViewModelPropertyChanged(_story, "IsShown");
+            AStoryNoticeComes();
 
             Tap(Key.Enter);
 
             Assert.False(_story.IsShown);
             Assert.True(_screens.IsTurnedToTheMap);
+        }
+
+        /// <summary>
+        /// Behind a story notice nothing turns, neither to the map nor back: the notice has the
+        /// keyboard, and says so. Once it is closed the same key turns again.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Behind_a_story_notice_nothing_turns(bool isTurnedToTheMap)
+        {
+            Siege();
+            Tap(Key.Down);
+            if (isTurnedToTheMap)
+            {
+                ShiftTab();
+            }
+
+            AStoryNoticeComes();
+
+            Assert.Equal(new[] { StoryNoticeIsUp }, ShiftTab());
+            Assert.Equal(new[] { StoryNoticeIsUp }, Tap(Key.Down));
+            Assert.Equal(isTurnedToTheMap, _screens.IsTurnedToTheMap);
+
+            Tap(Key.Enter);
+            Assert.Equal(new[] { isTurnedToTheMap ? Assault : TurnedToTheMap }, ShiftTab());
+            Assert.False(_theGameLeft);
+        }
+
+        /// <summary>Only the keys rest behind a story notice. What the menu says by itself is still said.</summary>
+        [Fact]
+        public void The_menus_text_that_changes_behind_a_story_notice_is_still_said()
+        {
+            Siege();
+            AStoryNoticeComes();
+            _menu.ContextText = "You are besieging Vostrum. The camp is ready.";
+
+            Assert.Equal(
+                new[] { "You are besieging Vostrum. The camp is ready." },
+                Said(() => _screens.OnViewModelPropertyChanged(_menu, "ContextText")));
         }
 
         // ---- from the panel beside the menu ----

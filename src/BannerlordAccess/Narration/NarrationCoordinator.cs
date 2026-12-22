@@ -287,13 +287,19 @@ namespace BannerlordAccess.Narration
         /// up, all of them. Where every screen that has the keyboard is a wait the game runs time
         /// in, with no row to choose (captivity's), the time keys and the keys that only read;
         /// the same where the player turned to the map from a wait with rows (round 158).
-        /// Otherwise none: a screen owns the keyboard.
+        /// Otherwise none: a screen owns the keyboard, or a story notice over all of it
+        /// (<see cref="IsModalOverlayShowing"/>).
         /// </summary>
         public MapKeysReach MapKeysReach
         {
             get
             {
                 PurgeDeadContexts();
+                if (FindShowingModalOverlay() != null)
+                {
+                    return MapKeysReach.Nothing;
+                }
+
                 if (IsTurnedToTheMap)
                 {
                     return MapKeysReach.TurnedTo;
@@ -322,7 +328,7 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Whether the game takes its time keys under the screens on top (round 158): on the open
         /// map, and in a wait, with or without something to choose, and in the panel beside it.
-        /// A row in focus there takes Space as well.
+        /// A row in focus there takes Space as well. Under a story notice it takes none.
         /// </summary>
         public TimeKeysReach TimeKeysReach
         {
@@ -334,7 +340,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 NarrationContext? front = PeekAvailableTop();
-                if (front == null || !IsInAWait(front))
+                if (front == null || FindShowingModalOverlay() != null || !IsInAWait(front))
                 {
                     return TimeKeysReach.Nothing;
                 }
@@ -368,13 +374,21 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// True when some context's owning layer is actually receiving input. Alive-but-buried
         /// contexts (a town menu underneath a location scene) don't count — mission and map
-        /// keys stay live over those while regular navigation still refuses them.
+        /// keys stay live over those while regular navigation still refuses them. A story notice
+        /// counts (round 158): the one of a new kingdom lets the scene behind it run on
+        /// (KingdomCreatedSceneNotificationItem.PauseActiveState, read from the game's code,
+        /// v1.5.7), and the scene's keys would act there.
         /// </summary>
         public bool HasFocusedNavigation
         {
             get
             {
                 PurgeDeadContexts();
+                if (FindShowingModalOverlay() != null)
+                {
+                    return true;
+                }
+
                 foreach (NarrationContext context in _contexts)
                 {
                     if (context.IsAvailable())

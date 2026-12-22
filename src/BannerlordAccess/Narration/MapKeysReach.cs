@@ -19,7 +19,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         TurnedTo,
 
-        /// <summary>A screen owns the keyboard.</summary>
+        /// <summary>A screen owns the keyboard, or a story notice.</summary>
         Nothing,
     }
 

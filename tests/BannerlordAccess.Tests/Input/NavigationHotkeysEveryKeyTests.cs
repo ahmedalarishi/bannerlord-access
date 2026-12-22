@@ -14,8 +14,8 @@ namespace BannerlordAccess.Tests.Input
     /// Every key the mod can read, at the list keys' table, on each kind of screen that
     /// changes what a key means (round 146): a list that has everything a list can have, a
     /// conversation, a popup that the game closes, the encyclopedia's search typed by the mod
-    /// and typed by the game, a notice over a scene, a text field of the game's, and no screen
-    /// at all. KeySweep says how a line is read. Why each rule is there stands in
+    /// and typed by the game, a text field of the game's, a story notice over any of them, and
+    /// no screen at all. KeySweep says how a line is read. Why each rule is there stands in
     /// NavigationHotkeysTests.
     /// </summary>
     public class NavigationHotkeysEveryKeyTests
@@ -695,7 +695,7 @@ namespace BannerlordAccess.Tests.Input
                 });
         }
 
-        // ---- where no list is up ----
+        // ---- a story notice ----
 
         private sealed class ANotice
         {
@@ -706,32 +706,99 @@ namespace BannerlordAccess.Tests.Input
             public void Close() => Closed++;
         }
 
-        [Fact]
-        public void OverANoticeInAScene_BothEntersCloseIt()
+        private ANotice AStoryNoticeComes()
         {
-            KeySweep.AssertEveryKey(
-                new[]
-                {
-                    "O: nothing; Ctrl: The notice.; Ctrl+Shift: The notice.",
-                    "Enter: closes the notice",
-                    "NumpadEnter: closes the notice",
-                },
-                (key, held) =>
-                {
-                    var notice = new ANotice();
-                    var test = new NavigationHotkeysEveryKeyTests();
-                    test._registry.Register(typeof(ANotice).FullName!, new ScreenDescriptor("Notice")
-                    {
-                        IsOverlay = true,
-                        OverlayModalProperty = "IsShown",
-                        OverlayActivateMethod = "Close",
-                        OverlayComposer = (vm, log) => "The notice.",
-                    });
-                    test._coordinator.OnMovieLoaded("Notice", notice);
-                    string did = test.Tapped(held, key);
-                    return notice.Closed == 1 ? "closes the notice" : did;
-                });
+            var notice = new ANotice();
+            _registry.Register(typeof(ANotice).FullName!, new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "Close",
+                OverlayComposer = (vm, log) => "The notice.",
+            });
+            _coordinator.OnMovieLoaded("Notice", notice);
+            return notice;
         }
+
+        /// <summary>The keys are tapped after a story notice has come up over what this table has.</summary>
+        private string TappedUnderANotice(Key[] held, params Key[] keys)
+        {
+            ANotice notice = AStoryNoticeComes();
+            string did = Tapped(held, keys);
+            return notice.Closed == 1 ? "closes the notice" : did;
+        }
+
+        /// <summary>The keys that rest, each with the line that says why.</summary>
+        private static IEnumerable<string> AtRest(params Key[] keys) => keys.Select(key => key + ": A story notice is up. Enter closes it.");
+
+        /// <summary>
+        /// Round 158: a story notice has the keyboard, as it has the game's. The keys of the
+        /// screens and of the map rest behind it, whatever is behind and whatever is held with
+        /// them, and each says so once. Both Enters close it. What only reads goes on: Ctrl plus
+        /// O, and the numbers of the screen behind. A letter is not typed into a search behind it.
+        /// </summary>
+        [Theory]
+        [InlineData("no screen")]
+        [InlineData("a list")]
+        [InlineData("a list with a text field of the game's")]
+        [InlineData("a search that the mod types")]
+        [InlineData("a search that the game types")]
+        public void UnderAStoryNotice_BothEntersCloseIt_AndTheKeysOfWhatIsBehindRest(string behind)
+        {
+            NavigationHotkeysEveryKeyTests Behind() => behind switch
+            {
+                "no screen" => new NavigationHotkeysEveryKeyTests(),
+                "a list" => AList(),
+                "a list with a text field of the game's" => AListUnderAField(),
+                "a search that the mod types" => InASearch(typedByTheGame: false),
+                "a search that the game types" => InASearch(typedByTheGame: true),
+                _ => throw new ArgumentOutOfRangeException(nameof(behind), behind, "Nothing is known of it."),
+            };
+
+            var expected = new List<string>();
+            expected.AddRange(AtRest(Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.BackSpace, Key.Tab, Key.U));
+            expected.Add("O: nothing; Ctrl: The notice.; Ctrl+Shift: The notice.");
+            expected.AddRange(AtRest(Key.OpenBraces, Key.CloseBraces));
+            expected.Add("Enter: closes the notice");
+            expected.AddRange(AtRest(Key.G, Key.H, Key.M, Key.Period, Key.Slash, Key.Space));
+            if (behind.StartsWith("a list", StringComparison.Ordinal))
+            {
+                expected.Add("F1: The numbers");
+            }
+
+            expected.Add("NumpadEnter: closes the notice");
+            expected.AddRange(AtRest(Key.Home, Key.Up, Key.PageUp, Key.Left, Key.Right, Key.End, Key.Down, Key.PageDown));
+
+            KeySweep.AssertEveryKey(expected, (key, held) => Behind().TappedUnderANotice(held, key));
+        }
+
+        /// <summary>Only the keys rest. The upkeep of the screen behind goes on in every frame: what came of an earlier press is said as it comes, not once the notice is gone.</summary>
+        [Fact]
+        public void UnderAStoryNotice_WhatCameOfAnEarlierPressIsStillSaid()
+        {
+            string? outcome = null;
+            _registry.Register(typeof(AHost).FullName!, new ScreenDescriptor("Clan")
+            {
+                CustomListSource = (vm, log) => new ListSource(() => 1, _ => "Scout", _ => false, _ => false, _ => { }, whatHappened: () => outcome),
+            });
+            _coordinator.OnMovieLoaded("Clan", new AHost());
+            AStoryNoticeComes();
+            int before = _reader.Announced.Count;
+
+            outcome = "Clan Name: Thyreans";
+            Tick();
+
+            Assert.Equal(new[] { "Clan Name: Thyreans" }, _reader.Announced.Skip(before).Select(line => line.Text));
+        }
+
+        /// <summary>Two keys that rest, in one frame: the line comes once.</summary>
+        [Fact]
+        public void UnderAStoryNotice_TwoKeysInOneFrameSayItOnce()
+        {
+            Assert.Equal("A story notice is up. Enter closes it.", AList().TappedUnderANotice(Array.Empty<Key>(), Key.Space, Key.Down));
+        }
+
+        // ---- where no list is up ----
 
         [Fact]
         public void WithNoScreen_OnlyTheOverlaysKeyActs()

@@ -14,7 +14,7 @@ namespace BannerlordAccess.Narration
         /// <summary>A row of a wait, or of the panel beside it, has the focus: Space is the row's, and the filter keeps it from the game (<see cref="Services.KeyMode.WaitRow"/>).</summary>
         BesideARow,
 
-        /// <summary>Another screen owns the keyboard.</summary>
+        /// <summary>Another screen owns the keyboard, or a story notice.</summary>
         Nothing,
     }
 }

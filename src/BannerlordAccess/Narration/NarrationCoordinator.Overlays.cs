@@ -189,6 +189,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool TryActivateModalOverlay()
         {
+            PurgeDeadContexts();
             OverlayEntry? overlay = FindShowingModalOverlay();
             if (overlay == null)
             {
@@ -206,15 +207,30 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Is a modal overlay (a story notification waiting for its click) showing right
-        /// now? Map keys that share Enter with the modal's dismissal ask this first
-        /// (round 85), so one press never both dismisses a notice and travels.
+        /// Is a modal overlay (a story notification waiting for its click) showing right now?
+        /// While it is, it has the keyboard (round 158), as in the game: the notice's layer takes
+        /// the focus, no other layer is given a key, and the state behind it stands still but for
+        /// one notice (GauntletSceneNotification.OnTick, ScreenManager.EarlyUpdate and
+        /// GameStateManager.OnTick, read from the game's code, v1.5.7). It is no screen, so what
+        /// asks who has the keyboard is told of it: <see cref="MapKeysReach"/>,
+        /// <see cref="TimeKeysReach"/> and <see cref="HasFocusedNavigation"/>, and the screens'
+        /// own key table (NavigationHotkeys), which says why the keys rest.
         /// </summary>
-        public bool IsModalOverlayShowing => FindShowingModalOverlay() != null;
+        public bool IsModalOverlayShowing
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return FindShowingModalOverlay() != null;
+            }
+        }
 
+        /// <summary>A key was pressed that rests behind a story notice (round 158): the player may have missed that one is up, and Enter is the only way out of it.</summary>
+        public void SayAStoryNoticeIsUp() => _screenReader.Announce(ScreenRefusals.AStoryNoticeIsUp, AnnouncementPriority.Interrupt);
+
+        /// <summary>The one that is showing among the overlays as they stand: who asks has cleared the dead ones away.</summary>
         private OverlayEntry? FindShowingModalOverlay()
         {
-            PurgeDeadContexts();
             foreach (OverlayEntry overlay in _overlays)
             {
                 ScreenDescriptor descriptor = overlay.Descriptor;

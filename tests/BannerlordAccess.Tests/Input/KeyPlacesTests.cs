@@ -18,6 +18,8 @@ namespace BannerlordAccess.Tests.Input
     /// that no action has, and every table runs in each place as the mod runs it there: the
     /// key is asked in no place where its action does not work, and in one where it does.
     /// The places of Anywhere work everywhere, and the typing rest is the modes' own test.
+    /// Behind a story notice the map's keys are asked wherever it comes up, to say that they
+    /// rest (round 158): the game takes no key there, so it loses none.
     /// </summary>
     public class KeyPlacesTests
     {

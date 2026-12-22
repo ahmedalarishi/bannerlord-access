@@ -12,6 +12,9 @@ namespace BannerlordAccess.Services
     {
         private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Map);
 
+        /// <summary>The zoom goes by the key that is held. Its going down is asked behind a story notice, where every key says that it rests (round 158).</summary>
+        private const KeyReads WhileHeld = KeyReads.Held | KeyReads.WentDown;
+
         // The four status keys answer in character creation as well: the hero exists there, and
         // the game binds none of them there either (v1.4.8, every key category). The user's
         // choice in round 86; the cluster was F6 to F9 before.
@@ -71,10 +74,10 @@ namespace BannerlordAccess.Services
             Ctrl(Key.Period));
 
         internal static readonly KeyAction ZoomIn = Here.Mod(
-            "ZoomIn", "Zoom in", "Moves the camera closer, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageUp);
+            "ZoomIn", "Zoom in", "Moves the camera closer, one notch at a press, and on while the key is held.", WhileHeld, Key.PageUp);
 
         internal static readonly KeyAction ZoomOut = Here.Mod(
-            "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageDown);
+            "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", WhileHeld, Key.PageDown);
 
         /// <summary>
         /// The owner's choice in round 158. The game reads Slash nowhere on the map. Under a menu

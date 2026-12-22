@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
@@ -351,21 +353,64 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, modal.AffirmativeCalls);
         }
 
+        /// <summary>
+        /// While a story notice waits for its Enter it has the keyboard (round 158): the map's
+        /// keys, the time keys and the keys of a scene are told that a screen has it, though a
+        /// notice is none.
+        /// </summary>
         [Fact]
-        public void ModalOverlay_ReportsWhetherItIsShowing()
+        public void ModalOverlay_HasTheKeyboardWhileItIsShowing()
         {
-            // Round 85: the map's Enter (travel to the point under the camera) yields
-            // while a story notice waits for its Enter.
             RegisterModalOverlay();
             var modal = new FakeModalOverlayViewModel { IsShown = true, TitleText = "You found the artifact." };
             var coordinator = CreateCoordinator();
-            Assert.False(coordinator.IsModalOverlayShowing);
+            void AssertItHasTheKeyboard(bool expected)
+            {
+                Assert.Equal(expected, coordinator.IsModalOverlayShowing);
+                Assert.Equal(expected, coordinator.HasFocusedNavigation);
+                Assert.Equal(expected ? MapKeysReach.Nothing : MapKeysReach.Everything, coordinator.MapKeysReach);
+                Assert.Equal(expected ? TimeKeysReach.Nothing : TimeKeysReach.Alone, coordinator.TimeKeysReach);
+                Assert.False(coordinator.HasActiveNavigation);
+            }
+
+            AssertItHasTheKeyboard(false);
 
             coordinator.OnMovieLoaded("SceneNotification", modal);
-            Assert.True(coordinator.IsModalOverlayShowing);
+            AssertItHasTheKeyboard(true);
 
             modal.IsShown = false;
-            Assert.False(coordinator.IsModalOverlayShowing);
+            AssertItHasTheKeyboard(false);
+        }
+
+        /// <summary>
+        /// A layer that the game tore down without a word can leave its notice's flag up. Nothing
+        /// is on the screen then, and Enter would close nothing: whoever asks first, the notice
+        /// has the keyboard no longer, or every key would stay at rest.
+        /// </summary>
+        [Fact]
+        public void ModalOverlay_WhoseLayerIsGone_HasTheKeyboardNoLonger()
+        {
+            RegisterModalOverlay();
+            var asks = new Dictionary<string, Func<NarrationCoordinator, bool>>
+            {
+                { "the screens' keys", coordinator => coordinator.IsModalOverlayShowing },
+                { "a scene's keys", coordinator => coordinator.HasFocusedNavigation },
+                { "the map's keys", coordinator => coordinator.MapKeysReach == MapKeysReach.Nothing },
+                { "the time keys", coordinator => coordinator.TimeKeysReach == TimeKeysReach.Nothing },
+                { "Enter", coordinator => coordinator.TryActivateModalOverlay() },
+            };
+
+            foreach (KeyValuePair<string, Func<NarrationCoordinator, bool>> asked in asks)
+            {
+                bool isAlive = true;
+                var coordinator = CreateCoordinator();
+                coordinator.OnMovieLoaded("SceneNotification", new FakeModalOverlayViewModel { IsShown = true }, () => true, () => isAlive);
+                Assert.True(asked.Value(coordinator), asked.Key);
+
+                isAlive = false;
+
+                Assert.False(asked.Value(coordinator), asked.Key);
+            }
         }
 
         [Fact]
@@ -384,10 +429,10 @@ namespace BannerlordAccess.Tests.Narration
         /// another inside one update, each with its own change event. An overlay that
         /// declares it speaks once a frame, at the upkeep, when all of them are set.
         /// </summary>
-        private (FakeNoticeViewModel Panel, NarrationCoordinator Coordinator, System.Collections.Generic.List<string> Seen)
-            APanelThatSpeaksOncePerFrame(System.Func<bool>? isAlive = null)
+        private (FakeNoticeViewModel Panel, NarrationCoordinator Coordinator, List<string> Seen)
+            APanelThatSpeaksOncePerFrame(Func<bool>? isAlive = null)
         {
-            var seen = new System.Collections.Generic.List<string>();
+            var seen = new List<string>();
             _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,

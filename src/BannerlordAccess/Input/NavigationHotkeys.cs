@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 
@@ -11,7 +12,8 @@ namespace BannerlordAccess.Input
     /// action is on stands in the catalog, Services/ScreenActions and SmithyActions, and what
     /// the game does with that key in docs/KEYS.md. Keys come through the reader, so every
     /// rule of this table runs under the offline tests. Where a text field of the game's has
-    /// the keyboard, its own keys go first (round 150, TextBoxActions).
+    /// the keyboard, its own keys go first (round 150, TextBoxActions). While a story notice is
+    /// up it has the keyboard, and all of them rest but Enter and what only reads (round 158).
     /// </summary>
     internal sealed class NavigationHotkeys
     {
@@ -28,6 +30,7 @@ namespace BannerlordAccess.Input
         private readonly LogService? _log;
         private readonly FirstPressed _onTheScreen;
         private readonly FirstPressed _onTheMap;
+        private readonly FirstPressed _underAStoryNotice;
         private readonly FirstPressed _inATextField;
 
         /// <summary>
@@ -42,6 +45,18 @@ namespace BannerlordAccess.Input
             ScreenActions.NextRow, ScreenActions.PreviousRow, ScreenActions.StepBack, ScreenActions.StepForward,
             ScreenActions.BigStepBack, ScreenActions.BigStepForward, ScreenActions.BiggestStepBack, ScreenActions.BiggestStepForward,
             ScreenActions.LastRow, ScreenActions.NextHeading, ScreenActions.PreviousHeading, ScreenActions.SecondActionByLetter,
+        };
+
+        /// <summary>
+        /// What goes on while a story notice is up (round 158): Enter, which closes it, and the
+        /// keys that only read. Every other key of the screens and of the map rests behind it,
+        /// whatever is there, and says so here for all of them: the map's own tables are told that
+        /// nothing of them reaches (<see cref="NarrationCoordinator.MapKeysReach"/>).
+        /// </summary>
+        private static readonly KeyAction[] GoesOnUnderAStoryNotice =
+        {
+            ScreenActions.Confirm, ScreenActions.Summary,
+            MapActions.DateAndTime, MapActions.Resources, MapActions.WhereYouAre, MapActions.Character,
         };
 
         /// <param name="caret">The watch over the game's text field that has the keyboard.</param>
@@ -100,6 +115,19 @@ namespace BannerlordAccess.Input
             {
                 _onTheMap.Add(action, coordinator.SayTheScreenRests);
             }
+
+            _underAStoryNotice = new FirstPressed(keys)
+            {
+                { ScreenActions.Summary, coordinator.ReadSummary },
+            };
+            foreach (KeyAction action in ScreenActions.All.Concat(MapActions.All).Except(GoesOnUnderAStoryNotice))
+            {
+                // The game's own keys are the game's to answer, and it takes none there.
+                if (action.Owner == KeyOwner.Mod)
+                {
+                    _underAStoryNotice.Add(action, coordinator.SayAStoryNoticeIsUp);
+                }
+            }
         }
 
         /// <param name="dt">How long the frame took, in seconds.</param>
@@ -112,8 +140,8 @@ namespace BannerlordAccess.Input
             LogModifierDiagnostics();
 
             // A key of the text field is the field's, and the rows behind give way to it. The
-            // frame's upkeep still runs.
-            bool theFieldsKey = _caret.IsInATextBox && _inATextField.Act();
+            // frame's upkeep still runs. Behind a story notice no field has the keyboard.
+            bool theFieldsKey = _caret.IsInATextBox && !_coordinator.IsModalOverlayShowing && _inATextField.Act();
             if (IsTheFrameSpent() || theFieldsKey)
             {
                 _onTheScreen.GiveWay();
@@ -126,7 +154,7 @@ namespace BannerlordAccess.Input
             _caret.Tick();
         }
 
-        /// <summary>Whether a key was answered that the table looks at before those of the list, or no screen is up.</summary>
+        /// <summary>Whether a key was answered that the table looks at before those of the list, or the list has no keys now: no screen is up, or a story notice is over it.</summary>
         private bool IsTheFrameSpent()
         {
             // The objectives and hints answer everywhere, also in a mission where no screen
@@ -179,14 +207,26 @@ namespace BannerlordAccess.Input
                 return true;
             }
 
-            if (!_coordinator.HasActiveNavigation)
+            bool isAScreenUp = _coordinator.HasActiveNavigation;
+            if (isAScreenUp)
             {
+                // Upkeep every frame: a popup the game closed on a key's release is noticed
+                // here, and speaks what its close meant (round 91).
+                _coordinator.Tick();
+            }
+
+            // A story notice has the keyboard, whatever is behind it. This stands before every
+            // key below, the turn to the map's too.
+            if (_coordinator.IsModalOverlayShowing)
+            {
+                _underAStoryNotice.Act();
                 return true;
             }
 
-            // Upkeep every frame: a popup the game closed on a key's release is noticed
-            // here, and speaks what its close meant (round 91).
-            _coordinator.Tick();
+            if (!isAScreenUp)
+            {
+                return true;
+            }
 
             if (_coordinator.IsSearchOpen)
             {

@@ -8,6 +8,7 @@ using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests
@@ -1439,7 +1440,7 @@ namespace BannerlordAccess.Tests
             Tap(Key.Slash);
 
             Assert.False(_modalHost.IsHeld);
-            Assert.Equal("A story notice is up. Enter closes it.", Spoken.Last());
+            Assert.Equal(AStoryNoticeIsUp, Spoken.Last());
         }
 
         [Fact]
@@ -1451,6 +1452,136 @@ namespace BannerlordAccess.Tests
 
             Assert.Equal("Close the notices first.", Spoken.Last());
             Assert.Equal(1, _modalHost.Taken);
+        }
+
+        // ---- a story notice has the keyboard (round 158) ----
+
+        private const string AStoryNoticeIsUp = "A story notice is up. Enter closes it.";
+
+        private static readonly Key[] Alone = { };
+        private static readonly Key[] WithShift = { Key.LeftShift };
+        private static readonly Key[] WithCtrl = { Key.LeftControl };
+
+        /// <summary>The keys of the screens and of the map, each with what is held with it. The game's time keys are among them.</summary>
+        private static readonly (Key Key, Key[] Held)[] KeysOfScreensAndOfTheMap =
+        {
+            (Key.Space, Alone), (Key.Space, WithCtrl), (Key.U, Alone), (Key.Up, Alone), (Key.Down, Alone), (Key.Left, Alone), (Key.Right, Alone),
+            (Key.Home, Alone), (Key.End, Alone), (Key.H, Alone), (Key.Slash, Alone), (Key.Period, Alone), (Key.Period, WithCtrl),
+            (Key.D1, Alone), (Key.D2, Alone), (Key.D3, Alone), (Key.D4, Alone), (Key.G, Alone), (Key.G, WithShift),
+            (Key.CloseBraces, Alone), (Key.OpenBraces, Alone), (Key.CloseBraces, WithShift), (Key.M, Alone),
+            (Key.PageUp, Alone), (Key.PageDown, Alone), (Key.Tab, Alone), (Key.Tab, WithShift), (Key.BackSpace, Alone),
+        };
+
+        /// <summary>What is said at a key that is tapped with others held, and for as long after it as an answer can be owed.</summary>
+        private List<string> SaidAt(Key key, params Key[] held)
+        {
+            int before = Spoken.Count;
+            _input.Hold(held);
+            Tap(key);
+            _input.ReleaseAll();
+            Wait(2 * MapTimeHotkeys.AMoment * Frame);
+            return Spoken.Skip(before).ToList();
+        }
+
+        /// <summary>The player is somewhere on the campaign map, with a place chosen by the brackets. Each of the keys does something there, or says why not.</summary>
+        private void OnTheCampaignMapAt(string where)
+        {
+            _travel.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            OnTheCampaignMap();
+            Assert.Equal(new[] { "Poros, north, about 2 hours away, 1 of 1." }, SaidAt(Key.CloseBraces));
+            switch (where)
+            {
+                case "the open map":
+                    break;
+                case "an option of a siege":
+                    OnTheFirstOptionOfASiege(isEnabled: true);
+                    break;
+                case "the map that they turned to from a siege":
+                    OnTheFirstOptionOfASiege(isEnabled: true);
+                    TheGameSeesItsTabAtShiftPlusTab();
+                    Assert.True(Root.Coordinator.IsTurnedToTheMap);
+                    break;
+                case "captivity":
+                    var wait = new FakeGameMenuVM { ContextText = "You are taken captive by Deserters." };
+                    wait.MenuContext.GameMenu.IsWaitActive = true;
+                    TheGameLoads(GameMenu, wait);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(where), where, "Nothing is known of it.");
+            }
+        }
+
+        /// <summary>
+        /// By the game's code a story notice's layer takes the keyboard and the mouse, and the
+        /// map's state stands still: a sighted player can do nothing behind it, and the game takes
+        /// none of its time keys there. So each key says one line, and nothing happens behind the
+        /// notice. F1 to F4 only read, and go on.
+        /// </summary>
+        [Theory]
+        [InlineData("the open map")]
+        [InlineData("an option of a siege")]
+        [InlineData("the map that they turned to from a siege")]
+        [InlineData("captivity")]
+        public void While_a_story_notice_is_up_every_key_behind_it_rests_and_says_so_once(string where)
+        {
+            OnTheCampaignMapAt(where);
+            bool isTurnedToTheMap = Root.Coordinator.IsTurnedToTheMap;
+            AStoryNoticeComes();
+
+            Problems.AssertNone(KeysOfScreensAndOfTheMap
+                .Select(press => (press.Key, press.Held, Said: SaidAt(press.Key, press.Held)))
+                .Where(press => !press.Said.SequenceEqual(new[] { AStoryNoticeIsUp }))
+                .Select(press => $"{string.Join("+", press.Held.Append(press.Key))}: {(press.Said.Count == 0 ? "nothing" : string.Join(" | ", press.Said))}"));
+
+            Assert.Empty(_travel.TravelRequests);
+            Assert.Empty(_travel.PointTravelRequests);
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(0, _menu?.ItemList.Sum(option => option.Runs) ?? 0);
+            Assert.Equal(isTurnedToTheMap, Root.Coordinator.IsTurnedToTheMap);
+            Assert.Single(SaidAt(Key.F1), line => line != AStoryNoticeIsUp);
+        }
+
+        /// <summary>The map's keys that only read go on, each with its one line, also where a player gave one of them another key.</summary>
+        [Fact]
+        public void While_a_story_notice_is_up_the_date_and_the_rest_are_still_read()
+        {
+            OnTheCampaignMapAt("the open map");
+            Root.Bindings.Choose(KeyChoices.None.With(MapActions.DateAndTime.Slots[0], Key.F10));
+            AStoryNoticeComes();
+
+            foreach (Key key in new[] { Key.F10, Key.F2, Key.F3, Key.F4 })
+            {
+                Assert.NotEqual(AStoryNoticeIsUp, Assert.Single(SaidAt(key)));
+            }
+        }
+
+        /// <summary>The press that was refused comes to nothing later either: the player is where they were.</summary>
+        [Fact]
+        public void Once_Enter_has_closed_the_story_notice_the_keys_act_again()
+        {
+            FakeGameMenuItemVM option = OnTheFirstOptionOfASiege(isEnabled: true);
+            AStoryNoticeComes();
+            Assert.Equal(new[] { AStoryNoticeIsUp }, SaidAt(Key.Space));
+
+            Assert.Empty(SaidAt(Key.Enter));
+            Assert.Equal(0, option.Runs);
+
+            SaidAt(Key.Space);
+            Assert.Equal(1, option.Runs);
+        }
+
+        /// <summary>Their rows would rest there as every screen's do, so they stay shut, as the console and the list of the notices do.</summary>
+        [Fact]
+        public void The_options_do_not_open_over_a_story_notice_and_say_so()
+        {
+            Root.BeforeInitialScreen();
+            AStoryNoticeComes();
+
+            PressTheOptionsKey();
+
+            Assert.Equal(AStoryNoticeIsUp, Spoken.Last());
+            Assert.Equal(0, _modalHost.Taken);
         }
 
         // ---- the start and the frame ----
@@ -2279,7 +2410,7 @@ namespace BannerlordAccess.Tests
         [InlineData("a load", "The console cannot open while the game is loading.")]
         [InlineData("the options", "Close the options first.")]
         [InlineData("the quiz", "Close the hearing quiz first.")]
-        [InlineData("a story notice", "A story notice is up. Enter closes it.")]
+        [InlineData("a story notice", AStoryNoticeIsUp)]
         [InlineData("the notices", "Close the notices first.")]
         public void Where_something_is_in_the_way_the_console_stays_closed_and_says_what(string inTheWay, string said)
         {
@@ -2333,11 +2464,9 @@ namespace BannerlordAccess.Tests
 
         private sealed class FakeStoryNotice
         {
-            public bool IsShown => true;
+            public bool IsShown { get; private set; } = true;
 
-            public void ExecuteClose()
-            {
-            }
+            public void ExecuteClose() => IsShown = false;
         }
 
         /// <summary>The check start's own way to the console: once the main menu is narrated and its load is over, without a key.</summary>

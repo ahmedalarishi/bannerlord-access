@@ -815,6 +815,20 @@ read automatically afterwards. An event keeps the keyboard even when it fires ju
 as you arrive somewhere and the settlement menu opens underneath. Answer the
 event first, and the menu takes over when it closes.
 
+## Story notices
+
+At some turns the game covers the whole screen with a scene and a few words: a wedding, a
+birth or a death in your clan, the day you join a kingdom, a step of the main story. The mod
+says "Notice", then the words, and then "Press Enter to continue."
+
+- Enter closes it. The game itself takes only a click of the mouse there, so this key is the
+  mod's.
+- Until then nothing behind it can be done, as for a sighted player. The keys of the map, of a
+  menu and of a screen rest, and so do the time keys. Each says "A story notice is up. Enter
+  closes it.", and nothing else happens.
+- Ctrl plus O reads the notice again. F1 to F4 still read what they always read.
+- The mod's options and its console do not open meanwhile, and say the same line.
+
 ## Notices on the map
 
 Some news comes as a small picture at the edge of the map, with a short sound: a decision
@@ -2389,7 +2403,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
 - F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices.
-- Enter: activates the row. Where a section says so, it is the game's own confirm.
+- Enter: activates the row, and closes a story notice. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave", and in a menu that waits Shift plus Tab turns to the map.

@@ -269,23 +269,19 @@ namespace BannerlordAccess
             _siegeWatch = new SiegeWatch(playerSiege, location, _screenReader, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(_travelNavigator, () => coordinator.MapKeysReach, Keys, location);
             // Map lookup (rounds 84-86): the panned camera reads the point under it,
-            // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
-            // notice owns the map (it waits for Enter), so the lookup yields to it, and so do
-            // the lines about parties that come into sight (round 158).
-            MapKeysReach MapReach() => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach;
-            TimeKeysReach TimeReach() => coordinator.IsModalOverlayShowing ? TimeKeysReach.Nothing : coordinator.TimeKeysReach;
+            // Shift+G clicks where it looks, PageUp/PageDown zoom.
             _mapLookupHotkeys = new MapLookupHotkeys(
                 _screenReader,
                 mapLookup,
                 _travelNavigator,
-                MapReach,
+                () => coordinator.MapKeysReach,
                 Keys,
                 location,
                 _log,
                 coordinator.OpenEncyclopediaPage);
             _partiesInSight = new PartiesInSight(
-                _screenReader, mapTravel, TimeReach, MapReach, location, type => store.IsOn(ModOptions.InSight(type)),
-                () => _travelNavigator.Choice, _log);
+                _screenReader, mapTravel, () => coordinator.TimeKeysReach, () => coordinator.MapKeysReach, location,
+                type => store.IsOn(ModOptions.InSight(type)), () => _travelNavigator.Choice, _log);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is
             // loaded or opened here: the sound library enters the process at the first
@@ -419,7 +415,7 @@ namespace BannerlordAccess
                 _soundCheck.EnsureOpen,
                 // A newly chosen sound, once, five meters straight ahead.
                 cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
-                WhichIsOpen,
+                WhatHasTheKeyboard,
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
             _modOptionsHotkeys = new OwnScreenHotkeys(Keys, _modOptions, AnywhereActions.Options);
 
@@ -433,7 +429,7 @@ namespace BannerlordAccess
                 _modalHost,
                 shown => coordinator.OnMovieLoaded("MapNotices", shown, () => true, () => shown.IsOpen),
                 hidden => coordinator.OnMovieReleased(hidden),
-                () => WhichIsOpen() ?? (coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp : null),
+                WhatHasTheKeyboard,
                 () => coordinator.IsOnTop(_noticesList!));
             _noticesHotkeys = new OwnScreenHotkeys(
                 Keys, _noticesList, MapActions.Notices, OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach), ScreenActions.NextPanel);
@@ -855,18 +851,20 @@ namespace BannerlordAccess
 
         /// <summary>Why the console cannot open now, as a sentence, or null. A dialog of the game's it asks about itself.</summary>
         private string? InTheConsolesWay() =>
-            _screens.IsLoading ? ScreenRefusals.TheGameIsLoading("The console")
-            : WhichIsOpen() ?? (Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp : null);
+            _screens.IsLoading ? ScreenRefusals.TheGameIsLoading("The console") : WhatHasTheKeyboard();
 
         /// <summary>
-        /// Which screen of the mod's own is open, as the sentence that asks to close it first, or
-        /// null: one of them at a time has the keyboard. A screen that asks is not open itself.
+        /// Why no screen of the mod's own opens now, as the sentence that asks to close something
+        /// first, or null: another one of them is open, and one at a time has the keyboard, or a
+        /// story notice is up, behind which its rows would rest (round 158). A screen that asks is
+        /// not open itself.
         /// </summary>
-        private string? WhichIsOpen() =>
+        private string? WhatHasTheKeyboard() =>
             _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
             : _modOptions.IsOpen ? ScreenRefusals.TheOptionsAreOpen
             : _noticesList.IsOpen ? ScreenRefusals.TheNoticesAreOpen
             : _console.IsUp ? ScreenRefusals.TheConsoleIsOpen
+            : Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp
             : null;
 
         /// <summary>The path beacon's three sounds, as the settings have them now: at the start, and at a change of one.</summary>

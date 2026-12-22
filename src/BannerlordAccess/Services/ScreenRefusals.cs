@@ -2,7 +2,8 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// Why a screen of the mod's own does not open now, said in its place: something else has
-    /// the keyboard, or is about to. One wording for all of them.
+    /// the keyboard, or is about to. One wording for all of them. Behind a story notice every key
+    /// of the screens and of the map says its line too (round 158).
     /// </summary>
     internal static class ScreenRefusals
     {
