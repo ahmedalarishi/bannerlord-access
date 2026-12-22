@@ -63,7 +63,7 @@ Built in round 132, in all 12 languages at once, the same way as the two before 
 - In Japanese, the period after a group's name and the colon before a reason are now "、". NVDA's Japanese keeps "、" silent where a word follows, and says the period "ピリオド" and the colon "コロン" at its default level. Read from NVDA's files, version 2026.3: never heard.
 - A guard holds every Japanese text of the mod's to the signs NVDA's Japanese says aloud at that level. Its list was read from NVDA's symbol file, merged with the English one as NVDA merges them.
 - Every other language keeps the period and its colon: NVDA says neither there at its default level.
-- Still spoken in Japanese: the period the mod's code puts between two sentences, as between a tab's name and "Not narrated yet". It is no text of a language file. `docs/BACKLOG.md` has it.
+- Still spoken in Japanese: the period the mod's code puts between two sentences, as between a tab's name and "Not narrated yet". It is no text of a language file. `docs/BACKLOG-LANGUAGES.md` has it.
 
 ## The game's own marks
 
@@ -72,7 +72,7 @@ Built in round 132, in all 12 languages at once, the same way as the two before 
 - Every place that takes a period off a game's text before it goes on, or asks whether a text ends a sentence, asks that rule now: a row's reason before its place, sentences joined, the screens and the sentence builders, the journal and the smithy. An incident's choice of outcomes keeps the game's wide colon and adds no second one. What English players hear is unchanged.
 - Left as they are, on purpose: the place that takes off a period the mod itself put after its own English, and the join of a label and its value, which turns the wide colon into the plain one.
 - A subagent did the work in a scratch copy, tests first: 71 new tests, each seen failing first, and 35 breaks on purpose, all caught again once the work was on `main`. Its counts were made again from the game's files and agree.
-- Not heard yet: how NVDA says the mod's plain period and colon after Japanese or Chinese text. What the work found on the way is in `docs/BACKLOG.md`.
+- Not heard yet: how NVDA says the mod's plain period and colon after Japanese or Chinese text. What the work found on the way is in `docs/BACKLOG-LANGUAGES.md`.
 
 ## The fourth family: short words, and names in place of the game's
 
@@ -209,6 +209,6 @@ Built in round 142, in all 12 languages at once, the same way as the families be
 
 ### Not in this family
 
-- The other English words of the same lines stay English: "not enough" before a short material; "from" in a recipe; the order panel's "and", "None selected." and "All selected."; the trade's "price", "cost" and "stock". The period after the order panel's selection stays the code's. By NVDA's files, its Japanese says such a period aloud, never heard: `docs/BACKLOG.md` has the code's periods.
+- The other English words of the same lines stay English: "not enough" before a short material; "from" in a recipe; the order panel's "and", "None selected." and "All selected."; the trade's "price", "cost" and "stock". The period after the order panel's selection stays the code's. By NVDA's files, its Japanese says such a period aloud, never heard: `docs/BACKLOG-LANGUAGES.md` has the code's periods.
 - Other sentences that begin alike: the order of battle's "Selected heroes:", and the board game's "Selected" before a square, a verb there. The trade's "You have none to give back." and "None on the other side.".
 - Found on the way, for a later family: the smithy's outcomes, "Refined", "Not enough" with its "and", and "smelted, 2 left" with its "none"; "Smith:", "stamina", "skill" and "Sort:".

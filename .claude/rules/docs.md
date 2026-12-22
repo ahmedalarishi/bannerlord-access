@@ -31,7 +31,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-KEYS.md`: its part for keys.
 - `docs/DECIDED-AGAINST.md`: what was measured or tried, and decided against.
 - `docs/BACKLOG.md`: what could be built.
-- `docs/BACKLOG-SCREENS.md`: its part for the game's screens.
+- `docs/BACKLOG-SCREENS.md`: its part for the game's screens. `docs/BACKLOG-LANGUAGES.md`: for the languages.
 - `docs/KEYS.md`: what the game does with each key.
 - `docs/SOUND-ENGINE.md`: the sound plan as it stands.
 - `docs/INPUT-SYSTEM.md`: the input plan as it stands.
