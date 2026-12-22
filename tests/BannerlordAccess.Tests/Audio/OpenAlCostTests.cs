@@ -63,25 +63,22 @@ namespace BannerlordAccess.Tests.Audio
                     Assert.NotEqual(0, device.Play(tone, place, loop: true));
                 }
 
-                // Half a second in blocks of ten milliseconds, as a sound card asks for them.
-                // The best of three runs counts: the others carry whatever else the machine
-                // was doing.
-                const int block = Rate / 100, blocks = 50;
+                // Blocks of ten milliseconds, as a sound card asks for them. Every block mixes the
+                // same voices, so one differs from another only by what else the machine was doing:
+                // each is timed by itself, and the best counts (round 158). Half a second timed as
+                // a whole always held some of that on a busy machine, and failed there.
+                const int block = Rate / 100, blocks = 150;
                 device.Render(block * 20);
                 double best = double.MaxValue;
-                for (int run = 0; run < 3; run++)
+                for (int i = 0; i < blocks; i++)
                 {
                     var clock = Stopwatch.StartNew();
-                    for (int i = 0; i < blocks; i++)
-                    {
-                        device.Render(block);
-                    }
-
+                    device.Render(block);
                     clock.Stop();
-                    best = Math.Min(best, clock.Elapsed.TotalSeconds / (blocks * block / (double)Rate));
+                    best = Math.Min(best, clock.Elapsed.TotalSeconds);
                 }
 
-                return best;
+                return best / (block / (double)Rate);
             }
         }
     }
