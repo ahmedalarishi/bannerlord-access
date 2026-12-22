@@ -307,6 +307,21 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(keys.WentDown(turn));
         }
 
+        /// <summary>Of an action's keys the one that went down counts: one can be the mod's alone where another is the game's too.</summary>
+        [Fact]
+        public void Of_several_keys_the_one_that_went_down_has_to_be_the_mods_alone()
+        {
+            KeyAction turn = An("Turn", AnyWay, KeyChord.Shift(Key.Home), KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
+            (KeyReader keys, _, _) = WithModes(turn);
+            _input.Hold(Key.LeftShift);
+
+            _input.Press(Key.Tab);
+            Assert.True(keys.WentDownAlone(turn));
+
+            _input.Press(Key.Home);
+            Assert.False(keys.WentDownAlone(turn));
+        }
+
         /// <summary>The most important one: where no key can be kept from the game, such a press is the game's alone.</summary>
         [Fact]
         public void Where_no_key_can_be_kept_from_the_game_a_press_that_must_not_act_twice_is_never_taken()

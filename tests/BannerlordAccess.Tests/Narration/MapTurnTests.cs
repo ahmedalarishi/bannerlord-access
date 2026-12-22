@@ -58,6 +58,11 @@ namespace BannerlordAccess.Tests.Narration
         {
         }
 
+        /// <summary>A panel beside that screen, and not beside the menu.</summary>
+        private sealed class PanelOfTheCover
+        {
+        }
+
         /// <summary>A story notice of the game's, which waits for Enter over everything.</summary>
         private sealed class StoryNotice
         {
@@ -94,6 +99,11 @@ namespace BannerlordAccess.Tests.Narration
             registry.Register(typeof(Cover).FullName!, new ScreenDescriptor("Inquiry")
             {
                 CustomListSource = (_, _) => new ListSource(() => 1, _ => "Yes", _ => false, _ => false, _ => { }),
+            });
+            registry.Register(typeof(PanelOfTheCover).FullName!, new ScreenDescriptor("Another panel")
+            {
+                SidePanelOf = "Inquiry",
+                CustomListSource = (_, _) => new ListSource(() => 1, _ => "A row", _ => false, _ => false, _ => { }),
             });
             registry.Register(typeof(StoryNotice).FullName!, new ScreenDescriptor("Notice")
             {
@@ -228,7 +238,29 @@ namespace BannerlordAccess.Tests.Narration
             _menu.ItemList.RemoveAt(1);
 
             Assert.Equal(new[] { "You are besieging Vostrum." }, ShiftTab());
+            Assert.Equal(TimeKeysReach.Alone, _screens.TimeKeysReach); // on the text, where Space is for time
             Assert.Equal(new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared, 1 of 1" }, Tap(Key.Down));
+        }
+
+        /// <summary>What a key of the player's brings cuts off what is being said. What the menu says by itself, once the turn is over, waits its turn.</summary>
+        [Fact]
+        public void The_answers_to_a_key_cut_in_and_the_menus_own_name_waits()
+        {
+            Siege("Siege Camp");
+            AnnouncementPriority Last(Action act)
+            {
+                Said(act);
+                return _reader.Announced.Last().Priority;
+            }
+
+            Assert.Equal(AnnouncementPriority.Interrupt, Last(() => ShiftTab()));
+            Assert.Equal(AnnouncementPriority.Interrupt, Last(() => Tap(Key.Down)));
+            Assert.Equal(AnnouncementPriority.Interrupt, Last(() => ShiftTab()));
+            Assert.Equal("Siege Camp.", _reader.Announced.Last().Text);
+
+            ShiftTab();
+            Assert.Equal(AnnouncementPriority.High, Last(() => _menu.MenuContext.GameMenu.IsWaitActive = false));
+            Assert.Equal("Siege Camp", _reader.Announced.Last().Text);
         }
 
         [Fact]
@@ -685,6 +717,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { Assault }, Tap(Key.Down));
         }
 
+        /// <summary>What is not beside the menu keeps the keys to itself, as on every screen (round 122): here the panel of a screen whose own keys the game has taken away.</summary>
+        [Fact]
+        public void From_a_panel_that_is_not_the_menus_nothing_turns()
+        {
+            bool hasTheKeys = true;
+            Siege();
+            _screens.OnMovieLoaded("Inquiry", _cover, () => hasTheKeys, () => true);
+            _screens.OnMovieLoaded("its panel", new PanelOfTheCover());
+            hasTheKeys = false;
+
+            ShiftTab();
+
+            Assert.False(_screens.IsTurnedToTheMap);
+            Assert.Empty(AboutTheTurn());
+        }
+
         [Fact]
         public void From_the_panels_own_name_the_way_back_says_that_name()
         {
@@ -755,6 +803,54 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "Siege Camp" }, Said(() => _menu.MenuContext.GameMenu.IsWaitActive = false));
             Assert.Equal(new[] { Assault }, Tap(Key.Down));
+        }
+
+        /// <summary>The menu's name comes a few frames after the turn has ended. What the player does by then is answered in its place.</summary>
+        [Fact]
+        public void A_key_that_is_pressed_before_the_menu_said_its_name_is_answered_instead()
+        {
+            Siege("Siege Camp");
+            ShiftTab();
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+
+            Assert.Equal(new[] { Assault }, Tap(Key.Down));
+        }
+
+        [Fact]
+        public void A_dialog_that_comes_before_the_menu_said_its_name_is_said_alone()
+        {
+            Siege("Siege Camp");
+            ShiftTab();
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+            Assert.False(_screens.IsTurnedToTheMap);
+
+            Assert.Equal(new[] { "Inquiry" }, Said(() => _screens.OnMovieLoaded("Inquiry", _cover)));
+        }
+
+        [Fact]
+        public void Who_turns_to_the_map_again_before_the_menu_said_its_name_hears_of_the_map_alone()
+        {
+            Siege("Siege Camp");
+            ShiftTab();
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+            Assert.False(_screens.IsTurnedToTheMap);
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+
+            Assert.Equal(new[] { TurnedToTheMap }, ShiftTab());
+        }
+
+        /// <summary>Whether the turn still holds is judged at every question, this one too.</summary>
+        [Fact]
+        public void A_key_that_rests_says_nothing_once_the_turn_is_over()
+        {
+            Siege();
+            ShiftTab();
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+            int before = _reader.Announced.Count;
+
+            _screens.SayTheScreenRests();
+
+            Assert.Equal(before, _reader.Announced.Count);
         }
 
         /// <summary>
