@@ -1757,8 +1757,16 @@ already chose it.
   example while you have not picked an option yet, the screen says why as it opens,
   and Enter says it again.
 
-The outcome then reads as a normal dialog. If you rule the kingdom, your vote
-simply decides the matter.
+If you rule the kingdom, you decide alone, and the keys that the screen says as it
+opens are a ruler's:
+
+- Space chooses the focused option. There is no strength to set, so Left and Right
+  do nothing.
+- Going against the option with the most support can cost you influence. The game
+  says how much as you choose: "You're going to spend 250 to overrule the decision".
+- The abstain option says "We accept the popular decision".
+
+About five seconds after Enter the outcome reads as a normal dialog.
 
 ### Managing an army
 

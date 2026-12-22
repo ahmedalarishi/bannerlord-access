@@ -1057,6 +1057,13 @@ namespace BannerlordAccess.Narration
             TextProperty = "CurrentDecision.DoneText",
         };
 
+        private const string SupportersKeys = "Up and down browse the options. Space votes for the focused option. "
+            + "Left and Right set support strength. Enter confirms when done.";
+
+        // A ruler decides alone, and the screen gives them no strengths to set
+        // (KingdomDecisionOptionWidget, read from the game's code, v1.5.7; round 158).
+        private const string RulersKeys = "Up and down browse the options. Space chooses the focused option. Enter confirms when done.";
+
         /// <summary>
         /// The army screen's Done. The game's Enter does nothing while it is grey, and its hover
         /// says why (ArmyManagementVM.ExecuteDone and UpdateCanConfirm, read from the game's
@@ -1091,8 +1098,9 @@ namespace BannerlordAccess.Narration
                     "CurrentDecision.RelationChangeText",
                 },
                 DynamicAttachHint = (viewModel, log) => DecisionDone.HintWithReason(
-                    "Up and down browse the options. Space votes for the focused option. "
-                    + "Left and Right set support strength. Enter confirms when done.",
+                    ReflectionAccess.ReadProperty<bool>(viewModel, "CurrentDecision.IsPlayerSupporter", log)
+                        ? SupportersKeys
+                        : RulersKeys,
                     viewModel, log),
             };
         }

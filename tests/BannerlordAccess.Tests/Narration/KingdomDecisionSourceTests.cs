@@ -1,5 +1,7 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -20,6 +22,8 @@ namespace BannerlordAccess.Tests.Narration
     {
         private const string Keys = "Up and down browse the options. Space votes for the focused option. "
             + "Left and Right set support strength. Enter confirms when done.";
+
+        private const string RulersKeys = "Up and down browse the options. Space chooses the focused option. Enter confirms when done.";
 
         private readonly FakeKingdomDecisions _decisions = new FakeKingdomDecisions
         {
@@ -53,6 +57,54 @@ namespace BannerlordAccess.Tests.Narration
 
             Decision.CanEndDecision = true;
             Assert.Equal(Keys, popup.DynamicAttachHint!(_decisions, Log));
+        }
+
+        /// <summary>
+        /// A ruler decides alone: the screen gives them no strengths to set, on any option
+        /// (KingdomDecisionOptionWidget, read from the game's code, v1.5.7). So their keys leave
+        /// Left and Right out, and Space chooses where a supporter's votes (round 158). The
+        /// game's reason behind them is the ruler's own too.
+        /// </summary>
+        [Fact]
+        public void ARulersKeysLeaveTheStrengthsOut()
+        {
+            ScreenDescriptor popup = Popup();
+            Decision.IsPlayerSupporter = false;
+
+            Assert.Equal(RulersKeys + " You need to select an outcome.", popup.DynamicAttachHint!(_decisions, Log));
+
+            Decision.CanEndDecision = true;
+            Assert.Equal(RulersKeys, popup.DynamicAttachHint!(_decisions, Log));
+        }
+
+        /// <summary>
+        /// The ruler's popup as it is played. Enter says the game's reason until an option is
+        /// chosen. Space chooses, and says the option with what it costs to go against the option
+        /// that has the most support, in the game's words (DecisionItemBaseVM.OnChangeVote, read
+        /// from the game's code, v1.5.7). The arrows set nothing and say nothing. Enter is the
+        /// game's then, which ends the vote.
+        /// </summary>
+        [Fact]
+        public void ARulerChooses_HearsWhatOverrulingCosts_AndEndsTheVote()
+        {
+            Decision.IsPlayerSupporter = false;
+            FakeDecisionOption clan = Option("Aldric", "30%", "Aldric");
+            clan.Chosen = () =>
+            {
+                clan.IsSelected = true;
+                Decision.CanEndDecision = true;
+                Decision.InfluenceCostText = "You're going to spend 250{=!}<img src=\"General\\Icons\\Influence@2x\" extend=\"5\"> to overrule the decision";
+            };
+            Option("Abstain", string.Empty).IsOptionForAbstain = true;
+            var play = new ScreenInPlay(Popup(), _decisions, Log);
+
+            Assert.Equal(new[] { "You need to select an outcome." }, play.SaidAtEnter());
+            Assert.Equal(new[] { "Aldric, win chance 30%, sponsor Aldric, 1 of 2" }, play.SaidAt(Key.Down));
+            Assert.Empty(play.SaidAt(Key.Right));
+            Assert.Equal(
+                new[] { "Aldric, win chance 30%, sponsor Aldric, selected, 1 of 2. You're going to spend 250 to overrule the decision" },
+                play.SaidAt(Key.Space).Select(TextSanitizer.Sanitize));
+            Assert.Empty(play.SaidAtEnter());
         }
 
         /// <summary>

@@ -1041,8 +1041,13 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string DoneText => "Done";
 
-        public FakeHint EndDecisionHint { get; } =
-            new FakeHint("You need to select an outcome and how much you want to support that outcome.");
+        /// <summary>
+        /// Why the vote cannot end yet: a supporter owes a strength beside the option, a ruler the
+        /// option alone (DecisionItemBaseVM.RefreshCanEndDecision, read from the game's code, v1.5.7).
+        /// </summary>
+        public FakeHint EndDecisionHint => new FakeHint(IsPlayerSupporter
+            ? "You need to select an outcome and how much you want to support that outcome."
+            : "You need to select an outcome.");
 
         public List<FakeDecisionOption> DecisionOptionsList { get; } = new List<FakeDecisionOption>();
     }
@@ -1108,7 +1113,15 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Selections { get; private set; }
 
-        public void ExecuteSelection() => Selections++;
+        /// <summary>What the game does at a choice of this option, for a test that plays the popup.</summary>
+        [OnlyInTheFake]
+        public System.Action? Chosen { get; set; }
+
+        public void ExecuteSelection()
+        {
+            Selections++;
+            Chosen?.Invoke();
+        }
 
         public void OnSupportStrengthChange(int index) => CurrentSupportWeight = FakeSupportWeight.SlightlyFavor + index;
     }
