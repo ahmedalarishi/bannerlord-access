@@ -601,6 +601,9 @@ namespace BannerlordAccess.Narration
                     CustomListSource = CreateSettlementPeopleSource,
                     AdjustRebuildsList = true,
                     ActivateRebuildsList = true,
+                    // Round 158, the owner's answer to Q56: Enter acts on the row here, and the
+                    // game opened its event log with the same press.
+                    TakesScreenKeys = true,
                 });
 
             // The encounter side panel, beside the menu like the settlement panel: Slash
@@ -613,6 +616,7 @@ namespace BannerlordAccess.Narration
                     DynamicAttachHint = (viewModel, log) => "Browse the sides of this encounter. Right reads a number's breakdown. "
                         + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateEncounterSource,
+                    TakesScreenKeys = true, // as on the settlement panel
                 });
 
             // The arena's tournament leaderboard (movie 'GameMenuTournamentLeaderboard',

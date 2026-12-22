@@ -399,7 +399,8 @@ game calls it the event log. You hear "Event log", and then:
   does not move and the map does not respond.
 
 On a settlement menu, then, Enter is the game's key for this log and not a way to
-choose: Space chooses. Enter on one of the mod's own screens does not reach the log.
+choose: Space chooses. On the panel beside such a menu Enter does what Space does, and
+the log stays shut. Enter on one of the mod's own screens does not reach the log either.
 
 Nothing can be typed there in a campaign. T and Y are the multiplayer chat keys, T
 for everyone and Y for your team; in single player both simply open the log, as Enter
@@ -991,8 +992,11 @@ the mouse shows over it, such as the men by their kinds.
 
 In settlement menus, a side panel holds the settlement's name, its numbers, its people
 and the parties there: press Slash to move between the menu and the settlement panel,
-then browse with the arrows. Use Space for the panel's actions: Enter acts on the row
-too, but it is also the game's key for its event log, and the log opens with it.
+then browse with the arrows. Space or Enter does what a row is there for. While this
+panel or the encounter's has the keys, Enter is the mod's alone: the game does not see
+it, so its event log no longer opens with it. T and Y still open the log, and so does
+Enter on the menu itself. Where the mod cannot keep a key from the game, or the combat
+mode is switched off in settings.txt, Enter acts for both as before.
 A note on Tab there: Tab is the game's own shortcut for the option it marks as the way
 out, and the game shows the key beside that option. In a town it is Leave; in its keep,
 its backstreet and its arena it is Back to town center. The menu's hint names it, for

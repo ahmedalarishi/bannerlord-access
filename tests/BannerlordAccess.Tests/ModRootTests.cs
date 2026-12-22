@@ -1749,6 +1749,70 @@ namespace BannerlordAccess.Tests
             Assert.True(TheGameSees(Key.Enter));
         }
 
+        private const string PanelsBesideAMenu = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.";
+
+        /// <summary>The settlement's panel with its one row that is always there, the name.</summary>
+        [StandsFor(PanelsBesideAMenu + "SettlementMenuOverlayVM")]
+        private sealed class FakeSettlementPanel
+        {
+            public string SettlementNameLbl { get; set; } = "Vostrum";
+        }
+
+        /// <summary>The encounter's panel, whose list always has its two sides.</summary>
+        [StandsFor(PanelsBesideAMenu + "EncounterMenuOverlayVM")]
+        private sealed class FakeEncounterPanel
+        {
+            public string AttackerPartyCountLbl { get; set; } = "40";
+
+            public string DefenderPartyCountLbl { get; set; } = "812";
+        }
+
+        /// <summary>The panel comes up beside the menu, as the game loads it after the menu.</summary>
+        private void ThePanelComesUp(string panel)
+        {
+            object viewModel = panel == "the settlement's" ? (object)new FakeSettlementPanel() : new FakeEncounterPanel();
+            TheGameLoads(PanelsBesideAMenu + (panel == "the settlement's" ? "SettlementMenuOverlayVM" : "EncounterMenuOverlayVM"), viewModel);
+        }
+
+        /// <summary>
+        /// Round 158, the owner's answer to Q56: on the panel beside a menu Enter acted on the row,
+        /// and the game opened its event log with the same press. While the panel has the keys Enter
+        /// is the mod's alone. On the menu itself it stays the game's, and T and Y do in both.
+        /// </summary>
+        [Theory]
+        [InlineData("the settlement's")]
+        [InlineData("the encounter's")]
+        public void While_the_panel_beside_a_menu_has_the_keys_Enter_is_kept_from_the_game(string panel)
+        {
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            ThePanelComesUp(panel);
+            NextFrame();
+            Assert.True(TheGameSees(Key.Enter));
+
+            Tap(Key.Slash);
+            NextFrame();
+            Assert.False(TheGameSees(Key.Enter));
+            Assert.False(TheGameSees(Key.NumpadEnter));
+            Assert.True(TheGameSees(Key.T));
+            Assert.True(TheGameSees(Key.Y));
+
+            // The panel's first row is the settlement's name, or the attackers: nothing to do on either.
+            NextFrame();
+            Tap(Key.Down);
+            Tap(Key.Enter);
+            Assert.Equal("No action here.", Spoken.Last());
+
+            Tap(Key.Slash);
+            for (int frame = 0; frame < 10; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.Equal("Town Center.", Spoken.Last());
+            Assert.True(TheGameSees(Key.Enter));
+        }
+
         // ---- what an overlay asks the scene ----
 
         [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM")]

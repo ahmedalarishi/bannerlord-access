@@ -40,8 +40,9 @@ namespace BannerlordAccess.Narration
         /// While the screen is shown, the keys of every screen that the catalog marks for it
         /// are the mod's alone, kept from the game by the filter in front of its keys: Enter
         /// (round 150, the owner's choice for the deployment screen, where the game opened its
-        /// event log on the release of the Enter that began the battle). Where the filter is
-        /// not in place, or the player switched the modes off, the game sees the keys as before.
+        /// event log on the release of the Enter that began the battle; round 158, for the panels
+        /// beside a menu). On a side panel it holds while the panel has the keys. Where the filter
+        /// is not in place, or the player switched the modes off, the game sees the keys as before.
         /// </summary>
         public bool TakesScreenKeys { get; set; }
 

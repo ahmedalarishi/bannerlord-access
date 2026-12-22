@@ -71,7 +71,7 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// On while a screen is up that takes keys of every screen from the game, as its
         /// declaration says (ScreenDescriptor.TakesScreenKeys): the deployment screen's Enter
-        /// (round 150).
+        /// (round 150), and Enter on the panel beside a menu (round 158).
         /// </summary>
         Screen,
 

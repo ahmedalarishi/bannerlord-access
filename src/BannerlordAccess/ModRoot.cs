@@ -600,8 +600,8 @@ namespace BannerlordAccess
                 }
 
                 // Before any key is read: the screen in front says whether it takes the keys
-                // of every screen from the game (round 150, Enter on the deployment screen), and
-                // a row of a menu that waits takes Space (round 158).
+                // of every screen from the game (Enter, on the deployment screen and on the panel
+                // beside a menu), and a row of a menu that waits takes Space (round 158).
                 // While a player types, a key they chose without Ctrl is typed (round 153).
                 _keyModes.Set(KeyMode.Screen, Coordinator.TakesScreenKeys);
                 _keyModes.Set(KeyMode.WaitRow, Coordinator.TimeKeysReach == TimeKeysReach.BesideARow);
