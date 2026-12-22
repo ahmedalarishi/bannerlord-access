@@ -18,6 +18,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("encounter panel", null, "Up and down browse options, Space selects. Slash opens the encounter panel.")]
         [InlineData("encounter panel", "Leave...", "Up and down browse options, Space selects. Slash opens the encounter panel. Tab chooses Leave...")]
         [InlineData(null, "Abandon army.", "Up and down browse options, Space selects. Tab chooses Abandon army.")]
+        [InlineData(null, "Leave {0} and {PLAYER", "Up and down browse options, Space selects. Tab chooses Leave {0} and {PLAYER.")]
         [InlineData("settlement panel", "Back to town center", "Up and down browse options, Space selects. Slash opens the settlement panel. Tab chooses Back to town center.")]
         public void TheHint_SaysOnlyWhatTheMenuHas(string? panel, string? leaveOption, string hint)
         {
@@ -80,6 +81,37 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 "Up and down browse options, Space selects. P pauses time, right bracket and 3 run it.",
                 Said(null, null, hasOptions: true, timeRuns: true, new KeyBindings(KeyActions.All, game)));
+        }
+
+        /// <summary>
+        /// Round 158: and so is its key for the menu's way out. The option's own words are the
+        /// game's, and a brace in them is no place for a key.
+        /// </summary>
+        [Theory]
+        [InlineData("Leave", "F10 chooses Leave.")]
+        [InlineData("Abandon army.", "F10 chooses Abandon army.")]
+        [InlineData("Leave {0} and {PLAYER", "F10 chooses Leave {0} and {PLAYER.")]
+        public void TheGamesKeyForTheWayOut_IsNamedAsTheGameBindsItNow(string leaveOption, string said)
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.Leave] = Key.F10;
+            game.KeyTexts[Key.F10] = "F10";
+
+            Assert.Equal(
+                new[] { "Up and down browse options, Space selects.", said },
+                MenuHint.Parts(null, leaveOption, hasOptions: true, timeRuns: false, new KeyBindings(KeyActions.All, game)));
+        }
+
+        /// <summary>A way out that no key of the game's chooses is not named: Space on the option does it.</summary>
+        [Fact]
+        public void WhereTheGameBindsNoKeyToTheWayOut_NothingIsSaidOfIt()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.Leave] = null;
+
+            Assert.Equal(
+                new[] { "Up and down browse options, Space selects." },
+                MenuHint.Parts(null, "Leave", hasOptions: true, timeRuns: false, new KeyBindings(KeyActions.All, game)));
         }
 
         /// <summary>Where the game has no key bound to one of them, the sentence would have a hole: it is left out, and no part stands in its place.</summary>

@@ -81,10 +81,21 @@ namespace BannerlordAccess.Services
 
             if (!string.IsNullOrWhiteSpace(leaveOption))
             {
-                parts.Add(Sentences.Finish($"Tab chooses {leaveOption}"));
+                AddWhatIsSaid(parts, ChoosesTheWayOut(leaveOption!).In(keys));
             }
 
             return parts;
+        }
+
+        /// <summary>
+        /// The game's key for the option it marks as leaving, as the game binds it now (round
+        /// 158); nothing where it binds none. The option's words are the game's: a brace in them
+        /// is no place for a key.
+        /// </summary>
+        private static KeySentence ChoosesTheWayOut(string option)
+        {
+            string chooses = Sentences.Finish("chooses " + option);
+            return KeySentence.OfTheGames("Tab " + chooses, "{0} " + chooses.Replace("{", "{{").Replace("}", "}}"), GameKeyId.Leave);
         }
 
         /// <summary>A sentence that says nothing for the keys of now is no part.</summary>
