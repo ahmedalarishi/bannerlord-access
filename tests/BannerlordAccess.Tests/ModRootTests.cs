@@ -967,6 +967,32 @@ namespace BannerlordAccess.Tests
                 Spoken.Where(line => line.Contains("in sight")));
         }
 
+        /// <summary>The party the player chose with the brackets is said once more when it is lost.</summary>
+        [Fact]
+        public void A_party_chosen_with_the_brackets_is_said_to_be_out_of_sight()
+        {
+            OnTheCampaignMap();
+            ComesIntoSight("temion", "Temion's Party", PartyType.LordOrArmy);
+            _travel.Destinations.Add(new MapDestination("party:temion", "Temion's Party", 0f, 20f, MapDestinationCategories.Parties, partyId: "temion"));
+            _input.Press(Key.CloseBraces);
+            NextFrame();
+            Assert.StartsWith("Temion's Party, north", Spoken.Last(), StringComparison.Ordinal);
+            _input.Press();
+
+            _travel.InSight.Clear();
+            _travel.Destinations.Clear();
+            for (int frame = 0; Spoken.Last() != "Temion's Party out of sight."; frame++)
+            {
+                Assert.True(frame < 200, "The last line: " + Spoken.Last());
+                NextFrame();
+            }
+
+            // It is said once, so an enemy that comes right after it waits for its end.
+            ComesIntoSight("looters", "Looters", PartyType.Enemy);
+            NextFrame();
+            Assert.Equal(("Hostile Looters in sight.", false), _speech.Spoken.Last());
+        }
+
         /// <summary>A campaign's map that comes up begins anew: who is in sight there is no news. A story notice or a screen over the map keeps the mod quiet.</summary>
         [Fact]
         public void Who_is_in_sight_as_a_map_comes_up_is_no_news_and_under_a_screen_the_mod_is_quiet()

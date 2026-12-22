@@ -19,5 +19,8 @@ namespace BannerlordAccess.Services
 
             return hostile ? $"{names.Count} hostile parties in sight." : $"{names.Count} parties in sight.";
         }
+
+        /// <summary>The party the player follows, lost: "Temion's Party out of sight."</summary>
+        public static string OutOfSight(string name) => $"{name} out of sight.";
     }
 }

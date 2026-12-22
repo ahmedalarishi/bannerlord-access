@@ -271,7 +271,8 @@ namespace BannerlordAccess
                 _log,
                 coordinator.OpenEncyclopediaPage);
             _partiesInSight = new PartiesInSight(
-                _screenReader, mapTravel, MapReach, location, type => store.IsOn(ModOptions.InSight(type)), _log);
+                _screenReader, mapTravel, MapReach, location, type => store.IsOn(ModOptions.InSight(type)),
+                () => _travelNavigator.Choice, _log);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is
             // loaded or opened here: the sound library enters the process at the first

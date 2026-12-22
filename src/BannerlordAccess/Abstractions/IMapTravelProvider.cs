@@ -24,7 +24,7 @@ namespace BannerlordAccess.Abstractions
     {
         public MapDestination(
             string id, string name, float x, float y, string category, string? detail = null,
-            string? note = null, string? plate = null)
+            string? note = null, string? plate = null, string? partyId = null)
         {
             Id = id;
             Name = name;
@@ -34,6 +34,7 @@ namespace BannerlordAccess.Abstractions
             Detail = detail;
             Note = note;
             Plate = plate;
+            PartyId = partyId;
         }
 
         public string Id { get; }
@@ -61,6 +62,9 @@ namespace BannerlordAccess.Abstractions
         /// is and how strong decides whether one rides there or away.
         /// </summary>
         public string? Plate { get; }
+
+        /// <summary>The game's own id of the party that this is, a quest's party included (<see cref="IMapSight"/>). Null for a place and for a quest's person.</summary>
+        public string? PartyId { get; }
     }
 
     /// <summary>Live main-party state on the campaign map.</summary>
@@ -100,6 +104,12 @@ namespace BannerlordAccess.Abstractions
     {
         /// <summary>The game refuses, or the destination is gone. No order was given.</summary>
         Refused,
+
+        /// <summary>
+        /// A quest's party that is out of sight: the game gives up such a chase in its next frame
+        /// (MobilePartyAi.TickInternal, read from the game's code, v1.5.7). No order was given.
+        /// </summary>
+        OutOfSight,
 
         /// <summary>The order was given: the party sets out as soon as time runs.</summary>
         Accepted,

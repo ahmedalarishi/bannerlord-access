@@ -44,6 +44,20 @@ namespace BannerlordAccess.Abstractions.Adapters
                 name!, MapParty.TypeOf(IsEnemy(party), party.IsLordParty, party.IsCaravan, party.IsVillager), party.AttachedTo != null);
         }
 
+        /// <summary>
+        /// The game looks from time to time whether the party is still in sight, and orders the
+        /// player's own to hold where it is not (MobilePartyAi.TickInternal, read from the game's
+        /// code, v1.5.7).
+        /// </summary>
+        public string? ChasedPartyId
+        {
+            get
+            {
+                MobileParty? main = Campaign.Current == null ? null : MobileParty.MainParty;
+                return main != null && main.DefaultBehavior == AiBehavior.EngageParty ? main.TargetParty?.StringId : null;
+            }
+        }
+
         private static bool IsInSight(MobileParty? party) =>
             party != null && party != MobileParty.MainParty && party.IsActive && party.IsVisible;
 

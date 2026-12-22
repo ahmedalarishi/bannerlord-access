@@ -108,7 +108,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name!,
                     party.Position.X, party.Position.Y,
                     MapDestinationCategories.Parties,
-                    plate: DescribePlate(party)));
+                    plate: DescribePlate(party),
+                    partyId: party.StringId));
             }
 
             // Guarded separately: a quest-system hiccup must not take the towns with it.
@@ -154,6 +155,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string? innerId;
                 string? note = null;
                 string? plate = null;
+                string? partyId = null;
                 float x, y;
                 if (target is Settlement settlement)
                 {
@@ -172,7 +174,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                         continue;
                     }
 
-                    innerId = PartyIdPrefix + party.StringId;
+                    partyId = party.StringId;
+                    innerId = PartyIdPrefix + partyId;
                     x = party.Position.X;
                     y = party.Position.Y;
                     name = NameOf(party);
@@ -226,7 +229,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     MapDestinationCategories.QuestTargets,
                     quest.Title?.ToString(),
                     note,
-                    plate));
+                    plate,
+                    partyId));
             }
         }
 
@@ -680,6 +684,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// </summary>
         private TravelVerdict Engage(MobileParty target)
         {
+            if (!target.IsVisible)
+            {
+                _log.Info($"Engage refused: {target.Name} is out of sight, and the game would give the chase up at once ({DescribeCommandState()}).");
+                return TravelVerdict.OutOfSight;
+            }
+
             if (target.IsCurrentlyAtSea != MobileParty.MainParty.IsCurrentlyAtSea
                 || !NavigationHelper.CanPlayerNavigateToPosition(
                     target.Position, out MobileParty.NavigationType navigationType))

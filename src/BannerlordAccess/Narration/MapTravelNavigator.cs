@@ -11,7 +11,8 @@ namespace BannerlordAccess.Narration
     /// brackets cycle destinations nearest-first within a category, Shift+brackets switch
     /// categories (in a fixed order, <see cref="CategoryRank"/>), M re-reads the selection
     /// live, G issues the game's own travel command. Shift+G is the map lookup's key.
-    /// Selection is tracked by identity; every announcement re-queries live state.
+    /// Selection is tracked by identity; every announcement re-queries live state. Where the
+    /// selected party is out of sight and so out of the list, that is said first (round 158).
     ///
     /// It also keeps what the player turned to last, the selection or the ground under the map's
     /// camera, for Period, which reads the details of the one or the other (round 158).
@@ -22,7 +23,6 @@ namespace BannerlordAccess.Narration
         private readonly IMapTravelProvider _provider;
         private readonly LogService _log;
 
-        private string? _currentId;
         private string? _currentCategory;
 
         public MapTravelNavigator(
@@ -39,10 +39,13 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public void Forget()
         {
-            _currentId = null;
+            Choice = null;
             _currentCategory = null;
             IsChoiceInFocus = false;
         }
+
+        /// <summary>What the player chose last, null where nothing is chosen. A new one for each key that chooses it.</summary>
+        internal MapChoice? Choice { get; private set; }
 
         /// <summary>
         /// The player turned to the selection last, with a bracket, a category key or M, and not to
@@ -69,17 +72,19 @@ namespace BannerlordAccess.Narration
             }
 
             int index = IndexOfCurrent(destinations);
-            Announce(destinations, index < 0 ? 0 : index, party);
+            Announce(destinations, index < 0 ? 0 : index, party, ThatTheChosenIsOutOfSight(destinations));
         }
 
         /// <summary>
         /// All that the game's tooltip says over the selection now (round 158, the owner's word).
         /// With nothing selected yet, as after a category key, that is the nearest, as for M. Where
         /// the game shows no tooltip, the row is read again: a key that says nothing looks broken.
+        /// A selected party that is out of sight has no details, and no other is read in its place.
         /// </summary>
         public void AnnounceDetails()
         {
-            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations)
+                || SaysThatTheChosenIsOutOfSight(destinations))
             {
                 return;
             }
@@ -120,12 +125,14 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The game's link to the encyclopedia page of the selection, null where it has none (round
         /// 158, the owner's word). With nothing selected yet it is the nearest, as for Period, and
-        /// that is selected then. False where there is nothing to select: that has been said.
+        /// that is selected then. False where there is nothing to select, or the selected party is out
+        /// of sight: that has been said.
         /// </summary>
         public bool TryFindPage(out string? link)
         {
             link = null;
-            if (!TryGetContext(out _, out List<MapDestination> destinations))
+            if (!TryGetContext(out _, out List<MapDestination> destinations)
+                || SaysThatTheChosenIsOutOfSight(destinations))
             {
                 return false;
             }
@@ -146,7 +153,8 @@ namespace BannerlordAccess.Narration
 
         public void TravelToSelected()
         {
-            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations)
+                || SaysThatTheChosenIsOutOfSight(destinations))
             {
                 return;
             }
@@ -159,6 +167,7 @@ namespace BannerlordAccess.Narration
             }
 
             MapDestination destination = destinations[index];
+            Choice = new MapChoice(destination);
             TravelVerdict verdict;
             try
             {
@@ -174,6 +183,9 @@ namespace BannerlordAccess.Narration
             {
                 case TravelVerdict.Refused:
                     _screenReader.Announce("Cannot travel there.", AnnouncementPriority.Interrupt);
+                    return;
+                case TravelVerdict.OutOfSight:
+                    _screenReader.Announce(SightWords.OutOfSight(destination.Name), AnnouncementPriority.Interrupt);
                     return;
                 case TravelVerdict.AlreadyThere:
                     // Nothing about Space: the game does not wait for it, and its own screen speaks next.
@@ -333,7 +345,55 @@ namespace BannerlordAccess.Narration
 
             int index = IndexOfCurrent(destinations);
             int next = index < 0 ? 0 : Modulo(index + step, destinations.Count);
-            Announce(destinations, next, party);
+            Announce(destinations, next, party, ThatTheChosenIsOutOfSight(destinations));
+        }
+
+        /// <summary>
+        /// The line that the selected party is out of sight, where that is why the brackets do not
+        /// list it any more, otherwise null (round 158, the owner's word). M and the brackets begin
+        /// anew at the nearest then, and without this line that would pass for the selected one.
+        ///
+        /// Null too for a party that is no more, as after a battle the player won: they know, and
+        /// out of sight it is not. Whoever was told that it is out of sight hears the same later on:
+        /// its end, somewhere unseen, is not theirs to know.
+        /// </summary>
+        private string? ThatTheChosenIsOutOfSight(List<MapDestination> destinations)
+        {
+            if (Choice == null || Choice.Destination.Category != MapDestinationCategories.Parties || IndexOfCurrent(destinations) >= 0)
+            {
+                return null;
+            }
+
+            return Choice.IsSaidToBeOutOfSight || !IsNoMore(Choice.Destination.PartyId)
+                ? SightWords.OutOfSight(Choice.Destination.Name)
+                : null;
+        }
+
+        /// <summary>The answer of a key that does something with the selected party, where that is out of sight. It stays selected.</summary>
+        private bool SaysThatTheChosenIsOutOfSight(List<MapDestination> destinations)
+        {
+            string? line = ThatTheChosenIsOutOfSight(destinations);
+            if (line == null)
+            {
+                return false;
+            }
+
+            Choice!.IsSaidToBeOutOfSight = true;
+            _screenReader.Announce(line, AnnouncementPriority.Interrupt);
+            return true;
+        }
+
+        private bool IsNoMore(string? partyId)
+        {
+            try
+            {
+                return partyId != null && _provider.DescribeParty(partyId) == null;
+            }
+            catch (Exception exception)
+            {
+                _log.Error($"Asking whether the party '{partyId}' is still on the map failed.", exception);
+                return false;
+            }
         }
 
         private void CycleCategory(int step)
@@ -356,10 +416,9 @@ namespace BannerlordAccess.Narration
             int index = _currentCategory == null ? 0 : Math.Max(0, categories.IndexOf(_currentCategory));
             _currentCategory = categories[Modulo(index + step, categories.Count)];
 
-            MapDestination? selected = all.FirstOrDefault(d => d.Id == _currentId);
-            if (selected == null || selected.Category != _currentCategory)
+            if (Choice != null && (Choice.Destination.Category != _currentCategory || all.All(d => d.Id != Choice.Destination.Id)))
             {
-                _currentId = null;
+                Choice = null;
             }
 
             IsChoiceInFocus = true;
@@ -368,27 +427,28 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce($"{_currentCategory}: {count} {noun}.", AnnouncementPriority.Interrupt);
         }
 
-        private void Announce(List<MapDestination> destinations, int index, MapPartyState party)
+        /// <param name="first">A line that is said before the row, null for none.</param>
+        private void Announce(List<MapDestination> destinations, int index, MapPartyState party, string? first = null)
         {
             MapDestination destination = destinations[index];
             Choose(destination);
-            _screenReader.Announce(
-                MapTravelComposer.ComposeDestination(
-                    destination.Name,
-                    destination.X - party.X,
-                    destination.Y - party.Y,
-                    party.SpeedPerHour,
-                    index + 1,
-                    destinations.Count,
-                    destination.Detail,
-                    destination.Note,
-                    destination.Plate),
-                AnnouncementPriority.Interrupt);
+            string row = MapTravelComposer.ComposeDestination(
+                destination.Name,
+                destination.X - party.X,
+                destination.Y - party.Y,
+                party.SpeedPerHour,
+                index + 1,
+                destinations.Count,
+                destination.Detail,
+                destination.Note,
+                destination.Plate);
+            _screenReader.Announce(first == null ? row : first + " " + row, AnnouncementPriority.Interrupt);
         }
 
         private void Choose(MapDestination destination)
         {
-            _currentId = destination.Id;
+            Choice = new MapChoice(destination);
+            _currentCategory = destination.Category;
             IsChoiceInFocus = true;
         }
 
@@ -412,12 +472,9 @@ namespace BannerlordAccess.Narration
             }
 
             List<string> categories = CategoriesInRankOrder(all);
-            if (_currentCategory == null || !categories.Contains(_currentCategory))
-            {
-                _currentCategory = categories[0];
-            }
-
-            string category = _currentCategory;
+            // The first category stands in for one that is empty now, such as Parties with none in
+            // sight, until something is chosen there: a party that comes back is found again.
+            string category = _currentCategory != null && categories.Contains(_currentCategory) ? _currentCategory : categories[0];
             destinations = all.Where(d => d.Category == category).ToList();
             return true;
         }
@@ -445,7 +502,7 @@ namespace BannerlordAccess.Narration
 
         private int IndexOfCurrent(List<MapDestination> destinations)
         {
-            return _currentId == null ? -1 : destinations.FindIndex(d => d.Id == _currentId);
+            return Choice == null ? -1 : destinations.FindIndex(d => d.Id == Choice.Destination.Id);
         }
 
         private static List<string> CategoriesInRankOrder(List<MapDestination> destinations)

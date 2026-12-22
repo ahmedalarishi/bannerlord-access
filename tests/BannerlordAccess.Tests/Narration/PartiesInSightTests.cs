@@ -27,7 +27,7 @@ namespace BannerlordAccess.Tests.Narration
 
         public PartiesInSightTests()
         {
-            _sight = new PartiesInSight(_reader, _map, () => _reach, _location, _wanted.Contains, new LogService(_logSink));
+            _sight = new PartiesInSight(_reader, _map, () => _reach, _location, _wanted.Contains, () => null, new LogService(_logSink));
         }
 
         /// <summary>The campaign goes on for so many hours, frame by frame, in fast forward: 0.02 hours a frame.</summary>

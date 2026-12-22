@@ -17,7 +17,8 @@ namespace BannerlordAccess.Narration
     /// game's code, v1.5.7).
     ///
     /// Each party is said once. At the edge of sight one comes and goes many times, so it is new
-    /// again only when it has been gone for a while of the campaign's time.
+    /// again only when it has been gone for a while of the campaign's time. That one is gone is said
+    /// of the party the player follows only (<see cref="FollowedParty"/>).
     /// </summary>
     internal sealed class PartiesInSight
     {
@@ -42,6 +43,7 @@ namespace BannerlordAccess.Narration
         private readonly IGameLocation _location;
         private readonly Func<PartyType, bool> _isWanted;
         private readonly LogService _log;
+        private readonly FollowedParty _followed;
 
         /// <summary>Who has been dealt with, by the game's id, with the campaign hour at which they were last in sight.</summary>
         private readonly Dictionary<string, double> _known = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -59,9 +61,10 @@ namespace BannerlordAccess.Narration
 
         /// <param name="reach">How far the map's keys reach now: the map is the player's where they all do.</param>
         /// <param name="isWanted">Whether the player wants to hear of a type of party. It is asked for each that comes.</param>
+        /// <param name="choice">What the player chose last with the brackets, null for nothing.</param>
         public PartiesInSight(
             IScreenReaderService screenReader, IMapSight sight, Func<MapKeysReach> reach, IGameLocation location,
-            Func<PartyType, bool> isWanted, LogService log)
+            Func<PartyType, bool> isWanted, Func<MapChoice?> choice, LogService log)
         {
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _sight = sight ?? throw new ArgumentNullException(nameof(sight));
@@ -69,6 +72,7 @@ namespace BannerlordAccess.Narration
             _location = location ?? throw new ArgumentNullException(nameof(location));
             _isWanted = isWanted ?? throw new ArgumentNullException(nameof(isWanted));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _followed = new FollowedParty(screenReader, sight, choice);
         }
 
         /// <summary>A campaign's map comes up. Whoever is in sight there has not come into sight: the brackets list them.</summary>
@@ -77,6 +81,7 @@ namespace BannerlordAccess.Narration
             _known.Clear();
             _others.Clear();
             _hasLooked = false;
+            _followed.Rest();
         }
 
         public void Tick(float dt)
@@ -84,6 +89,7 @@ namespace BannerlordAccess.Narration
             if (!_location.IsOnCampaignMap)
             {
                 _mapIsThePlayersFor = 0f;
+                _followed.Rest();
                 return;
             }
 
@@ -112,7 +118,8 @@ namespace BannerlordAccess.Narration
 
             // Under a menu, a talk or another screen nothing is said. Who comes meanwhile stays
             // unknown, and is said once the map is the player's again.
-            _mapIsThePlayersFor = _reach() == MapKeysReach.Everything ? _mapIsThePlayersFor + dt : 0f;
+            bool isThePlayers = _reach() == MapKeysReach.Everything;
+            _mapIsThePlayersFor = isThePlayers ? _mapIsThePlayersFor + dt : 0f;
             bool maySpeak = _mapIsThePlayersFor >= SecondsUntilTheMapIsThePlayers;
 
             _enemies.Clear();
@@ -135,6 +142,15 @@ namespace BannerlordAccess.Narration
             if (_enemies.Count > 0)
             {
                 _screenReader.Announce(SightWords.InSight(_enemies, hostile: true), AnnouncementPriority.Warning);
+            }
+
+            if (isThePlayers)
+            {
+                _followed.Look(_inSight, dt);
+            }
+            else
+            {
+                _followed.Rest();
             }
 
             _untilOthersAreSaid -= dt;

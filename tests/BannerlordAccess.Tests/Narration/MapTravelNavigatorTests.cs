@@ -487,6 +487,167 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("page"));
         }
 
+        // ---- a chosen party that is out of sight (round 158) ----
+
+        private const string TemionIsGone = "Temion's Party out of sight.";
+
+        /// <summary>Temion's Party is chosen, 20 to the north, and then gets out of sight. Looters stay in sight, 50 to the east.</summary>
+        private MapTravelNavigator TemionIsChosenAndGetsOutOfSight()
+        {
+            _provider.Parties["temion"] = new MapParty("Temion's Party", PartyType.LordOrArmy, isInAnArmy: false);
+            _provider.Destinations.Add(new MapDestination(
+                "party:temion", "Temion's Party", 0f, 20f, MapDestinationCategories.Parties, plate: "60 troops", partyId: "temion"));
+            _provider.Destinations.Add(new MapDestination(
+                "party:looters", "Looters", 50f, 0f, MapDestinationCategories.Parties, plate: "hostile, 12 troops", partyId: "looters"));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            Assert.Equal("Temion's Party, 60 troops, north, about 2 hours away, 1 of 2.", _reader.Announced.Last().Text);
+            _provider.Destinations.RemoveAt(0);
+            return navigator;
+        }
+
+        /// <summary>M and a bracket begin anew at the nearest then. Without a word about it, that would pass for the chosen one.</summary>
+        [Theory]
+        [InlineData("M")]
+        [InlineData("next")]
+        [InlineData("previous")]
+        public void MAndTheBrackets_SayFirstThatTheChosenPartyIsOutOfSight(string key)
+        {
+            var navigator = TemionIsChosenAndGetsOutOfSight();
+
+            System.Action press = key == "M" ? navigator.AnnounceCurrent : key == "next" ? navigator.CycleNext : (System.Action)navigator.CyclePrevious;
+            press();
+            Assert.Equal(TemionIsGone + " Looters, hostile, 12 troops, east, about 5 hours away, 1 of 1.", _reader.Announced.Last().Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, _reader.Announced.Last().Priority);
+
+            press();
+            Assert.Equal("Looters, hostile, 12 troops, east, about 5 hours away, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>With no party in sight any more, the brackets go back to the first category.</summary>
+        [Fact]
+        public void WhereItWasTheLastPartyInSight_TheNearestTownFollows()
+        {
+            var navigator = TemionIsChosenAndGetsOutOfSight();
+            _provider.Destinations.Clear();
+            AddTowns();
+
+            navigator.CycleNext();
+
+            Assert.Equal(TemionIsGone + " Poros, north, about 2 hours away, 1 of 2.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// The keys that do something with the chosen one take no other in its place: they say that
+        /// it is out of sight. It stays chosen, and when it is back they do their work.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Period_ThePageAndG_SayThatItIsOutOfSight_AndTakeNoOther(bool itWasTheLastInSight)
+        {
+            var navigator = TemionIsChosenAndGetsOutOfSight();
+            if (itWasTheLastInSight)
+            {
+                _provider.Destinations.Clear();
+                AddTowns();
+            }
+
+            foreach (string other in new[] { "party:looters", "poros" })
+            {
+                _provider.Tooltips[other] = "Another.";
+                _provider.Links[other] = "another";
+            }
+
+            _reader.Announced.Clear();
+
+            navigator.AnnounceDetails();
+            bool hasPage = navigator.TryFindPage(out string? link);
+            navigator.TravelToSelected();
+
+            Assert.False(hasPage); // that has been said
+            Assert.Null(link);
+            Assert.Empty(_provider.TravelRequests);
+            Assert.Equal(new[] { TemionIsGone, TemionIsGone, TemionIsGone }, _reader.Announced.Select(line => line.Text));
+            Assert.All(_reader.Announced, line => Assert.Equal(AnnouncementPriority.Interrupt, line.Priority));
+
+            _provider.Destinations.Add(new MapDestination(
+                "party:temion", "Temion's Party", 0f, 90f, MapDestinationCategories.Parties, partyId: "temion"));
+            navigator.TravelToSelected();
+            Assert.Equal("party:temion", Assert.Single(_provider.TravelRequests));
+        }
+
+        /// <summary>
+        /// A party that is no more, as after a battle the player won, is not out of sight: M and
+        /// the brackets begin anew without a word, as they did. But whoever was told that it is out
+        /// of sight hears the same later on, for its end somewhere unseen is not theirs to know.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void APartyThatIsNoMore_IsOutOfSightOnlyWhereThatWasSaidBefore(bool saidBefore)
+        {
+            var navigator = TemionIsChosenAndGetsOutOfSight();
+            if (saidBefore)
+            {
+                navigator.AnnounceDetails();
+                Assert.Equal(TemionIsGone, _reader.Announced.Last().Text);
+            }
+
+            _provider.Parties.Remove("temion");
+            navigator.CycleNext();
+
+            string looters = "Looters, hostile, 12 troops, east, about 5 hours away, 1 of 1.";
+            Assert.Equal(saidBefore ? TemionIsGone + " " + looters : looters, _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void WhereItCannotBeAskedWhetherThePartyIsStillThere_ItIsSaid_AndLogged()
+        {
+            var navigator = TemionIsChosenAndGetsOutOfSight();
+            _provider.ThrowOnParty = true;
+
+            navigator.AnnounceCurrent();
+
+            Assert.StartsWith(TemionIsGone, _reader.Announced.Last().Text);
+            Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Error);
+        }
+
+        /// <summary>A quest that is over, or a hideout that was cleared, takes its row along. That is no party out of sight.</summary>
+        [Theory]
+        [InlineData(MapDestinationCategories.QuestTargets)]
+        [InlineData(MapDestinationCategories.Hideouts)]
+        public void AnyOtherRowThatIsGone_IsNotSaidToBeOutOfSight(string category)
+        {
+            _provider.Parties["radagos"] = new MapParty("Radagos", PartyType.Enemy, isInAnArmy: false);
+            _provider.Destinations.Add(new MapDestination("a", "Radagos", 0f, 20f, category, partyId: "radagos"));
+            _provider.Destinations.Add(new MapDestination("b", "Tacteos", 50f, 0f, category));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            _provider.Destinations.RemoveAt(0);
+
+            navigator.AnnounceCurrent();
+            Assert.Equal("Tacteos, east, about 5 hours away, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Quest targets list a quest's party at any distance, and the game gives up the chase of
+        /// one that is out of sight at once: G says so, where it had told of a travel that never was.
+        /// </summary>
+        [Fact]
+        public void GOnAQuestsPartyThatIsOutOfSight_SaysSo()
+        {
+            _provider.Destinations.Add(new MapDestination(
+                "quest:party:radagos", "Radagos's Party", 70f, 0f, MapDestinationCategories.QuestTargets, partyId: "radagos"));
+            _provider.Verdict = TravelVerdict.OutOfSight;
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.TravelToSelected();
+
+            Assert.Equal(("Radagos's Party out of sight.", AnnouncementPriority.Interrupt), _reader.Announced.Last());
+        }
+
         [Fact]
         public void WithNoDestination_ItIsSaid_AndThereIsNoPageToOpen()
         {

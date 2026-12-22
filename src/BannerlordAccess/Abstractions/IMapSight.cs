@@ -14,7 +14,10 @@ namespace BannerlordAccess.Abstractions
         /// <summary>The parties in sight, the player's own left out. It is asked in every frame, so it reads no more than that.</summary>
         void CollectPartiesInSight(List<string> into);
 
-        /// <summary>One of them, or null where the game has none of this id any more, or no name for it.</summary>
+        /// <summary>A party, in sight or not, or null where the game has none of this id any more, or no name for it.</summary>
         MapParty? DescribeParty(string partyId);
+
+        /// <summary>The party that the player's own rides after now, by an order of G or of a click. Null where it follows nobody.</summary>
+        string? ChasedPartyId { get; }
     }
 }
