@@ -252,24 +252,6 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteCreateNewParty() => CreateNewPartyCalls++;
         }
 
-        [StandsFor(Collection + "Encyclopedia.Items.EncyclopediaSkillVM")]
-        private sealed class FakeSkill
-        {
-            public string SkillId { get; set; } = string.Empty;
-
-            public int SkillValue { get; set; }
-        }
-
-        [StandsFor(Collection + "Encyclopedia.Items.EncyclopediaTraitItemVM")]
-        private sealed class FakeTrait
-        {
-            public string TraitId { get; set; } = string.Empty;
-
-            public int Value { get; set; }
-
-            public FakeBasicTooltip? Hint { get; set; }
-        }
-
         [StandsFor(Clan + "ClanLordItemVM")]
         private sealed class FakeLord
         {
@@ -312,9 +294,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsFamilyMember { get; set; }
 
-            public List<FakeSkill> Skills { get; } = new List<FakeSkill>();
+            public List<FakeEncyclopediaSkill> Skills { get; } = new List<FakeEncyclopediaSkill>();
 
-            public List<FakeTrait> Traits { get; } = new List<FakeTrait>();
+            public List<FakeEncyclopediaTrait> Traits { get; } = new List<FakeEncyclopediaTrait>();
 
             [OnlyInTheFake]
             public FakeLord? SelectedAtTalk { get; private set; }
@@ -815,9 +797,10 @@ namespace BannerlordAccess.Tests.Narration
                 CurrentActionText = "In your party",
                 RelationToMainHeroText = "Companion of Polmarc",
             };
-            gudra.Traits.Add(new FakeTrait { TraitId = "Mercy", Value = 1 });
-            gudra.Skills.Add(new FakeSkill { SkillId = "OneHanded", SkillValue = 25 });
-            gudra.Skills.Add(new FakeSkill { SkillId = "Medicine", SkillValue = 62 });
+            gudra.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1, "Merciful", "An aversion to suffering."));
+            gudra.Skills.Add(new FakeEncyclopediaSkill("OneHanded", "One Handed", 25));
+            gudra.Skills.Add(new FakeEncyclopediaSkill("Crafting", "Smithing", 40));
+            gudra.Skills.Add(new FakeEncyclopediaSkill("Medicine", "Medicine", 62));
             clan.ClanMembers.Companions.Add(gudra);
             return gudra;
         }
@@ -873,7 +856,7 @@ namespace BannerlordAccess.Tests.Narration
                 CanShowLocationOfHero = true,
                 IsFamilyMember = true,
             };
-            ira.Skills.Add(new FakeSkill { SkillId = "Steward", SkillValue = 120 });
+            ira.Skills.Add(new FakeEncyclopediaSkill("Steward", "Steward", 120));
             clan.ClanMembers.Family.Add(player);
             clan.ClanMembers.Family.Add(ira);
             return ira;
@@ -1293,9 +1276,10 @@ namespace BannerlordAccess.Tests.Narration
                     "Recall to your party",
                     "Show on map",
                     "Traits",
-                    "Mercy 1",
+                    "Mercy 1. Merciful. An aversion to suffering",
                     "Skills",
                     "One Handed 25",
+                    "Smithing 40",
                     "Medicine 62",
                 },
                 Spoken(source));
@@ -1303,7 +1287,7 @@ namespace BannerlordAccess.Tests.Narration
             int recall = IndexOf(source, "Recall to your party");
             Assert.True(source.IsDisabledAt(recall));
             Assert.Equal("She is already on her way.", source.DisabledReasonAt!(recall));
-            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Mercy 1")));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Mercy 1. Merciful. An aversion to suffering")));
         }
 
         [Fact]

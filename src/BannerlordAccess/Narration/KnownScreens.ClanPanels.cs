@@ -157,20 +157,13 @@ namespace BannerlordAccess.Narration
             rows.Add(ClanInfoRow(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, back, owner, heading: true));
             foreach (object trait in traits)
             {
-                rows.Add(ClanInfoRow(() => DescribeTrait(trait, log) ?? "Trait", back, owner));
+                rows.Add(ClanInfoRow(() => SkillsAndTraits.TraitInFull(trait, log), back, owner));
             }
 
             rows.Add(ClanInfoRow(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", back, owner, heading: true));
             foreach (object skill in ReflectionAccess.ReadList(member, "Skills", log))
             {
-                rows.Add(ClanInfoRow(
-                    () =>
-                    {
-                        string id = ClanText(skill, "SkillId", log) ?? "Skill";
-                        return $"{Services.CamelCase.Split(id)} {ReflectionAccess.ReadProperty<int>(skill, "SkillValue", log)}";
-                    },
-                    back,
-                    owner));
+                rows.Add(ClanInfoRow(() => SkillsAndTraits.Skill(skill, log), back, owner));
             }
 
             return rows;

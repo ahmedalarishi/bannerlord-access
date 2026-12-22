@@ -8,7 +8,7 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// Field round 59: encyclopedia pages were missing what the sighted page shows —
     /// a hero's skills and traits, a troop's fact rows and skills. New page-section
-    /// shapes: "skill" (SkillId camel-split + SkillValue), "trait" (TraitId + Value),
+    /// shapes: "skill" and "trait" (the game's name and the number, SkillsAndTraits),
     /// "text" (a plain Text row, masked "???" spoken as "unknown"). Round 68: every
     /// page opens with the bar's bookmark toggle as its first row. Round 158: each part of a
     /// page has the title that the screen writes over it, read from the registered pages here.
@@ -28,34 +28,6 @@ namespace BannerlordAccess.Tests.Narration
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
             return registry.Find(Pages + page)!.CustomListSource!(viewModel, Log)!;
-        }
-
-        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaSkillVM")]
-        private sealed class FakeSkill
-        {
-            public FakeSkill(string id, int value)
-            {
-                SkillId = id;
-                SkillValue = value;
-            }
-
-            public string SkillId { get; }
-
-            public int SkillValue { get; }
-        }
-
-        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaTraitItemVM")]
-        private sealed class FakeTrait
-        {
-            public FakeTrait(string id, int value)
-            {
-                TraitId = id;
-                Value = value;
-            }
-
-            public string TraitId { get; }
-
-            public int Value { get; }
         }
 
         [StandsFor(Items + "EncyclopediaFamilyMemberVM")]
@@ -143,9 +115,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakePair> Stats { get; } = new List<FakePair>();
 
-            public List<FakeTrait> Traits { get; } = new List<FakeTrait>();
+            public List<FakeEncyclopediaTrait> Traits { get; } = new List<FakeEncyclopediaTrait>();
 
-            public List<FakeSkill> Skills { get; } = new List<FakeSkill>();
+            public List<FakeEncyclopediaSkill> Skills { get; } = new List<FakeEncyclopediaSkill>();
 
             public FakeFaction? Faction { get; set; }
 
@@ -354,8 +326,8 @@ namespace BannerlordAccess.Tests.Narration
             var page = new FakeHeroPage { Faction = new FakeFaction("Banu Sarran"), Master = new FakeHeroVM("Polmarc") };
             page.Stats.Add(new FakePair("Culture:", "Khuzait"));
             page.Stats.Add(new FakePair("Age:", "43"));
-            page.Traits.Add(new FakeTrait("Mercy", 1));
-            page.Skills.Add(new FakeSkill("OneHanded", 125));
+            page.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1));
+            page.Skills.Add(new FakeEncyclopediaSkill("OneHanded", "One Handed", 125));
             page.Family.Add(new FakeFamilyMember());
             page.Companions.Add(new FakeHeroVM("Gudra"));
             page.Allies.Add(new FakeHeroVM("Adram"));
@@ -481,18 +453,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void SkillRowsReadSplitNameAndValueWithSectionLabelFirst()
+        public void SkillRowsReadTheGamesNameAndTheValueWithSectionLabelFirst()
         {
             var page = new FakeHeroPage();
-            page.Skills.Add(new FakeSkill("OneHanded", 25));
-            page.Skills.Add(new FakeSkill("Bow", 40));
+            page.Skills.Add(new FakeEncyclopediaSkill("OneHanded", "One Handed", 25));
+            page.Skills.Add(new FakeEncyclopediaSkill("Crafting", "Smithing", 40));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, Log, new[] { Part("Skills", "Skills", "skill") });
 
             Assert.Equal(3, source.Count());
             Assert.Equal("Skills: One Handed 25", source.TextAt(1));
-            Assert.Equal("Bow 40", source.TextAt(2));
+            Assert.Equal("Smithing 40", source.TextAt(2));
         }
 
         /// <summary>A row asked for past the end of the page, or before its start, has a name of the mod's own.</summary>
@@ -500,7 +472,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ARowPastTheEnd_ReadsAsAnUnnamedItem()
         {
             var page = new FakeHeroPage();
-            page.Skills.Add(new FakeSkill("OneHanded", 25));
+            page.Skills.Add(new FakeEncyclopediaSkill("OneHanded", "One Handed", 25));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, Log, new[] { Part("Skills", "Skills", "skill") });
@@ -517,9 +489,9 @@ namespace BannerlordAccess.Tests.Narration
         public void AListSectionsFirstRowIsAStopForTheHeadingKey_ASingleFactIsNot()
         {
             var page = new FakeHeroPage();
-            page.Skills.Add(new FakeSkill("OneHanded", 25));
-            page.Skills.Add(new FakeSkill("Bow", 40));
-            page.Traits.Add(new FakeTrait("Mercy", 1));
+            page.Skills.Add(new FakeEncyclopediaSkill("OneHanded", "One Handed", 25));
+            page.Skills.Add(new FakeEncyclopediaSkill("Bow", "Bow", 40));
+            page.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page,
@@ -539,10 +511,10 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void TraitRowsReadSplitNameAndValueIncludingNegatives()
+        public void TraitRowsReadTheGamesNameAndTheValueIncludingNegatives()
         {
             var page = new FakeHeroPage();
-            page.Traits.Add(new FakeTrait("Mercy", -1));
+            page.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", -1));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, Log, new[] { Part("Traits", "Traits", "trait") });
@@ -617,7 +589,7 @@ namespace BannerlordAccess.Tests.Narration
         public void LinkRowsKeepThePlainActivationPath()
         {
             var page = new FakeHeroPage();
-            page.Skills.Add(new FakeSkill("Bow", 40));
+            page.Skills.Add(new FakeEncyclopediaSkill("Bow", "Bow", 40));
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, Log, new[] { Part("Skills", "Skills", "skill") });
 

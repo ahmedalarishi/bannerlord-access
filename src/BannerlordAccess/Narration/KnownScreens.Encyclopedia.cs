@@ -12,8 +12,8 @@ namespace BannerlordAccess.Narration
         /// Flattens an encyclopedia article's sections into one browsable list. Shapes:
         /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
         /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
-        /// StatText), "skill" (SkillId camel-split + SkillValue), "trait" (TraitId +
-        /// Value), "text" (a plain Text row), "sentence" (a link that the page names in a whole
+        /// StatText), "skill" and "trait" (the game's name and the number, SkillsAndTraits),
+        /// "text" (a plain Text row), "sentence" (a link that the page names in a whole
         /// sentence of its own, which is the title then). Scalar sections hold one nested VM (a
         /// hero's faction, a settlement's owner) and read as "Title: text". The title is the one
         /// that the screen writes over the section, read from the page (round 158); the label is
@@ -152,26 +152,12 @@ namespace BannerlordAccess.Narration
                     }
 
                     case "skill":
-                    {
-                        string id = ReflectionAccess.ReadProperty<string>(
-                            entry.Item, "SkillId", log) ?? string.Empty;
-                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "SkillValue", log);
-                        text = string.IsNullOrWhiteSpace(id)
-                            ? level.ToString()
-                            : $"{Services.CamelCase.Split(id)} {level}";
+                        text = SkillsAndTraits.Skill(entry.Item, log);
                         break;
-                    }
 
                     case "trait":
-                    {
-                        string id = ReflectionAccess.ReadProperty<string>(
-                            entry.Item, "TraitId", log) ?? string.Empty;
-                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "Value", log);
-                        text = string.IsNullOrWhiteSpace(id)
-                            ? level.ToString()
-                            : $"{Services.CamelCase.Split(id)} {level}";
+                        text = SkillsAndTraits.Trait(entry.Item, log);
                         break;
-                    }
 
                     case "text":
                     {

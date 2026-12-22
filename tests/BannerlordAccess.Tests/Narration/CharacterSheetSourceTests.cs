@@ -240,22 +240,6 @@ namespace BannerlordAccess.Tests.Narration
             public string Value { get; }
         }
 
-        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaTraitItemVM")]
-        private sealed class FakeTrait
-        {
-            public FakeTrait(string id, int value)
-            {
-                TraitId = id;
-                Value = value;
-            }
-
-            public string TraitId { get; }
-
-            public int Value { get; }
-
-            public object? Hint { get; set; }
-        }
-
         /// <summary>One hero with an attribute, two skills, a stat of each kind and a trait.</summary>
         private static (FakeSheet Sheet, FakeAttribute Vigor, FakeSkill OneHanded, FakeSkill Riding) Polmarc()
         {
@@ -283,7 +267,7 @@ namespace BannerlordAccess.Tests.Narration
 
             hero.CharacterStats.Add(new FakeStat("Surgeon", string.Empty));
             hero.CharacterStats.Add(new FakeStat("Clan", "Polmarc's clan"));
-            hero.Traits.Add(new FakeTrait("Mercy", 1));
+            hero.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1, "Merciful", "An aversion to suffering."));
             return (sheet, vigor, oneHanded, riding);
         }
 
@@ -334,7 +318,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Surgeon",
                     "Clan: Polmarc's clan",
                     "Traits",
-                    "Mercy 1",
+                    "Mercy 1. Merciful. An aversion to suffering",
                 },
                 Rows(source));
         }
