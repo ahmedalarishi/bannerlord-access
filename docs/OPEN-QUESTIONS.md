@@ -22,16 +22,15 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Wording that came from an either-or question
 
 - **Q12.** The interaction prompt reads "Chair, Sit". The question was put as "this or that"; the other form was "Chair, F to sit". [92]
+- **Q99.** The game's picture of influence inside its texts says nothing today, so a number stands alone. The owner wants the best way weighed first, since the word may stand in the same text already. What the game's code shows, v1.5.7. [158]
+  - Nine sentences in the game's code have the picture. In eight the number stands alone: "This action costs 500 Denars and 100", when a companion is given a fief; "You will pay 200 Denars, 30"; "I want you to join my army. (40)"; "Your army shared their food with your starving soldiers. You spent 5".
+  - In the ninth the word came before: "You don't have enough influence for this solution. (30)". In none does it stand right beside the picture, as "denars" often does beside the coin.
+  - Not read yet, since they stand in the game's own text files alone: the election's cost line, a party's cost in army management, and a tournament's prize.
+  - The proposal: the game's own word where the picture stands, "100 Influence", and the number alone where the text has said the word already, as in the ninth.
 
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
-- **Q90.** Chosen while building, and easy to undo: Space on a skill whose focus cannot rise says the last line of the game's hint, such as "You don't have enough points". The proposal: keep it. The other way: the whole hint. The owner asked for it on its own. [154, 155]
-- **Q91.** Chosen while building: a held arrow that empties a row ends on what its last step moved, "Moved one Grain.", and not on the total of the hold. The proposal: keep it. The owner asked for it on its own. [154, 155]
-
-## Keys
-
-- **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
 
 ## Sound
 
@@ -47,16 +46,8 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
-- **Q83.** The election popup: seven choices of round 153, each built the way that is easiest to undo. The owner asked to go through them one by one. The proposal for each: keep it. [153, 155]
-  - Its opening leaves out the decision's description and your influence, which the popup never shows.
-  - A number beside a picture is named by the picture's tooltip, as in "Loyalty: 60".
-  - The bars are read by the kingdoms' names; the banners have no hover.
-  - The icon of the other kingdom's other wars has no hover there, and is read "At War", the kingdom screen's word for it.
-  - The notables, pictures that only a hover names, are read by name.
-  - "Details" is read as a heading.
-  - Period on an option says "No details.", where it said nothing.
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
-- **Q92.** The kingdom's Diplomacy and Policies tabs say "selected" on every row reached, because browsing selects there. The proposal: leave "selected" out where browsing selects. The owner's idea: where moving to a row selects it, the list might better be a slider. To research first. [154, 155]
+- **Q100.** An enemy who comes into sight is said on the open map only. While a menu waits, as in the camp of a siege, nothing is said, though the map behind the menu shows them. The proposal: in a siege too, since an army that comes to relieve the town is seen there. The other ways: in every menu that waits, or on the open map only, as built. [158]
 
 ## The unattended tour
 

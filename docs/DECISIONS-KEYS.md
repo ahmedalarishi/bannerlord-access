@@ -24,7 +24,9 @@ The part of `docs/DECISIONS.md` for keys: the owner's rulings and the proposals 
 - Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
 - An arrow that is held goes on: through the rows, and along an amount or a slider, also in a trade. The owner's wish. The assistant's, and easily undone: the pace, which rows take one step a press, Up that stops at the first row, and the row read again on letting go. [149]
 - While a battle's deployment screen is shown, Enter is the mod's alone, kept from the game by the filter: the Enter that began the battle also opened the game's event log. T and Y still open it. [150]
+- On the settlement panel and the encounter panel Enter is the mod's alone, and acts on the row as Space does. The game's event log no longer opens with it there; T and Y still open it: the owner's answer to Q56. [119, 158]
 - Escape in a barter calls it off in a scene too, as on the map: the owner's word. [155]
+- Enter on a barter's gold asks for the amount, which is typed; the steps stay 1, 100 and 1000, without one of 10,000. The owner's word. The assistant's within it: the game's own text dialog, an empty box, the row's words as its title, and both numbers in full, "43125 of 9550000", where the row had the screen's short ones. [158]
 
 ## In the smithy, the encyclopedia, character creation and a text box
 
@@ -39,6 +41,10 @@ The part of `docs/DECISIONS.md` for keys: the owner's rulings and the proposals 
 - The status keys are F1 to F4, on the map. They are not taken over in scenes. In character creation F1 and F4 read the panel that adds up the choices, and F2 and F3 rest: the game keeps the hero at 2 in every attribute until creation ends, read from its code, v1.5.7. [86, 91, 150]
 - Shift plus G is the map click. [86]
 - While you are held prisoner and the menu has nothing to choose, Space and the map's keys that read or look are the game's and the map's: Space pauses or runs time, 1 to 3 its speeds, and the brackets, M, Period and the zoom read the map. G, Shift plus G and Home say the game's reason. The owner's word: what a sighted captive can do works for the mod's players too. [152]
+- On the campaign map Period reads the details of what the player turned to last: a destination after a bracket, a category key or M, the ground after the camera moved. Ctrl plus Period opens the destination's page. The owner's word; Shift plus Period stays free. [158]
+- Slash on the campaign map opens the list of the map's notices. From a menu it goes on to the list behind the menu's panel, while there are notices. The owner's choice. Space is the game's click on a notice, U its right click. Where the right click refuses an offer or gives up a call to war, U asks first: the owner's word. [158]
+- In a menu that waits, Space on an option belongs to the mod alone: it chooses the option or says why it cannot be chosen, and time stays as it is. The owner's word. On the menu's text, and where a menu has no options, Space stays the game's time key and is answered. 1, 2 and 3 stay the game's there and are answered. [158]
+- In such a menu Shift plus Tab turns to the map: the mod says "Map.", every key of the map that reads answers, and Space runs and pauses time. Shift plus Tab again leads back to the option the player was on, and says it. The owner's idea, and their choice over Tab, which chooses the way out: twice Tab would end a siege. [158]
 
 ## In a scene
 
