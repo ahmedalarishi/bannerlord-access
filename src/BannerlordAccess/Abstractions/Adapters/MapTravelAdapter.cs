@@ -6,6 +6,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 
@@ -21,8 +22,6 @@ namespace BannerlordAccess.Abstractions.Adapters
     public sealed class MapTravelAdapter : IMapTravelProvider
     {
         private readonly LogService _log;
-
-        /// <summary>Quest heroes already logged as positionless (round 89: one hero filled the log every bracket press).</summary>
 
         public MapTravelAdapter(LogService log)
         {
@@ -84,7 +83,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 var gate = settlement.GatePosition;
                 into.Add(new MapDestination(
                     settlement.StringId, name!, gate.X, gate.Y, category,
-                    note: DescribeAvailableQuests(settlement)));
+                    note: DescribePlate(settlement, DescribeAvailableQuests(settlement))));
             }
 
             // Visible mobile parties (raiders, lords, caravans): IsVisible is the game's
@@ -96,7 +95,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string? name = party.Name?.ToString();
+                string? name = NameOf(party);
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
@@ -106,7 +105,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     PartyIdPrefix + party.StringId,
                     name!,
                     party.Position.X, party.Position.Y,
-                    MapDestinationCategories.Parties));
+                    MapDestinationCategories.Parties,
+                    plate: DescribePlate(party)));
             }
 
             // Guarded separately: a quest-system hiccup must not take the towns with it.
@@ -150,6 +150,8 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 string? name;
                 string? innerId;
+                string? note = null;
+                string? plate = null;
                 float x, y;
                 if (target is Settlement settlement)
                 {
@@ -158,6 +160,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     x = gate.X;
                     y = gate.Y;
                     name = settlement.Name?.ToString();
+                    note = DescribePlate(settlement, quests: null); // the row names its quest already
                 }
                 else if (target is MobileParty party)
                 {
@@ -169,7 +172,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     innerId = PartyIdPrefix + party.StringId;
                     x = party.Position.X;
                     y = party.Position.Y;
-                    name = party.Name?.ToString();
+                    name = NameOf(party);
+                    plate = DescribePlate(party);
                 }
                 else if (target is Hero hero)
                 {
@@ -217,7 +221,93 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name!,
                     x, y,
                     MapDestinationCategories.QuestTargets,
-                    quest.Title?.ToString()));
+                    quest.Title?.ToString(),
+                    note,
+                    plate));
+            }
+        }
+
+        /// <summary>
+        /// What a settlement's name plate shows beside its name right now (SettlementNameplateVM and
+        /// SettlementNameplateEventsVM, read from the game's code, v1.5.7). A siege, a rebellion,
+        /// what a village produces and the banner show at any distance, a tournament only while the
+        /// settlement is within view. The banner is the owner clan's in its kingdom's colors, so it
+        /// is said as that kingdom; a clan without one, or a hideout's bandits, by its own name.
+        /// </summary>
+        private string? DescribePlate(Settlement settlement, string? quests)
+        {
+            return MapPlateComposer.Settlement(
+                Part("a siege or a rebellion", () => PictureAboveThePlate(settlement), null),
+                Part("a village's product", () => settlement.Village?.VillageType?.PrimaryProduction?.Name?.ToString(), null),
+                Part("a tournament", () => settlement.IsInspected && settlement.IsTown
+                    && Campaign.Current.TournamentManager.GetTournamentGame(settlement.Town) != null, false),
+                quests,
+                Part("a settlement's kingdom", () => settlement.MapFaction?.Name?.ToString(), null));
+        }
+
+        /// <summary>The one picture above a settlement's plate, in the game's own words: a siege goes before a rebellion.</summary>
+        private static string? PictureAboveThePlate(Settlement settlement)
+        {
+            if (settlement.IsUnderSiege)
+            {
+                return GameTexts.FindText("str_under_siege").ToString();
+            }
+
+            return settlement.IsFortification && settlement.OwnerClan != null && settlement.OwnerClan.IsRebelClan
+                ? GameTexts.FindText("str_rebellion").ToString()
+                : null;
+        }
+
+        /// <summary>
+        /// A party by the name on its plate: the party that leads an army goes by the army's name,
+        /// and the plate's number counts the whole army (PartyNameplateVM, read from the game's
+        /// code, v1.5.7).
+        /// </summary>
+        private static string? NameOf(MobileParty party) => party.ArmyName?.ToString();
+
+        /// <summary>
+        /// What a party's name plate shows beside its name right now (PartyNameplateVM, read from
+        /// the game's code, v1.5.7): its color and its number. A party that has joined an army has
+        /// no plate, since the army's stands for it: only an enemy is said there. Nothing for a
+        /// quest's target that is out of sight.
+        /// </summary>
+        private string? DescribePlate(MobileParty party)
+        {
+            if (!party.IsVisible)
+            {
+                return null;
+            }
+
+            return MapPlateComposer.Party(
+                Part("whether a party is an enemy", () => IsEnemy(party), false),
+                Part("a party's number", () => party.IsInfoHidden || party.AttachedTo != null
+                    ? (int?)null
+                    : FitToFight(party), null));
+        }
+
+        /// <summary>The number on a party's plate: its healthy men, and the whole army's for the party that leads one.</summary>
+        private static int FitToFight(MobileParty party) => party.Army != null && party.Army.LeaderParty == party
+            ? party.Army.TotalHealthyMembers
+            : party.Party.NumberOfHealthyMembers;
+
+        /// <summary>At war with the player, bandits included: what colors a plate red.</summary>
+        private static bool IsEnemy(MobileParty party)
+        {
+            IFaction? own = Hero.MainHero?.MapFaction;
+            return own != null && party.MapFaction != null && FactionManager.IsAtWarAgainstFaction(party.MapFaction, own);
+        }
+
+        /// <summary>One part of a row. Where the game does not give it, the row goes without it.</summary>
+        private T Part<T>(string what, Func<T> read, T without)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception exception)
+            {
+                _log.ErrorOnce($"Reading {what} for a row of the map's brackets failed (MapTravelAdapter); the row goes without it.", exception);
+                return without;
             }
         }
 

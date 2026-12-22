@@ -24,7 +24,7 @@ namespace BannerlordAccess.Abstractions
     {
         public MapDestination(
             string id, string name, float x, float y, string category, string? detail = null,
-            string? note = null)
+            string? note = null, string? plate = null)
         {
             Id = id;
             Name = name;
@@ -33,6 +33,7 @@ namespace BannerlordAccess.Abstractions
             Category = category;
             Detail = detail;
             Note = note;
+            Plate = plate;
         }
 
         public string Id { get; }
@@ -48,9 +49,17 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Extra context spoken after the bearing — a quest target's quest title.</summary>
         public string? Detail { get; }
 
-        /// <summary>The map's own marker on this destination, spoken — the settlement
-        /// question mark for available quests ("quest available").</summary>
+        /// <summary>
+        /// What a settlement's name plate shows beside its name, said after the way there: its
+        /// pictures in words and whose it is, "Sheep, quest available, Southern Empire".
+        /// </summary>
         public string? Note { get; }
+
+        /// <summary>
+        /// What a party's name plate shows beside its name, said right after the name: "hostile,
+        /// 12 troops". Who it is and how strong decides whether one rides there or away.
+        /// </summary>
+        public string? Plate { get; }
     }
 
     /// <summary>Live main-party state on the campaign map.</summary>

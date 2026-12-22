@@ -129,6 +129,32 @@ namespace BannerlordAccess.Tests.Narration
                 _reader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 158: what the name plate on the screen shows is in the row, and is read anew each
+        /// time. A party's stands after its name, a settlement's after the way to it.
+        /// </summary>
+        [Fact]
+        public void ARowSaysWhatTheNamePlateShows()
+        {
+            _provider.Destinations.Add(new MapDestination(
+                "sagora", "Sagora", -140f, 0f, MapDestinationCategories.Villages, note: "Sheep, Southern Empire"));
+            _provider.Destinations.Add(new MapDestination(
+                "party:l1", "Looters", -20f, 0f, MapDestinationCategories.Parties, plate: "hostile, 12 troops"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Sagora, west, about 14 hours away, Sheep, Southern Empire, 1 of 1.", _reader.Announced.Last().Text);
+
+            navigator.CycleCategoryNext();
+            navigator.CycleNext();
+            Assert.Equal("Looters, hostile, 12 troops, west, about 2 hours away, 1 of 1.", _reader.Announced.Last().Text);
+
+            _provider.Destinations[1] = new MapDestination(
+                "party:l1", "Looters", -10f, 0f, MapDestinationCategories.Parties, plate: "hostile, 9 troops");
+            navigator.AnnounceCurrent();
+            Assert.Equal("Looters, hostile, 9 troops, west, about 1 hour away, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void AnnounceCurrentReReadsLiveState()
         {

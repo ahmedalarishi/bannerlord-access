@@ -104,6 +104,21 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void APartysPlateStandsRightAfterItsName()
+        {
+            // Round 158: who it is and how strong comes before where it is. Beside a quest's title too.
+            Assert.Equal(
+                "Looters, hostile, 12 troops, west, about 2 hours away, 1 of 5.",
+                MapTravelComposer.ComposeDestination(
+                    "Looters", dx: -20f, dy: 0f, speedPerHour: 10f, position: 1, total: 5, plate: "hostile, 12 troops"));
+            Assert.Equal(
+                "Looters, hostile, 12 troops, west, about 2 hours away, for Rid the area of looters, 1 of 2.",
+                MapTravelComposer.ComposeDestination(
+                    "Looters", dx: -20f, dy: 0f, speedPerHour: 10f, position: 1, total: 2,
+                    detail: "Rid the area of looters", plate: "hostile, 12 troops"));
+        }
+
+        [Fact]
         public void TravelStartedMentionsPauseOnlyWhenPaused()
         {
             Assert.Equal(

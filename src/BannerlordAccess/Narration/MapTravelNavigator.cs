@@ -295,7 +295,8 @@ namespace BannerlordAccess.Narration
                     index + 1,
                     destinations.Count,
                     destination.Detail,
-                    destination.Note),
+                    destination.Note,
+                    destination.Plate),
                 AnnouncementPriority.Interrupt);
         }
 

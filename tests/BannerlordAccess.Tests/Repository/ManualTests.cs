@@ -23,7 +23,7 @@ namespace BannerlordAccess.Tests.Repository
         /// dense paragraphs from the first months. The number may only go down: when a line is
         /// broken up, lower it here.
         /// </summary>
-        private const int LongLinesLeft = 18;
+        private const int LongLinesLeft = 16;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
