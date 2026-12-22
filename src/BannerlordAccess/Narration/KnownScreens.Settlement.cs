@@ -298,153 +298,11 @@ namespace BannerlordAccess.Narration
                 log.Debug($"People panel: invoked '{actionText}'.");
             }
 
-            // A party's popup stands in the panel's place while it is open (round 118, the
-            // owner's design: Q45, Q54 and Q55). Space on a party opens the game's own popup,
-            // reads its name and its lines, and stands on its first action. Left, its Close
-            // row, one of its actions, or the focus leaving the panel closes it again: the
-            // game holds its time still while a portrait's popup is open.
-            object? openParty = null;
-
-            // Where the next rebuild stands: on the popup's first action once it opened, on
-            // the party's row once it closed, also where the focus left the panel.
-            bool landOnAction = false;
-            object? returnTo = null;
-
-            // The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
-            // the description's lines. A party's description starts with what it is doing,
-            // blank while it stays in a settlement; its power and location are blank there.
-            // The game joins each label to its value as "Food : 0", tidied to "Food: 0".
-            List<string> PopupLines(object party)
-            {
-                var lines = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
-                string description = ReflectionAccess.ReadProperty<string>(party, "DescriptionText", log) ?? string.Empty;
-                foreach (string line in description.Split('\n'))
-                {
-                    if (line.Trim().Length > 0)
-                    {
-                        lines.Add(Services.LabelValue.Tidy(line));
-                    }
-                }
-
-                return lines;
-            }
-
-            // Space stands on the first action, or on the last line where there is none (Q55).
-            int LandingRow(object party)
-            {
-                int lines = PopupLines(party).Count;
-                return ReflectionAccess.ReadList(viewModel, "ContextList", log).Count > 0 ? lines : lines - 1;
-            }
-
-            string OpenPopup(object party)
-            {
-                // As in TalkTo: choosing the portrait holds the game's time, and only the
-                // game's own open call makes every close let it go again.
-                ReflectionAccess.InvokeParameterlessMethod(party, "ExecuteSetAsContextMenuItem", log);
-                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayOpened", log);
-                openParty = party;
-                landOnAction = true;
-
-                // The lines above the row Space stands on, read as sentences; that row then
-                // reads itself.
-                List<string> lines = PopupLines(party);
-                int landing = LandingRow(party);
-                var above = new List<string>();
-                for (int line = 0; line < landing; line++)
-                {
-                    above.Add(Services.SentenceMarks.TrimFullStops(lines[line], ' '));
-                }
-
-                return above.Count == 0 ? string.Empty : string.Join(". ", above) + ".";
-            }
-
-            string ClosePopup()
-            {
-                returnTo = openParty;
-                openParty = null;
-                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
-                return string.Empty; // the party's row reads itself
-            }
-
-            string? CloseOnLeft(int direction) => direction < 0 ? ClosePopup() : null;
-
-            void TakeAction(object action)
-            {
-                // The game's own action closes the popup and lets its time go
-                // (GameMenuOverlay.ExecuteTroopAction's last step, v1.5.7).
-                returnTo = openParty;
-                openParty = null;
-                string actionText = ReflectionAccess.ReadProperty<string>(action, "ActionText", log) ?? "action";
-                ReflectionAccess.InvokeParameterlessMethod(action, "ExecuteAction", log);
-                log.Debug($"People panel: took the party's '{actionText}'.");
-            }
-
-            void LetGo()
-            {
-                landOnAction = false;
-                returnTo = openParty;
-                if (openParty != null)
-                {
-                    openParty = null;
-                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
-                }
-            }
-
-            List<PanelRow> PopupRows(object party)
-            {
-                var rows = new List<PanelRow>();
-                bool name = true;
-                foreach (string line in PopupLines(party))
-                {
-                    string text = line;
-                    rows.Add(new PanelRow(
-                        text: () => text,
-                        adjust: CloseOnLeft,
-                        refusal: () => NoActionHere,
-                        marks: name ? RowMarks.Heading : RowMarks.None));
-                    name = false;
-                }
-
-                // The actions in the game's order; a greyed-out one says the game's reason.
-                foreach (object action in ReflectionAccess.ReadList(viewModel, "ContextList", log))
-                {
-                    object entry = action;
-                    rows.Add(new PanelRow(
-                        text: () => ReflectionAccess.ReadProperty<string>(entry, "ActionText", log) ?? "Action",
-                        adjust: CloseOnLeft,
-                        activate: () => TakeAction(entry),
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", log),
-                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", log)));
-                }
-
-                // The popup's X button (Q54).
-                rows.Add(new PanelRow(text: () => "Close", adjust: CloseOnLeft, activateForResult: ClosePopup));
-                return rows;
-            }
-
-            int FocusAfterRebuild(int previous)
-            {
-                bool opened = landOnAction;
-                object? party = returnTo;
-                landOnAction = false;
-                returnTo = null;
-                if (opened && openParty != null)
-                {
-                    return LandingRow(openParty);
-                }
-
-                return party == null
-                    ? previous
-                    : BuildRows().FindIndex(row => ReferenceEquals(row.Item?.Invoke(), party));
-            }
+            // Space on a party opens the game's own popup in the panel's place.
+            var popup = new PartyPopup(viewModel, log);
 
             List<PanelRow> BuildRows()
             {
-                if (openParty != null)
-                {
-                    return PopupRows(openParty);
-                }
-
                 var rows = new List<PanelRow>();
 
                 // The screen's top bar, left to right (SettlementOverlay.xml, v1.5.7): the
@@ -500,21 +358,14 @@ namespace BannerlordAccess.Narration
                     foreach (object party in parties)
                     {
                         object item = party;
-                        rows.Add(new PanelRow(
-                            text: () => PartyText(item, log),
-                            item: () => item,
-                            activateForResult: () => OpenPopup(item)));
+                        rows.Add(popup.RowOf(item, () => PartyText(item, log)));
                     }
                 }
 
                 return rows;
             }
 
-            return PanelRow.ToSource(
-                BuildRows,
-                FocusAfterRebuild,
-                headerAdjust: direction => openParty == null ? null : CloseOnLeft(direction),
-                leave: LetGo);
+            return popup.InThePlaceOf(BuildRows);
         }
 
         /// <summary>
