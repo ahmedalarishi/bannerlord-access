@@ -13,8 +13,8 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal sealed class KeyModes
     {
-        private bool _combat;
-        private bool _screen;
+        /// <summary>Whether each mode is on, by its number. A mode that comes and goes needs no line in here.</summary>
+        private readonly bool[] _isOn = new bool[Enum.GetValues(typeof(KeyMode)).Length];
 
         /// <summary>Whether the modes hold at all, and if not, why.</summary>
         internal KeyModeUse Use { get; set; } = KeyModeUse.SwitchedOff;
@@ -37,17 +37,12 @@ namespace BannerlordAccess.Services
         /// <summary>Switches a mode on or off.</summary>
         internal void Set(KeyMode mode, bool on)
         {
-            switch (mode)
+            if (mode == KeyMode.Always)
             {
-                case KeyMode.Combat:
-                    _combat = on;
-                    break;
-                case KeyMode.Screen:
-                    _screen = on;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(mode), mode, "A key that is always the mod's has no mode to switch.");
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, "A key that is always the mod's has no mode to switch.");
             }
+
+            _isOn[(int)mode] = on;
         }
 
         /// <summary>Whether the chord acts now: all do but one that rests outside its mode.</summary>
@@ -60,8 +55,7 @@ namespace BannerlordAccess.Services
 
         private bool RestsWhileTyping(KeyChord chord) => IsTyping && chord.IsChosen && (chord.Modifiers & KeyModifiers.Ctrl) == 0;
 
-        private bool IsOn(KeyMode? mode) =>
-            mode == KeyMode.Always || (mode == KeyMode.Combat && _combat) || (mode == KeyMode.Screen && _screen);
+        private bool IsOn(KeyMode? mode) => mode is KeyMode named && (named == KeyMode.Always || _isOn[(int)named]);
     }
 
     /// <summary>The modes a chord can name: in them its key is the mod's alone.</summary>
@@ -79,6 +73,13 @@ namespace BannerlordAccess.Services
         /// (round 150).
         /// </summary>
         Screen,
+
+        /// <summary>
+        /// On while a row of a menu that waits, or of the panel beside it, has the focus (round
+        /// 158, the owner's choice): Space only chooses the row there. The game has it for its
+        /// time key, and would stop time or run it with the same press.
+        /// </summary>
+        WaitRow,
     }
 
     /// <summary>
@@ -92,6 +93,7 @@ namespace BannerlordAccess.Services
         {
             KeyMode.Combat => "In the combat mode",
             KeyMode.Screen => "On a screen that takes the keys",
+            KeyMode.WaitRow => "On a row of a menu that waits",
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "A key that is always the mod's acts in no mode alone."),
         };
     }

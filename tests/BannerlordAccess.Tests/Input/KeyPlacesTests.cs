@@ -104,8 +104,9 @@ namespace BannerlordAccess.Tests.Input
             var travel = new MapTravelNavigator(reader, new FakeMapTravelProvider(), log);
             NavigationHotkeys screens = KeyTables.Navigation(coordinator, input, bindings, modes);
             MapStatusHotkeys status = KeyTables.MapStatus(new FakeCampaignStatus(), reader, input, location, bindings: bindings, modes: modes);
-            MapTravelHotkeys mapTravel = KeyTables.MapTravel(
-                travel, () => coordinator.MapKeysReach, input, location, new FakeStuckLockSentry(), bindings, modes);
+            MapTimeHotkeys mapTime = KeyTables.MapTime(
+                travel, () => coordinator.TimeKeysReach, input, location, new FakeStuckLockSentry(), bindings: bindings, modes: modes);
+            MapTravelHotkeys mapTravel = KeyTables.MapTravel(travel, () => coordinator.MapKeysReach, input, location, bindings, modes);
             MapLookupHotkeys lookup = KeyTables.MapLookup(
                 reader, new FakeMapLookupProvider(), travel, () => coordinator.MapKeysReach, input, location, log, bindings, modes);
             SceneHotkeys? scene = where == Where.InAScene
@@ -115,6 +116,7 @@ namespace BannerlordAccess.Tests.Input
             for (int frame = 0; frame < 2; frame++)
             {
                 input.Press();
+                mapTime.Tick();
                 screens.Tick(1f / 60f);
                 status.Tick();
                 mapTravel.Tick();

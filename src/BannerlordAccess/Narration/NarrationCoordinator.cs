@@ -314,14 +314,48 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Whether a screen is a wait the game runs time in, with no row to choose
-        /// (ScreenDescriptor.GameTimeKeys): its Space is the game's time key alone.
+        /// Whether the game takes its time keys under the screens on top (round 158): on the open
+        /// map, and in a wait, with or without something to choose, and in the panel beside it.
+        /// A row in focus there takes Space as well.
         /// </summary>
-        private bool LeavesTheMapToTheGame(NarrationContext context)
+        public TimeKeysReach TimeKeysReach
+        {
+            get
+            {
+                if (MapKeysReach != MapKeysReach.Nothing)
+                {
+                    return TimeKeysReach.Alone;
+                }
+
+                NarrationContext? front = PeekAvailableTop();
+                if (front == null || !IsInAWait(front))
+                {
+                    return TimeKeysReach.Nothing;
+                }
+
+                return front.Navigator != null && front.Navigator.CurrentIndex >= 0 ? TimeKeysReach.BesideARow : TimeKeysReach.Alone;
+            }
+        }
+
+        /// <summary>
+        /// Whether a screen is a wait the game runs time in, with no row to choose: the map's
+        /// keys that only read reach under it.
+        /// </summary>
+        private bool LeavesTheMapToTheGame(NarrationContext context) =>
+            (context.Navigator == null || context.Navigator.VisibleCount == 0) && RunsTheGamesTime(context);
+
+        /// <summary>Whether the screen in charge is a wait the game runs time in, and this one is that screen or a panel beside it.</summary>
+        private bool IsInAWait(NarrationContext context)
+        {
+            NarrationContext? screen = ScreenInCharge();
+            return screen != null && IsSideBySide(context) && RunsTheGamesTime(screen);
+        }
+
+        /// <summary>Whether the game runs time in this screen and takes its own time keys there now (ScreenDescriptor.GameTimeKeys).</summary>
+        private bool RunsTheGamesTime(NarrationContext context)
         {
             Func<object, LogService, bool>? timeRuns = context.Descriptor.GameTimeKeys;
             return timeRuns != null
-                && (context.Navigator == null || context.Navigator.VisibleCount == 0)
                 && ReflectionAccess.Guard(_log, $"'{context.Descriptor.ScreenName}' game time keys", false, () => timeRuns(context.ViewModel, _log));
         }
 

@@ -64,6 +64,14 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Runs { get; private set; }
 
-        public void ExecuteAction() => Runs++;
+        /// <summary>What the game does when the option is chosen, as far as a test needs it.</summary>
+        [OnlyInTheFake]
+        public System.Action? WhenRun { get; set; }
+
+        public void ExecuteAction()
+        {
+            Runs++;
+            WhenRun?.Invoke();
+        }
     }
 }

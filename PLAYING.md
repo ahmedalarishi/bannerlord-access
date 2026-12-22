@@ -251,7 +251,7 @@ mod's that you can change. This manual names every key as it is at first.
   the row as it is.
 - **What the mod says follows them.** Where the mod names a key of the game's, it names
   the one the game has now, as its options say it: the order panel's keys in a battle,
-  and Space in a wait with nothing to choose. With View Orders on V, a battle's overview
+  and the time keys in a menu that waits. With View Orders on V, a battle's overview
   ends "V opens and closes the order panel." Words about an action with no key are left
   out.
 
@@ -748,6 +748,16 @@ Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain,
 
 Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them.
 Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Home and then Period read.
+
+### Menus that wait
+
+Some menus let time run while they are open: your siege camp, waiting in a town or a village, an army you march with, a raid on a village. The game's time keys work there, and the mod says what time does then, as on the map: "Paused.", "Playing." or "Fast forward."
+
+- 1 pauses time, 2 plays and 3 is fast forward. The menu names them after its text, for example "You are besieging Vostrum. You are commanding the besiegers. Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it."
+- Space on an option only chooses it, or says why it cannot be chosen. Time stays as it is, for the game does not see that press. The same holds on a row of the panel beside the menu.
+- Space on the menu's own text is the game's time key, as on the map. Home takes you to that text.
+- Time can stop there by itself, for example after an event, or when another party leaves a siege you are in. The mod does not say so by itself: F1 tells you whether time runs, and 2 or 3 starts it again.
+- Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, Space on an option does both: it chooses, and it pauses time or runs it. You then hear what time does after the option's own words.
 
 ### Held prisoner
 
@@ -2321,7 +2331,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
 - The arrow keys: the game's own direct steering of your party.
-- Space and 1, 2, 3: the game's time keys. The mod says the result.
+- Space and 1, 2, 3: the game's time keys. The mod says the result. In a menu that waits, Space on an option only chooses it.
 - F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character, and in character creation the panel of your choices.
 - T, Y or Enter: the game's event log.
 

@@ -26,6 +26,8 @@ namespace BannerlordAccess.Tests.Services
 
         private static readonly KeySentence Formations = KeySentence.OfTheGames("Digits select formations.", "Each formation's key selects it.", GameKeyId.Hearers);
 
+        private static readonly KeySentence StopAndPlay = KeySentence.OfTheGames("1 stops, 2 plays.", "{0} stops, {1} plays.", GameKeyId.TimeStop, GameKeyId.TimeNormal);
+
         private readonly KeyBindings _keys = new KeyBindings(KeyActions.All);
 
         private void Give(KeyAction action, KeyChord key) => _keys.Choose(_keys.Choices.With(action.Slots[0], key));
@@ -58,6 +60,25 @@ namespace BannerlordAccess.Tests.Services
 
             game.Keys[GameKeyId.Hearers[3]] = Key.V;
             Assert.Equal("Each formation's key selects it.", Formations.In(keys));
+
+            // These words name no key: they hold where the game binds none to one of them.
+            game.Keys[GameKeyId.Hearers[0]] = null;
+            Assert.Equal("Each formation's key selects it.", Formations.In(keys));
+        }
+
+        /// <summary>Round 158: words can name several keys of the game's, each in its place; with one of them gone they say nothing.</summary>
+        [Fact]
+        public void WordsWithAPlaceForEachKey_NameEachAsTheGameBindsItNow()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            var keys = new KeyBindings(KeyActions.All, game);
+            Assert.Equal("1 stops, 2 plays.", StopAndPlay.In(keys));
+
+            game.Keys[GameKeyId.TimeNormal] = Key.P;
+            Assert.Equal("1 stops, P plays.", StopAndPlay.In(keys));
+
+            game.Keys[GameKeyId.TimeNormal] = null;
+            Assert.Equal(string.Empty, StopAndPlay.In(keys));
         }
 
         [Fact]

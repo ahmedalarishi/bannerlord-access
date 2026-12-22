@@ -74,9 +74,10 @@ namespace BannerlordAccess.Tests.Narration
             private readonly FakeScreenReader _screenReader = new FakeScreenReader();
             private readonly object _viewModel;
 
-            public ScreenInPlay(ScreenDescriptor screen, object viewModel, LogService log)
+            /// <param name="others">The screens that can come up beside it or over it. Left out, none can.</param>
+            public ScreenInPlay(ScreenDescriptor screen, object viewModel, LogService log, ScreenDescriptorRegistry? others = null)
             {
-                var registry = new ScreenDescriptorRegistry();
+                ScreenDescriptorRegistry registry = others ?? new ScreenDescriptorRegistry();
                 registry.Register(viewModel.GetType().FullName!, screen);
                 _viewModel = viewModel;
                 Keys = new NarrationCoordinator(_screenReader, registry, log);

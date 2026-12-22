@@ -81,6 +81,30 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("acts, acts alone, acts alone, acts alone", Now);
         }
 
+        /// <summary>
+        /// Round 158, the owner's choice: on a row of a menu that waits Space only chooses, and
+        /// the game, whose time key it is there, does not see it. That mode is apart from the
+        /// others too.
+        /// </summary>
+        [Fact]
+        public void A_chord_of_a_waits_row_is_the_mods_alone_while_such_a_row_has_the_focus()
+        {
+            KeyChord space = KeyChord.TakenIn(KeyMode.WaitRow, Key.Space);
+            _modes.Use = KeyModeUse.InUse;
+            _modes.Set(KeyMode.Combat, on: true);
+            _modes.Set(KeyMode.Screen, on: true);
+            Assert.Equal("acts", Word(space));
+
+            _modes.Set(KeyMode.Combat, on: false);
+            _modes.Set(KeyMode.Screen, on: false);
+            _modes.Set(KeyMode.WaitRow, on: true);
+            Assert.Equal("acts alone", Word(space));
+            Assert.Equal("acts, acts, rests, acts alone", Now);
+
+            _modes.Set(KeyMode.WaitRow, on: false);
+            Assert.Equal("acts", Word(space));
+        }
+
         [Fact]
         public void A_key_that_is_always_the_mods_needs_no_mode_and_none_can_be_switched_for_it()
         {

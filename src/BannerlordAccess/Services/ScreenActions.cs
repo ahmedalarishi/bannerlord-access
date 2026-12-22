@@ -81,9 +81,14 @@ namespace BannerlordAccess.Services
             "Confirm", "Confirm", "Activates the row, as the key comes up. On some screens it is the game's own confirm.",
             KeyReads.WentDown | KeyReads.CameUp | KeyReads.Held, TakenIn(KeyMode.Screen, Key.Enter), TakenIn(KeyMode.Screen, Key.NumpadEnter));
 
+        /// <summary>
+        /// In a menu that waits, such as a siege's, the game has Space for its time key. On a row
+        /// there it is the mod's alone (round 158, the owner's choice): the press that chose, or
+        /// was refused, had stopped time or run it as well, and nothing said so.
+        /// </summary>
         internal static readonly KeyAction Activate = Here.Mod(
             "Activate", "Activate the row", "Activates the row, or switches it.",
-            KeyReads.WentDown | KeyReads.Held, Key.Space);
+            KeyReads.WentDown | KeyReads.Held, TakenIn(KeyMode.WaitRow, Key.Space));
 
         /// <summary>
         /// The user's choice in round 70: the one that works also where U is the game's. And in

@@ -28,12 +28,14 @@ namespace BannerlordAccess.Tests.Services
         /// Round 152, the owner's note: captivity's wait has no option, and the hint said to
         /// browse them. A menu says to browse only where it has options. Where it has none and
         /// the game runs time in it, the game's Space pauses and runs time (MapScreen.BeforeTick,
-        /// read from the game's code, v1.5.7), and the map's own keys read around you.
+        /// read from the game's code, v1.5.7), and the map's own keys read around you. Round 158:
+        /// where it has options and the game runs time in it, a siege's menu, Space is theirs,
+        /// and the hint names the game's other time keys.
         /// </summary>
         [Theory]
         [InlineData(false, true, "Space pauses or runs time. The brackets, M and Period read the map around you.")]
         [InlineData(false, false, "")]
-        [InlineData(true, true, "Up and down browse options, Space selects.")]
+        [InlineData(true, true, "Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it.")]
         [InlineData(true, false, "Up and down browse options, Space selects.")]
         public void TheHint_SaysToBrowseOnlyWhereThereAreOptions(bool hasOptions, bool timeRuns, string hint)
         {
@@ -66,6 +68,32 @@ namespace BannerlordAccess.Tests.Services
                 Said(null, null, hasOptions: false, timeRuns: true, new KeyBindings(KeyActions.All, game)));
         }
 
+        /// <summary>Round 158: so are the game's other time keys, in a wait with options.</summary>
+        [Fact]
+        public void TheGamesOtherTimeKeys_AreNamedAsTheGameBindsThemNow()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.TimeStop] = Key.P;
+            game.Keys[GameKeyId.TimeNormal] = Key.CloseBraces;
+            game.KeyTexts[Key.P] = "P";
+
+            Assert.Equal(
+                "Up and down browse options, Space selects. P pauses time, right bracket and 3 run it.",
+                Said(null, null, hasOptions: true, timeRuns: true, new KeyBindings(KeyActions.All, game)));
+        }
+
+        /// <summary>Where the game has no key bound to one of them, the sentence would have a hole: it is left out, and no part stands in its place.</summary>
+        [Fact]
+        public void WhereOneOfTheTimeKeysHasNoKey_NothingIsSaidOfThem()
+        {
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.TimeFastForward] = null;
+
+            Assert.Equal(
+                new[] { "Up and down browse options, Space selects.", "Tab chooses Leave." },
+                MenuHint.Parts(null, "Leave", hasOptions: true, timeRuns: true, new KeyBindings(KeyActions.All, game)));
+        }
+
         /// <summary>Round 155: each key's words are a part of their own, so that a menu that changes in place can say only the ones that changed.</summary>
         [Fact]
         public void TheHint_HasAPartForEachKey()
@@ -73,6 +101,12 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 new[] { "Up and down browse options, Space selects.", "Slash opens the settlement panel.", "Tab chooses Leave." },
                 MenuHint.Parts("settlement panel", "Leave", hasOptions: true, timeRuns: false));
+            Assert.Equal(
+                new[]
+                {
+                    "Up and down browse options, Space selects.", "1 pauses time, 2 and 3 run it.", "Slash opens the encounter panel.", "Tab chooses Leave.",
+                },
+                MenuHint.Parts("encounter panel", "Leave", hasOptions: true, timeRuns: true));
         }
 
         private static string Said(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null) =>

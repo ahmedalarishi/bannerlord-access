@@ -1,0 +1,20 @@
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Whether the game takes its time keys under the screens on top, and whose Space is there
+    /// (round 158). It takes them on the open map and in a menu that waits, whether or not that
+    /// menu has something to choose (MapScreen.BeforeTick, read from the game's code, v1.5.7).
+    /// The map's other keys reach less far: <see cref="MapKeysReach"/>.
+    /// </summary>
+    public enum TimeKeysReach
+    {
+        /// <summary>The game's alone: on the open map, and in a wait while no row has the focus.</summary>
+        Alone,
+
+        /// <summary>A row of a wait, or of the panel beside it, has the focus: Space is the row's, and the filter keeps it from the game (<see cref="Services.KeyMode.WaitRow"/>).</summary>
+        BesideARow,
+
+        /// <summary>Another screen owns the keyboard.</summary>
+        Nothing,
+    }
+}

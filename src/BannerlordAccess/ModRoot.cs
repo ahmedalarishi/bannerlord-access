@@ -70,6 +70,7 @@ namespace BannerlordAccess
         private readonly NavigationHotkeys _hotkeys;
         private readonly MapStatusHotkeys _mapStatusHotkeys;
         private readonly MapTravelNavigator _travelNavigator;
+        private readonly MapTimeHotkeys _mapTimeHotkeys;
         private readonly MapTravelHotkeys _mapTravelHotkeys;
         private readonly MapLookupHotkeys _mapLookupHotkeys;
         private readonly PartiesInSight _partiesInSight;
@@ -146,6 +147,7 @@ namespace BannerlordAccess
             IMapTravelProvider mapTravel,
             IMapLookupProvider mapLookup,
             IStuckLockSentry stuckLockSentry,
+            IWaitMenu waitMenu,
             Func<string, IAudioDevice> makeSoundDevice,
             IModalHost modalHost,
             IGameScreens screens,
@@ -250,12 +252,9 @@ namespace BannerlordAccess
             _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), new CaretWatch(caret, _screenReader), _log);
             _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location, coordinator.ReadSummary);
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
-            _mapTravelHotkeys = new MapTravelHotkeys(
-                _travelNavigator,
-                () => coordinator.MapKeysReach,
-                Keys,
-                location,
-                stuckLockSentry);
+            _mapTimeHotkeys = new MapTimeHotkeys(
+                _travelNavigator, () => coordinator.TimeKeysReach, Keys, location, stuckLockSentry, waitMenu, _screens, _log);
+            _mapTravelHotkeys = new MapTravelHotkeys(_travelNavigator, () => coordinator.MapKeysReach, Keys, location);
             // Map lookup (rounds 84-86): the panned camera reads the point under it,
             // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
             // notice owns the map (it waits for Enter), so the lookup yields to it, and so do
@@ -575,9 +574,11 @@ namespace BannerlordAccess
                 }
 
                 // Before any key is read: the screen in front says whether it takes the keys
-                // of every screen from the game (round 150, Enter on the deployment screen).
+                // of every screen from the game (round 150, Enter on the deployment screen), and
+                // a row of a menu that waits takes Space (round 158).
                 // While a player types, a key they chose without Ctrl is typed (round 153).
                 _keyModes.Set(KeyMode.Screen, Coordinator.TakesScreenKeys);
+                _keyModes.Set(KeyMode.WaitRow, Coordinator.TimeKeysReach == TimeKeysReach.BesideARow);
                 _keyModes.IsTyping = _console.IsUp || Coordinator.IsSearchOpen || _caret.Read() != null;
 
                 if (_mapArrivalPending)
@@ -589,6 +590,9 @@ namespace BannerlordAccess
                 }
 
                 long keysStarted = _keyPressTiming.Start();
+                // The game's time keys first (round 158): a key is for the screen and the row
+                // that were in front as it went down, and the next line acts on them.
+                _mapTimeHotkeys.Tick();
                 _hotkeys.Tick(dt);
                 _mapStatusHotkeys.Tick();
                 _mapTravelHotkeys.Tick();

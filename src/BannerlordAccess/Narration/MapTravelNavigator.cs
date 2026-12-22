@@ -282,7 +282,8 @@ namespace BannerlordAccess.Narration
         /// a tick after the press, in the words of F1, and the honest reason when the game
         /// refuses changes.
         /// </summary>
-        public void AnnounceTimeState()
+        /// <param name="priority">How it stands to what is being said: an answer to a key cuts that off, unless it follows a row's own words.</param>
+        public void AnnounceTimeState(AnnouncementPriority priority = AnnouncementPriority.Interrupt)
         {
             MapPartyState? partyState = ReadPartySafely();
             if (partyState == null)
@@ -292,7 +293,7 @@ namespace BannerlordAccess.Narration
 
             MapPartyState party = partyState.Value;
             string text = party.IsTimeLocked ? "Time is locked by the game." : Sentences.Finish(party.TimeShown);
-            _screenReader.Announce(text, AnnouncementPriority.Interrupt);
+            _screenReader.Announce(text, priority);
         }
 
         /// <summary>

@@ -35,6 +35,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
         private readonly FakeGameActions _game = new FakeGameActions();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
+        private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
         private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
@@ -78,6 +79,7 @@ namespace BannerlordAccess.Tests
             _travel,
             new FakeMapLookupProvider(),
             new FakeStuckLockSentry(),
+            _waitMenu,
             rendering =>
             {
                 _renderings.Add(rendering);
@@ -185,6 +187,213 @@ namespace BannerlordAccess.Tests
             }
 
             Assert.Equal(afterThePress + 1, Spoken.Count);
+        }
+
+        // ---- the game's time keys (round 158) ----
+
+        private FakeGameMenuVM? _menu;
+
+        /// <summary>The siege's menu, up on the campaign map with time running, its first option in focus.</summary>
+        private FakeGameMenuItemVM OnTheFirstOptionOfASiege(bool isEnabled)
+        {
+            _location.IsOnCampaignMap = true;
+            _waitMenu.IsASiege("UnstoppablePlay");
+            _travel.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: false);
+            FakeGameMenuVM menu = _menu = new FakeGameMenuVM { ContextText = "You are besieging Vostrum." };
+            menu.MenuContext.GameMenu.IsWaitActive = true;
+            var option = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = isEnabled };
+            option.ItemHint.HintText = "You need to wait for the siege equipment to be prepared.";
+            menu.ItemList.Add(option);
+            Root.Catalog.Register(
+                typeof(FakeGameMenuVM).FullName!, Root.Catalog.Find("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM")!);
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("GameMenu", menu);
+            Tap(Key.Down);
+            return option;
+        }
+
+        /// <summary>
+        /// Space goes down in the siege's menu, and the game has the key before the mod's turn in
+        /// that frame (Module.OnApplicationTick, read from the game's code, v1.5.7): where it
+        /// sees the press, it stops time or runs it again. What is said until well after it.
+        /// </summary>
+        private List<string> SpokenAfterSpaceInTheSiege()
+        {
+            int before = Spoken.Count;
+            _input.Press(Key.Space);
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            _filter.Frame();
+            if (_filter.Judge?.Tell(Key.Space, keyboardSays: true) ?? true)
+            {
+                bool stops = _waitMenu.Now?.TimeMode != "Stop";
+                _waitMenu.IsASiege(stops ? "Stop" : "UnstoppablePlay");
+                _travel.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: stops);
+            }
+
+            Root.Tick(Frame);
+            _input.Press();
+            for (int frame = 0; frame < 20; frame++)
+            {
+                NextFrame();
+            }
+
+            return Spoken.Skip(before).ToList();
+        }
+
+        /// <summary>The owner's choice: Space there just chooses, or says why it cannot, and time stays as it is.</summary>
+        [Fact]
+        public void In_a_siege_Space_on_an_option_that_is_off_says_why_and_leaves_time_alone()
+        {
+            FakeGameMenuItemVM option = OnTheFirstOptionOfASiege(isEnabled: false);
+
+            Assert.Equal(new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared" }, SpokenAfterSpaceInTheSiege());
+            Assert.Equal("UnstoppablePlay", _waitMenu.Now!.Value.TimeMode);
+            Assert.Equal(0, option.Runs);
+        }
+
+        /// <summary>The game's time key takes no notice of a Ctrl: the press for a second action is kept from it as well.</summary>
+        [Fact]
+        public void In_a_siege_Ctrl_plus_Space_on_an_option_leaves_time_alone_too()
+        {
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            _input.Hold(Key.LeftControl);
+
+            Assert.Empty(SpokenAfterSpaceInTheSiege());
+            Assert.Equal("UnstoppablePlay", _waitMenu.Now!.Value.TimeMode);
+        }
+
+        /// <summary>On the menu's own text there is no row for Space: it is the game's time key, and answered.</summary>
+        [Fact]
+        public void In_a_siege_Space_on_the_menus_text_is_the_games_and_the_mod_says_what_time_does()
+        {
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            Tap(Key.Home);
+            NextFrame();
+            NextFrame();
+
+            Assert.Equal(new[] { "Paused." }, SpokenAfterSpaceInTheSiege());
+            Assert.Equal(new[] { "Playing." }, SpokenAfterSpaceInTheSiege());
+        }
+
+        /// <summary>Off equals today: without the filter Space chooses and flips time at once, and that is said behind the option's own words.</summary>
+        [Fact]
+        public void In_a_siege_without_the_filter_Space_on_an_option_flips_time_too_and_says_so()
+        {
+            _file.Set(ModSettings.CombatModeKey, "false");
+            OnTheFirstOptionOfASiege(isEnabled: false);
+
+            Assert.Equal(
+                new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared", "Paused." },
+                SpokenAfterSpaceInTheSiege());
+        }
+
+        /// <summary>
+        /// The claim on Space outside a scene: it holds while an option has the focus and lapses
+        /// a few frames after, the digits stay the game's all the time, and the log counts what
+        /// was kept.
+        /// </summary>
+        [Fact]
+        public void While_an_option_of_a_wait_has_the_focus_Space_is_kept_from_the_game_and_counted()
+        {
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            NextFrame();
+            foreach (Key digit in new[] { Key.D1, Key.D2, Key.D3 })
+            {
+                Assert.True(TheGameSees(digit));
+            }
+
+            _input.Press(Key.Space);
+            _filter.Frame();
+            Assert.False(TheGameSees(Key.Space));
+            Root.Tick(Frame);
+            _input.Press();
+            NextFrame();
+
+            Tap(Key.Home);
+            for (int frame = 0; frame < KeyClaims.FramesAClaimHolds; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.True(TheGameSees(Key.Space));
+
+            // A scene comes: the count of what was asked outside one is written.
+            _location.IsInScene = true;
+            NextFrame();
+            Assert.Contains(Logged(LogLevel.Info), line => line.StartsWith(KeyFilterKeeper.AskedLine + " outside a scene", StringComparison.Ordinal)
+                && line.EndsWith("Kept from it: Space 1.", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// The choice is made in the frame of the press, and what comes of it is all there is to
+        /// say. The press was the mod's, so the game gets no half of it either: not the key that
+        /// is still down in the next menu, and not its release. The next press is the game's.
+        /// </summary>
+        [Fact]
+        public void In_a_siege_the_Space_that_chose_a_way_out_of_it_is_the_mods_until_it_is_up()
+        {
+            FakeGameMenuItemVM option = OnTheFirstOptionOfASiege(isEnabled: true);
+            option.WhenRun = () =>
+            {
+                _waitMenu.Now = null;
+                _menu!.MenuContext.GameMenu.IsWaitActive = false;
+            };
+            int before = Spoken.Count;
+
+            _input.Hold(Key.Space);
+            _input.Press(Key.Space);
+            _filter.Frame();
+            Assert.False(TheGameSees(Key.Space));
+            Root.Tick(Frame);
+            Assert.Equal(1, option.Runs);
+
+            _input.Press();
+            for (int frame = 0; frame < 2 * KeyClaims.FramesAClaimHolds; frame++)
+            {
+                NextFrame();
+                Assert.False(TheGameSees(Key.Space));
+            }
+
+            _input.LetGo(Key.Space);
+            _input.Press();
+            NextFrame();
+            Assert.False(TheGameSees(Key.Space));
+
+            _input.Press();
+            NextFrame();
+            Assert.True(TheGameSees(Key.Space));
+            Assert.Equal(before, Spoken.Count);
+        }
+
+        /// <summary>
+        /// A key is for what was in front as it went down. The time table looks before the
+        /// screens' keys are acted on: else the Space that closes a screen over the map would
+        /// find the map bare, and be answered as a time key.
+        /// </summary>
+        [Fact]
+        public void The_Space_that_closes_a_screen_over_the_map_is_no_time_key()
+        {
+            _location.IsOnCampaignMap = true;
+            var screen = new FakeNoticeViewModel { NoticeContentText = "Game paused." };
+            bool isUp = true;
+            Root.Catalog.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Escape menu")
+            {
+                CustomListSource = (viewModel, log) => new ListSource(
+                    count: () => 1, textAt: _ => "Return to the Game", isDisabledAt: _ => false, isHiddenAt: _ => false, activateAt: _ => isUp = false),
+            });
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("EscapeMenu", screen, isAlive: () => isUp);
+            Tap(Key.Down);
+            int before = Spoken.Count;
+
+            Tap(Key.Space);
+            for (int frame = 0; frame < 20; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.False(isUp);
+            Assert.Equal(before, Spoken.Count);
         }
 
         // ---- the settings ----

@@ -789,10 +789,14 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private bool IsSideBySide(NarrationContext context)
         {
-            NarrationContext? screen = _contexts.FindLast(other => !other.Descriptor.IsAuxiliary && other.IsAvailable());
+            NarrationContext? screen = ScreenInCharge();
             return screen != null
                 && (ReferenceEquals(context, screen) || context.Descriptor.SidePanelOf == screen.Descriptor.ScreenName);
         }
+
+        /// <summary>The screen in charge: the topmost that is no side panel. None where no screen is up.</summary>
+        private NarrationContext? ScreenInCharge() =>
+            _contexts.FindLast(other => !other.Descriptor.IsAuxiliary && other.IsAvailable());
 
         private void MoveOrReread(Func<ListNavigator, string> navigatorAction)
         {

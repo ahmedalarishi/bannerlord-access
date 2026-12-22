@@ -9,18 +9,16 @@ using Xunit;
 namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
-    /// The map travel key table through the input, location, and sentry seams, driving
-    /// the real navigator over a scripted map: brackets cycle, Shift+brackets switch
-    /// categories, M repeats, G travels (Shift+G belongs to the lookup table since
-    /// round 86), and the game's own time keys report the resulting state a tick
-    /// later — healing a stuck lock first.
+    /// The map travel key table through the input and location seams, driving the real
+    /// navigator over a scripted map: brackets cycle, Shift+brackets switch categories, M
+    /// repeats, and G travels (Shift+G belongs to the lookup table since round 86). The game's
+    /// own time keys have a table of their own since round 158, MapTimeHotkeys.
     /// </summary>
     public class MapTravelHotkeysTests
     {
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly FakeGameLocation _location = new FakeGameLocation { IsOnCampaignMap = true };
-        private readonly FakeStuckLockSentry _sentry = new FakeStuckLockSentry();
         private readonly FakeMapTravelProvider _provider = new FakeMapTravelProvider();
         private MapKeysReach _reach = MapKeysReach.Everything;
 
@@ -30,7 +28,7 @@ namespace BannerlordAccess.Tests.Input
             _provider.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
             _provider.Destinations.Add(new MapDestination("ortysia", "Ortysia", 50f, 0f, MapDestinationCategories.Towns));
             var navigator = new MapTravelNavigator(_reader, _provider, new LogService(new FakeLogSink()));
-            return KeyTables.MapTravel(navigator, () => _reach, _input, _location, _sentry);
+            return KeyTables.MapTravel(navigator, () => _reach, _input, _location);
         }
 
         private void Tick(MapTravelHotkeys hotkeys, params Key[] keys)
@@ -92,34 +90,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void TimeKeysReportTheResultingStateATickLater()
-        {
-            MapTravelHotkeys hotkeys = Create();
-
-            Tick(hotkeys, Key.Space);
-            Assert.Equal(1, _sentry.ClearAttempts);
-            Assert.Empty(_reader.Announced);
-
-            Tick(hotkeys);
-            Assert.Equal("Playing.", Last);
-
-            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
-            Tick(hotkeys, Key.D1);
-            Tick(hotkeys);
-            Assert.Equal("Paused.", Last);
-        }
-
-        [Fact]
-        public void AStuckLockIsHealedAndAnnouncedOnTheTimeKey()
-        {
-            _sentry.ClearsLock = true;
-
-            Tick(Create(), Key.Space);
-
-            Assert.Equal("Cleared a stuck game popup.", Last);
-        }
-
-        [Fact]
         public void SilentAwayFromTheMap_OrWhileAScreenOwnsTheKeys()
         {
             MapTravelHotkeys hotkeys = Create();
@@ -131,26 +101,20 @@ namespace BannerlordAccess.Tests.Input
             _location.IsOnCampaignMap = true;
             _reach = MapKeysReach.Nothing;
             Tick(hotkeys, Key.CloseBraces);
-            Tick(hotkeys, Key.Space);
             Assert.Empty(_reader.Announced);
-            Assert.Equal(0, _sentry.Subscriptions);
         }
 
         /// <summary>
-        /// Round 152, captivity: under a wait with nothing to choose the game reads its own time
-        /// keys, and nothing of the map moves. The time keys say the time as on the map, the
-        /// brackets and M read the places around, and G says the game's own reason.
+        /// Round 152, captivity: under a wait with nothing to choose nothing of the map moves.
+        /// The brackets and M read the places around, and G says the game's own reason.
         /// </summary>
         [Fact]
-        public void UnderAWaitWithNothingToChoose_TheTimeAndTheReadingKeysAnswer_AndGSaysTheGamesReason()
+        public void UnderAWaitWithNothingToChoose_TheReadingKeysAnswer_AndGSaysTheGamesReason()
         {
             MapTravelHotkeys hotkeys = Create();
             _reach = MapKeysReach.TimeAndLook;
             _provider.MapActionRefusalText = "You cannot perform this action while you are imprisoned.";
 
-            Tick(hotkeys, Key.Space);
-            Tick(hotkeys);
-            Assert.Equal("Playing.", Last);
             Tick(hotkeys, Key.CloseBraces);
             Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", Last);
             Tick(hotkeys, Key.M);
@@ -158,17 +122,6 @@ namespace BannerlordAccess.Tests.Input
             Tick(hotkeys, Key.G);
             Assert.Equal("You cannot perform this action while you are imprisoned.", Last);
             Assert.Empty(_provider.TravelRequests);
-        }
-
-        [Fact]
-        public void TheSentrySubscribesOnEveryLiveMapTick()
-        {
-            MapTravelHotkeys hotkeys = Create();
-
-            Tick(hotkeys);
-            Tick(hotkeys);
-
-            Assert.Equal(2, _sentry.Subscriptions);
         }
 
         /// <summary>
@@ -192,8 +145,7 @@ namespace BannerlordAccess.Tests.Input
             map.Tick(hotkeys, keys);
             map.Tick(hotkeys);
             return string.Join(" | ", map._reader.Announced.Skip(spoken).Select(line => line.Text)
-                .Concat(map._provider.TravelRequests.Select(place => "goes to " + place))
-                .Concat(Enumerable.Repeat("a stuck lock is looked for", map._sentry.ClearAttempts)));
+                .Concat(map._provider.TravelRequests.Select(place => "goes to " + place)));
         }
 
         [Fact]
@@ -202,14 +154,10 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(
                 new[]
                 {
-                    "D1: Playing. | a stuck lock is looked for",
-                    "D2: Playing. | a stuck lock is looked for",
-                    "D3: Playing. | a stuck lock is looked for",
                     "OpenBraces: Poros, north, about 2 hours away, 1 of 3.; Shift: Villages: 2 destinations.; Ctrl+Shift: Villages: 2 destinations.",
                     "CloseBraces: Epicrotea, north, about 8 hours away, 3 of 3.; Shift: Castles: 1 destination.; Ctrl+Shift: Castles: 1 destination.",
                     "G: Traveling to Ortysia, about 5 hours away. | goes to ortysia; Shift: nothing; Ctrl+Shift: nothing",
                     "M: Ortysia, east, about 5 hours away, 2 of 3.",
-                    "Space: Playing. | a stuck lock is looked for",
                 },
                 (key, held) => Pressed(held, key));
             KeySweep.AssertTheFirstOfTwoActs(

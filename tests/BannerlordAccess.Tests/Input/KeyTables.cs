@@ -56,10 +56,19 @@ namespace BannerlordAccess.Tests.Input
             Action? readScreenSummary = null, KeyBindings? bindings = null, KeyModes? modes = null)
             => new MapStatusHotkeys(status, screenReader, Keys(input, modes, bindings: bindings), location, readScreenSummary ?? (() => { }));
 
+        /// <param name="waitMenu">The game's menu that waits. Left out, none is up.</param>
+        /// <param name="screens">Who has the keyboard, for the log. Left out, the map.</param>
+        internal static MapTimeHotkeys MapTime(
+            MapTravelNavigator navigator, Func<TimeKeysReach> reach, IInputSource input, IGameLocation location, IStuckLockSentry sentry,
+            IWaitMenu? waitMenu = null, IGameScreens? screens = null, LogService? log = null, KeyBindings? bindings = null, KeyModes? modes = null)
+            => new MapTimeHotkeys(
+                navigator, reach, Keys(input, modes, bindings: bindings), location, sentry,
+                waitMenu ?? new FakeWaitMenu(), screens ?? new FakeGameScreens(), log ?? new LogService(new FakeLogSink()));
+
         internal static MapTravelHotkeys MapTravel(
-            MapTravelNavigator navigator, Func<MapKeysReach> reach, IInputSource input, IGameLocation location, IStuckLockSentry sentry,
+            MapTravelNavigator navigator, Func<MapKeysReach> reach, IInputSource input, IGameLocation location,
             KeyBindings? bindings = null, KeyModes? modes = null)
-            => new MapTravelHotkeys(navigator, reach, Keys(input, modes, bindings: bindings), location, sentry);
+            => new MapTravelHotkeys(navigator, reach, Keys(input, modes, bindings: bindings), location);
 
         /// <param name="openPage">What opens an encyclopedia page by its link. Left out, nothing does.</param>
         internal static MapLookupHotkeys MapLookup(

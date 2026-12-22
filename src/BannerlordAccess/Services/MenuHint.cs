@@ -31,6 +31,14 @@ namespace BannerlordAccess.Services
                 MapActions.NextDestination, MapActions.PreviousDestination, MapActions.RepeatDestination, MapActions.Spot),
         };
 
+        /// <summary>
+        /// A menu with options where the game runs time, such as a siege's (round 158): Space
+        /// chooses there, and these keys are the game's for time alone. Without them nothing told
+        /// a player how to start time again that had stopped by itself.
+        /// </summary>
+        private static readonly KeySentence TimeBesideOptions = KeySentence.OfTheGames(
+            "1 pauses time, 2 and 3 run it.", "{0} pauses time, {1} and {2} run it.", GameKeyId.TimeStop, GameKeyId.TimeNormal, GameKeyId.TimeFastForward);
+
         /// <param name="panel">The panel beside the menu, by the mod's name for it, or null for none.</param>
         /// <param name="leaveOption">The option the game marks as leaving, by its text, or null for none.</param>
         /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
@@ -43,9 +51,14 @@ namespace BannerlordAccess.Services
             {
                 parts.Add(Browse);
             }
-            else if (timeRuns)
+
+            if (timeRuns)
             {
-                parts.Add(KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), TimeRuns));
+                string time = KeySentence.Say(keys ?? new KeyBindings(KeyActions.All), hasOptions ? new[] { TimeBesideOptions } : TimeRuns);
+                if (time.Length > 0)
+                {
+                    parts.Add(time);
+                }
             }
 
             if (panel != null)

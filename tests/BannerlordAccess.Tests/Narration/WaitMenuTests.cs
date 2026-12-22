@@ -17,15 +17,40 @@ namespace BannerlordAccess.Tests.Narration
         private const string Screen = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM";
         private const string TimeAndMap = "Space pauses or runs time. The brackets, M and Period read the map around you.";
         private const string Browse = "Up and down browse options, Space selects.";
+        private const string OtherTimeKeys = "1 pauses time, 2 and 3 run it.";
 
         private readonly FakeGameMenuVM _menu = new FakeGameMenuVM();
+        private readonly Panel _panel = new Panel();
+        private readonly Cover _cover = new Cover();
+
+        /// <summary>The panel the game shows beside the menu, as far as the keys see it: a side panel with a row.</summary>
+        private sealed class Panel
+        {
+        }
+
+        /// <summary>A screen that comes up over the menu.</summary>
+        private sealed class Cover
+        {
+        }
 
         private ScreenInPlay Open()
         {
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
-            return new ScreenInPlay(registry.Find(Screen)!, _menu, Log);
+            var others = new ScreenDescriptorRegistry();
+            others.Register(
+                typeof(Panel).FullName!,
+                new ScreenDescriptor("Encounter panel") { SidePanelOf = "Menu", CustomListSource = (_, _) => OneRow("Attackers") });
+            others.Register(typeof(Cover).FullName!, new ScreenDescriptor("Inquiry") { CustomListSource = (_, _) => OneRow("Yes") });
+            return new ScreenInPlay(registry.Find(Screen)!, _menu, Log, others);
         }
+
+        private static ListSource OneRow(string text) => new ListSource(
+            count: () => 1,
+            textAt: _ => text,
+            isDisabledAt: _ => false,
+            isHiddenAt: _ => false,
+            activateAt: _ => { });
 
         private ScreenInPlay Captive()
         {
@@ -71,6 +96,125 @@ namespace BannerlordAccess.Tests.Narration
             _menu.ItemList.Clear();
             _menu.MenuContext.GameMenu.IsWaitActive = false;
             Assert.Equal(MapKeysReach.Nothing, play.Keys.MapKeysReach);
+        }
+
+        // ---- a wait with something to choose (round 158, the owner's report from a siege) ----
+
+        /// <summary>The siege's menu: a wait with options, one of them switched off, and the encounter panel beside it.</summary>
+        private ScreenInPlay Siege()
+        {
+            _menu.ContextText = "You are besieging Vostrum.";
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+            var assault = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = false };
+            assault.ItemHint.HintText = "You need to wait for the siege equipment to be prepared.";
+            _menu.ItemList.Add(assault);
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Request a parley"));
+            return Open();
+        }
+
+        [Fact]
+        public void AWaitWithOptions_OpensWithItsText_AndNamesTheTimeKeysThatAreNoOptions()
+        {
+            Assert.Equal($"You are besieging Vostrum. {Browse} {OtherTimeKeys}", Assert.Single(Siege().Opening));
+        }
+
+        /// <summary>Round 155's rule holds: a menu that changes in place into a wait says the keys that changed.</summary>
+        [Fact]
+        public void AMenuThatTurnsIntoAWait_SaysTheTimeKeysBehindItsText()
+        {
+            _menu.ContextText = "You have arrived at Vostrum.";
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Wait here for some time"));
+            ScreenInPlay play = Open();
+
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+            _menu.ItemList.Clear();
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Stop waiting"));
+            _menu.ContextText = "You are waiting in Vostrum.";
+
+            Assert.Equal(new[] { $"You are waiting in Vostrum. {OtherTimeKeys}" }, play.Said(() => play.Report("ContextText")));
+        }
+
+        [Fact]
+        public void Space_OnTheTextOfAWaitWithOptions_IsTheGamesTimeKeyAlone()
+        {
+            ScreenInPlay play = Siege();
+
+            Assert.Empty(play.SaidAt(Key.Space));
+            Assert.Equal(TimeKeysReach.Alone, play.Keys.TimeKeysReach);
+        }
+
+        [Fact]
+        public void Space_OnTheTextOfAMenuThatDoesNotWait_StillSaysThatNothingIsFocused()
+        {
+            ScreenInPlay play = Siege();
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+
+            Assert.Equal(new[] { "Nothing focused" }, play.SaidAt(Key.Space));
+            Assert.Equal(TimeKeysReach.Nothing, play.Keys.TimeKeysReach);
+        }
+
+        /// <summary>An option the game has switched off says why, as ever. That Space is the game's time key too is the key table's to tell.</summary>
+        [Fact]
+        public void OnARowOfAWait_SpaceIsTheRowsKeyAndTheGames()
+        {
+            ScreenInPlay play = Siege();
+            play.SaidAt(Key.Down);
+
+            Assert.Equal(TimeKeysReach.BesideARow, play.Keys.TimeKeysReach);
+            Assert.Equal(
+                new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared" },
+                play.SaidAt(Key.Space));
+
+            play.SaidAt(Key.Home);
+            Assert.Equal(TimeKeysReach.Alone, play.Keys.TimeKeysReach);
+        }
+
+        /// <summary>The map's other keys stay away from a wait with something to choose, as before.</summary>
+        [Fact]
+        public void UnderAWaitWithOptions_OnlyTheTimeKeysReach()
+        {
+            ScreenInPlay play = Siege();
+
+            Assert.Equal(MapKeysReach.Nothing, play.Keys.MapKeysReach);
+        }
+
+        [Fact]
+        public void UnderAWaitWithNothingToChoose_TheTimeKeysAreTheGamesAlone()
+        {
+            Assert.Equal(TimeKeysReach.Alone, Captive().Keys.TimeKeysReach);
+        }
+
+        /// <summary>
+        /// The panel beside the wait: the keyboard is the map's there as well, so the game takes
+        /// its time keys, and Space on a row of the panel is both. On the panel's own text, and
+        /// in one that is empty, Space is the game's alone.
+        /// </summary>
+        [Fact]
+        public void InThePanelBesideAWait_TheTimeKeysReachToo()
+        {
+            ScreenInPlay play = Siege();
+            play.Keys.OnMovieLoaded("the panel", _panel);
+            play.SaidAt(Key.Slash);
+
+            Assert.Equal(TimeKeysReach.Alone, play.Keys.TimeKeysReach);
+            Assert.Empty(play.SaidAt(Key.Space));
+
+            play.SaidAt(Key.Down);
+            Assert.Equal(TimeKeysReach.BesideARow, play.Keys.TimeKeysReach);
+
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+            Assert.Equal(TimeKeysReach.Nothing, play.Keys.TimeKeysReach);
+        }
+
+        /// <summary>A screen that covers the wait has the keyboard, whatever waits behind it.</summary>
+        [Fact]
+        public void UnderAScreenThatCoversTheWait_NoTimeKeyReaches()
+        {
+            ScreenInPlay play = Siege();
+            play.Keys.OnMovieLoaded("a screen over it", _cover);
+
+            Assert.Equal(TimeKeysReach.Nothing, play.Keys.TimeKeysReach);
+            Assert.Equal(new[] { "Nothing focused" }, play.SaidAt(Key.Space));
         }
 
         [Fact]

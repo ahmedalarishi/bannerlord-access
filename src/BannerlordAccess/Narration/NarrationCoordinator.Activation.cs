@@ -363,11 +363,11 @@ namespace BannerlordAccess.Narration
             }
 
             ActivationResult result = navigator.Activate(index);
-            if (!result.Activated && result.NothingToActivate && LeavesTheMapToTheGame(context))
+            if (!result.Activated && result.NothingToActivate && IsInAWait(context))
             {
-                // Round 152, captivity: the game's Space runs time in this wait, and the map's
-                // key table says what it did.
-                _log.Debug($"Space left to the game's time on '{context.Descriptor.ScreenName}': nothing to choose there.");
+                // Round 152, captivity, and round 158, every wait whose own text is in focus: the
+                // game's Space runs time there, and the time keys' table says what it did.
+                _log.Debug($"Space left to the game's time on '{context.Descriptor.ScreenName}': no row is in focus there.");
                 return;
             }
 

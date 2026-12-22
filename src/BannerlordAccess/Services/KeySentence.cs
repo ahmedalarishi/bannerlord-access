@@ -16,9 +16,10 @@ namespace BannerlordAccess.Services
     /// action without a key is left out, and so is a sentence about one.
     ///
     /// Words about keys of the game's (round 156) stand as written while the game binds each
-    /// to the key it starts with. Otherwise the other words are said, with the first one's key
-    /// in the place of {0}, as the game says it (<see cref="TheGamesKeys"/>); words about one
-    /// such key say nothing where the game binds none.
+    /// to the key it starts with. Otherwise the other words are said, each key in its own
+    /// place, {0} for the first and {1} for the second, as the game says it
+    /// (<see cref="TheGamesKeys"/>). Where the game binds none to a key that has a place in
+    /// them, they say nothing.
     /// </summary>
     internal sealed class KeySentence
     {
@@ -68,7 +69,7 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// Words about keys of the game's: as written while the game binds each to the key it
         /// starts with; otherwise <paramref name="withTheKey"/>, with the first one's key, as the
-        /// game says it, in the place of {0}.
+        /// game says it, in the place of {0}, the second one's in the place of {1}, and so on.
         /// </summary>
         internal static KeySentence OfTheGames(string asWritten, string withTheKey, params GameKeyId[] gameKeys) =>
             gameKeys == null || gameKeys.Length == 0
@@ -125,13 +126,9 @@ namespace BannerlordAccess.Services
                 return _asWritten!;
             }
 
-            string? first = TheGamesKeys.SaidNow(keys.Game, _gameKeys[0]);
-            if (first == null && _gameKeys.Count == 1)
-            {
-                return string.Empty;
-            }
-
-            return KeyChoiceWords.Capitalized(string.Format(CultureInfo.InvariantCulture, _withTheKey!, first ?? string.Empty));
+            string?[] said = _gameKeys.Select(gameKey => TheGamesKeys.SaidNow(keys.Game, gameKey)).ToArray();
+            bool hasAHole = said.Where((key, place) => key == null && _withTheKey!.Contains("{" + place + "}")).Any();
+            return hasAHole ? string.Empty : KeyChoiceWords.Capitalized(string.Format(CultureInfo.InvariantCulture, _withTheKey!, said));
         }
 
         /// <summary>The slot a hint names: the one outside a mode, for no hint is said in one. An action with keys in a mode alone has that one.</summary>
