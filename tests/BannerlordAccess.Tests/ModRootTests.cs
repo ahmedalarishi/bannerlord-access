@@ -1636,6 +1636,37 @@ namespace BannerlordAccess.Tests
             Assert.Equal(new[] { "Army panel closed.", "Town Center" }, Spoken.Skip(Spoken.Count - 2));
         }
 
+        /// <summary>The key that leads there from a menu leads back too, where the player gave the map's own another place.</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void In_an_army_a_menus_Slash_closes_what_it_opened_whatever_the_key_on_the_map_is(int row)
+        {
+            Root.Bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
+            _army.OnTheMap = new FakeArmyOverlay();
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            Tap(Key.Slash);
+            for (int down = 0; down < row; down++)
+            {
+                Tap(Key.Down);
+            }
+
+            if (row > 0)
+            {
+                Tap(Key.Space);
+            }
+
+            Assert.True(_modalHost.IsHeld);
+
+            Tap(Key.Slash);
+            NextFrame();
+
+            Assert.False(_modalHost.IsHeld);
+        }
+
         /// <summary>The line stays true: the key opens the short list there, and not the notices at once.</summary>
         [Fact]
         public void After_a_load_in_an_army_the_line_on_the_notices_names_the_army_too()

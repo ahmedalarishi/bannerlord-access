@@ -42,8 +42,8 @@ namespace BannerlordAccess.Narration
 
         /// <param name="panel">The panel's view model, which holds the popup's actions.</param>
         /// <param name="later">
-        /// Keeps an action that opens something until the panel has closed, and runs it then; the
-        /// action says whether the game did it. Left out, each runs at once.
+        /// Keeps what opens something until the panel has closed, and runs it then; what it runs
+        /// says whether the game did it. Left out, all runs at once.
         /// </param>
         internal PartyPopup(object panel, LogService log, Action<Func<bool>>? later = null)
         {
@@ -65,11 +65,41 @@ namespace BannerlordAccess.Narration
                 leave: LetGo);
         }
 
-        /// <summary>A party's row on the panel. Space on it opens the popup.</summary>
+        /// <summary>A party's row on the panel. Space on it opens the popup, and Ctrl plus Period the page of the party's leader.</summary>
         internal PanelRow RowOf(object party, Func<string> text) => new PanelRow(
             text: text,
-            item: () => party,
+            item: () => _later == null ? party : new PartyWhosePageWaits(party, _later, _log),
             activateForResult: () => Open(party));
+
+        /// <summary>
+        /// A party as Ctrl plus Period finds it on a panel that closes before the game opens
+        /// something: the key calls the method that the game's own party has, and the page waits for
+        /// the close, as the popup's actions do.
+        /// </summary>
+        private sealed class PartyWhosePageWaits
+        {
+            private readonly Action<Func<bool>> _later;
+            private readonly LogService _log;
+
+            internal PartyWhosePageWaits(object party, Action<Func<bool>> later, LogService log)
+            {
+                Party = party;
+                _later = later;
+                _log = log;
+            }
+
+            internal object Party { get; }
+
+            public void ExecuteOpenEncyclopedia() =>
+                _later(() => ReflectionAccess.InvokeParameterlessMethod(Party, nameof(ExecuteOpenEncyclopedia), _log));
+        }
+
+        /// <summary>What stands behind a row of the panel: for a party the game's own.</summary>
+        private static object? ItemOf(PanelRow row)
+        {
+            object? item = row.Item?.Invoke();
+            return item is PartyWhosePageWaits waits ? waits.Party : item;
+        }
 
         /// <summary>
         /// The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
@@ -249,7 +279,7 @@ namespace BannerlordAccess.Narration
             }
 
             List<PanelRow> rows = buildRows();
-            int row = rows.FindIndex(candidate => ReferenceEquals(candidate.Item?.Invoke(), party));
+            int row = rows.FindIndex(candidate => ReferenceEquals(ItemOf(candidate), party));
             return row >= 0 ? row : Math.Min(_place, rows.Count - 1);
         }
     }

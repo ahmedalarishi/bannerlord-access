@@ -333,6 +333,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Single(_game.Taken);
         }
 
+        /// <summary>
+        /// Ctrl plus Period opens the page of a person or a party on any screen's row. The game's
+        /// encyclopedia lies over the map too, so here it waits for the panel to close.
+        /// </summary>
+        [Fact]
+        public void CtrlPeriodOnAParty_OpensItsLeadersPage_OnceThePanelHasClosed()
+        {
+            var asItOpened = new List<bool>();
+            _game.Leader.AsItsPageOpens = () => asItOpened.Add(_host.IsHeld || _screen.IsOpen);
+            OpenAt(4);
+            _input.Hold(Key.LeftControl);
+
+            Assert.Equal(new[] { "Army panel closed." }, SaidBy(Key.Period));
+
+            Assert.Equal(new[] { false }, asItOpened);
+            Assert.Equal((0, 0), (_game.Openings, _game.Closings));
+        }
+
         /// <summary>Between the press and the key's release something of the game's came up: nothing is opened into it.</summary>
         [Fact]
         public void WhereThePanelIsClosedForAnotherReason_TheActionDoesNotRun_AndTheNextPanelForgotIt()

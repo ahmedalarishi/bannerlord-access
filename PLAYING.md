@@ -921,11 +921,14 @@ Left on any row closes the popup. These are the game's actions:
 - Show in encyclopedia: opens the page of the party's leader.
 - Dismiss from Army, while you lead the army: sends the party away. You hear the game's own
   line, that it has left the army. The panel stays open, and you are on the party that took
-  its place.
+  its place. Where the action is greyed out, you hear the game's reason, for example that
+  you are in an encounter.
+
+Donating and talking are there while the party is close to yours, talking only outside a
+settlement. Ctrl plus Period on a party opens the page of its leader without the popup.
 
 What opens something of the game's closes the panel first: you hear "Army panel closed.",
-and then what has opened. A greyed-out action says the game's reason, for example that the
-leader has to be in the same place as you.
+and then what has opened.
 
 Slash or Escape closes the panel and brings you back to the map, or to the menu that you
 came from. When the army ends, the panel closes by itself.

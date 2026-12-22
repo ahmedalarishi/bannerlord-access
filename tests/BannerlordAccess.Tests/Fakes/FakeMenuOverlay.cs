@@ -144,7 +144,14 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<object> Issues { get; } = new List<object>();
 
+        /// <summary>What the game does as the page of the party's leader is opened.</summary>
+        [OnlyInTheFake]
+        public Action? AsItsPageOpens { get; set; }
+
         public void ExecuteSetAsContextMenuItem() => _onSetAsContextMenuActiveItem(this);
+
+        /// <summary>The right click on a portrait of the settlement's panel (v1.5.7). The army's panel has no such click; its popup opens the same page.</summary>
+        public void ExecuteOpenEncyclopedia() => AsItsPageOpens?.Invoke();
     }
 
     /// <summary>One marker on a portrait: the game keeps one for each kind of quest, with the first such quest's title.</summary>
