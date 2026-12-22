@@ -16,7 +16,8 @@ namespace BannerlordAccess.Services
     ///  - A press has one owner, from when the key goes down until it is up. The first time
     ///    the keyboard says yes to a question about it, the claims of that moment decide, and
     ///    every later answer follows. So a claim that ends while a key is held, or a Ctrl that
-    ///    is let go before its letter, leaves no half key with the game.
+    ///    is let go before its letter, leaves no half key with the game. A key that goes down
+    ///    again in the very next frame is a press of its own (round 158).
     ///  - A claim lapses by itself after a few frames. The part of the mod that acts on the
     ///    key renews it in every frame; if that part stops, for whatever reason, the game has
     ///    its key back.
@@ -203,7 +204,7 @@ namespace BannerlordAccess.Services
             }
         }
 
-        /// <summary>The game has read its keyboard anew: a frame begins. A press is over once its key is up and the frame of its release has passed.</summary>
+        /// <summary>The game has read its keyboard anew: a frame begins, and the presses that ended before it are over.</summary>
         public void NextFrame()
         {
             Frames++;
@@ -221,7 +222,7 @@ namespace BannerlordAccess.Services
                 bool letGo = false;
                 foreach (ClaimedKey key in _keys)
                 {
-                    if (key.Owner != Owner.Nobody && !_keyboard.IsKeyDown(key.Key) && !_keyboard.IsKeyReleased(key.Key))
+                    if (key.Owner != Owner.Nobody && IsOver(key.Key))
                     {
                         key.Owner = Owner.Nobody;
                         letGo |= key.Chords.Length == 0;
@@ -238,6 +239,14 @@ namespace BannerlordAccess.Services
                 Break(exception);
             }
         }
+
+        /// <summary>
+        /// Whether the press a key had is over: the frame of its release has passed, and the key
+        /// is up, or has gone down again. That frame is still the press's own, also where the
+        /// key goes down again within it: the press that begins there keeps the owner, or the
+        /// game would see one half of it.
+        /// </summary>
+        private bool IsOver(Key key) => !_keyboard.IsKeyReleased(key) && (!_keyboard.IsKeyDown(key) || _keyboard.IsKeyPressed(key));
 
         /// <summary>What was counted since the last time, over whole frames; the count begins anew.</summary>
         internal KeyTally TakeTally()

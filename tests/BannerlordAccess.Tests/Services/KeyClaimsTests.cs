@@ -188,6 +188,99 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(GameSeesRelease(claims, Key.J));
         }
 
+        /// <summary>
+        /// A hand that taps twice can leave a frame between the release and the next press, or
+        /// none (round 158). Shift plus Tab is the mod's here and Tab alone the game's, so a
+        /// second press that went by the first would be nobody's, or act twice.
+        /// </summary>
+        [Theory]
+        [InlineData(true, 0)]
+        [InlineData(true, 1)]
+        [InlineData(false, 0)]
+        [InlineData(false, 1)]
+        public void A_key_that_goes_down_again_right_after_it_came_up_is_a_press_of_its_own(bool isTheModsFirst, int framesBetween)
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Shift(Key.Tab));
+            void Next(params Key[] pressed)
+            {
+                claims.Claim(KeyChord.Shift(Key.Tab));
+                Frame(claims, pressed);
+            }
+
+            void TapAndHoldTo(bool isTheMods)
+            {
+                if (isTheMods)
+                {
+                    _keyboard.Hold(Key.LeftShift);
+                }
+
+                Next(Key.Tab);
+                Assert.Equal(!isTheMods, GameSeesPress(claims, Key.Tab));
+                Assert.Equal(isTheMods, claims.Keep(Key.Tab));
+
+                // The frame in which it comes up is still the same press.
+                if (isTheMods)
+                {
+                    _keyboard.LetGo(Key.LeftShift);
+                }
+
+                Next();
+                Assert.Equal(!isTheMods, GameSeesRelease(claims, Key.Tab));
+            }
+
+            TapAndHoldTo(isTheModsFirst);
+            for (int frame = 0; frame < framesBetween; frame++)
+            {
+                Next();
+            }
+
+            TapAndHoldTo(!isTheModsFirst);
+        }
+
+        /// <summary>
+        /// Up and down again within one frame, as a hand can be faster than a frame that took
+        /// long. That frame belongs to the press that ends in it. So the one that begins in it
+        /// has its owner from there, or the game would see it go down and never come up. By then
+        /// the claims would give the key to the other of the two, and they do not decide.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_key_that_goes_down_again_in_the_frame_it_came_up_in_keeps_its_owner(bool isTheMods)
+        {
+            var keyboard = new OneKey();
+            var claims = new KeyClaims(keyboard, new KeyChord[] { Key.J }, new LogService(_sink));
+            if (isTheMods)
+            {
+                claims.Claim(Key.J);
+            }
+
+            AFrame(wentDown: true);
+            HeldUntilTheClaimsSayOtherwise();
+            AFrame(wentDown: true, cameUp: true);
+            HeldUntilTheClaimsSayOtherwise();
+
+            void AFrame(bool wentDown = false, bool cameUp = false)
+            {
+                keyboard.Is(down: true, wentDown, cameUp);
+                claims.NextFrame();
+                Assert.Equal(!isTheMods, claims.Tell(Key.J, keyboardSays: true));
+            }
+
+            void HeldUntilTheClaimsSayOtherwise()
+            {
+                for (int frame = 0; frame < 3 * KeyClaims.FramesAClaimHolds; frame++)
+                {
+                    if (!isTheMods)
+                    {
+                        claims.Claim(Key.J);
+                    }
+
+                    AFrame();
+                }
+            }
+        }
+
         // ---- a claim lapses by itself ----
 
         [Fact]
@@ -612,6 +705,29 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(before + 2, claims.Frames);
             claims.TakeTally();
             Assert.Equal(before + 2, claims.Frames);
+        }
+
+        /// <summary>A keyboard of one key that says what a test wrote down for this frame: it can come up and go down again within one.</summary>
+        private sealed class OneKey : IInputSource
+        {
+            private bool _isDown;
+            private bool _wentDown;
+            private bool _cameUp;
+
+            public IReadOnlyList<Key> Keyboard => new[] { Key.J };
+
+            internal void Is(bool down, bool wentDown = false, bool cameUp = false)
+            {
+                _isDown = down;
+                _wentDown = wentDown;
+                _cameUp = cameUp;
+            }
+
+            public bool IsKeyPressed(Key key) => _wentDown;
+
+            public bool IsKeyDown(Key key) => _isDown;
+
+            public bool IsKeyReleased(Key key) => _cameUp;
         }
     }
 }
