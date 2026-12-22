@@ -537,24 +537,12 @@ namespace BannerlordAccess.Narration
                 // game lets you set it, on a war.
                 if (isWar && ReflectionAccess.ReadProperty<bool>(tab, Item + "IsBehaviorSelectionEnabled", log))
                 {
+                    object? Strategy() => ReflectionAccess.ReadProperty<object>(tab, "BehaviorSelection", log);
                     rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            object? selector = ReflectionAccess.ReadProperty<object>(tab, "BehaviorSelection", log);
-                            int index = Int(selector, "SelectedIndex");
-                            int count = ReflectionAccess.ReadProperty<object>(selector, "ItemList", log)
-                                is System.Collections.IList list ? list.Count : 0;
-                            return Services.LabelValue.Join(
-                                    Text(tab, "BehaviorSelectionTitle"), Text(selector, "SelectedItem.StringItem"))
-                                + $", {index + 1} of {count}";
-                        },
-                        adjust: direction =>
-                        {
-                            object? selector = ReflectionAccess.ReadProperty<object>(tab, "BehaviorSelection", log);
-                            ReflectionAccess.InvokeParameterlessMethod(
-                                selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
-                            return $"{Text(selector, "SelectedItem.StringItem")}";
-                        }));
+                        text: () => $"{Services.LabelValue.Join(Text(tab, "BehaviorSelectionTitle"), null)}, "
+                            + $"{OptionWords.Selector()}, {OptionItemReader.DescribeSelector(Strategy(), log)}",
+                        adjust: direction => OptionItemReader.StepSelector(Strategy(), direction, log),
+                        refusal: () => ListNavigator.ArrowsChangeIt));
                 }
 
                 // The agreements, each icon named by its hover with the game's "Expires in 12

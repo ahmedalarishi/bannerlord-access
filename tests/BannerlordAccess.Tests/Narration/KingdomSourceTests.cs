@@ -116,12 +116,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The leader row and the war strategy row join the game's label and its value through
-        /// the shared joiner, as every screen does: a label that arrives ending in a colon, as
-        /// the game's labels do on other screens, still gives one colon.
+        /// The leader row and the war strategy row take the game's label through the shared
+        /// joiner, as every screen does: a label that arrives ending in a colon, as the game's
+        /// labels do on other screens, still gives one colon, and none before "selector".
         /// </summary>
         [Fact]
-        public void TheLeaderAndTheWarStrategyJoinTheGamesLabelsThroughTheSharedJoiner()
+        public void TheLeaderAndTheWarStrategyTakeTheGamesLabelsThroughTheSharedJoiner()
         {
             _kingdom.LeaderText = "Leader:";
             _kingdom.SetSelectedCategory(4);
@@ -130,7 +130,7 @@ namespace BannerlordAccess.Tests.Narration
 
             string[] spoken = Spoken(Source());
             Assert.Equal("Leader: Derthert", spoken[1]);
-            Assert.Contains("War Strategy: Balanced, 1 of 3", spoken);
+            Assert.Contains("War Strategy, selector, Balanced, 1 of 3", spoken);
         }
 
         /// <summary>
@@ -959,7 +959,7 @@ namespace BannerlordAccess.Tests.Narration
                     "For 32 days",
                     "Battania, leader Caladog",
                     "Clans: fen Derngil",
-                    "War Strategy: Balanced, 1 of 3",
+                    "War Strategy, selector, Balanced, 1 of 3",
                     "Battania, At War: Sturgia",
                     "Total Strength: Vlandia 5200, Battania 4100",
                     "Casualties Inflicted: Vlandia 380, Battania 420",
@@ -1119,9 +1119,11 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The war strategy goes round the game's three both ways, through the game's own
-        /// selector. The screen shows it only where the game lets you set it, which only the
-        /// ruler may (DiplomacyPanel and KingdomWarItemVM, read from the screen's prefab and the
-        /// game's code, v1.5.7): elsewhere the row is not there.
+        /// selector, and says each as the mod's other selectors do: that it is one, the choice
+        /// with its place, and to Space that the arrows change it (round 158). The screen shows
+        /// it only where the game lets you set it, which only the ruler may (DiplomacyPanel and
+        /// KingdomWarItemVM, read from the screen's prefab and the game's code, v1.5.7):
+        /// elsewhere the row is not there.
         /// </summary>
         [Fact]
         public void TheWarStrategyGoesRoundBothWays_AndShowsOnlyWhereTheRulerMaySetIt()
@@ -1131,10 +1133,11 @@ namespace BannerlordAccess.Tests.Narration
             war.IsBehaviorSelectionEnabled = true;
             ListSource source = Source();
 
-            Assert.Equal("Defensive", source.AdjustAt!(8, 1));
-            Assert.Equal("Balanced", source.AdjustAt!(8, -1));
-            Assert.Equal("Offensive", source.AdjustAt!(8, -1));
-            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[8]);
+            Assert.Equal("Defensive, 2 of 3", source.AdjustAt!(8, 1));
+            Assert.Equal("Balanced, 1 of 3", source.AdjustAt!(8, -1));
+            Assert.Equal("Offensive, 3 of 3", source.AdjustAt!(8, -1));
+            Assert.Equal("War Strategy, selector, Offensive, 3 of 3", Spoken(source)[8]);
+            Assert.Equal("Left and Right change it.", source.ActivationRefusalAt!(8));
             war.IsBehaviorSelectionEnabled = false;
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
         }

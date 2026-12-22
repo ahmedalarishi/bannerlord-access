@@ -43,7 +43,7 @@ namespace BannerlordAccess.Narration
                 case NumericTypeName:
                     return ReflectionAccess.ReadProperty<string>(item, "OptionValueAsString", log) ?? string.Empty;
                 case SelectorTypeName:
-                    return DescribeSelector(item, log);
+                    return DescribeSelector(ReflectionAccess.ReadProperty<object>(item, "Selector", log), log);
                 case ActionTypeName:
                     return ReflectionAccess.ReadProperty<string>(item, "ActionName", log) ?? string.Empty;
                 default:
@@ -85,10 +85,7 @@ namespace BannerlordAccess.Narration
 
                 case SelectorTypeName:
                 {
-                    object? selector = ReflectionAccess.ReadProperty<object>(item, "Selector", log);
-                    string method = direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem";
-                    ReflectionAccess.InvokeParameterlessMethod(selector, method, log);
-                    return DescribeValue(item, log);
+                    return StepSelector(ReflectionAccess.ReadProperty<object>(item, "Selector", log), direction, log);
                 }
 
                 default:
@@ -110,9 +107,17 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private static string DescribeSelector(object item, LogService log)
+        /// <summary>One press of Right, or of Left, on one of the game's selectors, through its own arrow method, and what it then stands on.</summary>
+        internal static string StepSelector(object? selector, int direction, LogService log)
         {
-            object? selector = ReflectionAccess.ReadProperty<object>(item, "Selector", log);
+            string method = direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem";
+            ReflectionAccess.InvokeParameterlessMethod(selector, method, log);
+            return DescribeSelector(selector, log);
+        }
+
+        /// <summary>What one of the game's selectors stands on, with its place in the list: "Medium, 2 of 3".</summary>
+        internal static string DescribeSelector(object? selector, LogService log)
+        {
             if (selector == null)
             {
                 return string.Empty;

@@ -1697,9 +1697,9 @@ What each category holds:
     Battania". Then each kingdom with its leader and any tribute it pays, and its
     clans: "Vlandia, leader Derthert", then "Clans: dey Meroc, dey Tervagne". A
     war's days stand between the two kingdoms.
-  - On a war, when you rule the kingdom, a war strategy row follows, such as "War
-    Strategy: Balanced, 1 of 3": Left and Right pick balanced, defensive, or
-    offensive. A kingdom at peace reads its agreements with the game's end times:
+  - On a war, when you rule the kingdom, the war strategy follows, a selector: "War
+    Strategy, selector, Balanced, 1 of 3". Left and Right pick balanced, defensive,
+    or offensive. A kingdom at peace reads its agreements with the game's end times:
     "Trade Agreement: Expires in 12 days.".
   - Then the other kingdom's own wars and agreements: "Battania, At War:
     Sturgia". Then the screen's bars, each with the numbers at both its ends:
