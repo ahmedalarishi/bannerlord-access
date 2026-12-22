@@ -765,6 +765,7 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
+- The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
 
 ### Held prisoner
 
@@ -936,6 +937,15 @@ conversation. The encounter's side panel, who is attacking and who is defending,
 one press of Slash away. After sending your troops to fight without you, the battle
 results read out, with what you earned, and end with "Press Enter to continue"; Enter
 dismisses them.
+
+The encounter's panel reads the attackers and then the defenders. A side begins with its
+men who can fight, "Attackers: 40, heading", so H goes from one side to the other. Then
+comes its power, "Power 67%": its part of both sides' strength, which the screen draws as
+a bar. Its parties follow, each with its men, for example "Looters, 30". At sea you hear
+the ships as well. In a siege each side also has its morale and its days of food, and the
+defenders have what is left of their walls. Where a party hides its numbers, the screen
+shows a question mark for them, and you hear no power. Press Right on a number for what
+the mouse shows over it, such as the men by their kinds.
 
 In settlement menus, a side panel holds the settlement's name, its numbers, its people
 and the parties there: press Slash to move between the menu and the settlement panel,

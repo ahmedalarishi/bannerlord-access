@@ -69,6 +69,160 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// One number of a panel beside a menu. Right reads its hover tooltip, the same breakdown
+        /// sighted players get on the picture (parity rule: they see it, the mod reads it).
+        /// </summary>
+        private static PanelRow NumberRow(
+            object viewModel, string? hintProperty, Services.LogService log, Func<string> text, RowMarks marks = RowMarks.None) =>
+            new PanelRow(
+                text: text,
+                adjust: direction =>
+                {
+                    if (direction <= 0)
+                    {
+                        return null;
+                    }
+
+                    object? hint = hintProperty == null ? null : ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
+                    return TooltipReader.ReadBasicTooltip(hint, log) ?? "No details.";
+                },
+                refusal: () => NoActionHere,
+                marks: marks);
+
+        /// <summary>
+        /// The quest markers on a portrait (field round 62), each with its quest's title,
+        /// which a person's popup lists beside the marker's picture (round 117).
+        /// GameMenuPartyItemVM.Quests keeps one QuestMarkerVM for each kind of quest, with
+        /// the first such quest's title, on a party's portrait as on a person's (v1.5.7).
+        /// The popup's own list, IssueList, is filled only while a popup opens and kept
+        /// after it closes, so it is never read here.
+        /// </summary>
+        private static string QuestLines(object portrait, Services.LogService log)
+        {
+            string lines = string.Empty;
+            if (ReflectionAccess.ReadProperty<object>(portrait, "Quests", log)
+                is System.Collections.IList markers)
+            {
+                var quests = new List<(int, string?)>();
+                foreach (object? marker in markers)
+                {
+                    if (marker != null)
+                    {
+                        quests.Add((
+                            ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
+                            ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
+                    }
+                }
+
+                foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(quests))
+                {
+                    lines += $", {line}";
+                }
+            }
+
+            return lines;
+        }
+
+        /// <summary>
+        /// A party's portrait (GameMenuPartyItem.xml, v1.5.7), in the settlement panel and in the
+        /// encounter panel: its name, its healthy members ("?" where the party hides them) and its
+        /// ships where it has any, which only the naval expansion gives. Its description, food,
+        /// speed and view distance, is shown in its popup only.
+        /// </summary>
+        private static string PartyText(object party, Services.LogService log)
+        {
+            var parts = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
+            string size = ReflectionAccess.ReadProperty<string>(party, "PartySizeLbl", log) ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(size))
+            {
+                parts.Add(size.Trim());
+            }
+
+            AddShips(parts, ReflectionAccess.ReadProperty<int>(party, "ShipCount", log));
+
+            return string.Join(", ", parts) + QuestLines(party, log);
+        }
+
+        /// <summary>
+        /// The encounter panel (movie 'EncounterOverlay', field-found): who stands against whom as
+        /// parties meet, and in a siege. Each side has the numbers the screen draws for it, then
+        /// its parties. The screen draws morale, food and walls in a siege only, and ships at sea
+        /// (EncounterOverlay.xml, v1.5.7).
+        /// </summary>
+        private static ListSource CreateEncounterSource(object viewModel, Services.LogService log)
+        {
+            const string Hidden = "?";
+
+            string Val(string property) =>
+                ReflectionAccess.ReadProperty<string>(viewModel, property, log) ?? string.Empty;
+
+            bool Shows(string property) => ReflectionAccess.ReadProperty<bool>(viewModel, property, log);
+
+            // The bar under the two counts has no number: it is each side's part of both sides'
+            // strength, and the mouse shows only its name over it. Where a party hides its men, the
+            // game draws a bar that means nothing, all of it the defenders' (UpdateLists).
+            string? Power(string side)
+            {
+                double? part = Val("AttackerPartyCountLbl") == Hidden || Val("DefenderPartyCountLbl") == Hidden
+                    ? null
+                    : ReflectionAccess.ReadProperty<double?>(viewModel, $"PowerComparer.{side}BattlePower", log);
+                return part is double share && !double.IsNaN(share)
+                    ? $"Power {Math.Round(share * 100, MidpointRounding.AwayFromZero)}%"
+                    : null;
+            }
+
+            string Ships(string side)
+            {
+                var parts = new List<string>();
+                AddShips(parts, ReflectionAccess.ReadProperty<int>(viewModel, side + "ShipCount", log));
+                return string.Join(string.Empty, parts);
+            }
+
+            void AddSide(List<PanelRow> rows, string side, string name)
+            {
+                void Add(string? hintProperty, Func<string> text, RowMarks marks = RowMarks.None) =>
+                    rows.Add(NumberRow(viewModel, hintProperty, log, text, marks));
+
+                Add(side + "TroopNumHint", () => Services.LabelValue.Join(name, Val(side + "PartyCountLbl")), RowMarks.Heading);
+                if (Power(side) != null)
+                {
+                    Add(null, () => Power(side) ?? string.Empty);
+                }
+
+                if (Shows("IsNaval") && Ships(side).Length > 0)
+                {
+                    Add(side + "ShipNumHint", () => Ships(side));
+                }
+
+                if (Shows("IsSiege"))
+                {
+                    Add(side + "MoraleHint", () => $"Morale {Val(side + "PartyMorale")}");
+                    Add(side + "FoodHint", () => $"Food {Val(side + "PartyFood")}");
+                    if (side == "Defender")
+                    {
+                        Add("DefenderWallHint", () => $"Walls {Val("DefenderWallHitPoints")}");
+                    }
+                }
+
+                foreach (object party in ReflectionAccess.ReadList(viewModel, side + "PartyList", log))
+                {
+                    object item = party;
+                    rows.Add(new PanelRow(text: () => PartyText(item, log), refusal: () => NoActionHere));
+                }
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                AddSide(rows, "Attacker", "Attackers");
+                AddSide(rows, "Defender", "Defenders");
+                return rows;
+            }
+
+            return PanelRow.ToSource(BuildRows);
+        }
+
+        /// <summary>
         /// The settlement menu's people panel: notables and parties at this location. Space
         /// on a person opens their portrait context menu and invokes its first action —
         /// Conversation (decompile-verified population order) — so Space means "talk".
@@ -82,8 +236,6 @@ namespace BannerlordAccess.Narration
             // The overlay's *Lbl properties carry the NUMBERS as strings (the inverse of
             // the usual label trap — decompile-verified: ProsperityLbl = prosperity int,
             // Hearth for villages; non-fortifications read "-"). Skipped when absent.
-            // Right on a stat row reads its hover tooltip — the same breakdown sighted
-            // players get on the icon (parity rule: they see it, the mod reads it).
             void AddStat(
                 List<PanelRow> rows, string label, string valueProperty, string? changeProperty,
                 string? hintProperty = null)
@@ -94,60 +246,13 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                rows.Add(new PanelRow(
-                    text: () =>
-                    {
-                        string text = $"{label} {Val(valueProperty)}";
-                        if (changeProperty != null)
-                        {
-                            text += ChangeAmountText(ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log));
-                        }
-
-                        return text;
-                    },
-                    adjust: direction =>
-                    {
-                        if (direction <= 0 || hintProperty == null)
-                        {
-                            return null;
-                        }
-
-                        object? hint = ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
-                        return TooltipReader.ReadBasicTooltip(hint, log) ?? "No details.";
-                    },
-                    refusal: () => NoActionHere));
-            }
-
-            // The quest markers on a portrait (field round 62), each with its quest's title,
-            // which a person's popup lists beside the marker's picture (round 117).
-            // GameMenuPartyItemVM.Quests keeps one QuestMarkerVM for each kind of quest, with
-            // the first such quest's title, on a party's portrait as on a person's (v1.5.7).
-            // The popup's own list, IssueList, is filled only while a popup opens and kept
-            // after it closes, so it is never read here.
-            string QuestLines(object portrait)
-            {
-                string lines = string.Empty;
-                if (ReflectionAccess.ReadProperty<object>(portrait, "Quests", log)
-                    is System.Collections.IList markers)
+                rows.Add(NumberRow(viewModel, hintProperty, log, () =>
                 {
-                    var quests = new List<(int, string?)>();
-                    foreach (object? marker in markers)
-                    {
-                        if (marker != null)
-                        {
-                            quests.Add((
-                                ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
-                                ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
-                        }
-                    }
-
-                    foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(quests))
-                    {
-                        lines += $", {line}";
-                    }
-                }
-
-                return lines;
+                    string text = $"{label} {Val(valueProperty)}";
+                    return changeProperty == null
+                        ? text
+                        : text + ChangeAmountText(ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log));
+                }));
             }
 
             string PersonText(object person)
@@ -156,25 +261,7 @@ namespace BannerlordAccess.Narration
                 string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
                     ?? string.Empty;
                 string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
-                return text + QuestLines(person);
-            }
-
-            // A party's portrait (GameMenuPartyItem.xml, v1.5.7) shows its name, its healthy
-            // members ("?" where the party hides them) and its ships where it has any, which
-            // only the naval expansion gives. Its description, food, speed and view distance,
-            // is shown in its popup only.
-            string PartyText(object party)
-            {
-                var parts = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
-                string size = ReflectionAccess.ReadProperty<string>(party, "PartySizeLbl", log) ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(size))
-                {
-                    parts.Add(size.Trim());
-                }
-
-                AddShips(parts, ReflectionAccess.ReadProperty<int>(party, "ShipCount", log));
-
-                return string.Join(", ", parts) + QuestLines(party);
+                return text + QuestLines(person, log);
             }
 
             void TalkTo(object person)
@@ -414,7 +501,7 @@ namespace BannerlordAccess.Narration
                     {
                         object item = party;
                         rows.Add(new PanelRow(
-                            text: () => PartyText(item),
+                            text: () => PartyText(item, log),
                             item: () => item,
                             activateForResult: () => OpenPopup(item)));
                     }
@@ -516,48 +603,16 @@ namespace BannerlordAccess.Narration
                     ActivateRebuildsList = true,
                 });
 
-            // The encounter side panel (movie 'EncounterOverlay', field-found): who is
-            // fighting whom when parties meet — attackers and defenders as browsable
-            // rows. Auxiliary like the settlement panel: Slash reaches it.
+            // The encounter side panel, beside the menu like the settlement panel: Slash
+            // reaches it.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.EncounterMenuOverlayVM",
                 new ScreenDescriptor("Encounter panel")
                 {
                     SidePanelOf = "Menu",
-                    AttachHint = "Browse the sides of this encounter. Slash returns to the menu.",
-                    CustomListSource = (viewModel, log) =>
-                    {
-                        List<PanelRow> BuildRows()
-                        {
-                            var rows = new List<PanelRow>();
-                            foreach ((string listProperty, string header) in new[]
-                            {
-                                ("AttackerPartyList", "Attackers"), ("DefenderPartyList", "Defenders"),
-                            })
-                            {
-                                var parties = ReflectionAccess.ReadList(viewModel, listProperty, log);
-                                rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}"));
-                                foreach (object party in parties)
-                                {
-                                    object item = party;
-                                    rows.Add(new PanelRow(text: () =>
-                                    {
-                                        string name = ReflectionAccess.ReadProperty<string>(
-                                            item, "NameText", log) ?? "Party";
-                                        string? detail = ReflectionAccess.ReadProperty<string>(
-                                            item, "DescriptionText", log);
-                                        return string.IsNullOrWhiteSpace(detail)
-                                            ? name
-                                            : $"{name}, {detail}";
-                                    }));
-                                }
-                            }
-
-                            return rows;
-                        }
-
-                        return PanelRow.ToSource(BuildRows);
-                    },
+                    AttachHint = "Browse the sides of this encounter. Right reads a number's breakdown. "
+                        + "Slash returns to the menu.",
+                    CustomListSource = CreateEncounterSource,
                 });
 
             // The arena's tournament leaderboard (movie 'GameMenuTournamentLeaderboard',
