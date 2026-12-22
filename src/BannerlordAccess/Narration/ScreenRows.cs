@@ -84,13 +84,31 @@ namespace BannerlordAccess.Narration
             List(target, listPath).ConvertAll(picture => Text(picture, "Hint.HintText")).ToArray();
 
         /// <summary>
-        /// What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it,
-        /// as the row's item. The election popup's panel reads its numbers' tooltips so as well.
+        /// What Period reads on a row, and which page of the encyclopedia Ctrl plus Period opens
+        /// (round 160): the functions that read them, as the row's item. The election popup's
+        /// panel reads its numbers' tooltips so as well.
         /// </summary>
-        internal static Func<object?> Details(Func<string?> read) => () => read;
+        /// <param name="page">The game's link to the page. Left out, the row has none.</param>
+        internal static Func<object?> Details(Func<string?> read, Func<string?>? page = null) => () => new RowDetails(read, page);
 
         /// <summary>The reader of a screen whose rows carry their Period as their item (Details); null where a row has nothing more.</summary>
-        internal static string? ReadDetails(object details, LogService log) => (details as Func<string?>)?.Invoke();
+        internal static string? ReadDetails(object details, LogService log) => (details as RowDetails)?.Read();
+
+        /// <summary>The same for the page (ScreenDescriptor.ItemEncyclopediaLink); null where a row has none.</summary>
+        internal static string? ReadPage(object details, LogService log) => (details as RowDetails)?.Page?.Invoke();
+
+        private sealed class RowDetails
+        {
+            public RowDetails(Func<string?> read, Func<string?>? page)
+            {
+                Read = read;
+                Page = page;
+            }
+
+            public Func<string?> Read { get; }
+
+            public Func<string?>? Page { get; }
+        }
 
         /// <summary>A line to hear, with nothing to press.</summary>
         protected static PanelRow Line(string identity, Func<string> text, Func<object?>? item = null) =>

@@ -19,6 +19,10 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class PartyRosterSourceTests : ScreenBuilderTests
     {
+        /// <summary>What U says on a troop with two ways to go, where none was heard.</summary>
+        private const string ToChoose =
+            "This troop has 2 upgrade paths. Left and Right preview them, then U upgrades along the previewed path.";
+
         /// <summary>A screen with troops of yours, each "name, number", that the game can move.</summary>
         private static FakePartyScreen YourTroops(params (string Name, int Number)[] troops)
         {
@@ -673,7 +677,9 @@ namespace BannerlordAccess.Tests.Narration
             row.Upgrades[0].Hint = new FakeBasicTooltip(() => "Required gold: 25.");
             row.Upgrades[1].Hint = new FakeBasicTooltip(() => "Ready?");
 
-            Assert.Equal("Path 1: Required gold: 25. Path 2: Ready?", PartyUpgrades.Costs(row, Log));
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Path 1: Required gold: 25. Path 2: Ready?" }, play.SaidAt(Key.Period));
         }
 
         /// <summary>
@@ -734,6 +740,57 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Upgraded 5 to Imperial Archer.", source.AlternateAt!(0));
         }
 
+        /// <summary>
+        /// Round 160, the owner's word: a path counts through several presses of U, while the
+        /// cursor stays on its row. A player who comes back to the troop later may not remember
+        /// which one they heard, so U asks to choose anew, and Ctrl plus Period opens the troop's
+        /// own page again.
+        /// </summary>
+        [Fact]
+        public void APathCounts_UntilTheCursorLeavesItsRow()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow infantry = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
+            TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Page of Imperial Infantryman" }, play.SaidAt(Key.Period, Key.LeftControl));
+
+            Assert.Equal(new[] { "Path 2 of 2: Imperial Archer" }, play.SaidAt(Key.Left));
+            Assert.Equal(new[] { "Page of Imperial Archer" }, play.SaidAt(Key.Period, Key.LeftControl));
+            Assert.Equal(new[] { "Upgraded one to Imperial Archer." }, play.SaidAt(Key.U));
+            Assert.Equal(new[] { "Upgraded one to Imperial Archer." }, play.SaidAt(Key.U));
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Up);
+            Assert.Equal(new[] { ToChoose }, play.SaidAt(Key.U));
+            Assert.Equal(new[] { "Page of Imperial Infantryman" }, play.SaidAt(Key.Period, Key.LeftControl));
+            Assert.Equal(new[] { "Path 1 of 2: Imperial Trained Infantryman" }, play.SaidAt(Key.Right));
+            Assert.Equal(2, infantry.Upgrades[1].Upgraded);
+            Assert.Equal(0, infantry.Upgrades[0].Upgraded);
+        }
+
+        /// <summary>The list holds this by itself, whoever asks it: what was heard last counts, and on its own row alone.</summary>
+        [Fact]
+        public void WhatWasHeardOnOneRow_IsNoChoiceOnAnother()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow infantry = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
+            FakePartyRow recruits = TroopWithPaths(screen, "Vlandian Recruit", 8, "Vlandian Footman", "Vlandian Levy Crossbowman");
+            screen.AddCapturedLord("dey Meroc");
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, -1));
+            Assert.Equal(ToChoose, source.AlternateAt!(1));
+            Assert.Equal("Path 1 of 2: Vlandian Footman", source.AdjustAt!(1, +1));
+            Assert.Equal(ToChoose, source.AlternateAt!(0));
+
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
+            Assert.Equal("Talk, 1 of 2", source.AdjustAt!(2, +1));
+            Assert.Equal(ToChoose, source.AlternateAt!(0));
+            Assert.All(infantry.Upgrades.Concat(recruits.Upgrades), path => Assert.Equal(0, path.Upgraded));
+        }
+
         /// <summary>The paths go round at both ends, and Left begins at the last one.</summary>
         [Fact]
         public void LeftAndRight_GoRoundTheUpgradePaths()
@@ -754,10 +811,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             FakePartyRow row = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
 
-            Assert.Equal(
-                "This troop has 2 upgrade paths. "
-                + "Left and Right preview them, then U upgrades along the previewed path.",
-                KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
+            Assert.Equal(ToChoose, KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
             Assert.Equal(0, row.Upgrades[0].Upgraded);
         }
 

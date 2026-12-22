@@ -56,13 +56,19 @@ namespace BannerlordAccess.Narration
 
         private readonly object _viewModel;
 
+        // What Left and Right said last, for U: one memory for a troop's paths and a hero's card.
+        private readonly HeardChoice _heard = new HeardChoice();
+
+        private readonly PartyUpgrades _upgrades;
+
         private readonly PartyHeroCard _card;
 
         internal PartyList(object viewModel, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
-            _card = new PartyHeroCard(viewModel, log);
+            _upgrades = new PartyUpgrades(_heard, log);
+            _card = new PartyHeroCard(viewModel, _heard, log);
         }
 
         /// <summary>The rows, made anew from the screen at each read: the rosters that it shows now.</summary>
@@ -185,15 +191,15 @@ namespace BannerlordAccess.Narration
                 // (round 63, user design — the old immediate upgrade made
                 // comparing paths impossible). U commits to the previewed path.
                 // A hero has no such paths: there it is what the card offers (round 159).
-                adjust: direction => _card.HasButtons(troop) ? _card.Step(troop, direction) : PartyUpgrades.Preview(troop, direction, Log),
+                adjust: direction => _card.HasButtons(troop) ? _card.Step(troop, direction) : _upgrades.Preview(troop, direction),
                 activateForResult: () =>
                 {
                     int moved = Gone(StillThere, () => Run(troop, "ExecuteTransferSingle"));
                     return MoveWords.Did("Moved", moved, Text(troop, "Name"), onlyOne: Is(troop, "IsHero"));
                 },
-                alternate: () => _card.HasButtons(troop) ? _card.Press(troop) : PartyUpgrades.UpgradeOrRecruit(troop, StillThere, Log),
-                focus: _card.StartOver,
-                item: () => troop,
+                alternate: () => _card.HasButtons(troop) ? _card.Press(troop) : _upgrades.UpgradeOrRecruit(troop, StillThere),
+                focus: _heard.Forget,
+                item: Details(() => _card.Hints(troop) ?? _upgrades.Costs(troop), page: () => _upgrades.Page(troop)),
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.
@@ -223,7 +229,7 @@ namespace BannerlordAccess.Narration
             if (upgradeable > 0)
             {
                 text += $", {upgradeable} ready to upgrade";
-                string? targets = PartyUpgrades.Targets(troop, Log);
+                string? targets = _upgrades.Targets(troop);
                 if (targets != null)
                 {
                     text += $" to {targets}";

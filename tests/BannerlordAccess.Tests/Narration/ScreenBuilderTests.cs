@@ -83,7 +83,9 @@ namespace BannerlordAccess.Tests.Narration
                 ScreenDescriptorRegistry registry = others ?? new ScreenDescriptorRegistry();
                 registry.Register(viewModel.GetType().FullName!, screen);
                 _viewModel = viewModel;
-                Keys = new NarrationCoordinator(_screenReader, registry, log);
+                // The game's jump to a page is refused with the link itself, so Ctrl plus Period
+                // says which page it would have been.
+                Keys = new NarrationCoordinator(_screenReader, registry, log, openEncyclopediaLink: link => link);
                 Keys.OnMovieLoaded("the screen", viewModel, buttons: buttons ?? _buttons);
                 Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }

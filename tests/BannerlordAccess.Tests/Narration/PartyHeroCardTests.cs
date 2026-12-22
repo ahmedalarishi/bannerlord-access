@@ -323,10 +323,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void CtrlPeriod_GoesToTheHerosPage()
         {
-            FakePartyRow lord = _screen.AddCapturedLord("dey Meroc");
-            On(lord).SaidAt(Key.Right);
+            ScreenInPlay play = On(_screen.AddCapturedLord("dey Meroc"));
+            play.SaidAt(Key.Right);
 
-            Assert.Equal("Page of dey Meroc", Descriptor().ItemEncyclopediaLink!(lord, Log));
+            Assert.Equal(new[] { "Page of dey Meroc" }, play.SaidAt(Key.Period, Key.LeftControl));
         }
 
         /// <summary>Your own card has neither button, and nor has a hero's on the other side.</summary>

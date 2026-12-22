@@ -1693,6 +1693,8 @@ Upgrading is a browse-then-commit flow, so you can compare paths before spending
   directly, no preview needed: "Upgraded one." With Shift or Ctrl it says how many
   went: "Upgraded 5 to Imperial Archer." Where the experience, the gold or the horse is
   missing, nobody is upgraded, and you hear what the path costs, as with Period.
+- The path you previewed counts while you stay on the troop's row, for as many presses of
+  U as you like. When you come back to the troop later, preview again: U asks you to.
 
 Prisoners are different by game rule: they can never be upgraded while captive,
 which is why their paths always read unavailable. Recruit them into your party

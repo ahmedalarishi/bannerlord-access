@@ -40,8 +40,8 @@ namespace BannerlordAccess.Narration
                         + "Ctrl and Period opens the encyclopedia page. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
-                    ItemEncyclopediaLink = PartyUpgrades.EncyclopediaLink,
-                    ItemInspect = (row, log) => PartyHeroCard.Hints(row, log) ?? PartyUpgrades.Costs(row, log),
+                    ItemEncyclopediaLink = ScreenRows.ReadPage,
+                    ItemInspect = ScreenRows.ReadDetails,
                     SuppressEnterActivation = true,
                     CtrlSpaceMovesTheStack = true,
                     BulkMoves = PartyList.BulkMoves,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -10,20 +11,16 @@ namespace BannerlordAccess.Narration
     /// does along it, and what each path costs. A prisoner has no path to take; there U
     /// recruits one, where the game would.
     /// </summary>
-    internal static class PartyUpgrades
+    internal sealed class PartyUpgrades : ScreenRows
     {
-        /// <summary>
-        /// The previewed upgrade path per troop row (round 63, user design: browse the
-        /// paths BEFORE committing). Keyed weakly by the row VM — a roster refresh
-        /// recreates the rows and naturally resets previews; nothing leaks across
-        /// screens. The boxed value is the path index; no entry means no preview.
-        /// </summary>
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, int[]>
-            Previews = new System.Runtime.CompilerServices.ConditionalWeakTable<object, int[]>();
+        private readonly HeardChoice _heard;
 
-        private static int PreviewOf(object row)
+        /// <param name="heard">Where the previewed path is kept, as its place among the troop's paths.</param>
+        /// <param name="log">Where a failed read or press is told.</param>
+        internal PartyUpgrades(HeardChoice heard, LogService log)
+            : base(log)
         {
-            return Previews.TryGetValue(row, out int[]? boxed) ? boxed[0] : -1;
+            _heard = heard;
         }
 
         /// <summary>
@@ -31,19 +28,10 @@ namespace BannerlordAccess.Narration
         /// property — the name lives on its private _upgradeTarget CharacterObject
         /// (decompile-verified v1.4.8), reached through the field-fallback dotted path.
         /// </summary>
-        internal static string? Targets(object row, LogService log)
+        internal string? Targets(object row)
         {
-            var names = new List<string>();
-            foreach (object target in ReflectionAccess.ReadList(row, "Upgrades", log))
-            {
-                string? name = ReflectionAccess.ReadPropertyAsText(target, "_upgradeTarget.Name", log);
-                if (!string.IsNullOrWhiteSpace(name))
-                {
-                    names.Add(name!);
-                }
-            }
-
-            return names.Count == 0 ? null : string.Join(" or ", names);
+            string?[] names = List(row, "Upgrades").Select(NameOf).Where(name => name != null).ToArray();
+            return names.Length == 0 ? null : string.Join(" or ", names);
         }
 
         /// <summary>
@@ -54,42 +42,27 @@ namespace BannerlordAccess.Narration
         /// sighted hover tooltip carries only costs and requirements, stats live in
         /// the encyclopedia for them too).
         /// </summary>
-        internal static string? Preview(object row, int direction, LogService log)
+        internal string? Preview(object row, int direction)
         {
             // Prisoners carry upgrade data but can never pass the XP gate (their
             // stacks hold no troop experience — decompile-verified; field round 66's
             // eternal "not available"): the game rule is recruit first, then train.
-            if (ReflectionAccess.ReadProperty<bool>(row, "IsRecruitablePrisoner", log))
+            if (Is(row, "IsRecruitablePrisoner"))
             {
                 return "Prisoners cannot upgrade. Recruit them into your party first.";
             }
 
-            var targets = ReflectionAccess.ReadList(row, "Upgrades", log);
+            List<object> targets = List(row, "Upgrades");
             if (targets.Count == 0)
             {
                 return null;
             }
 
-            int next = Beside(PreviewOf(row), direction, targets.Count);
-            Previews.Remove(row);
-            Previews.Add(row, new[] { next });
-
-            string name = ReflectionAccess.ReadPropertyAsText(targets[next], "_upgradeTarget.Name", log)
-                ?? "unknown troop";
-            string availability = ReflectionAccess.ReadProperty<bool>(targets[next], "IsAvailable", log)
-                ? string.Empty
-                : ", not available";
-            return $"Path {next + 1} of {targets.Count}: {name}{availability}";
+            int next = HeardChoice.Beside(PlaceHeard(row), direction, targets.Count);
+            _heard.Keep(row, next);
+            return $"Path {next + 1} of {targets.Count}: {NameOf(targets[next]) ?? "unknown troop"}"
+                + (Is(targets[next], "IsAvailable") ? string.Empty : ", not available");
         }
-
-        /// <summary>
-        /// The place that a press of Left or Right comes to: round again at both ends, and from
-        /// no place, which is below nought, to the first one or the last. A hero's card goes the
-        /// same way.
-        /// </summary>
-        internal static int Beside(int place, int direction, int count) => place < 0
-            ? (direction > 0 ? 0 : count - 1)
-            : ((place + direction) % count + count) % count;
 
         /// <summary>
         /// U on a party row: recruit from a prisoner stack, or upgrade along a single path;
@@ -99,18 +72,18 @@ namespace BannerlordAccess.Narration
         /// announcing success past a silent refusal was field round 59's lie already).
         /// </summary>
         /// <param name="stillThere">How many of the troop its list holds at the moment.</param>
-        internal static string UpgradeOrRecruit(object row, Func<int> stillThere, LogService log)
+        internal string UpgradeOrRecruit(object row, Func<int> stillThere)
         {
-            if (ReflectionAccess.ReadProperty<bool>(row, "IsRecruitablePrisoner", log))
+            if (Is(row, "IsRecruitablePrisoner"))
             {
-                int recruited = ScreenRows.Gone(
-                    stillThere, () => ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteRecruitTroop", log));
+                int recruited = Gone(stillThere, () => Run(row, "ExecuteRecruitTroop"));
+                string name = Text(row, "Name");
                 return recruited > 0
-                    ? MoveWords.Did("Recruited", recruited, ReflectionAccess.ReadProperty<string>(row, "Name", log) ?? "prisoner")
+                    ? MoveWords.Did("Recruited", recruited, name.Length > 0 ? name : "prisoner")
                     : "None recruitable yet.";
             }
 
-            var targets = ReflectionAccess.ReadList(row, "Upgrades", log);
+            List<object> targets = List(row, "Upgrades");
             if (targets.Count == 0)
             {
                 return "No upgrades for this troop.";
@@ -118,19 +91,15 @@ namespace BannerlordAccess.Narration
 
             if (targets.Count == 1)
             {
-                return UpgradeAlong(targets[0], named: false, stillThere, log);
+                return UpgradeAlong(targets[0], named: false, stillThere);
             }
 
             // Multi-path troops commit to the PREVIEWED path (round 63): Left/Right
             // browse the paths first, U buys one along the chosen one.
-            int preview = PreviewOf(row);
-            if (preview < 0 || preview >= targets.Count)
-            {
-                return $"This troop has {targets.Count} upgrade paths. "
+            return PreviewedOf(row, targets) is object previewed
+                ? UpgradeAlong(previewed, named: true, stillThere)
+                : $"This troop has {targets.Count} upgrade paths. "
                     + "Left and Right preview them, then U upgrades along the previewed path.";
-            }
-
-            return UpgradeAlong(targets[preview], named: true, stillThere, log);
         }
 
         /// <summary>
@@ -138,18 +107,12 @@ namespace BannerlordAccess.Narration
         /// horse is missing (UpgradeTargetVM.ExecuteUpgrade, v1.5.7): its tooltip says which.
         /// </summary>
         /// <param name="named">Says what they became, where the troop had more than one way to go.</param>
-        private static string UpgradeAlong(object target, bool named, Func<int> stillThere, LogService log)
+        private string UpgradeAlong(object target, bool named, Func<int> stillThere)
         {
-            int upgraded = ScreenRows.Gone(
-                stillThere, () => ReflectionAccess.InvokeParameterlessMethod(target, "ExecuteUpgrade", log));
-            if (upgraded <= 0)
-            {
-                object? hint = ReflectionAccess.ReadProperty<object>(target, "Hint", log);
-                return TooltipReader.ReadBasicTooltip(hint, log) ?? "This upgrade is not available.";
-            }
-
-            return MoveWords.Upgraded(
-                upgraded, named ? ReflectionAccess.ReadPropertyAsText(target, "_upgradeTarget.Name", log) : null);
+            int upgraded = Gone(stillThere, () => Run(target, "ExecuteUpgrade"));
+            return upgraded > 0
+                ? MoveWords.Upgraded(upgraded, named ? NameOf(target) : null)
+                : Tooltip(target, "Hint") ?? "This upgrade is not available.";
         }
 
         /// <summary>
@@ -157,46 +120,28 @@ namespace BannerlordAccess.Narration
         /// previewed one (the deciding-factor stats — tier, class, skills), else the focused
         /// troop's own page.
         /// </summary>
-        internal static string? EncyclopediaLink(object row, LogService log)
-        {
-            int preview = PreviewOf(row);
-            if (preview >= 0)
-            {
-                var targets = ReflectionAccess.ReadList(row, "Upgrades", log);
-                if (preview < targets.Count)
-                {
-                    return ReflectionAccess.ReadProperty<string>(
-                        targets[preview], "_upgradeTarget.EncyclopediaLink", log);
-                }
-            }
-
-            return ReflectionAccess.ReadProperty<string>(row, "Character.EncyclopediaLink", log);
-        }
+        internal string Page(object row) => PreviewedOf(row, List(row, "Upgrades")) is object previewed
+            ? Text(previewed, "_upgradeTarget.EncyclopediaLink")
+            : Text(row, "Character.EncyclopediaLink");
 
         /// <summary>
         /// Period: the upgrade paths' own tooltips — names, requirements, costs (the sighted
         /// hover on the upgrade arrows).
         /// </summary>
-        internal static string? Costs(object row, LogService log)
+        internal string? Costs(object row)
         {
-            var targets = ReflectionAccess.ReadList(row, "Upgrades", log);
-            if (targets.Count == 0)
-            {
-                return null;
-            }
-
-            var parts = new List<string>();
-            for (int i = 0; i < targets.Count; i++)
-            {
-                object? hint = ReflectionAccess.ReadProperty<object>(targets[i], "Hint", log);
-                string? text = TooltipReader.ReadBasicTooltip(hint, log);
-                if (text != null)
-                {
-                    parts.Add($"Path {i + 1}: {text}");
-                }
-            }
-
-            return parts.Count == 0 ? null : Sentences.Join(parts);
+            string costs = Said(List(row, "Upgrades")
+                .Select((target, place) => Tooltip(target, "Hint") is string cost ? $"Path {place + 1}: {cost}" : null)
+                .ToArray());
+            return costs.Length == 0 ? null : costs;
         }
+
+        private string? NameOf(object target) => Text(target, "_upgradeTarget.Name") is { Length: > 0 } name ? name : null;
+
+        /// <summary>The place of the path heard last on this row; -1 where none was.</summary>
+        private int PlaceHeard(object row) => _heard.On(row) is int place ? place : -1;
+
+        /// <summary>The path heard last on this row, among those it has now; null where none was.</summary>
+        private object? PreviewedOf(object row, List<object> targets) => targets.ElementAtOrDefault(PlaceHeard(row));
     }
 }

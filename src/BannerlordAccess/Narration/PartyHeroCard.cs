@@ -30,14 +30,14 @@ namespace BannerlordAccess.Narration
         {
             new Button(
                 "IsTalkableCharacter",
-                (hero, log) => ReflectionAccess.ReadPropertyAsText(hero, "TalkHint.HintText", log),
+                (card, hero) => card.Text(hero, "TalkHint.HintText"),
                 "CanTalk",
                 "ExecuteTalk",
                 (card, hero) => card.Text(card._viewModel, "TalkLbl")),
-            new Button("IsPrisonerOfPlayer", Tooltip("RecruitPrisonerHint")),
+            new Button("IsPrisonerOfPlayer", (card, hero) => card.Tooltip(hero, "RecruitPrisonerHint")),
             new Button(
                 "IsHeroPrisonerOfPlayer",
-                Tooltip("ExecutePrisonerHint"),
+                (card, hero) => card.Tooltip(hero, "ExecutePrisonerHint"),
                 "IsExecutable",
                 "ExecuteExecuteTroop",
                 (card, hero) => card.WordsForAnExecution(hero)),
@@ -45,16 +45,16 @@ namespace BannerlordAccess.Narration
 
         private readonly object _viewModel;
 
-        // The button heard last, and on whose row: on another one's it is no choice.
-        private object? _row;
-        private Button? _heard;
+        private readonly HeardChoice _heard;
 
         /// <param name="viewModel">The party screen's, which says whose card is the current one.</param>
+        /// <param name="heard">Where the button heard last is kept.</param>
         /// <param name="log">Where a failed read or press is told.</param>
-        internal PartyHeroCard(object viewModel, LogService log)
+        internal PartyHeroCard(object viewModel, HeardChoice heard, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
+            _heard = heard;
         }
 
         /// <summary>One button of the card, by the game's names.</summary>
@@ -67,7 +67,7 @@ namespace BannerlordAccess.Narration
             /// <param name="name">What it is called. The button itself is a picture.</param>
             public Button(
                 string shown,
-                Func<object, LogService, string?> hint,
+                Func<PartyHeroCard, object, string?> hint,
                 string? enabled = null,
                 string? method = null,
                 Func<PartyHeroCard, object, string>? name = null)
@@ -81,7 +81,7 @@ namespace BannerlordAccess.Narration
 
             public string Shown { get; }
 
-            public Func<object, LogService, string?> Hint { get; }
+            public Func<PartyHeroCard, object, string?> Hint { get; }
 
             public string? Enabled { get; }
 
@@ -93,20 +93,13 @@ namespace BannerlordAccess.Narration
         /// <summary>Whether this row's card has a button for Left, Right and U. Yours has none, and nor has a hero's on the other side.</summary>
         internal bool HasButtons(object row) => Offered(row).Count > 0;
 
-        /// <summary>
-        /// The cursor landed on a row: what was heard on it before counts no more. A player who
-        /// comes back to a lord may not remember that it was the execution.
-        /// </summary>
-        internal void StartOver() => _heard = null;
-
         /// <summary>Left and Right: the button beside the one heard last, "Execute Prisoner, 2 of 2". Nothing is pressed.</summary>
         internal string Step(object hero, int direction)
         {
             List<Button> offered = Offered(hero);
-            int place = PartyUpgrades.Beside(PlaceHeard(hero, offered), direction, offered.Count);
-            _row = hero;
-            _heard = offered[place];
-            return $"{Words(_heard, hero)}, {RowWords.Position(place + 1, offered.Count)}";
+            int place = HeardChoice.Beside(PlaceHeard(hero, offered), direction, offered.Count);
+            _heard.Keep(hero, offered[place]);
+            return $"{Words(offered[place], hero)}, {RowWords.Position(place + 1, offered.Count)}";
         }
 
         /// <summary>
@@ -147,22 +140,13 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Period: what the mouse shows over each button of the card, a sentence each; null on a row without any.</summary>
-        internal static string? Hints(object row, LogService log)
+        internal string? Hints(object row)
         {
-            if (!ReflectionAccess.ReadProperty<bool>(row, "IsHero", log))
-            {
-                return null;
-            }
-
-            string hints = Sentences.Join(Buttons
-                .Where(button => ReflectionAccess.ReadProperty<bool>(row, button.Shown, log))
-                .Select(button => button.Hint(row, log) ?? string.Empty)
-                .ToList());
+            string hints = Is(row, "IsHero")
+                ? Said(Buttons.Where(button => Is(row, button.Shown)).Select(button => button.Hint(this, row)).ToArray())
+                : string.Empty;
             return hints.Length == 0 ? null : hints;
         }
-
-        private static Func<object, LogService, string?> Tooltip(string property) =>
-            (hero, log) => TooltipReader.ReadBasicTooltip(ReflectionAccess.ReadProperty<object>(hero, property, log), log);
 
         /// <summary>The buttons that show on this card and can be pressed on a hero's, grey now or not.</summary>
         private List<Button> Offered(object row) =>
@@ -170,13 +154,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The place of the button heard last on this row, among those offered; -1 where none was.</summary>
         private int PlaceHeard(object hero, List<Button> offered) =>
-            ReferenceEquals(_row, hero) && _heard != null ? offered.IndexOf(_heard) : -1;
+            _heard.On(hero) is Button button ? offered.IndexOf(button) : -1;
 
         /// <summary>A button as it reads: its name, and that it is grey with the game's reason, as any choice that cannot be made.</summary>
         private string Words(Button button, object hero)
         {
             string name = NameOf(button, hero);
-            return Is(hero, button.Enabled!) ? name : ListNavigator.DisabledRow(name, button.Hint(hero, Log));
+            return Is(hero, button.Enabled!) ? name : ListNavigator.DisabledRow(name, button.Hint(this, hero));
         }
 
         private string NameOf(Button button, object hero)
