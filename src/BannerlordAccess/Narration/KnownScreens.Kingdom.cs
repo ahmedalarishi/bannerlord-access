@@ -827,6 +827,48 @@ namespace BannerlordAccess.Narration
                 return $"{DecisionStrengthNames[target]}, costs {cost} influence.";
             }
 
+            string OptionText(object option)
+            {
+                var parts = new List<string> { Text(option, "Name") };
+                string description = Text(option, "Description");
+                if (description.Length > 0)
+                {
+                    parts.Add(description);
+                }
+
+                string win = Text(option, "WinPercentageStr");
+                if (win.Length > 0)
+                {
+                    parts.Add($"win chance {win}");
+                }
+
+                // The sponsor, then the other clans' leaders who back the option, each with the
+                // weight they put behind it, as the option's card shows them
+                // (KingdomDecisionOptionItem and DecisionOptionVM, read from the screen's prefab
+                // and the game's code, v1.5.7). The owner's answer to Q42.
+                string sponsor = Text(option, "Sponsor.NameText");
+                if (sponsor.Length > 0)
+                {
+                    parts.Add(Supporting($"sponsor {sponsor}", Text(option, "SponsorWeightImagePath")));
+                }
+
+                foreach (object supporter in ReflectionAccess.ReadList(option, "SupportersOfThisOption", log))
+                {
+                    parts.Add(Supporting(Text(supporter, "Name"), Text(supporter, "SupportWeightImagePath")));
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(option, "IsSelected", log))
+                {
+                    parts.Add(Services.RowWords.Selected());
+                }
+
+                return string.Join(", ", parts);
+            }
+
+            bool IsGrey(object option) => !ReflectionAccess.ReadProperty<bool>(option, "CanBeChosen", log);
+
+            string? WhyGrey(object option) => ReflectionAccess.ReadPropertyAsText(option, "OptionHint.HintText", log);
+
             // The panel on the popup's left, then the options on its right (KingdomDecision.xml,
             // read from the game's files, v1.5.7): the options begin a part of their own, so the
             // heading key goes from the panel's title to them. A decision without a panel reads
@@ -842,49 +884,15 @@ namespace BannerlordAccess.Narration
                     RowMarks marks = firstOption;
                     firstOption = RowMarks.None;
                     rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var parts = new List<string> { Text(item, "Name") };
-                            string description = Text(item, "Description");
-                            if (description.Length > 0)
-                            {
-                                parts.Add(description);
-                            }
-
-                            string win = Text(item, "WinPercentageStr");
-                            if (win.Length > 0)
-                            {
-                                parts.Add($"win chance {win}");
-                            }
-
-                            // The sponsor, then the other clans' leaders who back the option,
-                            // each with the weight they put behind it, as the option's card shows
-                            // them (KingdomDecisionOptionItem and DecisionOptionVM, read from the
-                            // screen's prefab and the game's code, v1.5.7). The owner's answer
-                            // to Q42.
-                            string sponsor = Text(item, "Sponsor.NameText");
-                            if (sponsor.Length > 0)
-                            {
-                                parts.Add(Supporting($"sponsor {sponsor}", Text(item, "SponsorWeightImagePath")));
-                            }
-
-                            foreach (object supporter in ReflectionAccess.ReadList(item, "SupportersOfThisOption", log))
-                            {
-                                parts.Add(Supporting(Text(supporter, "Name"), Text(supporter, "SupportWeightImagePath")));
-                            }
-
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add(Services.RowWords.Selected());
-                            }
-
-                            return string.Join(", ", parts);
-                        },
+                        text: () => OptionText(item),
                         adjust: direction => AdjustStrength(item, direction),
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSelection", log),
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "CanBeChosen", log),
-                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "OptionHint.HintText", log),
-                        item: () => item,
+                        disabled: () => IsGrey(item),
+                        disabledReason: () => WhyGrey(item),
+                        // Period reads the option again: the owner's answer to Q83 (round 158).
+                        item: ScreenRows.Details(() => IsGrey(item)
+                            ? ListNavigator.DisabledRow(OptionText(item), WhyGrey(item))
+                            : OptionText(item)),
                         marks: marks));
                 }
 
@@ -1088,7 +1096,8 @@ namespace BannerlordAccess.Narration
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
                 CustomListSource = CreateKingdomDecisionSource,
 
-                // Period on a number of the panel reads the tooltip over its picture.
+                // Period on a number of the panel reads the tooltip over its picture, and on an
+                // option the option again.
                 ItemInspect = ScreenRows.ReadDetails,
                 SuppressEnterActivation = true,
                 DoneButton = DecisionDone,

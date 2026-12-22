@@ -1747,7 +1747,7 @@ A line of the panel has nothing to press, and Space there says "No action here."
 Each option reads its name, description, win chance, and sponsor, then who backs
 it, each with the weight they put behind it, as the option's card shows them:
 "sponsor Derthert fully pushes, Aldric slightly favors". Last comes whether you
-already chose it.
+already chose it. Period on an option reads it again.
 
 - Space votes for the focused option.
 - After voting, Left and Right raise or lower how strongly you support it:

@@ -226,6 +226,27 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Period on an option reads the option again, as it stands then, with the game's reason
+        /// where it cannot be chosen (round 158, the owner's answer; it had said "No details.").
+        /// </summary>
+        [Fact]
+        public void PeriodReadsAnOptionAgain()
+        {
+            FakeDecisionOption war = Option("Declare War", "62%", "Derthert");
+            FakeDecisionOption peace = Option("Stay at Peace", "38%");
+            peace.CanBeChosen = false;
+            peace.OptionHint.HintText = "Not Enough Influence";
+            var play = new ScreenInPlay(Popup(), _decisions, Log);
+
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Declare War, win chance 62%, sponsor Derthert" }, play.SaidAt(Key.Period));
+            war.IsSelected = true;
+            Assert.Equal(new[] { "Declare War, win chance 62%, sponsor Derthert, selected" }, play.SaidAt(Key.Period));
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Stay at Peace, win chance 38%, disabled: Not Enough Influence" }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>
         /// Left and Right set a supporter's strength on the option voted for, through the game's
         /// own method, in the order of the screen's three buttons, and say what it costs. The first
         /// press either way gives the first strength; the ends hold.

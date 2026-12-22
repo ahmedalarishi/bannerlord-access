@@ -88,7 +88,10 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
         }
 
-        /// <summary>Period on a number reads what the mouse shows over its picture: the walls' level, a number's breakdown.</summary>
+        /// <summary>
+        /// Period on a number reads what the mouse shows over its picture: the walls' level, a
+        /// number's breakdown. On an option it reads the option again.
+        /// </summary>
         [Fact]
         public void PeriodOnANumber_ReadsWhatTheMouseShowsOverIt()
         {
@@ -97,7 +100,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Walls\nLevel 2", Period(source, "Walls: 2"));
             Assert.Equal("Loyalty: 60.4. +1.5 Governor", Period(source, "Loyalty: 60"));
-            Assert.Null(Period(source, "Enact"));
+            Assert.Equal("Enact", Period(source, "Enact"));
         }
 
         /// <summary>A number the game leaves out, as "-" or nothing, has no row: the screen shows its picture alone.</summary>
