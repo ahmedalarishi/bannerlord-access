@@ -2,7 +2,7 @@
 
 Everything here is built and passes the offline tests, but has not had its first check in the game. Nothing counts as verified by silence: an item leaves this list when the owner confirms it or a log shows it, and the round's record says so. What the manual describes and this list does not name has been confirmed in the game.
 
-The list is ordered by where you are in the game, so that one sitting in one place clears what can be cleared there. It has three files: this one for the menus, the map and the screens you reach from them, `docs/FIELD-TESTS-SCENES.md` for the places you walk in, and `docs/FIELD-TESTS-SPECIAL.md` for what needs something special first. Each item has a short name you can say, such as "S4". The number in brackets is the round that built it; its record under `docs/history` has the details.
+The list is ordered by where you are in the game, so that one sitting in one place clears what can be cleared there. It has five files: this one for the menus and the screens you reach from the map, `docs/FIELD-TESTS-MAP.md` for the map itself, `docs/FIELD-TESTS-SCENES.md` for the places you walk in, `docs/FIELD-TESTS-KINGDOM.md` for what needs a kingdom, and `docs/FIELD-TESTS-SPECIAL.md` for what needs something else first. Each item has a short name you can say, such as "S4". The number in brackets is the round that built it; its record under `docs/history` has the details.
 
 ## Sound files that await your ear
 
@@ -37,11 +37,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 
 ## The campaign map
 
-- **M13.** At the closest view, one tap of PageDown. Expect the height with one decimal, such as "Camera height 0.2 percent.", and never "0 percent". [130]
-- **M14.** Choose a destination with a bracket, load a game from the pause menu, then press G on the map. Expect "No destination selected." [147]
-- **M15.** Let the camera come to rest on a town's walls, with W, A, S and D. Expect "No open ground", then its direction and its way, where it said "Off the map." before. Period adds the nearest settlement. [147]
-- **M18.** Taken prisoner. Expect the menu to say who holds you, then "Space pauses or runs time. The brackets, M and Period read the map around you.", and no word of browsing options. Space pauses and runs time, 1 to 3 its speeds; the brackets, M, Period and the zoom read the map, the camera following your captor. G, Shift plus G and Home: "You cannot perform this action while you are imprisoned." An offer, such as a ransom: its text ends with the keys for its options. F3: "Prisoner of" your captor. [152]
-- **M19.** To tell me: a surrender at an encounter, where the menu turns into captivity in place. Is the hint about Space and the map there, as in M18? [152]
+Those items have a file of their own, `docs/FIELD-TESTS-MAP.md`.
 
 ## A town or village menu
 
@@ -93,4 +89,4 @@ Those items have a file of their own, `docs/FIELD-TESTS-SCENES.md`.
 
 ## What needs something special first
 
-Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release, the materials for a smithy and the like. What every log is read for needs no test: it stands in `docs/LOG-WATCH.md`.
+Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a fief or a workshop of your clan's, a tournament, a release, the materials for a smithy and the like. What needs a kingdom is in `docs/FIELD-TESTS-KINGDOM.md`. What every log is read for needs no test: it stands in `docs/LOG-WATCH.md`.

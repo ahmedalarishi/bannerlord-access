@@ -10,7 +10,7 @@ namespace BannerlordAccess.Tests.Narration
     /// Armies tab: the army's strength and cost, the parties in the army, the parties that could
     /// join, and, while you lead an army, its cohesion boost and its disbanding. Round 116, step 4
     /// of the plan: every row is pinned over fakes that stand for the game's own view models. The
-    /// screen has not been in the field yet: X14 of docs/FIELD-TESTS-SPECIAL.md waits for a kingdom.
+    /// screen has not been in the field yet: X14 of docs/FIELD-TESTS-KINGDOM.md waits for a kingdom.
     /// </summary>
     public class ArmyManagementSourceTests : ScreenBuilderTests
     {

@@ -14,7 +14,7 @@ namespace BannerlordAccess.Tests.Narration
     /// Enter ends the vote once the game allows it (GauntletKingdomScreen, read from the game's
     /// code, v1.5.7). Round 116, step 4 of the plan: every row is pinned over fakes that stand for
     /// the game's own view models. The popup has not been in the field yet: X20 of
-    /// docs/FIELD-TESTS-SPECIAL.md waits for a kingdom. The owner kept the mod's words "win chance",
+    /// docs/FIELD-TESTS-KINGDOM.md waits for a kingdom. The owner kept the mod's words "win chance",
     /// "sponsor" and the three strengths, where the screen shows a percentage, a portrait, and
     /// three buttons with their costs: Q43, which docs/DECISIONS.md holds.
     /// </summary>

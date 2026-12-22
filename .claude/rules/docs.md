@@ -22,8 +22,10 @@ The project's documents are written for a screen reader as well as for the eye. 
 
 - `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
 - `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
+- `docs/FIELD-TESTS-MAP.md`: its part for the campaign map.
 - `docs/FIELD-TESTS-SCENES.md`: its part for a scene, with the tavern's board, a horse and a fight.
-- `docs/FIELD-TESTS-SPECIAL.md`: its part for what waits for something special first, such as a kingdom or a tournament.
+- `docs/FIELD-TESTS-KINGDOM.md`: its part for what needs a kingdom.
+- `docs/FIELD-TESTS-SPECIAL.md`: its part for what waits for something else first, such as a tournament.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
 - `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-KEYS.md`: its part for keys.
@@ -41,7 +43,7 @@ A fact stands in one of them, and the others point to it. A procedure that a per
 
 ## Sizes
 
-A document's size follows from its use, and a test holds the limits: 20,000 characters for the five the owner reads (status, the three field-test files, open questions), 40,000 for the others, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
+A document's size follows from its use, and a test holds the limits: 20,000 characters for those the owner reads (status, the field-test files, open questions), 40,000 for the others, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
 
 A document that has outgrown its limit is split by purpose. A tracked item is never trimmed to make room.
 
