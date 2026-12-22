@@ -773,7 +773,7 @@ namespace BannerlordAccess.Tests.Narration
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
             KnownScreens.RegisterAll(
-                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList("notices", () => thereAreNotices, () => { }));
+                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList(() => thereAreNotices ? "notices" : null, () => { }));
             string Hint(string panel) => registry.Find(Overlay + panel)!.DynamicAttachHint!(new object(), Log)!;
 
             Assert.Equal(

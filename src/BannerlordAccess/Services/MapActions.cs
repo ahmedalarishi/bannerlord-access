@@ -80,13 +80,16 @@ namespace BannerlordAccess.Services
             "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", WhileHeld, Key.PageDown);
 
         /// <summary>
-        /// The owner's choice in round 158. The game reads Slash nowhere on the map. Under a menu
-        /// the same key is the screens' own, which goes on to the notices behind the menu's panel.
+        /// The owner's choice in round 158. The game reads Slash nowhere on the map. While the player
+        /// is in an army the key opens a short list of the two, the notices and the army's panel
+        /// (round 160, the owner's choice). Under a menu the same key is the screens' own, which goes
+        /// on to what this one opens behind the menu's panel.
         /// It gives the keyboard back as it comes up, as every key does that closes a screen of
         /// the mod's own.
         /// </summary>
         internal static readonly KeyAction Notices = Here.Mod(
-            "Notices", "Notices", "Opens the list of the map's notices, and closes it.", KeyReads.WentDown | KeyReads.CameUp, Key.Slash);
+            "Notices", "Notices", "Opens the list of the map's notices, in an army also the army's panel, and closes it.",
+            KeyReads.WentDown | KeyReads.CameUp, Key.Slash);
 
         /// <summary>
         /// The owner's choice in round 158: from a menu to the map's keys, and back; since round 159

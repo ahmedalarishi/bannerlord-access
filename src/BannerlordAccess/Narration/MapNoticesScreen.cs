@@ -62,7 +62,7 @@ namespace BannerlordAccess.Narration
 
         private IReadOnlyList<MapNotice> Standing => _notices.Standing() ?? Array.Empty<MapNotice>();
 
-        private string WhatIsInIt => _notices.Standing() is IReadOnlyList<MapNotice> all ? MapNoticeWords.InTheList(all.Count) : MapNoticeWords.NotAvailable;
+        private string WhatIsInIt => MapNoticeWords.InTheList(_notices.Standing()?.Count);
 
         /// <summary>An empty list does not open: the player hears that there is none, and stays where they are.</summary>
         protected override string? WhyItStaysShut() => base.WhyItStaysShut() ?? (Standing.Count == 0 ? WhatIsInIt : null);

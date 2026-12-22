@@ -799,7 +799,7 @@ In every menu over the map, such as a town's, your siege camp's or an encounter'
 
 In a menu that waits you hear "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu." In any other menu, such as a town's first one, time stands still, and the words say so: "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu." So you can hear who is near before you leave a town.
 
-- The brackets, M, Period and Ctrl plus Period, PageUp and PageDown, and F1 to F4 do what they do on the map. Slash opens the list of the map's notices.
+- The brackets, M, Period and Ctrl plus Period, PageUp and PageDown, and F1 to F4 do what they do on the map. Slash opens the list of the map's notices, and in an army the short list with the army's panel.
 - Space, 1, 2 and 3 are the game's time keys there, if the menu waits. In any other menu the game takes none of them, and you hear "Time stands still in this menu."
 - In a menu that waits you hear who comes into sight, as in the menu itself. To hear where they are, use the brackets here.
 - G, Shift plus G and Home would move your party or the camera, which the game does not do while a menu is open. They say the game's reason, for example "You cannot perform this action while you are in a siege." Where the game gives none, as in a town, they say "Not while a menu is open."
@@ -885,6 +885,51 @@ the lord prisoner.
 A few notices of the story have only one button, such as "Proceed". They end in "Enter presses
 Proceed." Enter then presses it from anywhere, and a second Enter closes the notice.
 
+## The panel of an army
+
+While your party is in an army, your own or another lord's, the map shows a panel with the
+army's numbers and its parties. The game made it for the mouse alone. The mod reads it to
+you as a list. Time stands still while the list is open, and goes on as before when it
+closes.
+
+In an army Slash opens a short list of two rows, on the map and from a menu: "Notices, 3"
+and "Army". Space or Enter opens the one you are on, the notices (see "Notices on the map")
+or the army's panel. Slash or Escape closes the short list. Both rows are there for as long
+as you are in the army. With no notice on the map the first one reads "Notices, none".
+
+The panel reads as the screen has it, from left to right:
+
+- "Cohesion: 64". When the screen colors it as low, at 30 and below, "warning" follows.
+- "Army's Food: 1250", then "Troops in Army: 812, 34 wounded".
+- The parties, the leader's first: "Derthert's Party, leader, 95". The number is that of its
+  healthy members. "On the way" marks a party that has not reached the army yet. Its ships
+  and your quests follow, where it has any.
+- Army Management, while you lead the army. Space opens it (see "Managing an army"). When
+  it is greyed out, you hear the game's reason.
+
+Press Right on a number to hear what the mouse shows over its picture: what changes the
+cohesion, for how many days the food of each party lasts, and what kinds of troops the army
+has.
+
+Space on a party opens its popup, as a click on its portrait does. It works as on a
+settlement's panel: the party's name, its lines, its actions in the game's order, and
+Close. A line can say how far away the party still is: "Distance to Army Leader: 5 hours".
+Left on any row closes the popup. These are the game's actions:
+
+- Donate Troops: opens the screen on which you give the party some of your troops.
+- Talk to Party Leader: opens the talk.
+- Show in encyclopedia: opens the page of the party's leader.
+- Dismiss from Army, while you lead the army: sends the party away. You hear the game's own
+  line, that it has left the army. The panel stays open, and you are on the party that took
+  its place.
+
+What opens something of the game's closes the panel first: you hear "Army panel closed.",
+and then what has opened. A greyed-out action says the game's reason, for example that the
+leader has to be in the same place as you.
+
+Slash or Escape closes the panel and brings you back to the map, or to the menu that you
+came from. When the army ends, the panel closes by itself.
+
 ## Notices on the map
 
 Some news comes as a small picture at the edge of the map, with a short sound: a decision
@@ -920,11 +965,16 @@ first line: "3 notices. Slash opens them."
 A notice can also end by itself, when a siege is over or a decision is made. It then leaves
 the list, and the one in its place is read.
 
+While you are in an army, Slash first opens a short list of two, the notices and the army
+(see "The panel of an army"). The line after a load says so then: "3 notices. Slash opens
+them or the army."
+
 From a menu, as in a town, Slash goes on to the notices too, behind the panel beside the
 menu, as long as there are any. The menu's hint says so: "Slash opens the settlement panel,
-then the notices." When you close the list there, you hear the menu's title again. Under a
-menu the game's camera stays where it is, so a notice that would only move it says "No
-action here."
+then the notices." In an army it goes on to the short list, with notices or without: "then
+the notices or the army." When you close the list there, you hear the menu's title again.
+Under a menu the game's camera stays where it is, so a notice that would only move it says
+"No action here."
 
 ## An offer of marriage
 
@@ -1145,7 +1195,7 @@ the hint leaves it out. With Shift it is another key, which turns to the map: "F
 to the map, and back" says more. While the panel has the keys, Tab chooses the menu's way
 out just the same; Slash is the key back to the menu. The hint names Slash only where a
 panel stands beside the menu, the settlement panel or in an encounter the encounter panel,
-and where the map has notices (see "Notices on the map").
+and where the map has notices or you are in an army (see "Notices on the map").
 When one menu turns into another, as when you go from the town into its keep, you
 hear the new text and then only the keys that changed: "Tab chooses Back to town center."
 The panel starts with the settlement's name, as the top of the screen shows it. A
@@ -2561,7 +2611,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave", and in every menu over the map Shift plus Tab turns to the map.
 - H and Shift plus H: the next and the previous heading.
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
-- Slash: moves between a screen's panels, and from a menu on to the map's notices. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
+- Slash: moves between a screen's panels, and from a menu on to the map's notices, in an army also to the army's panel. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Backspace: on the Controls tab of the mod's options, puts the key on the row back to its default.
 - Escape: the game's own "back" or "cancel". On a story notice that asks, its "Forget It".
@@ -2583,7 +2633,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
 - Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
-- Slash: the list of the map's notices. The same key closes it.
+- Slash: the list of the map's notices. In an army a short list of two, the notices and the army's panel. The same key closes each.
 - Shift plus Tab, in a menu: to the map's keys, and back to the menu.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result. In a menu that waits, Space on an option only chooses it.

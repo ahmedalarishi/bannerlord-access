@@ -62,6 +62,12 @@ namespace BannerlordAccess.Narration
         /// <summary>What is said as it closes: "Options closed.".</summary>
         protected abstract string SaidAsItCloses { get; }
 
+        /// <summary>
+        /// What is said as a row of its own closes it. Null for nothing, where the row goes on to
+        /// another screen of the mod's own, which says its name at once (round 160).
+        /// </summary>
+        protected virtual string? SaidAsItsRowClosesIt => SaidAsItCloses;
+
         /// <summary>The screen's own key: opens it, or closes it.</summary>
         public void Toggle()
         {
@@ -113,7 +119,7 @@ namespace BannerlordAccess.Narration
         {
             if (IsOpen && CloseAsked)
             {
-                Close();
+                Close(AnnouncementPriority.Interrupt, SaidAsItsRowClosesIt);
                 AfterItsRowClosedIt();
             }
         }
@@ -178,7 +184,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <param name="priority">Interrupt where the player closes it. Lower where something else does, so that what is being said is heard to its end.</param>
-        protected void Close(AnnouncementPriority priority)
+        protected void Close(AnnouncementPriority priority) => Close(priority, SaidAsItCloses);
+
+        private void Close(AnnouncementPriority priority, string? said)
         {
             if (!IsOpen)
             {
@@ -189,7 +197,10 @@ namespace BannerlordAccess.Narration
             try
             {
                 OnClosing();
-                _speech.Announce(SaidAsItCloses, priority);
+                if (said != null)
+                {
+                    _speech.Announce(said, priority);
+                }
 
                 // Taken off the stack while it still counts as open, so that the screen
                 // underneath says its name again (the hearing quiz's lesson, round 106).

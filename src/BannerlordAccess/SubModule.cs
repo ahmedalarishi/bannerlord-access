@@ -143,6 +143,7 @@ namespace BannerlordAccess
                     new Abstractions.Adapters.MapTravelAdapter(_log),
                     new Abstractions.Adapters.MapLookupAdapter(_log),
                     mapNotices,
+                    new Abstractions.Adapters.ArmyPanelAdapter(_log),
                     new Hooks.PortraitLockSentry(_log),
                     new Abstractions.Adapters.WaitMenuAdapter(_log),
                     new Abstractions.Adapters.PlayerSiegeAdapter(_log),

@@ -56,7 +56,7 @@ namespace BannerlordAccess.Tests.Narration
             {
                 ListPropertyName = "Options",
                 ItemTextProperty = "Name",
-                FurtherList = new FurtherList("notices", () => _hasRows(), () => _opened++),
+                FurtherList = new FurtherList(() => _hasRows() ? "notices" : null, () => _opened++),
             });
             registry.Register(typeof(FakePanel).FullName!, new ScreenDescriptor("Settlement panel")
             {

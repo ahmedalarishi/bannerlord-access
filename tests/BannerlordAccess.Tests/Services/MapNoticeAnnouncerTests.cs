@@ -65,13 +65,24 @@ namespace BannerlordAccess.Tests.Services
             onTheMap.Add("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived.");
             var keys = new KeyBindings(KeyActions.All);
 
-            _announcer.SayHowMany(onTheMap, keys);
+            _announcer.SayHowMany(onTheMap, keys, isInAnArmy: false);
             onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
-            _announcer.SayHowMany(onTheMap, keys);
+            _announcer.SayHowMany(onTheMap, keys, isInAnArmy: false);
 
             Assert.Equal(
                 new[] { ("1 notice. Slash opens it.", AnnouncementPriority.High), ("2 notices. Slash opens them.", AnnouncementPriority.High) },
                 _speech.Announced);
+        }
+
+        [Fact]
+        public void AfterALoadInAnArmy_TheLineNamesTheArmyToo()
+        {
+            var onTheMap = new FakeMapNotices();
+            onTheMap.Add("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived.");
+
+            _announcer.SayHowMany(onTheMap, new KeyBindings(KeyActions.All), isInAnArmy: true);
+
+            Assert.Equal(new[] { ("1 notice. Slash opens it or the army.", AnnouncementPriority.High) }, _speech.Announced);
         }
 
         [Theory]
@@ -79,7 +90,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(false)]
         public void WithNoneOnTheMap_NothingIsSaid(bool theyCanBeRead)
         {
-            _announcer.SayHowMany(new FakeMapNotices { CanBeRead = theyCanBeRead }, new KeyBindings(KeyActions.All));
+            _announcer.SayHowMany(new FakeMapNotices { CanBeRead = theyCanBeRead }, new KeyBindings(KeyActions.All), isInAnArmy: false);
 
             Assert.Empty(_speech.Announced);
         }

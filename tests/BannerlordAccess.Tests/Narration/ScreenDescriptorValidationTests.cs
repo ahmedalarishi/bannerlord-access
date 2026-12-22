@@ -459,7 +459,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AFurtherListBelongsToAScreen_AndNotToItsPanelOrToAnOverlay()
         {
-            var further = new FurtherList("notices", () => true, () => { });
+            var further = new FurtherList(() => "notices", () => { });
             ScreenDescriptor panel = ListScreen();
             panel.SidePanelOf = "Menu";
             panel.FurtherList = further;

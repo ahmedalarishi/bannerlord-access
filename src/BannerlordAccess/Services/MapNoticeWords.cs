@@ -11,9 +11,6 @@ namespace BannerlordAccess.Services
         /// <summary>The list's name.</summary>
         internal const string List = "Notices";
 
-        /// <summary>The list as a hint names it: "Slash opens the notices."</summary>
-        internal const string InAHint = "notices";
-
         internal const string None = "No notices.";
 
         /// <summary>The game's notices could not be read; the log says why.</summary>
@@ -60,15 +57,17 @@ namespace BannerlordAccess.Services
         /// The one line after a load: how many notices stand, and the key that opens them, which
         /// is the player's. Empty where there is none.
         /// </summary>
-        internal static string HowMany(int count, KeyBindings keys) => count < 1 ? string.Empty : KeySentence.Say(keys, new[]
+        /// <param name="isInAnArmy">The key opens the short list of the two then (<see cref="NoticesOrArmyWords"/>), so the line names the army too.</param>
+        internal static string HowMany(int count, KeyBindings keys, bool isInAnArmy) => count < 1 ? string.Empty : KeySentence.Say(keys, new[]
         {
             KeySentence.Plain(count == 1 ? "1 notice." : $"{count} notices."),
-            KeySentence.Of(MapActions.Notices, count == 1 ? "{0} opens it." : "{0} opens them."),
+            KeySentence.Of(MapActions.Notices, (count == 1 ? "{0} opens it" : "{0} opens them") + (isInAnArmy ? " or the army." : ".")),
         });
 
         /// <summary>What the list says after its name.</summary>
-        internal static string InTheList(int count) =>
-            count < 1 ? None : count == 1 ? "1." : $"{count}, the newest first.";
+        /// <param name="count">Null where the game's notices could not be read.</param>
+        internal static string InTheList(int? count) =>
+            count == null ? NotAvailable : count < 1 ? None : count == 1 ? "1." : $"{count}, the newest first.";
 
         /// <summary>The list's keys. Once the last notice is put away, only the way out is left.</summary>
         internal static string Hint(int count) =>

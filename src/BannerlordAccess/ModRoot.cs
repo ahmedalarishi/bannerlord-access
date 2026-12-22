@@ -71,8 +71,13 @@ namespace BannerlordAccess
         private readonly MapStatusHotkeys _mapStatusHotkeys;
         private readonly MapNoticeAnnouncer _mapNotices;
         private readonly IMapNotices _noticesOnTheMap;
+        private readonly IArmyPanel _army;
         private readonly MapNoticesScreen _noticesList;
-        private readonly OwnScreenHotkeys _noticesHotkeys;
+        private readonly ArmyPanelScreen _armyPanel;
+        private readonly NoticesOrArmyScreen _noticesOrArmy;
+
+        /// <summary>The screens of the mod's own that Slash leads to on the campaign map, each with its keys.</summary>
+        private readonly (OwnScreen Screen, OwnScreenHotkeys Keys)[] _bySlash;
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTimeHotkeys _mapTimeHotkeys;
         private readonly SiegeWatch _siegeWatch;
@@ -152,6 +157,7 @@ namespace BannerlordAccess
             IMapTravelProvider mapTravel,
             IMapLookupProvider mapLookup,
             IMapNotices mapNotices,
+            IArmyPanel army,
             IStuckLockSentry stuckLockSentry,
             IWaitMenu waitMenu,
             IPlayerSiege playerSiege,
@@ -178,6 +184,7 @@ namespace BannerlordAccess
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _location = location ?? throw new ArgumentNullException(nameof(location));
             _noticesOnTheMap = mapNotices ?? throw new ArgumentNullException(nameof(mapNotices));
+            _army = army ?? throw new ArgumentNullException(nameof(army));
 
             // The keys (rounds 146 and 148): one reader for all the key tables, the modes in
             // which a key is the mod's alone, and the filter that keeps such a key from the
@@ -232,7 +239,8 @@ namespace BannerlordAccess
             }
 
             var registry = new ScreenDescriptorRegistry();
-            var notices = new FurtherList(MapNoticeWords.InAHint, () => mapNotices.Standing()?.Count > 0, () => _noticesList!.Toggle());
+            var notices = new FurtherList(
+                () => NoticesOrArmyWords.InAHint(mapNotices.Standing()?.Count ?? 0, IsInAnArmy), () => WhatSlashOpens.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
                 playerSiege.Read, notices, keepsTheMapTurn: () => Keys.IsTheModsAlone(MapActions.TurnToTheMap));
@@ -241,6 +249,8 @@ namespace BannerlordAccess
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             registry.Register(typeof(MapNoticesScreen).FullName!, MapNoticesScreen.CreateDescriptor());
+            registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor());
+            registry.Register(typeof(NoticesOrArmyScreen).FullName!, NoticesOrArmyScreen.CreateDescriptor());
             Catalog = registry;
 
             _speechController = new SpeechController(speech, _clock, _log, outputCost);
@@ -405,14 +415,15 @@ namespace BannerlordAccess
             _controls = new ControlsTab(
                 bindings, modes, input, _screenReader, _log, choices => writeKeys(KeyFile.Write(choices, bindings.Actions)),
                 gameKeyNames.Of, gameKeyOptions ?? throw new ArgumentNullException(nameof(gameKeyOptions)), gameKeyNames.Of);
+            Action<OwnScreen> OntoTheStackAs(string movie) => shown => coordinator.OnMovieLoaded(movie, shown, () => true, () => shown.IsOpen);
             _modOptions = new ModOptionsScreen(
                 store,
                 _controls,
                 _screenReader,
                 _log,
                 _modalHost,
-                shown => coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
-                hidden => coordinator.OnMovieReleased(hidden),
+                OntoTheStackAs("ModOptions"),
+                coordinator.OnMovieReleased,
                 _soundCheck.EnsureOpen,
                 // A newly chosen sound, once, five meters straight ahead.
                 cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
@@ -420,20 +431,21 @@ namespace BannerlordAccess
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
             _modOptionsHotkeys = new OwnScreenHotkeys(Keys, _modOptions, AnywhereActions.Options);
 
-            // The list of the map's notices (round 158): Slash on the open map, and from a menu
-            // behind its panel. It has the keyboard and stops the time as the options do.
+            // Slash on the open map, and from a menu behind its panel: the list of the map's notices
+            // (round 158), and in an army a short list of these and the army's panel (round 160).
+            // Each has the keyboard and stops the time as the options do, one at a time.
             _noticesList = new MapNoticesScreen(
-                mapNotices,
-                new KeyQuestion(input, modes),
-                _screenReader,
-                _log,
-                _modalHost,
-                shown => coordinator.OnMovieLoaded("MapNotices", shown, () => true, () => shown.IsOpen),
-                hidden => coordinator.OnMovieReleased(hidden),
-                WhatHasTheKeyboard,
-                () => coordinator.IsOnTop(_noticesList!));
-            _noticesHotkeys = new OwnScreenHotkeys(
-                Keys, _noticesList, MapActions.Notices, OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach), ScreenActions.NextPanel);
+                mapNotices, new KeyQuestion(input, modes), _screenReader, _log, _modalHost,
+                OntoTheStackAs("MapNotices"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_noticesList!));
+            _armyPanel = new ArmyPanelScreen(
+                army, _screenReader, _log, _modalHost,
+                OntoTheStackAs("ArmyPanel"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_armyPanel!));
+            _noticesOrArmy = new NoticesOrArmyScreen(
+                mapNotices, _noticesList.Toggle, _armyPanel.Toggle, _screenReader, _log, _modalHost,
+                OntoTheStackAs("NoticesOrArmy"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_noticesOrArmy!));
+            Func<bool> onTheOpenMap = OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach);
+            _bySlash = new OwnScreen[] { _noticesOrArmy, _noticesList, _armyPanel }.Select(screen => (screen, new OwnScreenHotkeys(
+                Keys, screen, MapActions.Notices, () => onTheOpenMap() && WhatSlashOpens == screen, ScreenActions.NextPanel))).ToArray();
 
             // The console (round 149): Alt plus Tilde, the game's own key for it. The engine
             // opens its silent window for that key and hides the keys from the game. The watch
@@ -611,7 +623,7 @@ namespace BannerlordAccess
                     _travelNavigator.Forget();
                     _partiesInSight.Forget();
                     _screenReader.Announce(MapHint.Arrival(Bindings), AnnouncementPriority.High);
-                    _mapNotices.SayHowMany(_noticesOnTheMap, Bindings);
+                    _mapNotices.SayHowMany(_noticesOnTheMap, Bindings, IsInAnArmy);
                 }
 
                 long keysStarted = _keyPressTiming.Start();
@@ -674,8 +686,11 @@ namespace BannerlordAccess
                 _modOptionsHotkeys.Tick();
                 _modOptions.Tick();
                 FinishOptionsCheck();
-                _noticesHotkeys.Tick();
-                _noticesList.Tick();
+                foreach ((OwnScreen screen, OwnScreenHotkeys keys) in _bySlash)
+                {
+                    keys.Tick();
+                    screen.Tick();
+                }
 
                 // The console: the key that the engine hides, then its own keys while it is up.
                 if (_engineConsoleWatch.Tick(_console.IsUp))
@@ -806,7 +821,11 @@ namespace BannerlordAccess
         internal void CloseScreens()
         {
             _modOptions.Close();
-            _noticesList.Close();
+            foreach ((OwnScreen screen, _) in _bySlash)
+            {
+                screen.Close();
+            }
+
             _modalHost.Release();
         }
 
@@ -854,6 +873,15 @@ namespace BannerlordAccess
         private string? InTheConsolesWay() =>
             _screens.IsLoading ? ScreenRefusals.TheGameIsLoading("The console") : WhatHasTheKeyboard();
 
+        /// <summary>Whether the player's party is in an army: the map has the army's panel then (round 160).</summary>
+        private bool IsInAnArmy => _army.Shown() != null;
+
+        /// <summary>
+        /// What Slash opens on the campaign map, and from a menu behind its panel. The owner's choice
+        /// (round 160): the notices, and in an army a short list of the notices and the army's panel.
+        /// </summary>
+        private OwnScreen WhatSlashOpens => IsInAnArmy ? _noticesOrArmy : _noticesList;
+
         /// <summary>
         /// Why no screen of the mod's own opens now, as the sentence that asks to close something
         /// first, or null: another one of them is open, and one at a time has the keyboard, or a
@@ -864,6 +892,8 @@ namespace BannerlordAccess
             _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
             : _modOptions.IsOpen ? ScreenRefusals.TheOptionsAreOpen
             : _noticesList.IsOpen ? ScreenRefusals.TheNoticesAreOpen
+            : _armyPanel.IsOpen ? ScreenRefusals.TheArmyPanelIsOpen
+            : _noticesOrArmy.IsOpen ? ScreenRefusals.TheShortListIsOpen
             : _console.IsUp ? ScreenRefusals.TheConsoleIsOpen
             : Coordinator.StoryNoticeRefusal;
 

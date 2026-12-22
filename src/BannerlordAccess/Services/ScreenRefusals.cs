@@ -12,6 +12,10 @@ namespace BannerlordAccess.Services
         internal const string TheOptionsAreOpen = "Close the options first.";
         internal const string TheConsoleIsOpen = "Close the console first.";
         internal const string TheNoticesAreOpen = "Close the notices first.";
+        internal const string TheArmyPanelIsOpen = "Close the army panel first.";
+
+        /// <summary>The short list of the notices and the army's panel.</summary>
+        internal const string TheShortListIsOpen = "Close this list first.";
 
         /// <param name="wayOn">What takes the player on from the notice, as a sentence (StoryNoticeWords).</param>
         internal static string AStoryNoticeIsUp(string wayOn) => $"A story notice is up. {wayOn}";

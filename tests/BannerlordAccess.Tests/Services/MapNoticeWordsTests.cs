@@ -99,7 +99,17 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(5, "5 notices. Slash opens them.")]
         public void HowManyThereAre_AndTheKeyThatOpensThem(int count, string line)
         {
-            Assert.Equal(line, MapNoticeWords.HowMany(count, new KeyBindings(KeyActions.All)));
+            Assert.Equal(line, MapNoticeWords.HowMany(count, new KeyBindings(KeyActions.All), isInAnArmy: false));
+        }
+
+        /// <summary>In an army the key opens a short list of the two (round 160), so the line names both.</summary>
+        [Theory]
+        [InlineData(0, "")]
+        [InlineData(1, "1 notice. Slash opens it or the army.")]
+        [InlineData(3, "3 notices. Slash opens them or the army.")]
+        public void HowManyThereAre_InAnArmy_NamesTheArmyToo(int count, string line)
+        {
+            Assert.Equal(line, MapNoticeWords.HowMany(count, new KeyBindings(KeyActions.All), isInAnArmy: true));
         }
 
         /// <summary>The key is the player's: another one is named, and none where they gave it away.</summary>
@@ -108,20 +118,21 @@ namespace BannerlordAccess.Tests.Services
         {
             var bindings = new KeyBindings(KeyActions.All);
             bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
-            Assert.Equal("1 notice. N opens it.", MapNoticeWords.HowMany(1, bindings));
-            Assert.Equal("3 notices. N opens them.", MapNoticeWords.HowMany(3, bindings));
+            Assert.Equal("1 notice. N opens it.", MapNoticeWords.HowMany(1, bindings, isInAnArmy: false));
+            Assert.Equal("3 notices. N opens them.", MapNoticeWords.HowMany(3, bindings, isInAnArmy: false));
 
             bindings.Choose(KeyChoices.None.WithNoKey(MapActions.Notices.Slots[0]));
-            Assert.Equal("3 notices.", MapNoticeWords.HowMany(3, bindings));
+            Assert.Equal("3 notices.", MapNoticeWords.HowMany(3, bindings, isInAnArmy: false));
         }
 
         // ---- the list ----
 
         [Theory]
+        [InlineData(null, "Notices not available.")]
         [InlineData(0, "No notices.")]
         [InlineData(1, "1.")]
         [InlineData(3, "3, the newest first.")]
-        public void TheListSaysHowManyItHas(int count, string words)
+        public void TheListSaysHowManyItHas(int? count, string words)
         {
             Assert.Equal(words, MapNoticeWords.InTheList(count));
         }

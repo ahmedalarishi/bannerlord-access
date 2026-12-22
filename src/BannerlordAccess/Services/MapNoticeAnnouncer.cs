@@ -24,9 +24,10 @@ namespace BannerlordAccess.Services
         /// After a load: how many notices stand on the map, and the key that opens their list, in
         /// one line behind the map's first. Nothing where there is none.
         /// </summary>
-        internal void SayHowMany(IMapNotices onTheMap, KeyBindings keys)
+        /// <param name="isInAnArmy">Whether the key opens the army's panel too, by way of a short list (round 160).</param>
+        internal void SayHowMany(IMapNotices onTheMap, KeyBindings keys, bool isInAnArmy)
         {
-            string howMany = MapNoticeWords.HowMany(onTheMap.Standing()?.Count ?? 0, keys);
+            string howMany = MapNoticeWords.HowMany(onTheMap.Standing()?.Count ?? 0, keys, isInAnArmy);
             if (howMany.Length > 0)
             {
                 _screenReader.Announce(howMany, AnnouncementPriority.High);

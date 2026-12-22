@@ -16,8 +16,9 @@ namespace BannerlordAccess.Input
     /// A row of the screen's own that closes it follows the same rule: it asks, and the screen
     /// closes once Space and Enter are up.
     ///
-    /// The options open anywhere. The map's notices (round 158) open by their key on the open map
-    /// alone, where it is no other key's, and under a menu by the screens' own table.
+    /// The options open anywhere. The map's notices (round 158), and in an army the short list of
+    /// these and the army's panel (round 160), open by their key on the open map alone, where it is
+    /// no other key's, and under a menu by the screens' own table.
     ///
     /// While a dialog of the game is over the screen, the keys are the dialog's: neither
     /// key closes the screen underneath it.

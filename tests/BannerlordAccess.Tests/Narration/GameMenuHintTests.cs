@@ -57,17 +57,17 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void WithNoticesOnTheMap_SlashGoesOnToThem_AndWithoutThemTheHintIsAsBefore()
         {
-            bool thereAreNotices = true;
+            string? behindThePanel = "notices";
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
             KnownScreens.RegisterAll(
-                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList("notices", () => thereAreNotices, () => { }));
+                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList(() => behindThePanel, () => { }));
             _menu.MenuContext.GameMenu.OverlayType = FakeMenuOverlayType.SettlementWithBoth;
             string Now() => Sentences.Join(registry.Find(Screen)!.AttachHintParts!(_menu, Log));
 
             Assert.Equal("Slash opens the settlement panel, then the notices.", Now());
 
-            thereAreNotices = false;
+            behindThePanel = null;
             Assert.Equal("Slash opens the settlement panel.", Now());
         }
 

@@ -39,6 +39,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
         private readonly FakePlayerSiege _siege = new FakePlayerSiege();
         private readonly FakeMapNotices _onTheMap = new FakeMapNotices();
+        private readonly FakeArmyPanel _army = new FakeArmyPanel();
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
         private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
@@ -82,6 +83,7 @@ namespace BannerlordAccess.Tests
             _travel,
             new FakeMapLookupProvider(),
             _onTheMap,
+            _army,
             new FakeStuckLockSentry(),
             _waitMenu,
             _siege,
@@ -1476,12 +1478,15 @@ namespace BannerlordAccess.Tests
             Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last());
         }
 
-        [Fact]
-        public void Off_the_map_Slash_opens_no_notices()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Off_the_map_Slash_opens_no_notices(bool isInAnArmy)
         {
             OpenTheNotices();
             Tap(Key.Escape);
             _location.IsOnCampaignMap = false;
+            _army.OnTheMap = isInAnArmy ? new FakeArmyOverlay() : null;
 
             Tap(Key.Slash);
 
@@ -1489,10 +1494,13 @@ namespace BannerlordAccess.Tests
             Assert.Equal("Notices closed.", Spoken.Last());
         }
 
-        /// <summary>Enter closes a story notice, so the list does not come between.</summary>
-        [Fact]
-        public void The_notices_do_not_open_over_a_story_notice_and_say_so()
+        /// <summary>Enter closes a story notice, so the list does not come between, nor the short one of an army.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void The_notices_do_not_open_over_a_story_notice_and_say_so(bool isInAnArmy)
         {
+            _army.OnTheMap = isInAnArmy ? new FakeArmyOverlay() : null;
             _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
             _location.IsOnCampaignMap = true;
             Root.BeforeInitialScreen();
@@ -1513,6 +1521,203 @@ namespace BannerlordAccess.Tests
 
             Assert.Equal("Close the notices first.", Spoken.Last());
             Assert.Equal(1, _modalHost.Taken);
+        }
+
+        // ---- Slash in an army (round 160) ----
+
+        private const string TheShortList = "Notices or army. Up and Down browse, Space opens. Escape closes.";
+
+        /// <summary>The player's party is in an army, and two notices stand on the map: Slash, and then as many presses of Down.</summary>
+        private void OpenTheShortList(int goDown = 0)
+        {
+            _army.OnTheMap = new FakeArmyOverlay();
+            OpenTheNotices();
+            Assert.Equal(TheShortList, Spoken.Last());
+            for (int down = 0; down < goDown; down++)
+            {
+                Tap(Key.Down);
+            }
+        }
+
+        [Fact]
+        public void In_an_army_Slash_opens_a_short_list_whose_first_row_is_the_notices()
+        {
+            OpenTheShortList(goDown: 1);
+            Assert.Equal("Notices, 2, 1 of 2", Spoken.Last());
+            int before = Spoken.Count;
+
+            Tap(Key.Space);
+            NextFrame();
+
+            Assert.Equal(
+                new[] { "Notices. 2, the newest first. Up and Down browse. Space opens a notice, U puts it away. Escape closes." }, Spoken.Skip(before));
+            Assert.True(_modalHost.IsHeld);
+            Tap(Key.Escape);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("Notices closed.", Spoken.Last());
+        }
+
+        [Theory]
+        [InlineData(Key.Slash)]
+        [InlineData(Key.Escape)]
+        public void Its_second_row_is_the_armys_panel_and_from_there_the_way_out_is_the_map(Key wayOut)
+        {
+            OpenTheShortList(goDown: 2);
+            Assert.Equal("Army, 2 of 2", Spoken.Last());
+            int before = Spoken.Count;
+
+            Tap(Key.Enter);
+            NextFrame();
+
+            Assert.StartsWith("Army panel. Browse the army's numbers and parties. ", Assert.Single(Spoken.Skip(before)));
+            Assert.True(_modalHost.IsHeld);
+            Tap(wayOut);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("Army panel closed.", Spoken.Last());
+        }
+
+        [Theory]
+        [InlineData(Key.Slash)]
+        [InlineData(Key.Escape)]
+        public void Slash_and_Escape_close_the_short_list_and_nothing_else_opens(Key key)
+        {
+            OpenTheShortList();
+            int before = Spoken.Count;
+
+            Tap(key);
+            NextFrame();
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(new[] { "Closed." }, Spoken.Skip(before));
+        }
+
+        [Fact]
+        public void Out_of_the_army_again_Slash_opens_the_notices_at_once()
+        {
+            OpenTheShortList();
+            Tap(Key.Escape);
+            _army.OnTheMap = null;
+
+            Tap(Key.Slash);
+
+            Assert.StartsWith("Notices. 2, the newest first. ", Spoken.Last());
+        }
+
+        /// <summary>
+        /// The game shows the army's panel under a menu too, and a member of an army is in one
+        /// nearly all the time, the wait with the army. So Slash there goes on to the short list,
+        /// with a notice or without.
+        /// </summary>
+        [Fact]
+        public void In_an_army_a_menus_Slash_goes_on_to_the_short_list_and_what_it_opened_leads_back_to_the_menu()
+        {
+            _army.OnTheMap = new FakeArmyOverlay();
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            Assert.Equal(
+                "Town Center. You have arrived. Up and down browse options, Space selects. Slash opens the notices or the army. Tab chooses Leave.",
+                Spoken.Last());
+
+            Tap(Key.Slash);
+            Assert.Equal(TheShortList, Spoken.Last());
+            Tap(Key.Down);
+            Assert.Equal("Notices, none, 1 of 2", Spoken.Last());
+            Tap(Key.Space);
+            Assert.Equal("No notices.", Spoken.Last());
+            Tap(Key.Down);
+            Tap(Key.Space);
+            Assert.StartsWith("Army panel. ", Spoken.Last());
+
+            Tap(Key.Slash);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(new[] { "Army panel closed.", "Town Center" }, Spoken.Skip(Spoken.Count - 2));
+        }
+
+        /// <summary>The line stays true: the key opens the short list there, and not the notices at once.</summary>
+        [Fact]
+        public void After_a_load_in_an_army_the_line_on_the_notices_names_the_army_too()
+        {
+            _army.OnTheMap = new FakeArmyOverlay();
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            Root.BeforeInitialScreen();
+
+            Root.MapScreenPushed();
+            NextFrame();
+
+            Assert.Equal("1 notice. Slash opens it or the army.", Spoken.Last());
+        }
+
+        /// <summary>One screen of the mod's own at a time has the keyboard.</summary>
+        [Theory]
+        [InlineData(0, "Close this list first.")]
+        [InlineData(1, "Close the notices first.")]
+        [InlineData(2, "Close the army panel first.")]
+        public void The_options_do_not_open_over_what_Slash_opened_in_an_army(int row, string refusal)
+        {
+            OpenTheShortList(goDown: row);
+            if (row > 0)
+            {
+                Tap(Key.Space);
+            }
+
+            PressTheOptionsKey();
+
+            Assert.Equal(refusal, Spoken.Last());
+            Assert.True(_modalHost.IsHeld);
+        }
+
+        /// <summary>Each of the three goes when the game brings up a screen of its own, so that there is one screen and the keys are that screen's.</summary>
+        [Theory]
+        [InlineData(0, "Closed.")]
+        [InlineData(1, "Notices closed.")]
+        [InlineData(2, "Army panel closed.")]
+        public void What_Slash_opened_in_an_army_goes_when_the_game_puts_a_screen_over_it(int row, string said)
+        {
+            OpenTheShortList(goDown: row);
+            if (row > 0)
+            {
+                Tap(Key.Space);
+            }
+
+            int before = Spoken.Count;
+            TheGameLoads(GameMenu, ATownsMenu());
+            NextFrame();
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Contains(said, Spoken.Skip(before));
+        }
+
+        /// <summary>The game holds its time still while a party's popup is open: none is left open behind the mod.</summary>
+        [Fact]
+        public void At_the_end_the_armys_panel_closes_with_the_popup_that_is_open_on_it()
+        {
+            OpenTheShortList(goDown: 2);
+            Tap(Key.Space);
+            Tap(Key.End);
+            Tap(Key.Space);
+            var army = (FakeArmyOverlay)_army.OnTheMap!;
+            Assert.True(army.TimeHeld);
+
+            Root.CloseScreens();
+
+            // Before any further frame: in one, a screen without the keyboard would close by itself.
+            Assert.False(_modalHost.IsHeld);
+            Assert.False(army.TimeHeld);
+            Assert.Contains("Army panel closed.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void At_the_end_the_short_list_closes()
+        {
+            OpenTheShortList();
+
+            Root.CloseScreens();
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("Closed.", Spoken.Last());
         }
 
         // ---- one press, one line (round 158) ----

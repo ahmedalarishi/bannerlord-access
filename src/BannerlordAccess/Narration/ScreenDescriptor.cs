@@ -802,7 +802,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A list of the mod's own that Slash goes on to behind the screen's side panels, or at
-        /// once where it has none (round 158): a menu of the map's goes on to the map's notices.
+        /// once where it has none (round 158): a menu of the map's goes on to the map's notices, and
+        /// in an army to the short list of these and the army's panel (round 160).
         /// The screen's hint, and its panels', name it with FurtherList.NameNow.
         /// </summary>
         internal FurtherList? FurtherList { get; set; }

@@ -41,7 +41,8 @@ namespace BannerlordAccess.Narration
         /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back. A hint that names
         /// a key a player can change names the player's, from <paramref name="keys"/> (round 153).
         /// The siege's menu asks <paramref name="readSiege"/> how far the camp is (round 158).
-        /// From a menu Slash goes on to the map's notices, <paramref name="notices"/> (round 158).
+        /// From a menu Slash goes on to <paramref name="notices"/>: the map's notices (round 158), and
+        /// in an army the choice between these and the army's panel (round 160).
         /// From one that waits the player can turn to the map's keys where
         /// <paramref name="keepsTheMapTurn"/> says that the key for it is the mod's alone (round 158).
         /// </summary>
