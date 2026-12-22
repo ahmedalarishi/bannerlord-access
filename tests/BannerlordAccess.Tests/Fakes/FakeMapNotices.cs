@@ -43,6 +43,7 @@ namespace BannerlordAccess.Tests.Fakes
             HasToBeOpened = notice.HasToBeOpened,
             HasNoClick = notice.HasNoClick,
             IsUnderAMenu = notice.IsUnderAMenu,
+            IsWithoutAKingdom = notice.IsWithoutAKingdom,
         }).ToList();
 
         public bool Open(MapNotice notice) => Act(notice, Opened);

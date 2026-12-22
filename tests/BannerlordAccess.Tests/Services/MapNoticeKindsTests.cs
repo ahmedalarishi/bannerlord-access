@@ -132,6 +132,25 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(MapNoticeKinds.HasAnAction(notice));
         }
 
+        /// <summary>
+        /// The click of these opens the kingdom screen, which the game opens for a player with a
+        /// kingdom only, and says nothing of it. A clan of its own can have a war all the same.
+        /// </summary>
+        [Theory]
+        [InlineData("WarMapNotification")]
+        [InlineData("PeaceMapNotification")]
+        [InlineData("TributeFinishedMapNotification")]
+        [InlineData("ArmyDispersionMapNotification")]
+        public void AClickThatOpensTheKingdom_DoesNothingWithoutOne(string kind)
+        {
+            MapNotice notice = ANotice(kind);
+            notice.IsUnderAMenu = true;
+            Assert.True(MapNoticeKinds.HasAnAction(notice));
+
+            notice.IsWithoutAKingdom = true;
+            Assert.False(MapNoticeKinds.HasAnAction(notice));
+        }
+
         /// <summary>The text is all there is of these. The vassal's offer is taken up in a talk, as its own text says.</summary>
         [Theory]
         [InlineData("VassalOfferMapNotification")]
@@ -143,19 +162,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(MapNoticeKinds.HasAnAction(ANotice(kind)));
         }
 
-        /// <summary>Every other one opens a screen, a dialog or a scene, under a menu too. A kind the table does not know is taken for one of them.</summary>
+        /// <summary>
+        /// Every other one opens a screen, a dialog or a scene, under a menu too and without a
+        /// kingdom. A kind the table does not know is taken for one of them.
+        /// </summary>
         [Fact]
-        public void EveryOtherKind_OpensSomething_UnderAMenuToo()
+        public void EveryOtherKind_OpensSomething_WhereverThePlayerIs()
         {
             string[] others = MapNoticeKinds.All.Select(kind => kind.Name)
                 .Except(NamedBy(nameof(AClickThatMovesTheCamera_DoesNothingUnderAMenu)))
+                .Except(NamedBy(nameof(AClickThatOpensTheKingdom_DoesNothingWithoutOne)))
                 .Except(NamedBy(nameof(SomeKindsHaveNoClick)))
                 .Append("SomethingNewMapNotification")
                 .ToArray();
 
             Assert.Contains("PeaceOfferMapNotification", others);
             Assert.All(others, kind => Assert.True(
-                MapNoticeKinds.HasAnAction(new MapNotice(kind, "A title", "A text.") { IsUnderAMenu = true }), kind));
+                MapNoticeKinds.HasAnAction(new MapNotice(kind, "A title", "A text.") { IsUnderAMenu = true, IsWithoutAKingdom = true }), kind));
         }
 
         /// <summary>The game gives a single notice no click where there is nothing to show: a birth without its child.</summary>

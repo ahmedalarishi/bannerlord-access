@@ -74,15 +74,18 @@ namespace BannerlordAccess.Services
             new MapNoticeKind("BloodFeudEndedMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
             new MapNoticeKind("TraitChangedMapNotification", true, "no other line tells the trait"),
             new MapNoticeKind("HeirComeOfAgeMapNotification", true, "no other line says that a child is of age"),
-            new MapNoticeKind("TributeFinishedMapNotification", true, "no other line says that a tribute has ended"),
-            new MapNoticeKind("ArmyDispersionMapNotification", true, "the message log has it only where the player is in the army, and there is no notice then"),
+            new MapNoticeKind("TributeFinishedMapNotification", true, "no other line says that a tribute has ended") { Click = MapNoticeClick.OpensTheKingdom },
+            new MapNoticeKind("ArmyDispersionMapNotification", true, "the message log has it only where the player is in the army, and there is no notice then")
+            {
+                Click = MapNoticeClick.OpensTheKingdom,
+            },
             new MapNoticeKind(NewOwner, true, "no other line says that the settlement fell to the player") { Click = MapNoticeClick.TurnsTheCamera },
 
             // ---- what another line tells ----
             new MapNoticeKind(NewOwnerKnown, false, "the game's top line, or the election, told how it came") { Click = MapNoticeClick.TurnsTheCamera },
             new MapNoticeKind(DecisionMade, false, "the message log and the game's top line have the outcome"),
-            new MapNoticeKind("WarMapNotification", false, "the message log has every declaration of war"),
-            new MapNoticeKind("PeaceMapNotification", false, "the message log has every peace"),
+            new MapNoticeKind("WarMapNotification", false, "the message log has every declaration of war") { Click = MapNoticeClick.OpensTheKingdom },
+            new MapNoticeKind("PeaceMapNotification", false, "the message log has every peace") { Click = MapNoticeClick.OpensTheKingdom },
             new MapNoticeKind("SettlementUnderSiegeMapNotification", false, "the message log and the game's top line have the siege")
             {
                 Click = MapNoticeClick.TurnsTheCamera,
@@ -113,11 +116,13 @@ namespace BannerlordAccess.Services
             text == choiceTitle || text == voteTitle ? Decision : DecisionMade;
 
         /// <summary>Whether the game's click on a notice does something as the map is now: only then does Space open it.</summary>
-        internal static bool HasAnAction(MapNotice notice)
+        internal static bool HasAnAction(MapNotice notice) => !notice.HasNoClick && Of(notice.Kind).Click switch
         {
-            MapNoticeClick click = Of(notice.Kind).Click;
-            return !notice.HasNoClick && click != MapNoticeClick.Nothing && !(click == MapNoticeClick.TurnsTheCamera && notice.IsUnderAMenu);
-        }
+            MapNoticeClick.TurnsTheCamera => !notice.IsUnderAMenu,
+            MapNoticeClick.OpensTheKingdom => !notice.IsWithoutAKingdom,
+            MapNoticeClick.Nothing => false,
+            _ => true,
+        };
 
         /// <summary>
         /// Which offer of peace this is. As the game takes its notice away, a ruler's offer is

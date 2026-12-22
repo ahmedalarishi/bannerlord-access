@@ -259,6 +259,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_notices.Opened);
         }
 
+        /// <summary>A war of a clan that belongs to no kingdom: the game has no kingdom screen for it, and its click does nothing.</summary>
+        [Fact]
+        public void AWarWithoutAKingdom_HasNothingBehindIt()
+        {
+            AWar().IsWithoutAKingdom = true;
+            Press(Key.Slash);
+            Press(Key.Down);
+
+            Assert.Equal(new[] { "No action here." }, SaidBy(Key.Space));
+            Assert.True(_screen.IsOpen);
+            Assert.Empty(_notices.Opened);
+        }
+
         [Fact]
         public void ANoticeThatTheGameDoesNotOpen_SaysSo()
         {

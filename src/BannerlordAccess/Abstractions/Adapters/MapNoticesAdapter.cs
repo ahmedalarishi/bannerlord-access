@@ -114,6 +114,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             notice.HasToBeOpened = item.ForceInspection;
             notice.HasNoClick = Part(notice.Kind, "click", false, () => HasNoClick(item));
             notice.IsUnderAMenu = underAMenu;
+            notice.IsWithoutAKingdom = Part(notice.Kind, "player's kingdom", false, () => !Hero.MainHero.MapFaction.IsKingdomFaction);
             return notice;
         }
 

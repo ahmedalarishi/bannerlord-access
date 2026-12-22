@@ -34,5 +34,8 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>A menu of the map's is up: the game's camera does not follow a click then.</summary>
         public bool IsUnderAMenu { get; set; }
+
+        /// <summary>The player belongs to no kingdom: the game opens no kingdom screen for them.</summary>
+        public bool IsWithoutAKingdom { get; set; }
     }
 }

@@ -47,6 +47,9 @@ namespace BannerlordAccess.Services
         /// <summary>It turns the map's camera to a place, and does nothing under a menu, where the camera stays.</summary>
         TurnsTheCamera,
 
+        /// <summary>It opens the kingdom screen, and does nothing for a player who belongs to no kingdom (KingdomNavigationElement).</summary>
+        OpensTheKingdom,
+
         /// <summary>Nothing: the text is all there is.</summary>
         Nothing,
     }
