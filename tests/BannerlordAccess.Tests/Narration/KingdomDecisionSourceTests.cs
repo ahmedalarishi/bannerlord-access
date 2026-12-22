@@ -102,7 +102,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Aldric, win chance 30%, sponsor Aldric, 1 of 2" }, play.SaidAt(Key.Down));
             Assert.Empty(play.SaidAt(Key.Right));
             Assert.Equal(
-                new[] { "Aldric, win chance 30%, sponsor Aldric, selected, 1 of 2. You're going to spend 250 to overrule the decision" },
+                new[] { "Aldric, win chance 30%, sponsor Aldric, selected, 1 of 2. You're going to spend 250 Influence to overrule the decision" },
                 play.SaidAt(Key.Space).Select(TextSanitizer.Sanitize));
             Assert.Empty(play.SaidAtEnter());
         }

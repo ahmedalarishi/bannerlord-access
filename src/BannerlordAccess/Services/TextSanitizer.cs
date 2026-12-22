@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace BannerlordAccess.Services
@@ -16,14 +17,18 @@ namespace BannerlordAccess.Services
         // players see a "W" picture; stripping them would silence which key a hint means.
         private static readonly Regex KeyIconTag = new Regex(
             "<img[^>]*src=\"[^\"]*Keys[\\\\/]([^\"\\\\/]+)\"[^>]*/?>", RegexOptions.Compiled);
-        // The coin's picture inside a text of the game's, its GOLD_ICON (round 152, the owner's
-        // answer): sighted players see a coin beside an amount, and the mod says the game's own
-        // word for its money there, in the game's language.
-        private static readonly Regex CoinIconTag = new Regex(
-            "<img[^>]*src=\"[^\"]*[\\\\/]Coin@2x\"[^>]*/?>", RegexOptions.Compiled);
-
-        /// <summary>The game's word for its money, its str_gold, read from the game's code, v1.5.7.</summary>
-        private static readonly GameText CoinWord = new GameText("hYgmzZJX", "Denars");
+        // The pictures inside a text of the game's that stand for a word. Sighted players see a
+        // coin beside an amount, its GOLD_ICON (round 152), and beside influence its own picture,
+        // INFLUENCE_ICON (round 158), both the owner's answers. The mod says the game's own word
+        // there, in the game's language: its str_gold, and its name for influence on the map bar,
+        // read from the game's code, v1.5.7.
+        private static readonly PictureOfAWord[] PicturesOfAWord =
+        {
+            new PictureOfAWord("Coin@2x", new GameText("hYgmzZJX", "Denars"), IsSaidRightAfter),
+            new PictureOfAWord(
+                "Influence@2x", new GameText("RVPidk5a", "Influence"),
+                (text, picture, word) => IsSaidRightAfter(text, picture, word) || NamesItsNumberBefore(text, picture, word)),
+        };
 
         private static readonly Regex CamelBoundary = new Regex("(?<=[a-z0-9])(?=[A-Z])", RegexOptions.Compiled);
         // Screen readers announce em/en dashes as the word "dash", breaking speech flow;
@@ -31,6 +36,10 @@ namespace BannerlordAccess.Services
         private static readonly Regex Dash = new Regex(@"\s*[–—]\s*", RegexOptions.Compiled);
         private static readonly Regex LineBreak = new Regex(@"\s*\n\s*", RegexOptions.Compiled);
         private static readonly Regex WhitespaceRun = new Regex(@"\s+", RegexOptions.Compiled);
+        // A number that stands behind its sentence, in brackets or after a colon, up to the end.
+        private static readonly Regex NumberBehindASentence = new Regex(@"[:\uFF1A(\uFF08]\s*[+-]?\s*\d+(?:[.,]\d+)*\s*$", RegexOptions.Compiled);
+        private static readonly Regex UpToTheLastNumber = new Regex(@"^.*\d", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex Letters = new Regex(@"\p{L}+", RegexOptions.Compiled);
         // GameTexts.FindText's placeholder for strings TaleWorlds never wrote (many
         // troops have no encyclopedia description): a developer error message is never
         // information — drop it wherever it appears.
@@ -48,7 +57,11 @@ namespace BannerlordAccess.Services
             string result = MissingTextError.Replace(text, string.Empty);
             result = LocalizationToken.Replace(result, string.Empty);
             result = KeyIconTag.Replace(result, match => SpeakKeyName(match.Groups[1].Value));
-            result = WithTheCoinsWord(result);
+            foreach (PictureOfAWord picture in PicturesOfAWord)
+            {
+                result = WithTheWordOf(picture, result);
+            }
+
             result = RichTextTag.Replace(result, string.Empty);
             result = Dash.Replace(result, ", ");
             result = WithPeriodsAtLineBreaks(result);
@@ -57,41 +70,39 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// Each coin's picture as the game's word for its money, where it stands, asked of the
-        /// game anew each time. Where the game's sentence says that word right after the picture,
-        /// as "{AMOUNT}{GOLD_ICON} denars" does in 51 places of its code (v1.5.7), the picture
-        /// adds nothing, and the word is not said twice.
+        /// Each such picture as the game's word for it, where it stands, asked of the game anew
+        /// each time. Where the game's sentence says that word itself, the picture adds nothing,
+        /// and the word is not said twice.
         /// </summary>
-        private static string WithTheCoinsWord(string text)
+        private static string WithTheWordOf(PictureOfAWord picture, string text)
         {
-            if (text.IndexOf("Coin@2x", StringComparison.Ordinal) < 0)
+            if (text.IndexOf(picture.File, StringComparison.Ordinal) < 0)
             {
                 return text;
             }
 
-            string word = Words.Say(CoinWord);
-            return CoinIconTag.Replace(text, picture =>
+            string word = Words.Say(picture.Word);
+            return picture.Tag.Replace(text, found =>
             {
-                int after = picture.Index + picture.Length;
-                if (word.Length == 0 || SaysTheWord(text, after, word))
+                if (word.Length == 0 || picture.IsSaid(text, found, word))
                 {
                     return string.Empty;
                 }
 
-                bool spaceBefore = picture.Index > 0 && !char.IsWhiteSpace(text[picture.Index - 1]) && !IsOpening(text[picture.Index - 1]);
+                int after = found.Index + found.Length;
+                bool spaceBefore = found.Index > 0 && !char.IsWhiteSpace(text[found.Index - 1]) && !IsOpening(text[found.Index - 1]);
                 bool spaceAfter = after < text.Length && (char.IsLetterOrDigit(text[after]) || IsOpening(text[after]));
                 return (spaceBefore ? " " : string.Empty) + word + (spaceAfter ? " " : string.Empty);
             });
         }
 
         /// <summary>
-        /// Whether the next word from a place, past white space and markup, is the word: the same
-        /// letters but for an ending of up to two, as "denar" and "Denars", or German "Denare"
-        /// and "Denar"; at least three letters, or the whole of a shorter word.
+        /// Whether the next word from a picture, past white space and markup, is the word, as
+        /// "{AMOUNT}{GOLD_ICON} denars" has it in 51 places of the game's code (v1.5.7).
         /// </summary>
-        private static bool SaysTheWord(string text, int from, string word)
+        private static bool IsSaidRightAfter(string text, Match picture, string word)
         {
-            int at = from;
+            int at = picture.Index + picture.Length;
             while (at < text.Length)
             {
                 if (char.IsWhiteSpace(text[at]))
@@ -108,14 +119,44 @@ namespace BannerlordAccess.Services
                 }
             }
 
-            int end = at;
-            while (end < text.Length && char.IsLetter(text[end]))
+            Match next = Letters.Match(text, at);
+            return next.Success && next.Index == at && IsTheWord(next.Value, word);
+        }
+
+        /// <summary>
+        /// Whether the text has named the number beside a picture already, as two of the game's
+        /// sentences do (v1.5.7): "Influence Gained: + 5" and "You don't have enough influence for
+        /// this solution. (30)". There the number stands behind the sentence, after a colon or in
+        /// brackets. Inside a sentence it needs its word, whatever came before: "Each Influential
+        /// supporter provides 0.10 Influence per day", where many a language says "influential" with
+        /// the whole word in it. A line is often put together from several texts of a screen: a word
+        /// that another number follows names that one.
+        /// </summary>
+        private static bool NamesItsNumberBefore(string text, Match picture, string word)
+        {
+            string before = RichTextTag.Replace(text.Substring(0, picture.Index), string.Empty);
+            Match number = NumberBehindASentence.Match(before);
+            if (!number.Success)
             {
-                end++;
+                return false;
             }
 
+            // The whole word anywhere, for a script without spaces and a word made of two; or the
+            // word in another ending.
+            string sentence = UpToTheLastNumber.Replace(before.Substring(0, number.Index), string.Empty);
+            return sentence.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0
+                || Letters.Matches(sentence).Cast<Match>().Any(said => IsTheWord(said.Value, word));
+        }
+
+        /// <summary>
+        /// Whether these letters are the word: the same but for an ending of up to two, as "denar"
+        /// and "Denars", or German "Denare" and "Denar"; at least three letters, or the whole of a
+        /// shorter word.
+        /// </summary>
+        private static bool IsTheWord(string letters, string word)
+        {
             int stem = Math.Max(Math.Min(3, word.Length), word.Length - 2);
-            return end - at >= stem && string.Compare(text, at, word, 0, stem, StringComparison.OrdinalIgnoreCase) == 0;
+            return letters.Length >= stem && string.Compare(letters, 0, word, 0, stem, StringComparison.OrdinalIgnoreCase) == 0;
         }
 
         private static bool IsOpening(char character) => char.GetUnicodeCategory(character) == UnicodeCategory.OpenPunctuation;
@@ -154,6 +195,29 @@ namespace BannerlordAccess.Services
             }
 
             return CamelBoundary.Replace(iconName, " ");
+        }
+
+        /// <summary>A picture that the game draws inside its texts in place of a word.</summary>
+        private sealed class PictureOfAWord
+        {
+            /// <param name="file">The end of the picture's path in the game.</param>
+            /// <param name="word">The game's own word for it.</param>
+            /// <param name="isSaid">Whether the text around a picture says the word itself: the text, the picture in it, the word.</param>
+            internal PictureOfAWord(string file, GameText word, Func<string, Match, string, bool> isSaid)
+            {
+                File = file;
+                Word = word;
+                IsSaid = isSaid;
+                Tag = new Regex("<img[^>]*src=\"[^\"]*[\\\\/]" + Regex.Escape(file) + "\"[^>]*/?>", RegexOptions.Compiled);
+            }
+
+            internal string File { get; }
+
+            internal GameText Word { get; }
+
+            internal Func<string, Match, string, bool> IsSaid { get; }
+
+            internal Regex Tag { get; }
         }
     }
 }

@@ -1615,7 +1615,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Alleys (1)",
                     "Backstreet, Galend, +40",
                     "Supporters (2)",
-                    "Influential (2), +0.20",
+                    "Influential (2), +0.20 Influence",
                 },
                 Spoken(source));
         }
@@ -1773,7 +1773,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "Influential Supporters (2)",
-                    "Each Influential supporter provides 0.10 per day.",
+                    "Each Influential supporter provides 0.10 Influence per day.",
                     "Bertold",
                     "Gisela",
                 },

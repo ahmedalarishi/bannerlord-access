@@ -10,7 +10,7 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// Sets the language the mod speaks in for one test, and gives the mod's English back
     /// at its end (round 129). A language is read from the mod's own file, as the game
-    /// reads it: German, and Japanese since round 132. A test class that uses it joins
+    /// reads it: German, Japanese since round 132, Russian since round 158. A test class that uses it joins
     /// SpokenLanguageCollection; a guard holds that.
     /// </summary>
     internal sealed class SpokenLanguage : IDisposable
@@ -35,6 +35,9 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>The game's texts in Japanese, and the mod's Japanese from its file.</summary>
         public static SpokenLanguage Japanese() => FromFolder("JP");
+
+        /// <summary>The game's texts in Russian, whose words change their endings, and the mod's Russian from its file.</summary>
+        public static SpokenLanguage Russian() => FromFolder("RU");
 
         /// <summary>The language of the module's folder of that name, by the language its file is tagged with.</summary>
         private static SpokenLanguage FromFolder(string folder)

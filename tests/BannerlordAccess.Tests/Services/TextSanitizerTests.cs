@@ -8,6 +8,9 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>The coin's picture as the game puts it into its texts, its GOLD_ICON (read from the game's code, v1.5.7).</summary>
         private const string Coin = "<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">";
 
+        /// <summary>The picture of influence, its INFLUENCE_ICON, by the same source.</summary>
+        private const string Influence = "<img src=\"General\\Icons\\Influence@2x\" extend=\"5\">";
+
         [Fact]
         public void Sanitize_NullInput_ReturnsEmpty()
         {
@@ -199,10 +202,59 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(said, TextSanitizer.Sanitize(text));
         }
 
+        /// <summary>
+        /// The picture of influence inside a text of the game's is said as the game's word for it
+        /// (round 158, the owner's answer): the number stood alone before. The sentences are the
+        /// game's own forms, read from its code and its text files, v1.5.7.
+        /// </summary>
+        [Theory]
+        [InlineData("You're going to spend 40" + Influence, "You're going to spend 40 Influence")]
+        [InlineData("You're going to spend 40" + Influence + " to overrule the decision", "You're going to spend 40 Influence to overrule the decision")]
+        [InlineData("You will lose 20" + Influence, "You will lose 20 Influence")]
+        [InlineData("I want you to join my army. (40" + Influence + ")", "I want you to join my army. (40 Influence)")]
+        [InlineData("This action costs 500" + Coin + " and 100" + Influence + ".", "This action costs 500 Denars and 100 Influence.")]
+        [InlineData("You will pay 200" + Coin + ", 30" + Influence + ".", "You will pay 200 Denars, 30 Influence.")]
+        [InlineData("+0.50" + Influence, "+0.50 Influence")]
+        [InlineData("Each Influential supporter provides 0.10" + Influence + " per day.", "Each Influential supporter provides 0.10 Influence per day.")]
+        public void ThePictureOfInfluence_IsTheGamesWordForIt(string text, string said)
+        {
+            Assert.Equal(said, TextSanitizer.Sanitize(text));
+        }
+
+        /// <summary>Two of the game's sentences name influence before the number: the word is not said twice.</summary>
+        [Theory]
+        [InlineData("You don't have enough influence for this solution. (30" + Influence + ")", "You don't have enough influence for this solution. (30)")]
+        [InlineData("Influence Gained: + 5 " + Influence, "Influence Gained: + 5")]
+        [InlineData("You get 5" + Influence + " influence.", "You get 5 influence.")]
+        [InlineData("Influence Gained: <b>+ 5</b>" + Influence, "Influence Gained: + 5")]
+        public void WhereTheGamesSentenceNamesInfluenceItself_ThePictureAddsNothing(string text, string said)
+        {
+            Assert.Equal(said, TextSanitizer.Sanitize(text));
+        }
+
+        /// <summary>
+        /// Many a line is put together from several texts of the screen's. A word that has a
+        /// number of its own already names that one, and not the next.
+        /// </summary>
+        [Fact]
+        public void AnotherNumberOfInfluenceBefore_DoesNotSilenceThePicture()
+        {
+            Assert.Equal(
+                "Total Influence: 993. Your fine: 40 Influence",
+                TextSanitizer.Sanitize("Total Influence: 993. Your fine: 40" + Influence));
+        }
+
+        /// <summary>The coin keeps the rule the owner gave it in round 152: only the word right after it silences it.</summary>
+        [Fact]
+        public void TheCoin_IsSaidAlsoWhereItsWordCameBeforeTheNumber()
+        {
+            Assert.Equal("Your fine in denars: 500 Denars", TextSanitizer.Sanitize("Your fine in denars: 500" + Coin));
+        }
+
         [Fact]
         public void AnotherPictureOfTheGames_StillSaysNothing()
         {
-            Assert.Equal("40", TextSanitizer.Sanitize("40<img src=\"General\\Icons\\Influence@2x\" extend=\"7\">"));
+            Assert.Equal("40", TextSanitizer.Sanitize("40<img src=\"General\\Icons\\Morale@2x\" extend=\"7\">"));
         }
     }
 }

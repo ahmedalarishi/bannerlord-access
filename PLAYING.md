@@ -343,7 +343,8 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 - Where the game shows its coin beside an amount, the mod says the game's own word for its money, in the game's language: "Earned: 5 Denars", in German "Denar".
 - Where the game's sentence already says the word after the coin, as in "You will pay 500 denars.", you hear it once.
 - Where a text shows the picture of a key, you hear the key: "Forwards with W".
-- Other pictures inside a text, such as influence or morale, are not said yet.
+- Beside influence the game shows a picture of its own. The mod says the game's word for it: "This action costs 500 Denars and 100 Influence." Where the game's sentence has named influence already, you hear the word once: "You don't have enough influence for this solution. (30)".
+- Other pictures inside a text, such as morale, are not said yet.
 
 ## Typing text
 
@@ -1935,7 +1936,8 @@ opens are a ruler's:
 - Space chooses the focused option. There is no strength to set, so Left and Right
   do nothing.
 - Going against the option with the most support can cost you influence. The game
-  says how much as you choose: "You're going to spend 250 to overrule the decision".
+  says how much as you choose: "You're going to spend 250 Influence to overrule the
+  decision".
 - The abstain option says "We accept the popular decision".
 
 About five seconds after Enter the outcome reads as a normal dialog.
