@@ -33,7 +33,7 @@ State: done. Built in round 146 on a branch of its own, checked by the owner in 
 
 ### Stage two: keys you can change
 
-State: built in round 153, and not heard in the game yet: field tests A27 to A31. The owner's answers of round 153 are in `docs/DECISIONS.md`, under "Keys".
+State: built in round 153, and not heard in the game yet: field tests A27 to A31. The owner's answers of round 153 are in `docs/DECISIONS-KEYS.md`.
 
 Built, the groundwork:
 
@@ -128,9 +128,9 @@ State: not started.
 
 Asked when the stage comes, with the question dialog:
 
-- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS.md`. Of two choices made while building, Q97 and Q98 are answered in round 157: the decisions.
+- Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS-KEYS.md`. Of two choices made while building, Q97 and Q98 are answered in round 157: the decisions.
 - Stage four, each further key that the mod would take. Ctrl plus O is taken since round 155, so the game's taunt wheel opens with a plain O only. Still to ask: Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
-- Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
+- Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS-KEYS.md`.
 
 ## What only a run can settle
 

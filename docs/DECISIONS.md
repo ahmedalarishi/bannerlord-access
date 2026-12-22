@@ -2,7 +2,7 @@
 
 The owner's rulings and the proposals they refused, one line each, with the round that holds the reasons. Open this before proposing a key, a wording or a default: what is here is settled, and proposing it again wastes a round.
 
-What was measured or tried and decided against has a file of its own, `docs/DECIDED-AGAINST.md`, so that nobody builds it without new evidence.
+The rulings on keys have a file of their own, `docs/DECISIONS-KEYS.md`. So has what was measured or tried and decided against, `docs/DECIDED-AGAINST.md`, so that nobody builds it without new evidence.
 
 A date in brackets is from before rounds were numbered. The round's record is under `docs/history`. For a round before 88, the index `docs/history/0001-0112/README.md` names the file and the lines.
 
@@ -55,59 +55,6 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Step 7 of the plan, the wiring, may start before step 6, on its own branch, which the owner checks in the game before it is merged. [129]
 - The five screens that still call one of the game's reads directly, past a seam, go behind seams with step 8, each with its family; not on the wiring's branch. [132]
 - The mod's log keeps the graphics card's model name, which the options screen speaks: it is the maker's name for the card, names no person, and helps a diagnosis. The log stays on the player's computer until they send it. [130]
-
-## Keys
-
-- Option categories switch on Tab and Shift plus Tab. [2026-07-16]
-- Actions pressed all the time get free keys without a modifier. Rare status keys may use combinations. [2026-07-17]
-- Conversation answers are chosen by number. Space and Enter stay the game's "continue". [2026-07-17]
-- Combat on the numpad (7, 9, 8, 5, and 0 to block), with the letters J, L, I, K and H kept beside it. [26]
-- The mission's letter keys stayed as they were until the combat mode, which reshaped them in round 148. [90, 148] Keys that can be changed wait until after it. [147]
-- The status keys are F1 to F4, on the map. They are not taken over in scenes. In character creation F1 and F4 read the panel that adds up the choices, and F2 and F3 rest: the game keeps the hero at 2 in every attribute until creation ends, read from its code, v1.5.7. [86, 91, 150]
-- Shift plus G is the map click. [86]
-- Ctrl plus Space is the alternate action, and so is U. U stays the game's on screens inside a mission. [70] On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, as the game's Ctrl does with the mouse, and the alternate action is on U alone. [147]
-- M snaps onto the path, Comma faces the target, Period repeats the directions. [47]
-- Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
-- An arrow that is held goes on: through the rows, and along an amount or a slider, also in a trade. The owner's wish. The assistant's, and easily undone: the pace, which rows take one step a press, Up that stops at the first row, and the row read again on letting go. [149]
-- Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]
-- The options screen is on Ctrl plus F11, the sound check on F11. [111]
-- The hearing quiz is on Ctrl plus Shift plus F11, the owner's choice; Shift plus F11, its key since round 111, does nothing. [120]
-- In a scene, Slash sweeps everything around the player and Shift plus Slash only the enemies. The owner's choice for now; it may change later. [121]
-- Pulses have no key of their own: they are switched on the options screen. Ctrl plus Slash was offered and not taken. [143]
-- The mod is stable enough now to take over one of the game's own keys where that fits. Each case is still put to the owner. [122]
-- In the smithy, Enter does what Space does, on the focused row only, and the game's own Enter no longer forges. Shift plus Enter is the instant forge, the owner's own addition. In the window with the finished weapon Enter stays Done. [122]
-- The manual's key reference names W, A, S and D in a scene: the game's keys to walk, and what a press says while you sit. [140]
-- An input system is built in stages: every key of the mod's gets a name in one catalog; then keys a player can change, the game's own keys, keeping a key from the game, modes, and other keyboards. `docs/INPUT-SYSTEM.md` is the plan. Each later stage starts on the owner's word. [146]
-- A key is kept from the game by one filter in front of the object that the game asks for every key. A critical review weighed eight ways and came to it. A patch for each case stays for the smithy only, and each key that is taken is still put to the owner. [146]
-- The combat mode: while it is on, J, K, L, I and H are the fight's alone; while it is off they are the game's alone; the numpad fights in both. It switches by itself with the game's own mark of a fight, and by a key: Ctrl plus tilde, or one near it. The tilde alone stays the game's. [146]
-- While the combat mode is on, P and B are the mod's alone as well, to pick up and to take the next weapon. While it is off they do what they did before, and the game may act on them too. [148]
-- The combat mode comes on by itself wherever the player fights: in battles, an arena's rounds, tournaments and brawls, and also where the game's mark is stealth, in a raid on a hideout, while sneaking and in a prison break, and in the fights that have no mark, on the training field and in a quest's duel in an arena. [148]
-- A switch of the combat mode by hand holds until a fight begins or ends, or until the scene ends, and the key can be pressed again at any time. [148]
-- By the same rules, and the assistant's choice within them: a talk, a barter and a scene that is only watched leave the combat mode as it was; the deployment before a battle is no fight yet; an ambush that is discovered is a fight that begins; after a fall the fight's keys say that you are down while the mode is on, and Ctrl plus Tilde still works. Not asked one by one. [148]
-- The combat mode starts switched on. The filter came in one build with it, and measures itself there. [148]
-- The combat mode loses its row on the options screen, by the owner's word of round 153, as the Controls tab comes. A scene has modes: regular play, the combat mode, and later the troop deployment, and the Controls tab changes each mode's keys under its own heading. The combat mode comes on where you fight, and Ctrl plus Tilde switches it by hand. The filter's own off switch, for a game update that breaks it, is a line of the settings file. [148, 153]
-- Alt plus Tilde opens a console of the mod's own, which speaks, in the place of the engine's silent window. The keys are that window's: Enter runs, Tab completes, Up and Down bring back earlier commands; PageUp and PageDown read the answers. A row of the options screen gives the engine's window back. The owner's choice. The assistant's within it, and easily undone: a group of commands is said as one and Enter goes into it, five lines of a long answer, and the game paused meanwhile. [149]
-- In character creation a name is a row: Space on it opens the game's own dialog for a name, with the name in it. Enter keeps the new name, Escape the old. The dice beside the hero's name is the row "Randomize". The same for the clan's name. [150]
-- In the encyclopedia's search, Slash still types into the game's own box, and every page has the row Search at the top of its list, which opens it as well: the owner's ask. Down goes to the results and Enter opens one; Right opens no result, by the owner's word. Without a match, Up and Down say what was typed, without the hint, the assistant's choice. [150]
-- In a text field of the game's the arrows are the game's own keys, and the mod says where the cursor went, as NVDA does: the letter it lands on, and "blank" past the last; with Ctrl the word from there; with Shift what came into the selection or went out of it; with Ctrl plus A the whole text. A key that moves nothing says where the cursor stands again, the assistant's choice. Up still reads the box again. The rows behind give way to these keys, so in the encyclopedia's search Right no longer opens a result. This is the game's cursor, not the mod stepping through a text. [150]
-- In a text field Home and End are the mod's, by the owner's answer to Q79: Home puts the cursor at the start and End past the last letter, at once, at any frame rate, and Shift with them, the left or the right one, selects from the cursor to there. The game's own Home and End move one letter first, and jump only right after an arrow or at more than about 66 frames a second. The filter keeps them from the game while a field has the keyboard; with the filter switched off, the mod's jump still overrides the game's move. A candidate for the options screen. [151]
-- While a battle's deployment screen is shown, Enter is the mod's alone, kept from the game by the filter: the Enter that began the battle also opened the game's event log. T and Y still open it. [150]
-- While you are held prisoner and the menu has nothing to choose, Space and the map's keys that read or look are the game's and the map's: Space pauses or runs time, 1 to 3 its speeds, and the brackets, M, Period and the zoom read the map. G, Shift plus G and Home say the game's reason. The owner's word: what a sighted captive can do works for the mod's players too. [152]
-- The mod's options screen has tabs: a first row where Left and Right switch the tab, and Tab and Shift plus Tab from anywhere. They are Sound, Scenes, Speech and Diagnostics. The screen opens on the tab used last in the session, the first time on Sound. [146]
-- A player can change the keys of the mod's actions that work anywhere, in the smithy, on the campaign map and in a scene. The keys of every menu and screen stay as they are, and so do those of the hearing quiz, the console and a text box. [153]
-- The keys are changed on the mod's options screen, on a tab of their own, Controls, the fifth, after Speech. One key a row; an action with keys of its own in a mode has a row for that mode too. [153]
-- A key chosen that another action of the mod's has: a warning says so and asks. Enter gives the key, and the other action then has no key; Escape keeps both as they were. Backspace puts a row's key back, and a row "Put all keys back" asks first. [153]
-- A key chosen that the game reads where its action works holds, after a warning in the game's own words. It is then the mod's alone there and never acts twice; the game's action has no key there until the game's options give it one. [153]
-- The game's own keys come onto the Controls tab as well, after it, so that a player can give the game's Drop Weapon another key than G. [153]
-- A new key for one of the game's actions is changed and kept as the game's own Keybindings tab does it, in the game's own key file: the game's tab shows it too, and it stays without the mod. The two ways were weighed against each other first. This replaces round 146's rule that the mod never changes the game's keys. [156]
-- A key that another action of the same group of the game's has is swapped, as the game's own tab does, after a question that names both. [156]
-- Backspace on a row of the game's puts its keyboard default back, and "Put all keys back" puts back the game's keyboard keys with the mod's. A controller's keys are never touched. [156]
-- A new key of the game's that a key of the mod's would meet names the mod's key in its question, and on Enter the mod's key has no key, as when another action of the mod's takes it. The owner's word, on Q98. [157]
-- Shift or Ctrl alone may be the key of one of the game's, as in the game's own options, after a question. It names the mod's keys held with it where the game reads that key, which then set the game's action off too, and the other side's, which leaves it alone. Alt alone holds at once: no key of the mod's uses Alt. The owner's word, on Q97, after a deeper look; round 157's record has the ways weighed. [157]
-- A player may choose F10 and the numpad's plus, minus, star, slash and period, which NVDA leaves alone while NumLock is on. Insert, F12, Delete and Backslash stay out; Backslash is the game's Sheath Weapon in a scene. Alt stays out for now: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. [153]
-- Ctrl plus O is the mod's alone in a scene, so the game's taunt wheel does not open with it; a plain O stays the game's. The owner's word, once told what each does. [155]
-- Escape in a barter calls it off in a scene too, as on the map: the owner's word. [155]
-- The keys a player chose are named in a hint as the Controls tab says them, once one of the hint's keys was changed; an action with no key is left out. The seven small choices of the Controls tab stay as built. The owner's word. [153, 155]
 
 ## Wording and what is spoken
 

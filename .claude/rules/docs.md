@@ -26,7 +26,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/FIELD-TESTS-SPECIAL.md`: its part for what waits for something special first, such as a kingdom or a tournament.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
-- `docs/DECISIONS.md`: what the owner has ruled.
+- `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-KEYS.md`: its part for keys.
 - `docs/DECIDED-AGAINST.md`: what was measured or tried, and decided against.
 - `docs/BACKLOG.md`: what could be built.
 - `docs/BACKLOG-SCREENS.md`: its part for the game's screens.

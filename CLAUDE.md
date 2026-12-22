@@ -123,7 +123,7 @@ A skill is the file `.claude/skills/<name>/SKILL.md`.
 
 - **A report from the game**: the skill `field-report`, then `docs/FIELD-TESTS.md`.
 - **Proposing what to build next**: `docs/BACKLOG.md`, `docs/OPEN-QUESTIONS.md`, and the plan of December 2026, which is done, `docs/PLAN-2026-12.md`.
-- **A key, a wording or a default**: `docs/DECISIONS.md` first, so nothing settled is proposed again. For a key also `docs/KEYS.md`.
+- **A key, a wording or a default**: `docs/DECISIONS.md` first, so nothing settled is proposed again. For a key `docs/DECISIONS-KEYS.md` and `docs/KEYS.md`.
 - **Finding where something is in the code**: `docs/CODE-MAP.md`.
 - **A screen**: `.claude/rules/screens.md` and the skill `add-screen`.
 - **Sound**: `docs/SOUND-ENGINE.md`, `.claude/rules/sound.md`, and for sound files the skill `listening-test`.
