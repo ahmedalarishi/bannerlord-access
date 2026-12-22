@@ -24,7 +24,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     internal static class ItemStatsAdapter
     {
-        /// <summary>The stats of a row on the trade screen.</summary>
+        /// <summary>The stats of a row on the trade screen, and of an item in a barter, which holds its stack under the same name (ItemVM and ItemBarterable, read from the game's code, v1.5.7).</summary>
         internal static string? ReadItemStats(object? itemViewModel, LogService log) =>
             ReadStats(itemViewModel, "ItemRosterElement.EquipmentElement", log);
 

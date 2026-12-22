@@ -29,7 +29,8 @@ namespace BannerlordAccess.Narration
         /// Registers every screen family, each from its own partial file. The settings
         /// file decides the few behaviors a player can switch (round 94: the board game's
         /// move wording). The trade screen's Period reads the item popup through
-        /// <paramref name="itemPopup"/> (round 137). The smithy's Period and its dialog for a
+        /// <paramref name="itemPopup"/> (round 137), and so does the barter's (round 158).
+        /// The smithy's Period and its dialog for a
         /// weapon's name go through <paramref name="smithy"/> (round 139). The board game
         /// reads its board and makes its moves through <paramref name="boardGame"/> (round
         /// 142). The game's dialog for a name is <paramref name="names"/>: the smithy's, and

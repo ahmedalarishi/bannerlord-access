@@ -280,8 +280,9 @@ mod's that you can change. This manual names every key as it is at first.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
-  family and companions, troops and prisoners on the party screen, and the people
-  listed in settlement panels; anywhere else it says "No encyclopedia entry here".
+  family and companions, troops and prisoners on the party screen, the people
+  listed in settlement panels, and the prisoners and fiefs of a barter; anywhere else
+  it says "No encyclopedia entry here".
   On a party in a settlement panel it does what a right click on the portrait
   does: a lord's party opens its leader's page, and a caravan, a garrison, militia
   or villagers have none, so the key only clicks.
@@ -1020,6 +1021,9 @@ means they are more likely to accept. Then come both sides' offerable things
 grouped by owner and category, and finally what each side has already put on the
 table ("Offered by..."). Press Space on anything to move it in or out of the offer. It
 says what it did: "Offered Sumpter Horse.", "Took back 500 Denars."
+An item goes by its name with its quality, as in a trade: "Masterwork Spatha". Period
+reads its stats. Ctrl plus Period on a prisoner, a fief or a kingdom opens its page in
+the encyclopedia.
 For gold and stacks, press Left and Right first to choose how much or how many:
 bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands. Then press
 Space to offer that amount. An amount that is already offered is changed the same

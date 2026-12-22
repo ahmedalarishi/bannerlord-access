@@ -88,8 +88,7 @@ namespace BannerlordAccess.Narration
             identity: WeaponId(weapon));
 
         /// <summary>The weapon with its quality word, the owner's choice: the list on the screen leaves it out.</summary>
-        private string WeaponName(object? weapon) => (ReflectionAccess.InvokeParameterlessFunction(
-            Read(weapon, "EquipmentElement"), "GetModifiedItemName", Log)?.ToString() ?? string.Empty).Trim();
+        private string WeaponName(object? weapon) => NameWithQuality(Read(weapon, "EquipmentElement"));
 
         /// <summary>Which weapon this is: the item and its quality. The game makes new rows after every smelt.</summary>
         private string WeaponId(object? weapon) =>

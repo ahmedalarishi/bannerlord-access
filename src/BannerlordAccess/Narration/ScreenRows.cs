@@ -35,6 +35,14 @@ namespace BannerlordAccess.Narration
 
         protected List<object> List(object? target, string path) => ReflectionAccess.ReadList(target, path, Log);
 
+        /// <summary>
+        /// An item's name with its quality, "Rusty Falchion", which the smithy's list and the
+        /// barter's table leave out; a weapon that the player forged goes by its name alone. Empty
+        /// where there is no item (EquipmentElement.GetModifiedItemName, read from the game's code, v1.5.7).
+        /// </summary>
+        protected string NameWithQuality(object? equipmentElement) =>
+            (ReflectionAccess.InvokeParameterlessFunction(equipmentElement, "GetModifiedItemName", Log)?.ToString() ?? string.Empty).Trim();
+
         /// <summary>What the mouse would show over this: the text of a tooltip; null when it has none.</summary>
         protected string? Tooltip(object? target, string path) => TooltipReader.ReadBasicTooltip(Read(target, path), Log);
 

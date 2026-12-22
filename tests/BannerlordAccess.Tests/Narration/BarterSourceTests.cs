@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -23,6 +26,15 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             public string ItemLbl { get; }
+
+            /// <summary>What the row stands for: gold, an item, a prisoner.</summary>
+            public object? Barterable { get; set; }
+
+            /// <summary>Its kind, by the game's word for it.</summary>
+            public string BarterableType { get; set; } = "transfer_prisoner_barterable";
+
+            /// <summary>The page that a right click opens; empty for gold and for an item.</summary>
+            public string ActiveLink { get; set; } = string.Empty;
 
             public bool IsMultiple { get; set; }
 
@@ -86,6 +98,42 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteRemoveOffered() => Removed++;
         }
 
+        private const string Barterables = "TaleWorlds.CampaignSystem.BarterSystem.Barterables.";
+
+        /// <summary>Gold as the game keeps it behind its row: there is no item to read on it.</summary>
+        [StandsFor(Barterables + "GoldBarterable")]
+        private sealed class FakeGold
+        {
+        }
+
+        [StandsFor(Barterables + "TransferPrisonerBarterable")]
+        private sealed class FakePrisoner
+        {
+        }
+
+        /// <summary>An item as the game keeps it behind its row: with its quality, which the row's own name leaves out.</summary>
+        [StandsFor(Barterables + "ItemBarterable")]
+        private sealed class FakeGoods
+        {
+            public FakeGoods(string item, string? quality)
+            {
+                ItemRosterElement = new FakeStack(item, quality);
+            }
+
+            public FakeStack ItemRosterElement { get; }
+        }
+
+        [StandsFor("TaleWorlds.Core.ItemRosterElement")]
+        private sealed class FakeStack
+        {
+            public FakeStack(string item, string? quality)
+            {
+                EquipmentElement = new FakeEquipmentElement(item, quality);
+            }
+
+            public FakeEquipmentElement EquipmentElement { get; }
+        }
+
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")]
         private sealed class FakeBarter
         {
@@ -129,12 +177,150 @@ namespace BannerlordAccess.Tests.Narration
             var barter = new FakeBarter();
             barter.LeftGoldList.Add(new FakeBarterItem("Denars")
             {
+                BarterableType = "gold_barterable",
+                Barterable = new FakeGold(),
                 IsMultiple = true,
                 TotalItemCount = 1500,
                 Offer = barter.LeftOfferList,
             });
-            barter.RightItemList.Add(new FakeBarterItem("Sumpter Horse") { Offer = barter.RightOfferList });
+            barter.RightItemList.Add(Item("Sumpter Horse", offer: barter.RightOfferList));
             return barter;
+        }
+
+        /// <summary>The row of an item, whose name on it is the plain one.</summary>
+        private static FakeBarterItem Item(string name, string? quality = null, int count = 1, List<FakeBarterItem>? offer = null) =>
+            new FakeBarterItem(name)
+            {
+                BarterableType = "item_barterable",
+                Barterable = new FakeGoods(name, quality),
+                IsMultiple = count > 1,
+                TotalItemCount = count,
+                Offer = offer,
+            };
+
+        /// <summary>The registered screen, with the game's item popup as a test sets it.</summary>
+        private static ScreenDescriptor Screen(IItemPopup? popup = null)
+        {
+            var registry = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), popup ?? noGame, noGame, noGame, noGame);
+            return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!;
+        }
+
+        /// <summary>Down from the top, as often as it takes to stand on a row.</summary>
+        private static void GoTo(ScreenInPlay play, int row)
+        {
+            for (int index = 0; index <= row; index++)
+            {
+                Assert.Single(play.SaidAt(Key.Down));
+            }
+        }
+
+        /// <summary>
+        /// Round 158, from a session's notes: the row of a masterwork weapon and the row of a rusty
+        /// one read the same. The game writes the plain name on the table and keeps the quality
+        /// behind it; the trade screen has it in the name, and so has the row here, and what Space
+        /// says of it.
+        /// </summary>
+        [Fact]
+        public void AnItemIsCalledWithItsQuality()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightItemList.Add(Item("Spatha", "Masterwork", offer: barter.RightOfferList));
+            barter.RightItemList.Add(Item("Spatha", "Rusty", count: 2, offer: barter.RightOfferList));
+            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal("Sumpter Horse", source.TextAt(4));
+            Assert.Equal("Masterwork Spatha", source.TextAt(5));
+            Assert.Equal("Rusty Spatha, 1 of 2 to offer", source.TextAt(6));
+
+            Assert.Equal("Offered Masterwork Spatha.", Space(source, 5));
+            Assert.Equal("Masterwork Spatha, offered", source.TextAt(5));
+            Assert.Equal("Masterwork Spatha, offered", source.TextAt(8));
+            Assert.Equal("Took back Masterwork Spatha.", Space(source, 8));
+        }
+
+        /// <summary>Gold, a prisoner and a promise have no item behind them, and none is looked for. Nor is a row left without a name where the game keeps no item.</summary>
+        [Fact]
+        public void WhatHasNoItemBehindIt_KeepsTheNameOfTheScreen()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightPrisonerList.Add(new FakeBarterItem("Caladog") { Barterable = new FakePrisoner() });
+            barter.RightItemList[0].Barterable = null;
+            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal(
+                new[]
+                {
+                    "Offer appeal: 40 percent, higher pleases them",
+                    "Minarvina, gold",
+                    "Denars, 1 of 1500 to offer",
+                    "Polmarc, items",
+                    "Sumpter Horse",
+                    "Polmarc, prisoners",
+                    "Caladog",
+                },
+                Rows(source));
+        }
+
+        /// <summary>Period reads an item's numbers, the popup of the trade screen. Nothing else on the table has any, and the game is not asked for them.</summary>
+        [Fact]
+        public void PeriodReadsAnItemsNumbers()
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem spatha = Item("Spatha", "Masterwork");
+            barter.RightItemList.Insert(0, spatha);
+            var popup = new FakeItemPopup();
+            popup.StatsOf[spatha.Barterable!] = "Masterwork Spatha. Swing Damage: 71 Cut.";
+            var play = new ScreenInPlay(Screen(popup), barter, Log);
+
+            GoTo(play, 2);
+            Assert.Equal(new[] { "No details." }, play.Said(play.Keys.InspectCurrentItem));
+            Assert.Empty(popup.Asked);
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Masterwork Spatha. Swing Damage: 71 Cut." }, play.Said(play.Keys.InspectCurrentItem));
+            Assert.Equal(new[] { spatha.Barterable }, popup.Asked);
+        }
+
+        /// <summary>Ctrl plus Period opens the page that a right click opens: a prisoner's, a fief's, a kingdom's. Gold and items have none.</summary>
+        [Fact]
+        public void TheRightClicksPage_OpensWithTheEncyclopediasKey()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightPrisonerList.Add(new FakeBarterItem("Caladog") { Barterable = new FakePrisoner(), ActiveLink = "Hero-lord_5_1" });
+            var reader = new FakeScreenReader();
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(FakeBarter).FullName!, Screen());
+            registry.Register(typeof(FakePage).FullName!, new ScreenDescriptor("Page"));
+            var opened = new List<string>();
+            NarrationCoordinator keys = null!;
+            keys = new NarrationCoordinator(reader, registry, Log, openEncyclopediaLink: link =>
+            {
+                opened.Add(link);
+                keys.OnMovieLoaded("the page", new FakePage());
+                return null;
+            });
+            keys.OnMovieLoaded("BarterScreen", barter);
+
+            keys.FocusLast();
+            Assert.StartsWith("Caladog,", reader.Announced.Last().Text);
+            keys.MovePrevious();
+            keys.MovePrevious();
+            Assert.StartsWith("Sumpter Horse,", reader.Announced.Last().Text);
+            keys.OpenEncyclopediaForCurrentItem();
+            Assert.Equal("No encyclopedia entry here.", reader.Announced.Last().Text);
+            Assert.Empty(opened);
+
+            keys.FocusLast();
+            keys.OpenEncyclopediaForCurrentItem();
+            Assert.Equal(new[] { "Hero-lord_5_1" }, opened);
+            Assert.Equal("Page", reader.Announced.Last().Text);
+        }
+
+        private sealed class FakePage
+        {
         }
 
         [Fact]
@@ -275,16 +461,14 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheKeysNameNoKeyForTheGamesReset_WhichHasNoneOnAKeyboard()
         {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
-
             Assert.Equal(
                 "Up and down browse both sides' offerings and the current offer. "
                     + "Space moves the focused thing in or out of the offer. "
                     + "Left and Right choose how many first, "
                     + "Shift steps by hundreds and Ctrl by thousands. "
+                    + "Period reads an item's stats. "
                     + "Enter proposes the deal, Escape calls it off.",
-                registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!.AttachHint);
+                Screen().AttachHint);
         }
 
         /// <summary>
@@ -295,10 +479,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void EscapeIsTheBartersInASceneToo()
         {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
-
-            Assert.True(registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!.KeepsEscapeFromTheScene);
+            Assert.True(Screen().KeepsEscapeFromTheScene);
         }
 
         [Fact]

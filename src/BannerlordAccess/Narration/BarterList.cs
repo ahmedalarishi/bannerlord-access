@@ -16,6 +16,7 @@ namespace BannerlordAccess.Narration
     /// Every row has an identity (round 147), its list and the game's own object, which an
     /// offered thing has in both of its lists: taking one back shortens the offers, and the
     /// cursor there then stood on another thing, which the next Space took back too.
+    /// An item's name has its quality in it (round 158), which the screen leaves out.
     /// One small function a section since round 137 (step 8 of docs/PLAN-2026-12.md), each
     /// moved whole out of the one method that built the list before; it reads the game
     /// through the short names of <see cref="ScreenRows"/>, as the smithy does.
@@ -32,6 +33,9 @@ namespace BannerlordAccess.Narration
             ("other", "LeftOtherList", "RightOtherList"),
             ("diplomacy", "LeftDiplomaticList", "RightDiplomaticList"),
         };
+
+        /// <summary>The game's word for the kind of a thing that is an item (ItemBarterable.StringID, read from the game's code, v1.5.7).</summary>
+        private const string ItemKind = "item_barterable";
 
         private readonly object _viewModel;
 
@@ -60,6 +64,27 @@ namespace BannerlordAccess.Narration
             AddPool(rows, $"Offered by {leftName}", "LeftOfferList");
             AddPool(rows, $"Offered by {rightName}", "RightOfferList");
             return rows;
+        }
+
+        /// <summary>
+        /// The item that a row stands for, as the game keeps it behind the row, with its quality;
+        /// null for gold, a prisoner, a fief and a promise.
+        /// </summary>
+        internal static object? ItemBehind(object row, LogService log) =>
+            ReflectionAccess.ReadPropertyAsText(row, "BarterableType", log) == ItemKind
+                ? ReflectionAccess.ReadProperty<object>(row, "Barterable", log)
+                : null;
+
+        /// <summary>
+        /// What a thing is called. An item goes by its name with its quality, "Masterwork Spatha",
+        /// as on the trade screen, by the owner's choice (round 158): the table writes "Spatha"
+        /// (ItemBarterable.Name, read from the game's code, v1.5.7). All else goes by the
+        /// screen's own name for it.
+        /// </summary>
+        private string NameOf(object row)
+        {
+            string withItsQuality = NameWithQuality(Read(ItemBehind(row, Log), "ItemRosterElement.EquipmentElement"));
+            return withItsQuality.Length > 0 ? withItsQuality : Text(row, "ItemLbl");
         }
 
         // ResultBarOtherPercentage is the LIVE meter (recomputed on every
@@ -124,13 +149,13 @@ namespace BannerlordAccess.Narration
             return MoveWords.Did(
                 offered ? "Offered" : "Took back",
                 offered == wasOffered ? 0 : amount,
-                Text(item, "ItemLbl"),
+                NameOf(item),
                 onlyOne: !Is(item, "IsMultiple"));
         }
 
         private string RowText(object item)
         {
-            string text = Text(item, "ItemLbl");
+            string text = NameOf(item);
             if (Is(item, "IsMultiple"))
             {
                 text += $", {Text(item, "CurrentOfferedAmountText")} of "

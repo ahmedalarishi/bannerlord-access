@@ -37,8 +37,16 @@ namespace BannerlordAccess.Narration
                         + "Space moves the focused thing in or out of the offer. "
                         + "Left and Right choose how many first, "
                         + "Shift steps by hundreds and Ctrl by thousands. "
+                        + "Period reads an item's stats. "
                         + "Enter proposes the deal, Escape calls it off.",
                     CustomListSource = CreateBarterSource,
+                    // Period: an item's numbers, as on the trade screen (round 158). Ctrl plus
+                    // Period: the page that a right click on the row opens, a prisoner's, a
+                    // fief's or a kingdom's (EncyclopediaLinkVM and the prefab BarterItemTuple,
+                    // read from the game's code, v1.5.7).
+                    ItemInspect = (item, log) =>
+                        BarterList.ItemBehind(item, log) is object goods ? itemPopup.Stats(goods) : null,
+                    ItemEncyclopediaLinkProperty = "ActiveLink",
                     StackPriority = 20,
                     SuppressEnterActivation = true,
                     KeepsEscapeFromTheScene = true,
