@@ -38,6 +38,8 @@ These need no test of their own. They are looked for whenever a log of the owner
 - A companion read under "Neutral", or a townsman under "Friendly". Since round 145 also an arena's fighter under "Friendly", or a spectator in any list. [106, 145]
 - "Reached" for a person followed by "too far to talk to", or for a horse followed by "Nothing to interact." [97, 98]
 - A screen announced twice in a row when it comes back ("Screen back in charge" right after a restore). [94]
+- "Escape on 'Education': ExecutePreviousStage." with the game's menu right after it would be a fault: the game would have heard the key too. So would a line that names `GauntletEducationScreen.ToggleEscapeMenu` as not found: Escape is then the game's there, and the page's hint is wrong. [160]
+- An offer of marriage that is gone right after Escape, or after Enter on a row that said "No action here.", would be a fault: the game would have heard the key too. [160]
 - In the attack timing log: field battles, a hideout, a thrown stone and riders have been seen; riders made 89 of 247 lines in round 156's log. [105, 134, 156]
 - "has no property or field": a name the game no longer has. [88]
 - "Cleared a stuck game popup." more than rarely: a new writer of the time lock. [59]
@@ -45,7 +47,10 @@ These need no test of their own. They are looked for whenever a log of the owner
 - "Map notice [...]": one line for each notice of the campaign map, with its kind, title and text. One heard twice, from the notice and from the message log, would be a wrong entry of the table in `src/BannerlordAccess/Services/MapNoticeKinds.cs`, and so would news that nobody said and whose line ends in "Not said:". "Said: the mod's table does not know this kind." names a kind of another mod or of a new version. [158]
 - "Map notice [...] not opened" or "not put away: it is not on the map any more": it ended in the same moment. Often would be a fault. [158]
 - "The notices of the campaign map were not found": the list and the count after a load have nothing to read. The line says what is missing. [158]
+- "The army's panel was not found": the mod then takes the player to be in no army, and Slash opens the notices alone. The line says what the map's screen or its view lacks. [160]
 
 ## Expected, and no fault
 
 The game's layers that hold no rows are logged as unregistered, "No descriptor for". In a scene, the parts of the battle display, such as the crosshair, the kill feed and the walk-mode control; on the map its bar, nameplates and trackers; anywhere the tooltips and hints; at the start the game's version and its video. One session of round 134 had 27 such kinds in 164 lines. [96, 134]
+
+"No descriptor for ... (movie 'ArmyOverlay')." comes whenever the game puts the army's panel on the map. The mod reads that panel on a screen of its own, which Slash leads to. [160]

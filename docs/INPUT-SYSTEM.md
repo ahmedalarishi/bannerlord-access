@@ -104,6 +104,7 @@ For whoever changes it:
 - The filter is written into the private field of the game's static input class that holds the input manager. It never goes through that class's own start method, which resets more than the manager. The game's interface for the manager has 37 members.
 - The place is not fought for. Where another mod stands there, or a new version of the game asks elsewhere, the keeper finds that the game does not ask the filter. Then the modes are not available, and the log names what stands there.
 - The order in which a frame's steps read the keys is set beneath the game's managed code and cannot be read. Nothing may rest on it: that is why a claim reaches into the next frames.
+- What a log shows of it: a press of Space that takes a menu of the map away does not also start or stop time. In the logs of rounds 156 and 157 four such presses can be checked by a later line about time, and none of the four had. [160]
 
 ### Stage five: modes, the combat mode first
 

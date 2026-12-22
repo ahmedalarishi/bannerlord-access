@@ -20,6 +20,7 @@ The method is in `docs/BUILDING.md`, under "After a game update". That is its on
 - A changed screen is researched again from its prefab and its view model: the skill `game-research`. What a sighted player now sees decides what is spoken.
 - A removed or a new key binding goes into `docs/KEYS.md`, with the new version beside it.
 - What the game reads in each place is renewed too: the build guide's step 3 says how. A key a player chooses is judged against that table.
+- An Escape of the mod's names the places where the game hears the key (`HeardIn` of a `ScreenEscape`). The contract test and the log hold that those methods are there. Whether each still reads the key, and whether another one does now, only the game's code says.
 
 ## Afterwards
 

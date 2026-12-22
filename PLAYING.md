@@ -2617,7 +2617,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Slash: moves between a screen's panels, and from a menu on to the map's notices, in an army also to the army's panel. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Backspace: on the Controls tab of the mod's options, puts the key on the row back to its default.
-- Escape: the game's own "back" or "cancel". On a story notice that asks, its "Forget It".
+- Escape: the game's own "back" or "cancel". On a story notice that asks, its "Forget It". In a child's education it goes back a page, and on an offer of marriage it opens the pause menu.
 - A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: the game's own keys for everything at once. The mod says what they moved.
 
 ### In the smithy

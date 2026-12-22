@@ -125,6 +125,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Period on each of a sweep's four sounds ends with the key that starts a sweep, the player's where it was changed: the owner's word. [153, 155]
 - A row of the map's brackets says what the name plate shows: after the name the side by its color, "hostile", "yours" or "allied" for a place and "hostile" alone for a party, with its troops; at the end a siege or a rebellion, what a village produces, a tournament, the quests, and the kingdom. The owner's word. [158]
 - A settlement's row on the map says its quests and a tournament only where the name plate draws them: while the player's party can see the place. The category Quest targets lists its places at any distance, as before. The owner's word. [158]
+- The brackets' row of the place where the player's party stands says "your party is here" in the place of a direction and the way there: "Poros, yours, your party is here, Southern Empire, 1 of 53." The owner's answer to Q103. [160]
 - Where the game's tooltip on the map hides a party's number behind question marks, Period says the size that their count tells, "unknown, up to 100"; every other such mark is "unknown". The owner's word. The game counts whoever comes into sight, so it is rare. [158]
 - The mod says by itself that an enemy comes into sight on the map; every other type of party has a row on the options screen, off at first. That one is out of sight is said of the party the player follows only. That time stands still is never said by itself: F1 says it. The owner's word. [158]
 - That is said in every menu that waits too, such as the camp of a siege, a wait in a town and captivity: the owner's answer to Q100. That the followed party is out of sight stays with the map, and with the turn to it. [158]
@@ -135,7 +136,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 - The screen's own text is a position above the first item. Home goes to it, End to the last item. [30]
 - Left and Right open and close a group inside a list. [2026-08-11]
-- Upgrade paths: Left and Right preview, U commits. [64]
+- Upgrade paths: Left and Right preview, U commits. A path counts while the cursor stays on the troop's row, through as many presses of U as the player likes. After that U asks for it again: the owner's answer to Q102. [64, 160]
 - The board is a grid, read like a chess board. [78]
 - The clan screen is a drill: Right opens a row's panel, Left returns. [90]
 - F acts on the latest choice from either list. [94]
@@ -179,6 +180,10 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - What the game reads in each place is a table in the repository, `src/BannerlordAccess/Services/GameKeyReads.cs`, made from the game's code with `tools/dev/game-key-reads.py` and renewed at each game update: the owner's word. [153]
 - A popup that the game shuts unless the record of the last click is its own button names that button in its declaration (PopupButton), and the mod leaves the record of a click on it as the popup opens, as a real click does: the owner's choice, over a row that chooses without the game's list. The assistant also weighed and left a click made up by the mod, and a patch of the popup's code. [154]
 - Choosing siege engines on the map is built with the troop deployment mode and not before it: the owner's word. What the game has for it is in `docs/SIEGE-ENGINES.md`. [158]
+- An offer of marriage reads its two people one after the other, the one of the player's clan first: the owner's word. The assistant's within it, and easily undone: each name is a heading; an attribute stands as the screen writes it, "Vigor (3)"; a relation has its sign, "+12", as on the screen; F1 names both, their ages and what the marriage brings. [160]
+- In the choice of an heir the heirs are one selector, under a word of the mod's own, "Heir", since the window has no title over them. The name is said there alone, though the window shows it twice. The assistant's, and easily undone. [160]
+- The army's panel on the map reads in the screen's order: cohesion, food, troops, the parties. The numbers are pictures there, and each is named by the title of what the mouse shows over it. The frame around a portrait reads "leader", its other picture "on the way", the bar's color "warning". The panel's button, a picture as well, is the last row, by the title of the screen that it opens. The assistant's, and easily undone. [160]
+- What opens something from the army's panel closes the panel first, as a notice closes its list: an action of a party's popup, the army's management, and Ctrl plus Period on a party, which opens its leader's page. A dismissal opens nothing: the panel stays, and the game's own line says it. The assistant's. [160]
 
 ## Settings
 

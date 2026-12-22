@@ -41,8 +41,10 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
-- **Q102.** On the party screen an upgrade path that was heard with Left or Right still counts when the cursor comes back to that troop later, and U then upgrades along it. On a hero's row the choice is forgotten as the cursor leaves. Forget it on a troop's row too? Proposed: yes. [159]
-- **Q103.** The place where your party stands reads in the brackets "Poros, yours, north, less than an hour away, Southern Empire, 1 of 53." It has no direction and no way there. Say "your party is here" in their place, as Period does of the party's own spot? Proposed: yes. [159]
+- **Q104.** The Retreat, the place on the map where the player's character can retire or hand over to an heir, is in no list of the brackets. So with the keyboard nobody can go there. Offer it among the places while the map shows it, as a hideout is? Proposed: yes. [160]
+- **Q105.** At a town's gate Home and then Period still end with "Nearest settlement: Poros, north, less than an hour away." The brackets say "your party is here" there now. Say it in that sentence too? Proposed: yes. [160]
+- **Q106.** The panel that F1 reads in character creation marks with an arrow what the step's choice has raised. For a child's education F1 says "increased" there. Say it in character creation as well, "Social: 6 increased"? Proposed: yes. [160]
+- **Q107.** A story notice without buttons, such as the news of a death, closes without a word on what is behind it. Over the choice of an heir the player has to remember that window. Name the screen behind it again, as after a notice that asked something? Proposed: yes. [160]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
 
 ## The unattended tour
