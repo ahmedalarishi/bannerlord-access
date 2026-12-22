@@ -36,6 +36,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeGameActions _game = new FakeGameActions();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
+        private readonly FakePlayerSiege _siege = new FakePlayerSiege();
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
         private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
@@ -80,6 +81,7 @@ namespace BannerlordAccess.Tests
             new FakeMapLookupProvider(),
             new FakeStuckLockSentry(),
             _waitMenu,
+            _siege,
             rendering =>
             {
                 _renderings.Add(rendering);
@@ -199,7 +201,7 @@ namespace BannerlordAccess.Tests
             _location.IsOnCampaignMap = true;
             _waitMenu.IsASiege("UnstoppablePlay");
             _travel.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: false);
-            FakeGameMenuVM menu = _menu = new FakeGameMenuVM { ContextText = "You are besieging Vostrum." };
+            FakeGameMenuVM menu = _menu = new FakeGameMenuVM { MenuId = FakeWaitMenu.Siege, ContextText = "You are besieging Vostrum." };
             menu.MenuContext.GameMenu.IsWaitActive = true;
             var option = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = isEnabled };
             option.ItemHint.HintText = "You need to wait for the siege equipment to be prepared.";
@@ -285,6 +287,19 @@ namespace BannerlordAccess.Tests
             Assert.Equal(
                 new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared", "Paused." },
                 SpokenAfterSpaceInTheSiege());
+        }
+
+        /// <summary>The root gives the menu the siege to ask: its text ends with how far the camp is.</summary>
+        [Fact]
+        public void In_a_siege_the_menus_text_ends_with_how_far_the_camp_is()
+        {
+            _siege.CampIsAt(0.4f);
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            int before = Spoken.Count;
+
+            Tap(Key.Home);
+
+            Assert.Equal(new[] { "You are besieging Vostrum. Building Siege Camp: 40%." }, Spoken.Skip(before));
         }
 
         /// <summary>

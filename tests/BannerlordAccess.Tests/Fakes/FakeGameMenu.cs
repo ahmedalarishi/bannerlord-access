@@ -10,6 +10,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public List<FakeGameMenuItemVM> ItemList { get; } = new List<FakeGameMenuItemVM>();
 
+        /// <summary>The menu by the game's own name for it, such as "menu_siege_strategies".</summary>
+        public string MenuId { get; set; } = string.Empty;
+
         /// <summary>The menu's title, set where the menu has one (a town's Town Center); empty in a wait.</summary>
         public string TitleText { get; set; } = string.Empty;
 

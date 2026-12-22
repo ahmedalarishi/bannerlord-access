@@ -140,6 +140,7 @@ namespace BannerlordAccess
                     new Abstractions.Adapters.MapLookupAdapter(_log),
                     new Hooks.PortraitLockSentry(_log),
                     new Abstractions.Adapters.WaitMenuAdapter(_log),
+                    new Abstractions.Adapters.PlayerSiegeAdapter(_log),
                     rendering => new Abstractions.Adapters.OpenAlDevice(
                         moduleBinDirectory, _log, Path.Combine(moduleRoot, "Logs"), Audio.SoundRendering.Layout(rendering)),
                     new Hooks.GameModalHost(_log),

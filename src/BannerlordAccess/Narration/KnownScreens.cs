@@ -40,6 +40,7 @@ namespace BannerlordAccess.Narration
         /// behavior in it; without one it reads the panel's sets alone. The warning at the edge
         /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back. A hint that names
         /// a key a player can change names the player's, from <paramref name="keys"/> (round 153).
+        /// The siege's menu asks <paramref name="readSiege"/> how far the camp is (round 158).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -50,7 +51,8 @@ namespace BannerlordAccess.Narration
             INameDialog names,
             System.Func<OrderPanel?>? readOrderPanel = null,
             System.Func<AreaEdge?>? readAreaEdge = null,
-            Services.KeyBindings? keys = null)
+            Services.KeyBindings? keys = null,
+            System.Func<PlayerSiegeState?>? readSiege = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
@@ -65,7 +67,7 @@ namespace BannerlordAccess.Narration
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
-            RegisterCampaign(registry, keys);
+            RegisterCampaign(registry, keys, readSiege);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy, names, keys);
         }

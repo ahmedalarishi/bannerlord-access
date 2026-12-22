@@ -1,8 +1,9 @@
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
-using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -20,6 +21,7 @@ namespace BannerlordAccess.Tests.Narration
         private const string OtherTimeKeys = "1 pauses time, 2 and 3 run it.";
 
         private readonly FakeGameMenuVM _menu = new FakeGameMenuVM();
+        private readonly FakePlayerSiege _siege = new FakePlayerSiege();
         private readonly Panel _panel = new Panel();
         private readonly Cover _cover = new Cover();
 
@@ -36,7 +38,8 @@ namespace BannerlordAccess.Tests.Narration
         private ScreenInPlay Open()
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, readSiege: _siege.Read);
             var others = new ScreenDescriptorRegistry();
             others.Register(
                 typeof(Panel).FullName!,
@@ -103,6 +106,7 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The siege's menu: a wait with options, one of them switched off, and the encounter panel beside it.</summary>
         private ScreenInPlay Siege()
         {
+            _menu.MenuId = FakeWaitMenu.Siege;
             _menu.ContextText = "You are besieging Vostrum.";
             _menu.MenuContext.GameMenu.IsWaitActive = true;
             var assault = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = false };
@@ -116,6 +120,86 @@ namespace BannerlordAccess.Tests.Narration
         public void AWaitWithOptions_OpensWithItsText_AndNamesTheTimeKeysThatAreNoOptions()
         {
             Assert.Equal($"You are besieging Vostrum. {Browse} {OtherTimeKeys}", Assert.Single(Siege().Opening));
+        }
+
+        /// <summary>
+        /// The map draws the camp as a bar with the title "Building Siege Camp", and no menu
+        /// writes it. The siege menu's text ends with it, read anew each time the text is read. A
+        /// bar that moves says nothing by itself.
+        /// </summary>
+        [Fact]
+        public void TheSiegesText_EndsWithHowFarTheCampIs_AsItIsThen()
+        {
+            _siege.CampIsAt(0.4f);
+            ScreenInPlay play = Siege();
+            Assert.Equal($"You are besieging Vostrum. Building Siege Camp: 40%. {Browse} {OtherTimeKeys}", Assert.Single(play.Opening));
+
+            Assert.Empty(play.Said(() => _siege.CampIsAt(0.55f)));
+            Assert.Equal(new[] { "You are besieging Vostrum. Building Siege Camp: 55%." }, play.SaidAt(Key.Home));
+
+            _menu.ContextText = "You are besieging Vostrum with the army.";
+            Assert.Equal(
+                new[] { "You are besieging Vostrum with the army. Building Siege Camp: 55%." },
+                play.Said(() => play.Report("ContextText")));
+        }
+
+        /// <summary>Once the camp is ready the bar goes.</summary>
+        [Fact]
+        public void OnceTheCampIsReady_TheSiegesTextSaysNothingOfIt()
+        {
+            _siege.CampIsAt(0.9f);
+            ScreenInPlay play = Siege();
+            _siege.CampIsAt(1f);
+
+            Assert.Equal(new[] { "You are besieging Vostrum." }, play.SaidAt(Key.Home));
+        }
+
+        /// <summary>The besieged are never shown the camp, and see the same menu.</summary>
+        [Fact]
+        public void TheBesieged_HearNothingOfTheCamp()
+        {
+            _siege.IsBesieged();
+
+            Assert.Equal(new[] { "You are besieging Vostrum." }, Siege().SaidAt(Key.Home));
+        }
+
+        /// <summary>Another menu that comes up during the siege, such as an encounter's, has a text of its own.</summary>
+        [Fact]
+        public void AnotherMenuDuringTheSiege_SaysNothingOfTheCamp()
+        {
+            _siege.CampIsAt(0.4f);
+            ScreenInPlay play = Siege();
+            _menu.MenuId = "encounter";
+            _menu.ContextText = "You have encountered a band of looters.";
+
+            Assert.Equal(new[] { "You have encountered a band of looters." }, play.SaidAt(Key.Home));
+        }
+
+        /// <summary>The menu loads before its text (round 91), and the camp alone is no text of it: what opens the menu waits for that.</summary>
+        [Fact]
+        public void TheCampAlone_DoesNotOpenTheMenu()
+        {
+            _siege.CampIsAt(0f);
+            _menu.MenuId = FakeWaitMenu.Siege;
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Leave"));
+            ScreenInPlay play = Open();
+            Assert.Empty(play.Opening);
+
+            _menu.ContextText = "You are besieging Vostrum.";
+            Assert.Equal(
+                new[] { $"You are besieging Vostrum. Building Siege Camp: 0%. {Browse} {OtherTimeKeys}" },
+                play.Said(() => play.Report("ContextText")));
+        }
+
+        /// <summary>A read that fails costs the camp's part and nothing else, and the log names it.</summary>
+        [Fact]
+        public void WhereTheCampCannotBeRead_TheTextStands()
+        {
+            _siege.Fails = true;
+
+            Assert.Equal(new[] { "You are besieging Vostrum." }, Siege().SaidAt(Key.Home));
+            Assert.NotEmpty(TakeErrors().Concat(TakeWarnings()));
         }
 
         /// <summary>Round 155's rule holds: a menu that changes in place into a wait says the keys that changed.</summary>
@@ -153,9 +237,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(TimeKeysReach.Nothing, play.Keys.TimeKeysReach);
         }
 
-        /// <summary>An option the game has switched off says why, as ever. That Space is the game's time key too is the key table's to tell.</summary>
+        /// <summary>An option the game has switched off says why, as ever. Space is the row's there and not the game's.</summary>
         [Fact]
-        public void OnARowOfAWait_SpaceIsTheRowsKeyAndTheGames()
+        public void OnARowOfAWait_SpaceIsTheRowsKey()
         {
             ScreenInPlay play = Siege();
             play.SaidAt(Key.Down);
@@ -186,8 +270,8 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The panel beside the wait: the keyboard is the map's there as well, so the game takes
-        /// its time keys, and Space on a row of the panel is both. On the panel's own text, and
-        /// in one that is empty, Space is the game's alone.
+        /// its time keys, and Space on a row of the panel is the row's, as on an option. On the
+        /// panel's own text, and in one that is empty, Space is the game's alone.
         /// </summary>
         [Fact]
         public void InThePanelBesideAWait_TheTimeKeysReachToo()

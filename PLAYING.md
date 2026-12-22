@@ -759,6 +759,12 @@ Some menus let time run while they are open: your siege camp, waiting in a town 
 - Time can stop there by itself, for example after an event, or when another party leaves a siege you are in. The mod does not say so by itself: F1 tells you whether time runs, and 2 or 3 starts it again.
 - Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, Space on an option does both: it chooses, and it pauses time or runs it. You then hear what time does after the option's own words.
 
+### Besieging a town or a castle
+
+While you besiege a town or a castle, you wait in the siege's menu, and time runs there as in any menu that waits.
+
+- Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
+
 ### Held prisoner
 
 While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."

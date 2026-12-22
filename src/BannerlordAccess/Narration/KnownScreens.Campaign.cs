@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Narration
 {
@@ -308,7 +309,24 @@ namespace BannerlordAccess.Narration
         private static bool WaitRunsTime(object viewModel, Services.LogService log) =>
             ReflectionAccess.ReadProperty<bool>(viewModel, "MenuContext.GameMenu.IsWaitActive", log);
 
-        private static void RegisterCampaign(ScreenDescriptorRegistry registry, Services.KeyBindings keys)
+        /// <summary>The menu of a siege the player is in, on either side of it (SiegeEventCampaignBehavior, v1.5.7).</summary>
+        private const string SiegeMenu = "menu_siege_strategies";
+
+        /// <summary>
+        /// What the siege menu's text ends with while the camp is being built (round 158): how far
+        /// it is, which the map draws over the siege and the menu does not write. The game fills
+        /// the menu's text after the menu itself (round 91), and the camp waits for it.
+        /// </summary>
+        private static string? CampBeingBuilt(object viewModel, Func<PlayerSiegeState?>? readSiege, Services.LogService log) =>
+            ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log) == SiegeMenu
+            && !string.IsNullOrWhiteSpace(ReflectionAccess.ReadProperty<string>(viewModel, "ContextText", log))
+            && readSiege?.Invoke()?.Camp is SiegeCampState camp
+            && !camp.IsReady
+                ? Services.SiegeWords.CampBeingBuilt(camp.Title, camp.Progress)
+                : null;
+
+        private static void RegisterCampaign(
+            ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
@@ -351,6 +369,9 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Menu")
                 {
                     AnnounceProperties = new[] { "TitleText", "ContextText" },
+                    // Read with the text and never a reason to say it again: only the text's
+                    // own change is one.
+                    AnnounceBody = (viewModel, log) => CampBeingBuilt(viewModel, readSiege, log),
                     ReannounceOnPropertyChange = new[] { "ContextText" },
                     ScreenNameSpeech = ScreenNameSpeech.Never,
                     // Round 91, from the field log: the menu loads before its text, so the

@@ -148,6 +148,7 @@ namespace BannerlordAccess
             IMapLookupProvider mapLookup,
             IStuckLockSentry stuckLockSentry,
             IWaitMenu waitMenu,
+            IPlayerSiege playerSiege,
             Func<string, IAudioDevice> makeSoundDevice,
             IModalHost modalHost,
             IGameScreens screens,
@@ -225,7 +226,8 @@ namespace BannerlordAccess
 
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(
-                registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings);
+                registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
+                playerSiege.Read);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
