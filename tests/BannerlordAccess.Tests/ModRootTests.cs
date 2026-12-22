@@ -122,6 +122,15 @@ namespace BannerlordAccess.Tests
             Root.Tick(Frame);
         }
 
+        /// <summary>The frames of so many seconds, and one more.</summary>
+        private void Wait(float seconds)
+        {
+            for (float passed = 0f; passed < seconds + Frame; passed += Frame)
+            {
+                NextFrame();
+            }
+        }
+
         /// <summary>A key goes down in one frame, and comes up in the next.</summary>
         private void Tap(Key key)
         {
@@ -300,6 +309,23 @@ namespace BannerlordAccess.Tests
             Tap(Key.Home);
 
             Assert.Equal(new[] { "You are besieging Vostrum. Building Siege Camp: 40%." }, Spoken.Skip(before));
+        }
+
+        /// <summary>The root watches the siege in every frame: what becomes ready is said without a key, and once.</summary>
+        [Fact]
+        public void In_a_siege_what_becomes_ready_is_said_by_itself()
+        {
+            _siege.CampIsAt(0.9f);
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            Wait(SiegeWatch.LookEverySeconds);
+            int before = Spoken.Count;
+
+            _siege.CampIsAt(1f);
+            Wait(SiegeWatch.LookEverySeconds);
+            _siege.Finish("Battering Ram");
+            Wait(4 * SiegeWatch.LookEverySeconds);
+
+            Assert.Equal(new[] { "Siege camp ready.", "Battering Ram ready." }, Spoken.Skip(before));
         }
 
         /// <summary>

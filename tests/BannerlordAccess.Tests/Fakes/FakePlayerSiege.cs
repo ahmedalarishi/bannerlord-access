@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -9,17 +10,64 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's title of the camp's bar (str_building_siege_camp, v1.5.7).</summary>
         public const string CampTitle = "Building Siege Camp";
 
+        private readonly List<SiegeEngineState> _readyEngines = new List<SiegeEngineState>();
+        private object _side = new object();
+        private SiegeCampState? _camp;
+
         public PlayerSiegeState? Now { get; set; }
 
         /// <summary>The read fails, as no adapter's may.</summary>
         public bool Fails { get; set; }
 
-        public PlayerSiegeState? Read() => Fails ? throw new InvalidOperationException("planted at the siege") : Now;
+        /// <summary>How often the siege was read.</summary>
+        public int Reads { get; private set; }
+
+        public PlayerSiegeState? Read()
+        {
+            Reads++;
+            return Fails ? throw new InvalidOperationException("planted at the siege") : Now;
+        }
 
         /// <summary>The player besieges, and the camp is so far.</summary>
-        public void CampIsAt(float progress) => Now = new PlayerSiegeState(new SiegeCampState(CampTitle, progress, isReady: progress >= 1f));
+        public void CampIsAt(float progress) => Stand(new SiegeCampState(CampTitle, progress, isReady: progress >= 1f));
 
         /// <summary>The player is in the settlement, and the camp is none of theirs.</summary>
-        public void IsBesieged() => Now = new PlayerSiegeState(camp: null);
+        public void IsBesieged() => Stand(camp: null);
+
+        /// <summary>An engine of the player's side is finished. What is given back stands for that one engine.</summary>
+        public object Finish(string name)
+        {
+            var engine = new object();
+            Put(engine, name);
+            return engine;
+        }
+
+        /// <summary>This finished engine is among those of the player's side.</summary>
+        public void Put(object engine, string name)
+        {
+            _readyEngines.Add(new SiegeEngineState(engine, name));
+            Stand(_camp);
+        }
+
+        /// <summary>This engine is there no longer.</summary>
+        public void TakeAway(object engine)
+        {
+            _readyEngines.RemoveAll(ready => ready.Engine == engine);
+            Stand(_camp);
+        }
+
+        /// <summary>The next siege begins, with a camp to build and no engine.</summary>
+        public void AnotherBegins()
+        {
+            _side = new object();
+            _readyEngines.Clear();
+            CampIsAt(0f);
+        }
+
+        private void Stand(SiegeCampState? camp)
+        {
+            _camp = camp;
+            Now = new PlayerSiegeState(_side, camp, _readyEngines.ToArray());
+        }
     }
 }

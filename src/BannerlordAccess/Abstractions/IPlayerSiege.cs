@@ -1,9 +1,11 @@
+using System.Collections.Generic;
+
 namespace BannerlordAccess.Abstractions
 {
     /// <summary>
     /// The siege the player takes part in (round 158): what the map draws over it and no menu
-    /// writes. The siege menu's text ends with how far the camp is. The game adapter reads it
-    /// anew at every call; the tests set it.
+    /// writes. The siege menu's text ends with how far the camp is, and the mod says by itself
+    /// what has become ready. The game adapter reads it anew at every call; the tests set it.
     /// </summary>
     public interface IPlayerSiege
     {
@@ -14,13 +16,21 @@ namespace BannerlordAccess.Abstractions
     /// <summary>The player's siege at one moment, as their side of it is shown to them.</summary>
     public sealed class PlayerSiegeState
     {
-        public PlayerSiegeState(SiegeCampState? camp)
+        public PlayerSiegeState(object side, SiegeCampState? camp, IReadOnlyList<SiegeEngineState> readyEngines)
         {
+            Side = side;
             Camp = camp;
+            ReadyEngines = readyEngines;
         }
+
+        /// <summary>Stands for the player's side of this one siege, and only tells it from any other: the next siege, the other side, the same siege after a load.</summary>
+        public object Side { get; }
 
         /// <summary>The camp, which besiegers build before anything else. Null for the besieged: the game shows them nothing of it.</summary>
         public SiegeCampState? Camp { get; }
+
+        /// <summary>The siege engines of the player's side that are finished, those in reserve among them.</summary>
+        public IReadOnlyList<SiegeEngineState> ReadyEngines { get; }
     }
 
     /// <summary>How far the siege camp is, at one moment.</summary>
@@ -41,5 +51,21 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>It is built, and the bar is gone.</summary>
         public bool IsReady { get; }
+    }
+
+    /// <summary>One finished siege engine.</summary>
+    public readonly struct SiegeEngineState
+    {
+        public SiegeEngineState(object engine, string name)
+        {
+            Engine = engine;
+            Name = name;
+        }
+
+        /// <summary>Stands for this one engine, wherever it is put: two of a kind are two.</summary>
+        public object Engine { get; }
+
+        /// <summary>The game's name of its kind: "Battering Ram".</summary>
+        public string Name { get; }
     }
 }

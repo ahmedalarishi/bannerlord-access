@@ -764,6 +764,7 @@ Some menus let time run while they are open: your siege camp, waiting in a town 
 While you besiege a town or a castle, you wait in the siege's menu, and time runs there as in any menu that waits.
 
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
+- What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
 
 ### Held prisoner
 

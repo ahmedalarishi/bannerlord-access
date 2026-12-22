@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Services;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -29,7 +30,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     ? null
                     : PlayerSiege.PlayerSiegeEvent;
                 SiegeEvent.SiegeEnginesContainer? engines = siege?.GetSiegeEventSide(PlayerSiege.PlayerSide)?.SiegeEngines;
-                return engines == null ? null : new PlayerSiegeState(Camp(engines));
+
+                // The container stands for the side. It holds the engines and nothing else of the
+                // siege, so whoever keeps it to compare does not keep a campaign alive.
+                return engines == null ? null : new PlayerSiegeState(engines, Camp(engines), Ready(engines));
             }
             catch (Exception exception)
             {
@@ -52,6 +56,27 @@ namespace BannerlordAccess.Abstractions.Adapters
                     GameTexts.FindText("str_building_siege_camp").ToString(),
                     camp.Progress,
                     camp.IsConstructed);
+        }
+
+        /// <summary>
+        /// The finished engines, those that stand in their places and those in reserve. The game
+        /// keeps one object for an engine wherever it is moved to.
+        /// </summary>
+        private static IReadOnlyList<SiegeEngineState> Ready(SiegeEvent.SiegeEnginesContainer engines)
+        {
+            var ready = new List<SiegeEngineState>();
+            foreach (var kept in new[] { engines.DeployedSiegeEngines, engines.ReservedSiegeEngines })
+            {
+                foreach (SiegeEvent.SiegeEngineConstructionProgress engine in kept)
+                {
+                    if (engine.IsConstructed)
+                    {
+                        ready.Add(new SiegeEngineState(engine, engine.SiegeEngine.Name.ToString()));
+                    }
+                }
+            }
+
+            return ready;
         }
     }
 }

@@ -71,6 +71,7 @@ namespace BannerlordAccess
         private readonly MapStatusHotkeys _mapStatusHotkeys;
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTimeHotkeys _mapTimeHotkeys;
+        private readonly SiegeWatch _siegeWatch;
         private readonly MapTravelHotkeys _mapTravelHotkeys;
         private readonly MapLookupHotkeys _mapLookupHotkeys;
         private readonly PartiesInSight _partiesInSight;
@@ -256,6 +257,7 @@ namespace BannerlordAccess
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTimeHotkeys = new MapTimeHotkeys(
                 _travelNavigator, () => coordinator.TimeKeysReach, Keys, location, stuckLockSentry, waitMenu, _screens, _log);
+            _siegeWatch = new SiegeWatch(playerSiege, location, _screenReader, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(_travelNavigator, () => coordinator.MapKeysReach, Keys, location);
             // Map lookup (rounds 84-86): the panned camera reads the point under it,
             // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
@@ -602,8 +604,10 @@ namespace BannerlordAccess
                 _repeatingKey.Tick(dt);
                 Coordinator.SayAgainWhatAKeyCutOff(_repeatingKey.HeldFor);
 
-                // After the keys: an enemy's line waits behind the answer to a key of the same frame.
+                // After the keys: what a key asks for goes before what comes by itself, and an
+                // enemy's line waits behind the answer to a key of the same frame (round 158).
                 _partiesInSight.Tick(dt);
+                _siegeWatch.Tick(dt);
                 _soundCheckHotkeys.Tick();
                 _soundCheck.Tick();
                 OpenSoundOutputAtTheMainMenu();
