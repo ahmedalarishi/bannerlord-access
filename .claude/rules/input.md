@@ -26,7 +26,7 @@ Read `docs/INPUT-SYSTEM.md` before changing how keys are read or bound: the plan
 ## How keys behave here
 
 - The mod reads keys raw, whoever has the keyboard. A key the game also reads acts twice, unless its chord names a mode in the catalog, with `TakenIn` or `OnlyIn`: a filter keeps it from the game in that mode.
-- In the smithy a patch keeps the game's Enter from forging (`Hooks/HarmonyPatches/SmithyEnterPatch.cs`). Each further key taken is put to the owner.
+- In the smithy and on a barter's gold a patch keeps Enter from the game: `Hooks/HarmonyPatches/ModsEnter.cs`. Each further key taken is put to the owner.
 - The game's hotkeys take no notice of Shift, Ctrl or Alt. "Shift plus a key of the game" is not a free key.
 - The game reads some keys when they come up. A key of the mod that gives the keyboard back to the game acts at key-up, on what it went down on, or its release lands in the game.
 - A key that is also a typed letter does nothing at all where it has no meaning, speech included. H is the heading key and the letter h of every name field.

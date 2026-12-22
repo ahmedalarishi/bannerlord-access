@@ -106,17 +106,18 @@ For whoever changes it:
 
 ### Stage five: modes, the combat mode first
 
-State: built in round 148, and confirmed by the owner in the game in round 149, but for its switch by hand, which was mended then and awaits them (F17 of `docs/FIELD-TESTS-SCENES.md`), and its row on the options screen (F20).
+State: built in round 148, and confirmed by the owner in the game in round 149, but for its switch by hand, which was mended then and awaits them (F17 of `docs/FIELD-TESTS-SCENES.md`), and its off switch in settings.txt (F20).
 
 - **Its keys** are declared in `Services/SceneActions.cs`. J, K, L, I and H are the fight's alone while it is on, and the game's alone while it is off. P and B are the mod's alone while it is on, and act for both while it is off. The numpad fights in both. Ctrl plus Tilde switches it, and is the mod's alone wherever a scene has the keys; the tilde alone stays the game's. The switch is read as a key that is held, and its table finds the press in that: the engine hides the moment the tilde goes down with the left Ctrl. [148, 149]
 - **When it is on** is `Services/CombatMode.cs`. It goes by the game's mark of the scene: on in a battle, a tournament and a duel, and in stealth, where the game fights without another mark. In the fights that have no mark, the training field and a quest's duel in an arena, it is on from end to end; `Services/SceneKind.cs` tells those scenes. A talk, a barter and a scene that is only watched leave it as it was. The deployment before a battle is no fight yet. It takes each change of the mark as the game makes it, since two can fall into one frame.
 - **By hand** it holds until a fight begins or ends, or the scene does. A discovered ambush is a fight that begins. Between a tournament's rounds the game keeps its mark, so there a switch by hand goes on holding.
 - **What is said**: "Combat mode on." and "Combat mode off.", once at each change, and only when the scene has the keys. Where no key can be kept from the game, it says so once a session.
 - **After a fall** the fight's keys say that you are down, where the mod has them for itself: the game would say nothing to them.
-- **Off on the options screen** there is neither mode nor filter.
+- **Switched off in settings.txt** there is neither mode nor filter.
 - In the game's photo mode it rests, since that mode has keys of its own, H and B among them.
-- **A screen can take keys too.** While a screen is shown whose declaration says so, the keys of every screen that the catalog marks for the screen mode are the mod's alone. The deployment screen takes Enter, by the owner's word (round 150): the game opened its event log on the release of the Enter that began the battle. The same switch on the options screen and the same filter hold it.
+- **A screen can take keys too.** While a screen is shown whose declaration says so, the keys of every screen that the catalog marks for the screen mode are the mod's alone. The deployment screen takes Enter, by the owner's word (round 150): the game opened its event log on the release of the Enter that began the battle. So do the settlement panel and the encounter panel since round 158, the owner's answer to Q56. The same line in settings.txt and the same filter hold it.
 - **A text field takes Home and End** (round 151, the owner's answer to Q79). Their chords name no mode that comes and goes, as the combat mode's own switch does: the text field's keys are asked for only while a field has the keyboard, and the question is the claim, so only then does the game not see them. The mod puts the cursor at an end itself.
+- **An option of a menu that waits takes Space** (round 158, the owner's word). The game reads Space there as its time key, so one press chose the option and paused time or ran it. While a row of such a menu, or of the panel beside it, has the focus, the mode `KeyMode.WaitRow` keeps Space from the game. On the menu's own text the mode is off and Space is the game's. `NarrationCoordinator.TimeKeysReach` decides it, in one place. The same off switch in settings.txt holds it: with it Space does both, and the mod says what time does after the option's words.
 
 ### Stage six: other keyboards
 
@@ -129,7 +130,7 @@ State: not started.
 Asked when the stage comes, with the question dialog:
 
 - Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS-KEYS.md`. Of two choices made while building, Q97 and Q98 are answered in round 157: the decisions.
-- Stage four, each further key that the mod would take. Ctrl plus O is taken since round 155, so the game's taunt wheel opens with a plain O only. Still to ask: Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
+- Stage four, each further key that the mod would take. Ctrl plus O is taken since round 155, so the game's taunt wheel opens with a plain O only. Enter is taken on the deployment screen, the settlement panel and the encounter panel. Still to ask: Enter elsewhere on the map, where the event log opens with it, which the game's own option "Enable Event Log" can also switch off; and whether the smithy's patch and the barter's, which share their question (`Hooks/HarmonyPatches/ModsEnter.cs`), move into the filter. For both the filter alone would not do: the player can switch it off.
 - Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS-KEYS.md`.
 
 ## What only a run can settle
