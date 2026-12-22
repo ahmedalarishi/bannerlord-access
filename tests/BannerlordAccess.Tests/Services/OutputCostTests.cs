@@ -198,7 +198,7 @@ namespace BannerlordAccess.Tests.Services
             var provider = new FakeSpeechProvider { WhileSpeaking = () => clock.Milliseconds += speaking };
             var writer = new FakeSlowWriter(clock);
             var log = new LogService(new FileLogSink(writer, cost));
-            var controller = new SpeechController(provider, log, cost);
+            var controller = new SpeechController(provider, new FakeClock(), log, cost);
             controller.Initialize();
             var speech = new ScreenReaderService(
                 controller, new NarrationScheduler(new FakeClock(), TimeSpan.FromMilliseconds(500)), log);

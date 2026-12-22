@@ -66,6 +66,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.High));
         }
 
+        /// <summary>Round 158: two bands of the same name that come into sight one after the other are two.</summary>
+        [Fact]
+        public void AWarning_BypassesDedup()
+        {
+            var scheduler = CreateScheduler();
+            scheduler.ShouldAnnounce("Hostile Looters in sight.", AnnouncementPriority.Warning);
+            Assert.True(scheduler.ShouldAnnounce("Hostile Looters in sight.", AnnouncementPriority.Warning));
+        }
+
         [Fact]
         public void Reset_ClearsDedupMemory()
         {

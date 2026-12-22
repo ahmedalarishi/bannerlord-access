@@ -229,7 +229,7 @@ namespace BannerlordAccess
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             Catalog = registry;
 
-            _speechController = new SpeechController(speech, _log, outputCost);
+            _speechController = new SpeechController(speech, _clock, _log, outputCost);
             var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
             _screenReader = new ScreenReaderService(_speechController, scheduler, _log);
             CombatMode = new CombatMode(modes, _screenReader);

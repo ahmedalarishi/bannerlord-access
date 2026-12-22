@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -14,7 +15,7 @@ namespace BannerlordAccess.Tests.Services
         private ScreenReaderService CreateService()
         {
             var logService = new LogService(_log);
-            var controller = new SpeechController(_provider, logService);
+            var controller = new SpeechController(_provider, _clock, logService);
             controller.Initialize();
             var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
             return new ScreenReaderService(controller, scheduler, logService);
@@ -43,6 +44,25 @@ namespace BannerlordAccess.Tests.Services
             service.Announce("Campaign");
             service.Announce("Campaign");
             Assert.Single(_provider.Spoken);
+        }
+
+        /// <summary>Round 158: the log tells a warning that waited from one that cut in.</summary>
+        [Fact]
+        public void AWarningBehindAnAnswer_IsHandedOver_AndTheLogSaysThatItWaits()
+        {
+            var service = CreateService();
+            service.Announce("Poros, southeast, about 9 hours away.", AnnouncementPriority.Interrupt);
+            service.Announce("Hostile Looters in sight.", AnnouncementPriority.Warning);
+
+            Assert.Equal(("Hostile Looters in sight.", false), _provider.Spoken[1]);
+            Assert.Contains(_log.Entries, entry => entry.Message == "Spoke [Warning]: Hostile Looters in sight.");
+            Assert.Single(_log.Entries, entry => entry.Message.Contains("waits"));
+
+            _clock.Advance(TimeSpan.FromMinutes(1));
+            service.Announce("Hostile Looters in sight.", AnnouncementPriority.Warning);
+
+            Assert.Equal(("Hostile Looters in sight.", true), _provider.Spoken[2]);
+            Assert.Single(_log.Entries, entry => entry.Message.Contains("waits"));
         }
 
         [Fact]

@@ -4,7 +4,8 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// Owns the speech provider: initialization state, interrupt mapping, last-utterance repeat.
+    /// Owns the speech provider: initialization state, which line cuts in on the one before it
+    /// (<see cref="SpeechInProgress"/>), last-utterance repeat.
     /// A provider failure is logged and contained — narration errors must never crash the game.
     /// </summary>
     public sealed class SpeechController
@@ -12,14 +13,16 @@ namespace BannerlordAccess.Services
         private readonly ISpeechProvider _provider;
         private readonly LogService _log;
         private readonly OutputCost _cost;
+        private readonly SpeechInProgress _inProgress;
         private bool _ready;
         private string? _lastSpoken;
 
-        public SpeechController(ISpeechProvider provider, LogService log, OutputCost? cost = null)
+        public SpeechController(ISpeechProvider provider, IClock clock, LogService log, OutputCost? cost = null)
         {
             _provider = provider;
             _log = log;
             _cost = cost ?? new OutputCost();
+            _inProgress = new SpeechInProgress(clock);
         }
 
         public bool IsReady => _ready;
@@ -54,7 +57,14 @@ namespace BannerlordAccess.Services
 
             try
             {
-                SpeakTimed(text, priority == AnnouncementPriority.Interrupt);
+                bool cutsIn = _inProgress.CutsIn(priority);
+                if (priority == AnnouncementPriority.Warning && !cutsIn)
+                {
+                    _log.Debug("That warning waits: an answer to a key, or a screen's line, may still be being said.");
+                }
+
+                SpeakTimed(text, cutsIn);
+                _inProgress.HandedOver(text, priority, cutsIn);
                 _lastSpoken = text;
             }
             catch (Exception exception)
@@ -96,6 +106,7 @@ namespace BannerlordAccess.Services
                 return;
             }
 
+            _inProgress.Silenced();
             try
             {
                 _provider.Silence();

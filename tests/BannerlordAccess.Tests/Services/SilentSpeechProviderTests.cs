@@ -18,7 +18,7 @@ namespace BannerlordAccess.Tests.Services
         private ScreenReaderService Pipeline(SilentSpeechProvider provider)
         {
             var log = new LogService(_sink);
-            var controller = new SpeechController(provider, log);
+            var controller = new SpeechController(provider, new FakeClock(), log);
             controller.Initialize();
             return new ScreenReaderService(controller, new NarrationScheduler(new FakeClock(), TimeSpan.FromMilliseconds(500)), log);
         }
