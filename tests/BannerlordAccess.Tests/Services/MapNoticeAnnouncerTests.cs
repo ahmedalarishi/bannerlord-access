@@ -21,14 +21,18 @@ namespace BannerlordAccess.Tests.Services
 
         private string Logged => Assert.Single(_sink.Entries).Message;
 
+        /// <summary>
+        /// No other line tells it, so nothing but a key may cut it off: a warning, an enemy that
+        /// comes into sight, cuts off lines of the message log (AnnouncementPriority.Normal).
+        /// </summary>
         [Fact]
-        public void ANoticeThatNothingElseTells_IsSaidInItsTurn()
+        public void ANoticeThatNothingElseTells_IsSaidInItsTurnAndCutOffByNoWarning()
         {
             _announcer.Came(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
 
             (string text, AnnouncementPriority priority) = Assert.Single(_speech.Announced);
             Assert.Equal("Peace Offer. A courier has arrived.", text);
-            Assert.Equal(AnnouncementPriority.Normal, priority);
+            Assert.Equal(AnnouncementPriority.High, priority);
             Assert.Equal("Map notice [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
         }
 
