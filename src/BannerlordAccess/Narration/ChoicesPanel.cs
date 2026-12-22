@@ -11,7 +11,8 @@ namespace BannerlordAccess.Narration
     /// EducationGainedPropertiesVM, their items and their prefabs): the two are built alike. An
     /// attribute's text is the game's own, its name and its sum. A skill shows one mark under its
     /// icon for each focus point. The skills of no attribute stand after the others. The child's
-    /// panel has the skill's number under the icon as well.
+    /// panel has the skill's number under the icon as well. An arrow stands beside what the choice
+    /// of the step or the page gives; the two panels name the one for the focus points differently.
     /// </summary>
     internal sealed class ChoicesPanel : ScreenRows
     {
@@ -26,8 +27,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The hero's, in character creation. It marks what a choice has raised as the child's does,
-        /// a skill's focus by a flag of another name, and that is not said there.
+        /// The hero's, in character creation, with what the step's choice has raised (round 161, the
+        /// owner's answer to Q106). The game marks anew at a choice alone: a step without one still
+        /// shows the arrows of the step before, and the review those of the last step.
         /// </summary>
         internal static string? OfTheHero(object stage, LogService log) => new ChoicesPanel(stage, isTheChilds: false, log).Read();
 
@@ -45,15 +47,16 @@ namespace BannerlordAccess.Narration
             List<object> groups = List(panel, "GainGroups");
             List<object> skills = groups.SelectMany(group => List(group, "Skills")).Concat(List(panel, "OtherSkills")).ToList();
             return ChoicesPanelWords.Compose(
-                groups.ConvertAll(group => (Text(group, "Attribute.NameText"), IsRaised(group, "Attribute.HasIncreasedInCurrentStage"))),
+                groups.ConvertAll(group => (Text(group, "Attribute.NameText"), Is(group, "Attribute.HasIncreasedInCurrentStage"))),
                 _isTheChilds
-                    ? skills.ConvertAll(skill => (Name(skill), Number(skill, "SkillValueInt"), IsRaised(skill, "HasSkillValueIncreasedInCurrentStage")))
+                    ? skills.ConvertAll(skill => (Name(skill), Number(skill, "SkillValueInt"), Is(skill, "HasSkillValueIncreasedInCurrentStage")))
                     : new List<(string, int, bool)>(),
-                skills.ConvertAll(skill => (Name(skill), List(skill, "FocusPointGainList").Count, IsRaised(skill, "HasFocusIncreasedInCurrentStage"))));
+                skills.ConvertAll(skill => (
+                    Name(skill),
+                    List(skill, "FocusPointGainList").Count,
+                    Is(skill, _isTheChilds ? "HasFocusIncreasedInCurrentStage" : "HasIncreasedInCurrentStage"))));
         }
 
         private string Name(object skill) => Text(skill, "SkillObj.Name");
-
-        private bool IsRaised(object item, string flag) => _isTheChilds && Is(item, flag);
     }
 }

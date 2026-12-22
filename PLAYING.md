@@ -514,6 +514,11 @@ Enter goes on to the next step, and Escape goes back to the one before.
 
 Beside the answers the screen shows a panel that adds up your choices so far. F1 or F4 reads it: the six attributes, then each skill with focus points, for example "Vigor: 2, Control: 3, Endurance: 2, Cunning: 2, Social: 6, Intelligence: 2. Focus points: Bow 1, Charm 2, Leadership 1." A skill without focus points is left out. The game keeps your hero at 2 in every attribute until the campaign starts, and only then adds your choices, so the panel is where the sums are. F2 and F3 do nothing in character creation.
 
+What your choice on the step has raised says "increased", where the screen shows an arrow:
+"Social: 6 increased", and then "Focus points: Charm 2 increased, Leadership 1." A step on
+which you have not chosen yet still has the arrows of the step before, and the review has
+those of the last step.
+
 In a sandbox campaign the banner editor follows the steps, and then your clan's name:
 "Clan naming", with the name as it stands. Its one row is the name, such as "Clan Name:
 Paeoniads". Space on it opens a text dialog with the name in it: type a new one, then

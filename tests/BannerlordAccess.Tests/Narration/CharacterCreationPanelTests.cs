@@ -67,6 +67,8 @@ namespace BannerlordAccess.Tests.Narration
         private sealed class FakeGainedAttribute
         {
             public string? NameText { get; set; }
+
+            public bool HasIncreasedInCurrentStage { get; set; }
         }
 
         [StandsFor(Creation + "CharacterCreationGainedSkillItemVM")]
@@ -76,6 +78,9 @@ namespace BannerlordAccess.Tests.Narration
 
             /// <summary>One mark under the skill's icon for each focus point, bright or dim.</summary>
             public List<object> FocusPointGainList { get; } = new List<object>();
+
+            /// <summary>The arrow beside those marks. A child's education has another name for it.</summary>
+            public bool HasIncreasedInCurrentStage { get; set; }
         }
 
         [StandsFor("TaleWorlds.Core.SkillObject")]
@@ -148,6 +153,30 @@ namespace BannerlordAccess.Tests.Narration
             var review = new FakeReview { GainedPropertiesController = Panel() };
 
             Assert.Equal(ThePanel, Summary(review, "CharacterCreationReviewStageVM", "CharacterCreationReviewStage"));
+        }
+
+        /// <summary>
+        /// Round 161, the owner's answer to Q106: the screen has an arrow beside what the choice of the
+        /// step gives, an attribute and a skill's focus points each by itself, and F1 says
+        /// "increased" there, as it does for a child. The review shows the last step's arrows.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void What_the_screen_marks_with_an_arrow_says_that_it_increased(bool onTheReview)
+        {
+            FakeGainedProperties panel = Panel();
+            FakeGainGroup social = panel.GainGroups[4];
+            social.Attribute!.HasIncreasedInCurrentStage = true;
+            social.Skills[0].HasIncreasedInCurrentStage = true;
+            panel.OtherSkills[0].HasIncreasedInCurrentStage = true;
+
+            Assert.Equal(
+                "Vigor: 2, Control: 3, Endurance: 2, Cunning: 2, Social: 6 increased, Intelligence: 2. "
+                    + "Focus points: Bow 1, Charm 2 increased, Leadership 1, Mariner 1 increased.",
+                onTheReview
+                    ? Summary(new FakeReview { GainedPropertiesController = panel }, "CharacterCreationReviewStageVM", "CharacterCreationReviewStage")
+                    : Summary(new FakeStory { GainedPropertiesController = panel }, "CharacterCreationNarrativeStageVM", "CharacterCreationNarrativeStage"));
         }
 
         [Fact]
