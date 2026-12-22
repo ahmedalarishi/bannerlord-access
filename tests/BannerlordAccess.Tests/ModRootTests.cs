@@ -1165,6 +1165,67 @@ namespace BannerlordAccess.Tests
             Assert.Equal("Declaration of War. War was declared. 1 of 1", Spoken.Last());
         }
 
+        /// <summary>A menu that covers the map, with its way out.</summary>
+        private static FakeGameMenuVM ATownsMenu()
+        {
+            var menu = new FakeGameMenuVM { TitleText = "Town Center", ContextText = "You have arrived." };
+            menu.ItemList.Add(new FakeGameMenuItemVM("Leave", leaves: true));
+            return menu;
+        }
+
+        private const string GameMenu = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM";
+
+        /// <summary>The screens' own table opens the list there, with the same key, and that press is not the one that closes it.</summary>
+        [Fact]
+        public void Under_a_menu_Slash_opens_the_notices_too_and_their_close_names_the_menu()
+        {
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            Assert.Equal(
+                "Town Center. You have arrived. Up and down browse options, Space selects. Slash opens the notices. Tab chooses Leave.",
+                Spoken.Last());
+
+            Tap(Key.Slash);
+            Assert.True(_modalHost.IsHeld);
+            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last());
+
+            Tap(Key.Slash);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(new[] { "Notices closed.", "Town Center" }, Spoken.Skip(Spoken.Count - 2));
+        }
+
+        [Fact]
+        public void Under_a_menu_without_notices_Slash_does_what_it_did()
+        {
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            Assert.Equal("Town Center. You have arrived. Up and down browse options, Space selects. Tab chooses Leave.", Spoken.Last());
+            int spoken = Spoken.Count;
+
+            Tap(Key.Slash);
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(spoken, Spoken.Count);
+        }
+
+        /// <summary>Captivity's wait has no row to choose, and the map's keys reach under it in part: the notices are reached there all the same.</summary>
+        [Fact]
+        public void In_a_wait_without_a_row_Slash_opens_the_notices()
+        {
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _location.IsOnCampaignMap = true;
+            var wait = new FakeGameMenuVM { ContextText = "You are taken captive by Deserters." };
+            wait.MenuContext.GameMenu.IsWaitActive = true;
+            TheGameLoads(GameMenu, wait);
+
+            Tap(Key.Slash);
+
+            Assert.True(_modalHost.IsHeld);
+            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last());
+        }
+
         [Fact]
         public void Off_the_map_Slash_opens_no_notices()
         {

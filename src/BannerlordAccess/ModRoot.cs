@@ -232,9 +232,10 @@ namespace BannerlordAccess
             }
 
             var registry = new ScreenDescriptorRegistry();
+            var notices = new FurtherList(MapNoticeWords.InAHint, () => mapNotices.Standing()?.Count > 0, () => _noticesList!.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
-                playerSiege.Read);
+                playerSiege.Read, notices);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
@@ -421,8 +422,8 @@ namespace BannerlordAccess
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
             _modOptionsHotkeys = new OwnScreenHotkeys(Keys, _modOptions, AnywhereActions.Options);
 
-            // The list of the map's notices (round 158): Slash on the open map. It has the
-            // keyboard and stops the time as the options do.
+            // The list of the map's notices (round 158): Slash on the open map, and from a menu
+            // behind its panel. It has the keyboard and stops the time as the options do.
             _noticesList = new MapNoticesScreen(
                 mapNotices,
                 new KeyQuestion(input, modes),

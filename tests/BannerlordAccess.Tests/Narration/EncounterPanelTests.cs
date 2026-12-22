@@ -301,7 +301,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Browse the sides of this encounter. Right reads a number's breakdown. Slash returns to the menu.",
-                registry.Find(Overlay + "EncounterMenuOverlayVM")!.AttachHint);
+                registry.Find(Overlay + "EncounterMenuOverlayVM")!.DynamicAttachHint!(new object(), Log));
         }
 
         /// <summary>Space has nothing to do in the panel, and says so on every row.</summary>

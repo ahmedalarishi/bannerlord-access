@@ -827,6 +827,12 @@ first line: "3 notices. Slash opens them."
 A notice can also end by itself, when a siege is over or a decision is made. It then leaves
 the list, and the one in its place is read.
 
+From a menu, as in a town, Slash goes on to the notices too, behind the panel beside the
+menu, as long as there are any. The menu's hint says so: "Slash opens the settlement panel,
+then the notices." When you close the list there, you hear the menu's title again. Under a
+menu the game's camera stays where it is, so a notice that would only move it says "No
+action here."
+
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old
@@ -989,8 +995,9 @@ out, and the game shows the key beside that option. In a town it is Leave; in it
 its backstreet and its arena it is Back to town center. The menu's hint names it, for
 example "Tab chooses Leave." Where a menu has no such option, as when bandits block your
 way, Tab does nothing, and the hint leaves it out. The hint names Slash only where a
-panel stands beside the menu: the settlement panel, or in an encounter the encounter
-panel. When one menu turns into another, as when you go from the town into its keep, you
+panel stands beside the menu, the settlement panel or in an encounter the encounter
+panel, and where the map has notices (see "Notices on the map").
+When one menu turns into another, as when you go from the town into its keep, you
 hear the new text and then only the keys that changed: "Tab chooses Back to town center."
 The panel starts with the settlement's name, as the top of the screen shows it. A
 village that is being raided or has been looted says so beside its name: "Ulbas
@@ -2358,7 +2365,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave".
 - H and Shift plus H: the next and the previous heading.
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
-- Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
+- Slash: moves between a screen's panels, and from a menu on to the map's notices. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Backspace: on the Controls tab of the mod's options, puts the key on the row back to its default.
 - Escape: the game's own "back" or "cancel".

@@ -134,7 +134,7 @@ namespace BannerlordAccess.Services
         /// <summary>Not Tab, which is the game's own "leave" on a menu. The game binds Slash nowhere.</summary>
         internal static readonly KeyAction NextPanel = Here.Mod(
             "NextPanel", "Next panel, or search",
-            "Moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.",
+            "Moves between a screen's panels, and from a menu on to the map's notices. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.",
             KeyReads.WentDown | KeyReads.CameUp, Key.Slash);
 
         /// <summary>The keys count: the first is the first answer.</summary>

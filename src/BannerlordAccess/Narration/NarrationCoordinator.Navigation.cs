@@ -713,7 +713,7 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The dedicated panel-focus gesture (Slash): moves between a screen and its side
         /// panels, also where Tab is left to the game (settlement menus, where Tab is the
-        /// game's leave key).
+        /// game's leave key), and on to the list that the screen adds behind them.
         /// </summary>
         public void CyclePanelFocus(int direction)
         {
@@ -746,39 +746,74 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// From what has the keys to the next side panel, or back to the screen the panels
-        /// stand beside. Nowhere else to go: it stays put silently.
+        /// From what has the keys to the next side panel; behind the last one, to the list of the
+        /// mod's own that the screen adds (ScreenDescriptor.FurtherList); or back to the screen
+        /// the panels stand beside. Nowhere else to go: it stays put silently.
         /// </summary>
         private void CycleContextFocus(NarrationContext focused, int direction)
+        {
+            int next = FindBeside(focused, direction);
+            bool panelsAreThrough = direction > 0 && (next < 0 || !_contexts[next].Descriptor.IsAuxiliary);
+            if ((panelsAreThrough && OpenFurtherList()) || next < 0)
+            {
+                return;
+            }
+
+            NarrationContext context = _contexts[next];
+            _focusOffset = _contexts.Count - 1 - next;
+            // Entering a list always starts at the top (user rule): a panel
+            // revisited via Tab must not resume at a stale position.
+            context.Navigator?.MoveToHeader();
+            var words = new List<string>();
+            if (context.Descriptor.IsAuxiliary)
+            {
+                // Auxiliary panels attach silently, so their hint speaks here instead.
+                words.Add(context.Descriptor.ScreenName);
+                words.AddRange(Hint(context));
+            }
+            else
+            {
+                // A screen without a spoken name answers with its own title (round 94).
+                words.Add(RestoredName(context) ?? context.Descriptor.ScreenName);
+            }
+
+            _screenReader.Announce(Sentences.Finish(Sentences.Join(words)), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Where the next one stands that is side by side with what has the keys; -1 for none. One
+        /// with nothing to browse (the people panel after everyone leaves) is passed by: focusing
+        /// it would strand the player on an empty list.
+        /// </summary>
+        private int FindBeside(NarrationContext focused, int direction)
         {
             int from = _contexts.IndexOf(focused);
             for (int step = 1; step < _contexts.Count; step++)
             {
                 int place = (((from - (direction * step)) % _contexts.Count) + _contexts.Count) % _contexts.Count;
                 NarrationContext context = _contexts[place];
-                // Skip panels with nothing to browse (the people panel after everyone
-                // leaves) — focusing them would strand the user on an empty list.
                 bool hasItems = context.Source != null
                     && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
                 if (IsSideBySide(context) && context.IsAvailable() && hasItems)
                 {
-                    _focusOffset = _contexts.Count - 1 - place;
-                    // Entering a list always starts at the top (user rule): a panel
-                    // revisited via Tab must not resume at a stale position.
-                    context.Navigator?.MoveToHeader();
-                    // Auxiliary panels attach silently, so their hint speaks here instead.
-                    // A screen without a spoken name answers with its own title (round 94).
-                    string name = context.Descriptor.IsAuxiliary
-                        ? context.Descriptor.ScreenName
-                        : RestoredName(context) ?? context.Descriptor.ScreenName;
-                    string announcement =
-                        context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
-                            ? $"{name}. {context.Descriptor.AttachHint}"
-                            : Sentences.Finish(name);
-                    _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
-                    return;
+                    return place;
                 }
             }
+
+            return -1;
+        }
+
+        /// <summary>Opens the list that the screen in charge adds behind its panels; false where it adds none, or that has nothing in it.</summary>
+        private bool OpenFurtherList()
+        {
+            FurtherList? further = ScreenInCharge()?.Descriptor.FurtherList;
+            if (further == null || ReflectionAccess.Guard<string?>(_log, "list behind the panels", null, () => further.NameNow) == null)
+            {
+                return false;
+            }
+
+            further.Open();
+            return true;
         }
 
         /// <summary>

@@ -11,6 +11,9 @@ namespace BannerlordAccess.Services
         /// <summary>The list's name.</summary>
         internal const string List = "Notices";
 
+        /// <summary>The list as a hint names it: "Slash opens the notices."</summary>
+        internal const string InAHint = "notices";
+
         internal const string None = "No notices.";
 
         /// <summary>The game's notices could not be read; the log says why.</summary>

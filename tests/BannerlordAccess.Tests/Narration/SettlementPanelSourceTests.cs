@@ -859,17 +859,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(before, Spoken(source));
         }
 
-        [Fact]
-        public void The_hint_names_the_panels_keys()
+        /// <summary>Both panels beside a menu end their hint with where Slash goes from there (round 158).</summary>
+        [Theory]
+        [InlineData(false, "Slash returns to the menu.")]
+        [InlineData(true, "Slash opens the notices.")]
+        public void The_hint_names_the_panels_keys(bool thereAreNotices, string slash)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(
+                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList("notices", () => thereAreNotices, () => { }));
+            string Hint(string panel) => registry.Find(Overlay + panel)!.DynamicAttachHint!(new object(), Log)!;
 
             Assert.Equal(
                 "Browse the settlement's numbers, people, and parties. Right reads a number's breakdown. "
-                    + "Space talks to the focused person, or opens a party's popup, which Left closes. "
-                    + "Slash returns to the menu.",
-                registry.Find(Overlay + "SettlementMenuOverlayVM")!.AttachHint);
+                    + "Space talks to the focused person, or opens a party's popup, which Left closes. " + slash,
+                Hint("SettlementMenuOverlayVM"));
+            Assert.Equal("Browse the sides of this encounter. Right reads a number's breakdown. " + slash, Hint("EncounterMenuOverlayVM"));
         }
     }
 }

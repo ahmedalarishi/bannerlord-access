@@ -783,6 +783,13 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? SidePanelOf { get; set; }
 
+        /// <summary>
+        /// A list of the mod's own that Slash goes on to behind the screen's side panels, or at
+        /// once where it has none (round 158): a menu of the map's goes on to the map's notices.
+        /// The screen's hint, and its panels', name it with FurtherList.NameNow.
+        /// </summary>
+        internal FurtherList? FurtherList { get; set; }
+
         /// <summary>A side panel (SidePanelOf), not a screen of its own.</summary>
         public bool IsAuxiliary => SidePanelOf != null;
 
@@ -1153,6 +1160,16 @@ namespace BannerlordAccess.Narration
             if (AttachHint != null && DynamicAttachHint != null)
             {
                 Problem("AttachHint and DynamicAttachHint are both set; DynamicAttachHint wins and AttachHint is dead.");
+            }
+
+            if (GoesOnWhenItsRowGoes && !hasList)
+            {
+                Problem("GoesOnWhenItsRowGoes needs a list whose rows can go.");
+            }
+
+            if (FurtherList != null && (IsOverlay || IsAuxiliary))
+            {
+                Problem("FurtherList is the screen's; it is dead on an overlay and on a side panel.");
             }
 
             if (AttachHintParts != null)

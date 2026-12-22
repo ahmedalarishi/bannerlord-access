@@ -44,7 +44,8 @@ namespace BannerlordAccess.Services
         /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
         /// <param name="timeRuns">Whether the game runs time in the menu and reads its own time keys there.</param>
         /// <param name="keys">The keys the player has, which the hint names. Left out, the keys as they come.</param>
-        internal static IReadOnlyList<string> Parts(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null)
+        /// <param name="then">The list of the mod's own that Slash goes on to behind the panel, or null while it has nothing in it.</param>
+        internal static IReadOnlyList<string> Parts(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null, string? then = null)
         {
             var parts = new List<string>();
             if (hasOptions)
@@ -61,9 +62,10 @@ namespace BannerlordAccess.Services
                 }
             }
 
-            if (panel != null)
+            string? behindSlash = panel == null || then == null ? panel ?? then : $"{panel}, then the {then}";
+            if (behindSlash != null)
             {
-                parts.Add($"Slash opens the {panel}.");
+                parts.Add(SlashOpens(behindSlash));
             }
 
             if (!string.IsNullOrWhiteSpace(leaveOption))
@@ -73,6 +75,11 @@ namespace BannerlordAccess.Services
 
             return parts;
         }
+
+        /// <summary>Where Slash goes from the panel beside a menu: on to the list of the mod's own, while that has something in it, or back.</summary>
+        internal static string FromThePanel(string? then) => then == null ? "Slash returns to the menu." : SlashOpens(then);
+
+        private static string SlashOpens(string what) => $"Slash opens the {what}.";
 
         /// <summary>The panel the game shows beside a menu of this overlay type (GameMenu.MenuOverlayType, v1.5.7), by the mod's name for it; null for none.</summary>
         public static string? PanelOf(string? overlayType) => overlayType switch

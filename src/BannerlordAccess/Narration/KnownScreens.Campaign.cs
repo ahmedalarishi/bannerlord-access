@@ -326,7 +326,7 @@ namespace BannerlordAccess.Narration
                 : null;
 
         private static void RegisterCampaign(
-            ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege)
+            ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
@@ -391,7 +391,9 @@ namespace BannerlordAccess.Narration
                         LeaveOptionOf(viewModel, log),
                         hasOptions: ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0,
                         timeRuns: WaitRunsTime(viewModel, log),
-                        keys: keys),
+                        keys: keys,
+                        then: notices?.NameNow),
+                    FurtherList = notices,
                     GameTimeKeys = WaitRunsTime,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The
                     // game keeps Tab; the panel lives on Slash.

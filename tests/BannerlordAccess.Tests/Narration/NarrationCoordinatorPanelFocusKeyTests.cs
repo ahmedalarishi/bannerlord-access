@@ -64,7 +64,7 @@ namespace BannerlordAccess.Tests.Narration
             _registry.Register(typeof(FakePanel).FullName!, new ScreenDescriptor("Settlement panel")
             {
                 SidePanelOf = "Menu",
-                AttachHint = "Slash returns to the menu.",
+                DynamicAttachHint = (panel, log) => $"{((FakePanel)panel).Rows.Count} row. Slash returns to the menu.",
                 ListPropertyName = "Rows",
                 ItemTextProperty = "Name",
             });
@@ -104,7 +104,7 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.CyclePanelFocus(+1);
 
-            Assert.Equal("Settlement panel. Slash returns to the menu.", _reader.Announced.Last().Text);
+            Assert.Equal("Settlement panel. 1 row. Slash returns to the menu.", _reader.Announced.Last().Text);
             coordinator.MoveNext();
             Assert.Equal("Loyalty 54, 1 of 1", _reader.Announced.Last().Text);
         }

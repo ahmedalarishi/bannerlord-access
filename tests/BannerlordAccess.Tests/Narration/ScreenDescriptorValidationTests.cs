@@ -443,6 +443,35 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(screen), p => p.Contains("AttachHintParts") && p.Contains("ReannounceRestartsScreen"));
         }
 
+        /// <summary>Round 158: a row can only go from a list.</summary>
+        [Fact]
+        public void GoingOnFromARowThatWentNeedsAList()
+        {
+            var without = new ScreenDescriptor("X") { GoesOnWhenItsRowGoes = true };
+            ScreenDescriptor with = ListScreen();
+            with.GoesOnWhenItsRowGoes = true;
+
+            Assert.Contains(Problems(without), p => p.Contains("GoesOnWhenItsRowGoes"));
+            Assert.Empty(Problems(with));
+        }
+
+        /// <summary>Round 158: the list behind the panels is the screen's, and the panels stand beside that screen.</summary>
+        [Fact]
+        public void AFurtherListBelongsToAScreen_AndNotToItsPanelOrToAnOverlay()
+        {
+            var further = new FurtherList("notices", () => true, () => { });
+            ScreenDescriptor panel = ListScreen();
+            panel.SidePanelOf = "Menu";
+            panel.FurtherList = further;
+            var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, FurtherList = further };
+            ScreenDescriptor screen = ListScreen();
+            screen.FurtherList = further;
+
+            Assert.Contains(Problems(panel), p => p.Contains("FurtherList"));
+            Assert.Contains(Problems(overlay), p => p.Contains("FurtherList"));
+            Assert.Empty(Problems(screen));
+        }
+
         [Fact]
         public void ItemOptionsNeedAList()
         {

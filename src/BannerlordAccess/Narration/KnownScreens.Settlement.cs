@@ -559,7 +559,7 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>Settlement surfaces: the people panel, recruitment, the encounter panel, and the arena leaderboard.</summary>
-        private static void RegisterSettlement(ScreenDescriptorRegistry registry)
+        private static void RegisterSettlement(ScreenDescriptorRegistry registry, FurtherList? notices)
         {
             // Recruitment popup (movie 'RecruitmentPopup'): the volunteers, those chosen, the
             // numbers and the button for everybody, as one list. Enter and Escape are native
@@ -595,9 +595,9 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Settlement panel")
                 {
                     SidePanelOf = "Menu",
-                    AttachHint = "Browse the settlement's numbers, people, and parties. "
+                    DynamicAttachHint = (viewModel, log) => "Browse the settlement's numbers, people, and parties. "
                         + "Right reads a number's breakdown. Space talks to the focused person, "
-                        + "or opens a party's popup, which Left closes. Slash returns to the menu.",
+                        + "or opens a party's popup, which Left closes. " + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateSettlementPeopleSource,
                     AdjustRebuildsList = true,
                     ActivateRebuildsList = true,
@@ -610,8 +610,8 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Encounter panel")
                 {
                     SidePanelOf = "Menu",
-                    AttachHint = "Browse the sides of this encounter. Right reads a number's breakdown. "
-                        + "Slash returns to the menu.",
+                    DynamicAttachHint = (viewModel, log) => "Browse the sides of this encounter. Right reads a number's breakdown. "
+                        + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateEncounterSource,
                 });
 

@@ -53,6 +53,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Up and down browse options, Space selects.", Hint());
         }
 
+        /// <summary>Round 158: the notices of the map, which Slash opens from a menu too. The hint knows of them only while there are any.</summary>
+        [Fact]
+        public void WithNoticesOnTheMap_SlashGoesOnToThem_AndWithoutThemTheHintIsAsBefore()
+        {
+            bool thereAreNotices = true;
+            var registry = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(
+                registry, new ModSettings(), noGame, noGame, noGame, noGame, notices: new FurtherList("notices", () => thereAreNotices, () => { }));
+            _menu.MenuContext.GameMenu.OverlayType = FakeMenuOverlayType.SettlementWithBoth;
+            string Now() => Sentences.Join(registry.Find(Screen)!.AttachHintParts!(_menu, Log));
+
+            Assert.Equal("Slash opens the settlement panel, then the notices.", Now());
+
+            thereAreNotices = false;
+            Assert.Equal("Slash opens the settlement panel.", Now());
+        }
+
         /// <summary>
         /// Round 155, the owner's word: from the town into its keep, the menu changes in place,
         /// and Tab then does something else. Only that is said behind the keep's text, and the

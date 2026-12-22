@@ -109,6 +109,27 @@ namespace BannerlordAccess.Tests.Services
                 MenuHint.Parts("encounter panel", "Leave", hasOptions: true, timeRuns: true));
         }
 
+        /// <summary>Round 158: behind the panel Slash goes on to a list of the mod's own, while that has something in it. One part, as Slash is one key.</summary>
+        [Theory]
+        [InlineData("settlement panel", "notices", "Slash opens the settlement panel, then the notices.")]
+        [InlineData("settlement panel", null, "Slash opens the settlement panel.")]
+        [InlineData(null, "notices", "Slash opens the notices.")]
+        [InlineData(null, null, null)]
+        public void TheHint_SaysWhereSlashGoesOnTo(string? panel, string? then, string? slash)
+        {
+            IReadOnlyList<string> parts = MenuHint.Parts(panel, null, hasOptions: false, timeRuns: false, then: then);
+
+            Assert.Equal(slash == null ? new string[0] : new[] { slash }, parts);
+        }
+
+        [Theory]
+        [InlineData("notices", "Slash opens the notices.")]
+        [InlineData(null, "Slash returns to the menu.")]
+        public void FromThePanel_SlashGoesOnOrBack(string? then, string slash)
+        {
+            Assert.Equal(slash, MenuHint.FromThePanel(then));
+        }
+
         private static string Said(string? panel, string? leaveOption, bool hasOptions, bool timeRuns, KeyBindings? keys = null) =>
             Sentences.Join(MenuHint.Parts(panel, leaveOption, hasOptions, timeRuns, keys));
 
