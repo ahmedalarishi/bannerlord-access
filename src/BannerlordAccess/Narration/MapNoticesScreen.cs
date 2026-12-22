@@ -67,8 +67,6 @@ namespace BannerlordAccess.Narration
         /// <summary>An empty list does not open: the player hears that there is none, and stays where they are.</summary>
         protected override string? WhyItStaysShut() => base.WhyItStaysShut() ?? (Standing.Count == 0 ? WhatIsInIt : null);
 
-        protected override void OnOpening() => _toOpen = null;
-
         protected override void WhileOpen()
         {
             if (_question.Tick() is string said)

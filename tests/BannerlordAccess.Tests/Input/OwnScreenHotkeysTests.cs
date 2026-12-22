@@ -125,6 +125,43 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { "opens", "closes", "opens", "closes" }, _did);
         }
 
+        /// <summary>A key of the map's opens its screen on the campaign map, and not under a screen that covers the map, nor beside a wait that lets some of its keys through.</summary>
+        [Theory]
+        [InlineData(true, MapKeysReach.Everything, true)]
+        [InlineData(true, MapKeysReach.TimeAndLook, false)]
+        [InlineData(true, MapKeysReach.Nothing, false)]
+        [InlineData(false, MapKeysReach.Everything, false)]
+        public void TheOpenMap_IsTheMapWithNoScreenOverIt(bool onTheMap, MapKeysReach reach, bool opens)
+        {
+            Func<bool> opensHere = OwnScreenHotkeys.OnTheOpenMap(new FakeGameLocation { IsOnCampaignMap = onTheMap }, () => reach);
+
+            Assert.Equal(opens, opensHere());
+        }
+
+        /// <summary>
+        /// Escape went down on the screen, and a dialog of the game came up before it was let go. The
+        /// next Escape closes the dialog. When it comes up, it finds the screen, and leaves it open.
+        /// </summary>
+        [Fact]
+        public void APressThatADialogTookOver_DoesNotCloseItLater()
+        {
+            OwnScreenHotkeys hotkeys = Create();
+            Press(hotkeys, Key.Slash);
+            _input.Press(Key.Escape);
+            hotkeys.Tick();
+            _host.DialogOnTop = true;
+            _input.Press();
+            hotkeys.Tick();
+
+            _input.Press(Key.Escape);
+            hotkeys.Tick();
+            _host.DialogOnTop = false;
+            _input.Press();
+            hotkeys.Tick();
+
+            Assert.True(_screen.IsOpen);
+        }
+
         /// <summary>What a row closes the screen for comes after the close, and only where it was the row that closed it.</summary>
         [Fact]
         public void ARowThatClosesIt_HasItsWorkDoneAfterwards()
@@ -140,6 +177,34 @@ namespace BannerlordAccess.Tests.Input
             hotkeys.Tick();
             Assert.Equal(new[] { "opens", "closes", "the row's work" }, _did);
             Assert.False(_host.IsHeld);
+        }
+
+        /// <summary>What a row asked for ends with the close: the screen opens again, and stays.</summary>
+        [Fact]
+        public void AfterARowHasClosedIt_ItOpensAgain_AndStays()
+        {
+            OwnScreenHotkeys hotkeys = Create();
+            Press(hotkeys, Key.Slash);
+            _screen.PressTheRow();
+            hotkeys.Tick();
+            Assert.False(_screen.IsOpen);
+
+            Press(hotkeys, Key.Slash);
+            hotkeys.Tick();
+
+            Assert.True(_screen.IsOpen);
+            Assert.Equal(new[] { "opens", "closes", "the row's work", "opens" }, _did);
+        }
+
+        [Fact]
+        public void WhereNoRowAskedForIt_NothingIsClosedAsAsked()
+        {
+            Press(Create(), Key.Slash);
+
+            _screen.CloseAsAsked();
+
+            Assert.True(_screen.IsOpen);
+            Assert.Equal(new[] { "opens" }, _did);
         }
 
         [Fact]

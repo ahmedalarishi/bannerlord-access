@@ -37,6 +37,15 @@ namespace BannerlordAccess.Tests.Services
                 MapNoticeWords.LogLine(PeaceOffer, fromALoad: true));
         }
 
+        /// <summary>None is said as a load puts it up again, so there the table's reason would explain nothing.</summary>
+        [Fact]
+        public void TheLogLineOfALoad_GivesNoReason()
+        {
+            Assert.Equal(
+                "Map notice, put up again by the load [WarMapNotification]: Declaration of War. War was declared.",
+                MapNoticeWords.LogLine(new MapNotice("WarMapNotification", "Declaration of War", "War was declared."), fromALoad: true));
+        }
+
         /// <summary>A notice that came without a word is in the log all the same: the log is the witness of what came.</summary>
         [Theory]
         [InlineData(null, null, "Map notice [TraitChangedMapNotification]: no text.")]

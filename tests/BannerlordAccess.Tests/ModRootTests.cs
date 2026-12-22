@@ -1196,6 +1196,22 @@ namespace BannerlordAccess.Tests
             Assert.Equal(new[] { "Notices closed.", "Town Center" }, Spoken.Skip(Spoken.Count - 2));
         }
 
+        /// <summary>A key the player chose for the map's list is the map's: a menu still goes on to it with Slash, and the same key leads back.</summary>
+        [Fact]
+        public void Under_a_menu_Slash_opens_and_closes_the_notices_whatever_their_key_on_the_map_is()
+        {
+            Root.Bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+
+            Tap(Key.Slash);
+            Assert.True(_modalHost.IsHeld);
+
+            Tap(Key.Slash);
+            Assert.False(_modalHost.IsHeld);
+        }
+
         [Fact]
         public void Under_a_menu_without_notices_Slash_does_what_it_did()
         {
@@ -2263,10 +2279,12 @@ namespace BannerlordAccess.Tests
             Tap(Key.U);
 
             Root.CloseScreens();
-            NextFrame();
 
+            // Before any further frame: in one, a list without the keyboard would close by itself.
             Assert.False(_modalHost.IsHeld);
             Assert.Contains("List of notices closed.", Logged(LogLevel.Info));
+
+            NextFrame();
             Assert.Empty(_onTheMap.PutAwayOnes);
         }
 
