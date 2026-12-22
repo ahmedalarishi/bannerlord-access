@@ -1,6 +1,6 @@
 # Round 155: the answers of rounds 153 and 154
 
-Started 2026-12-20. State: open.
+Started 2026-12-20, finished 2026-12-22. State: finished.
 
 ## The owner's notes
 
@@ -15,15 +15,11 @@ The owner's answers to Q82 to Q96, put at the end of round 153, given in the ass
 - Q89: Space on a perk that cannot be chosen, or on an attribute with no point to give, says the short name and the state.
 - Q92: an idea of the owner's: where moving to a row selects it, the list might better be a slider.
 - Q93, Q94, Q95 and Q96: kept as built.
-- Q83, Q90 and Q91: to be gone through one by one.
+- Q83, Q90 and Q91: to be gone through one by one. That was done in round 158's dialogs:
+  - Q83, the election popup: five of its seven choices stay as they are. The opening also says your influence, and Period on an option reads the option again.
+  - Q90: Space on a skill whose focus cannot rise says the skill and the reason.
+  - Q91: a held arrow that empties a row says all that the hold moved.
 - The building waits for a new round, by the owner's word.
-
-## Progress
-
-- The record is opened. The answers are in `docs/DECISIONS.md`, and what stays open in `docs/OPEN-QUESTIONS.md`.
-- Q82, Q84, Q85, Q87, Q88 and Q89 are built, beside round 158's research. What was done stands below.
-- Q92 is taken up by round 158: the owner's third note there asks for the slider.
-- Left: Q83, Q90 and Q91, which the owner wants to go through one by one.
 
 ## What was done
 
@@ -32,14 +28,17 @@ The owner's answers to Q82 to Q96, put at the end of round 153, given in the ass
 - Q84: a menu's hint is made of one sentence for each key, and after a change in place only the sentences the player has not heard follow the new text. 73a146a.
 - Q87 and Q88: a trade row that cannot move is the item's name and the game's reason. The game's file shows that such a row has no arrow at all: the words are the hint the game keeps for it, and shows on a worn item. 1759b17.
 - Q89: Space on a perk that cannot be chosen says its name and its state, and on an attribute with no point to give its name and its value. 81edc1d.
+- Q91: a row can declare how many it holds. The engine reads that before and after each step and adds up while the key is down. The one list that declares it serves the trade, the loot, the stash, the warehouse and the inventory with its discard pile. b4af228.
+- Q90: one function answers for all that Space cannot do on the character sheet, for a skill, a perk and an attribute: the short name first, then the reason or the state. bb5b1ec.
+- Q83 and Q92 are built with round 158, in the election popup and as the kingdom screen's selectors. Its record has their commits.
 
 ## What was verified, and how
 
 Verified on the development machine:
 
-- Each new test failed before the code, and the whole suite ran before each commit: 6425 tests at the last.
-- Breaks on purpose in scratch copies, each rule broken alone: 22, each caught. Three of them are round 158's, on the deployment screen's shares.
+- Each new test failed before the code, and the whole suite ran before each commit.
+- Breaks on purpose in scratch copies, each rule broken alone: 44, each caught. Three of them are round 158's, on the deployment screen's shares.
 
 Not verified:
 
-- Nothing of it has been heard in the game: S40, S41, T21, T22 and P42 await the owner.
+- Nothing of it has been heard in the game: S40, S41, T9, T21, T22, P41 and P42 await the owner.
