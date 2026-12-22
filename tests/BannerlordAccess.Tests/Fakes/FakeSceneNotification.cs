@@ -85,6 +85,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public bool Fails { get; set; }
 
+        /// <summary>The next close breaks off with the notice still up.</summary>
+        [OnlyInTheFake]
+        public bool DoesNotClose { get; set; }
+
         /// <summary>What the game does behind the notice as the left button is pressed.</summary>
         [OnlyInTheFake]
         public Action? WhenForgotten { get; set; }
@@ -124,6 +128,14 @@ namespace BannerlordAccess.Tests.Fakes
             Tell?.Invoke("Scene");
         }
 
+        /// <summary>Other words come while the notice is up. No notice of v1.5.7 does it.</summary>
+        [OnlyInTheFake]
+        public void AsksSomethingElse(string title)
+        {
+            _now.Title = title;
+            Tell?.Invoke("TitleText");
+        }
+
         public void ExecuteAffirmativeProcess()
         {
             FailWhereTheGameWould(Scene);
@@ -143,6 +155,12 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>What the right button means is done here, and only where it was pressed before (HeroExecutionSceneNotificationData).</summary>
         public void ExecuteClose()
         {
+            if (DoesNotClose)
+            {
+                DoesNotClose = false;
+                throw new InvalidOperationException("The notice did not close.");
+            }
+
             object? scene = Scene;
             Close();
             FailWhereTheGameWould(scene);

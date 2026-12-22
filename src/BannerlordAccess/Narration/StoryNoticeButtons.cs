@@ -53,12 +53,8 @@ namespace BannerlordAccess.Narration
         /// <summary>Whether the notice has buttons at all, pressed or not.</summary>
         internal bool HasAny => Shown().Count > 0;
 
-        /// <summary>
-        /// Whether the notice waits for one of them now. Where it does not, Enter closes it. Before
-        /// the picture is made none can have been pressed, and what is left of the notice before
-        /// it is not asked.
-        /// </summary>
-        internal bool AreWaiting => !_wasPressed && Shown().Exists(button => !IsItsPictureMade || (_movie?.CanBeClicked(button.Id) ?? true));
+        /// <summary>Whether the notice waits for one of them now. Where it does not, Enter closes it.</summary>
+        internal bool AreWaiting => !_wasPressed && Shown().Exists(button => _movie?.CanBeClicked(button.Id) ?? true);
 
         /// <summary>The notice as it stands now, with the keys to its buttons. Null where it has none, or where a press of one failed: it is then a notice like the others.</summary>
         internal string? Now => !HasAny || _hasFailed ? null : AreWaiting ? TheQuestion() : TheAnswer();

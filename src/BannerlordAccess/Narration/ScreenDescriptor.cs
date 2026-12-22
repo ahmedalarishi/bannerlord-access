@@ -1017,9 +1017,9 @@ namespace BannerlordAccess.Narration
 
             if (OverlayQuestion != null)
             {
-                if (!IsOverlay || OverlayModalProperty == null || OverlayActivateMethod == null)
+                if (OverlayModalProperty == null || OverlayActivateMethod == null)
                 {
-                    Problem("OverlayQuestion needs an overlay that Enter closes: IsOverlay, OverlayModalProperty and OverlayActivateMethod.");
+                    Problem("OverlayQuestion needs an overlay that Enter closes: OverlayModalProperty and OverlayActivateMethod.");
                 }
                 else if (!ReannounceOnPropertyChange.Contains(OverlayModalProperty))
                 {

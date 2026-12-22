@@ -7,8 +7,8 @@ namespace BannerlordAccess.Tests.Fakes
     /// The picture of a story notice with its buttons (SceneWidget and SceneNotification.xml, read
     /// from the game's code, v1.5.7). It alone knows whether a button was pressed: the click on
     /// either one puts the picture into its last state at once, in which a click anywhere closes
-    /// and no button can be clicked, and only then the view model is told. The next notice starts
-    /// it anew.
+    /// and no button can be clicked, and only then the view model is told. The flags of the
+    /// buttons, which go and come with every notice, start it anew before the next one is up.
     /// </summary>
     internal sealed class FakeSceneWidget : IMovieButtons
     {

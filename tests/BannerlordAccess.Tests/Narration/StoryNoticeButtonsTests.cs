@@ -417,6 +417,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "CancelButton" }, _picture.Pressed);
         }
 
+        /// <summary>What a key went down on is used once: a release whose press the mod did not see, as where the key went down in another window, does nothing.</summary>
+        [Fact]
+        public void A_release_whose_press_was_not_seen_does_nothing()
+        {
+            ComesUp(BeforeAnExecution());
+            Assert.Equal(new[] { NoneChosen }, Tap(Key.Space));
+
+            _keyboard.LetGo(Key.Space);
+
+            Assert.Empty(Said(() => Frame()));
+        }
+
         // ---- Period ----
 
         /// <summary>The mouse shows more over Execute Him, and all of it with a key held (SceneNotificationVM.SetAffirmativeHintProperties): Period reads all.</summary>
@@ -593,6 +605,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "affirmed", "closed, and the deed is done" }, _notice.Did);
         }
 
+        /// <summary>A click of the mouse while the key is down has answered the notice: the key then presses nothing more.</summary>
+        [Theory]
+        [InlineData(Key.Enter)]
+        [InlineData(Key.Space)]
+        [InlineData(Key.Escape)]
+        public void Where_the_mouse_was_quicker_the_key_presses_nothing(Key key)
+        {
+            ComesUp(BeforeAnExecution());
+            Tap(Key.Down);
+            _keyboard.Hold(key);
+            Frame(key);
+            _picture.Press("AffirmativeButton");
+
+            _keyboard.LetGo(key);
+
+            Assert.Empty(Said(() => Frame()));
+            Assert.Equal(new[] { "AffirmativeButton" }, _picture.Pressed);
+            Assert.True(_notice.IsShown);
+        }
+
         /// <summary>
         /// The game makes a notice's picture a frame after the notice, and a press before that
         /// breaks off in it: a close then would run neither what the button means nor what calls it
@@ -668,6 +700,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Single(TakeErrors());
         }
 
+        /// <summary>Where it breaks off with the notice still up, no screen is named over it, and the next Enter closes it.</summary>
+        [Fact]
+        public void Where_the_close_fails_the_notice_is_still_up_and_the_screen_behind_is_not_named()
+        {
+            ThePartyScreenOpens();
+            ComesUp(BeforeAnExecution());
+            Tap(Key.End);
+            Tap(Key.Enter);
+            _notice.DoesNotClose = true;
+
+            Assert.Empty(Tap(Key.Enter));
+            Assert.True(_screens.IsModalOverlayShowing);
+            Assert.Single(TakeErrors());
+
+            Assert.Equal(new[] { "Party" }, Tap(Key.Enter));
+            Assert.Equal(new[] { "affirmed", "closed, and the deed is done" }, _notice.Did);
+        }
+
         /// <summary>Where the picture has no button of that name, after an update of the game, the view model is told of the press itself, and nobody is stuck.</summary>
         [Theory]
         [InlineData(true)]
@@ -706,6 +756,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Tap(Key.Escape));
             Assert.Empty(Tap(Key.Enter));
             Assert.Equal(new[] { "affirmed", "closed, and the deed is done", "forgotten", "closed" }, _notice.Did);
+        }
+
+        /// <summary>Only a notice that comes up or goes begins its buttons anew: where the words change on one that is up, they are read and the cursor stays.</summary>
+        [Fact]
+        public void Words_that_change_on_a_notice_leave_the_cursor_on_its_button()
+        {
+            ComesUp(BeforeAnExecution());
+            Tap(Key.Down);
+
+            Assert.Equal(
+                new[] { TheQuestion.Replace("dey Tervagne", "Derthert") },
+                Said(() => _notice.AsksSomethingElse("Do you want to execute Derthert?")));
+            Assert.Equal(new[] { ExecuteHim }, Tap(Key.Down));
         }
 
         /// <summary>A notice without buttons closes without a word, as before: the screen behind it is not named.</summary>

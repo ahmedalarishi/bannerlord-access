@@ -820,10 +820,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(Notice(sound, "IsShown")));
 
             ScreenDescriptor screen = ListScreen();
+            ScreenDescriptor thatIsNotUp = Notice(sound, "IsShown");
+            ScreenDescriptor thatNothingCloses = Notice(sound, "IsShown");
             screen.OverlayQuestion = sound;
-            var notModal = new ScreenDescriptor("Hint") { IsOverlay = true, OverlayComposer = (vm, log) => null, OverlayQuestion = sound };
-            Assert.Contains(Problems(screen), p => p.Contains("OverlayQuestion needs an overlay"));
-            Assert.Contains(Problems(notModal), p => p.Contains("OverlayQuestion needs an overlay"));
+            thatIsNotUp.OverlayModalProperty = null;
+            thatNothingCloses.OverlayActivateMethod = null;
+            Assert.All(
+                new[] { screen, thatIsNotUp, thatNothingCloses },
+                notice => Assert.Contains(Problems(notice), p => p.Contains("OverlayQuestion needs an overlay that Enter closes")));
             Assert.Contains(Problems(Notice(sound, "TitleText")), p => p.Contains("OverlayQuestion") && p.Contains("ReannounceOnPropertyChange"));
             Assert.Contains(Problems(Notice(Question(), "IsShown")), p => p.Contains("OverlayQuestion needs a button"));
             Assert.Contains(
