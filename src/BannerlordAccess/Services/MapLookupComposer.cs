@@ -30,8 +30,6 @@ namespace BannerlordAccess.Services
 
         public const string BackOnParty = "Camera back on your party.";
 
-        public const string PartyIsHere = "Your party is here.";
-
         /// <summary>The short line a resting camera speaks: terrain, compass from the party, travel time.</summary>
         public static string ComposeGlance(
             string? terrainName, float x, float y, float partyX, float partyY, float speedPerHour)
@@ -176,7 +174,7 @@ namespace BannerlordAccess.Services
         {
             if (IsHere(x, y, partyX, partyY))
             {
-                return $"{terrainName}, your party is here";
+                return $"{terrainName}, {MapTravelComposer.PartyIsHere}";
             }
 
             // The point as a travel destination reads: where it lies FROM the party.

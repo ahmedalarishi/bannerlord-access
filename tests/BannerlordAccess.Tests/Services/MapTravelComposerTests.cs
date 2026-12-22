@@ -119,6 +119,31 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Round 160, the owner's words: the place where the party stands has no direction and no way
+        /// there. It had read as "north, less than an hour away", since no way at all counts as north.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, 0f)]
+        [InlineData(0.03f, 0.03f)]
+        [InlineData(-2f, 1f)] // a siege camp, a little away from the gate
+        public void WhereThePartyStands_TheRowSaysSoInPlaceOfTheWay(float dx, float dy)
+        {
+            Assert.Equal(
+                "Poros, yours, your party is here, Southern Empire, 1 of 53.",
+                MapTravelComposer.ComposeDestination(
+                    "Poros", dx, dy, speedPerHour: 5f, position: 1, total: 53,
+                    note: "Southern Empire", plate: "yours", isHere: true));
+            Assert.Equal(
+                "Poros, yours, your party is here, for Art of the Trade, Southern Empire, 1 of 30.",
+                MapTravelComposer.ComposeDestination(
+                    "Poros", dx, dy, speedPerHour: 5f, position: 1, total: 30,
+                    detail: "Art of the Trade", note: "Southern Empire", plate: "yours", isHere: true));
+            Assert.Equal(
+                "Poros, your party is here, 1 of 2.",
+                MapTravelComposer.ComposeDestination("Poros", dx, dy, speedPerHour: 5f, position: 1, total: 2, isHere: true));
+        }
+
+        /// <summary>
         /// Round 158: the game's tooltip begins with the name of what it is about. That is the
         /// chosen one's, or a battle's that names it. Else the chosen name goes first.
         /// </summary>

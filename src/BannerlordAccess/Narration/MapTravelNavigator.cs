@@ -450,7 +450,8 @@ namespace BannerlordAccess.Narration
                 destinations.Count,
                 destination.Detail,
                 destination.Note,
-                destination.Plate);
+                destination.Plate,
+                destination.IsHere);
             _screenReader.Announce(first == null ? row : first + " " + row, AnnouncementPriority.Interrupt);
         }
 

@@ -4,6 +4,7 @@ using System.Linq;
 using BannerlordAccess.Services;
 using Helpers;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -86,7 +87,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                 into.Add(new MapDestination(
                     settlement.StringId, name!, gate.X, gate.Y, category,
                     note: DescribePlate(settlement, () => DescribeQuests(settlement)),
-                    plate: DescribeSide(settlement)));
+                    plate: DescribeSide(settlement),
+                    isHere: IsPartyAt(settlement)));
             }
 
             // Visible mobile parties (raiders, lords, caravans): IsVisible is the game's
@@ -157,6 +159,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string? note = null;
                 string? plate = null;
                 string? partyId = null;
+                bool isHere = false;
                 float x, y;
                 if (target is Settlement settlement)
                 {
@@ -167,6 +170,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = settlement.Name?.ToString();
                     note = DescribePlate(settlement, quests: () => null); // the row names its quest already
                     plate = DescribeSide(settlement);
+                    isHere = IsPartyAt(settlement);
                 }
                 else if (target is MobileParty party)
                 {
@@ -206,6 +210,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     x = position.X;
                     y = position.Y;
                     name = hero.Name?.ToString();
+                    isHere = WhereaboutsOf(hero) is Settlement where && IsPartyAt(where);
                 }
                 else
                 {
@@ -231,8 +236,41 @@ namespace BannerlordAccess.Abstractions.Adapters
                     quest.Title?.ToString(),
                     note,
                     plate,
-                    partyId));
+                    partyId,
+                    isHere));
             }
+        }
+
+        /// <summary>
+        /// Whether the player's party is at a settlement (<see cref="EncounterRule.IsAtSettlement"/>).
+        /// The way in and the reach are those of PartyBase.CanPartyInteract, which can only be asked
+        /// after an order: the port for a party at sea, else the gate; and a town's own reach, or the
+        /// one of every other place (read from the game's code, v1.5.7).
+        /// </summary>
+        private bool IsPartyAt(Settlement settlement)
+        {
+            return Part("whether the party is at a settlement", () =>
+            {
+                MobileParty party = MobileParty.MainParty;
+                bool atSea = party.IsCurrentlyAtSea;
+                bool canGoIn = !party.IsTransitionInProgress && (!atSea || settlement.HasPort);
+                EncounterModel model = Campaign.Current.Models.EncounterModel;
+                float reach = settlement.IsTown
+                    ? model.NeededMaximumDistanceForEncounteringTown
+                    : model.NeededMaximumDistanceForEncounteringVillage;
+                if (atSea && settlement.SiegeEvent?.IsBlockadeActive == true)
+                {
+                    reach = model.NeededMaximumDistanceForEncounteringBlockade;
+                }
+
+                return EncounterRule.IsAtSettlement(
+                    inside: party.CurrentSettlement == settlement,
+                    besieging: party.BesiegedSettlement == settlement,
+                    distanceToTheWayIn: canGoIn
+                        ? party.Position.Distance(atSea ? settlement.PortPosition : settlement.GatePosition)
+                        : (float?)null,
+                    reach);
+            }, false);
         }
 
         /// <summary>

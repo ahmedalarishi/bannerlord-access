@@ -179,6 +179,33 @@ namespace BannerlordAccess.Tests.Narration
                 _reader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 160: the row of the place where the party stands, with a bracket, with M, and with
+        /// Period where the game shows no tooltip. Once the party has gone on, the way is there again.
+        /// </summary>
+        [Fact]
+        public void WhereThePartyStands_EveryKeyThatReadsTheRowSaysSo_UntilItHasGoneOn()
+        {
+            const string here = "Poros, yours, your party is here, Southern Empire, 1 of 1.";
+            _provider.Destinations.Add(new MapDestination(
+                "poros", "Poros", 0f, 0f, MapDestinationCategories.Towns, note: "Southern Empire", plate: "yours", isHere: true));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal(here, _reader.Announced.Last().Text);
+            navigator.AnnounceCurrent();
+            Assert.Equal(here, _reader.Announced.Last().Text);
+            navigator.AnnounceDetails();
+            Assert.Equal(here, _reader.Announced.Last().Text);
+            Assert.Equal(3, _reader.Announced.Count);
+
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, -20f);
+            _provider.Destinations[0] = new MapDestination(
+                "poros", "Poros", 0f, 0f, MapDestinationCategories.Towns, note: "Southern Empire", plate: "yours");
+            navigator.AnnounceCurrent();
+            Assert.Equal("Poros, yours, north, about 2 hours away, Southern Empire, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void AnnounceCurrentReReadsLiveState()
         {

@@ -24,7 +24,7 @@ namespace BannerlordAccess.Abstractions
     {
         public MapDestination(
             string id, string name, float x, float y, string category, string? detail = null,
-            string? note = null, string? plate = null, string? partyId = null)
+            string? note = null, string? plate = null, string? partyId = null, bool isHere = false)
         {
             Id = id;
             Name = name;
@@ -35,6 +35,7 @@ namespace BannerlordAccess.Abstractions
             Note = note;
             Plate = plate;
             PartyId = partyId;
+            IsHere = isHere;
         }
 
         public string Id { get; }
@@ -65,6 +66,13 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>The game's own id of the party that this is, a quest's party included (<see cref="IMapSight"/>). Null for a place and for a quest's person.</summary>
         public string? PartyId { get; }
+
+        /// <summary>
+        /// The player's party is at this place, or at the place where a quest's person is
+        /// (<see cref="Services.EncounterRule.IsAtSettlement"/>). Never for a party: that one has a
+        /// direction, however near it is.
+        /// </summary>
+        public bool IsHere { get; }
     }
 
     /// <summary>Live main-party state on the campaign map.</summary>

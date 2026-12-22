@@ -21,5 +21,19 @@ namespace BannerlordAccess.Services
         {
             return inReach && !hidden && !insideSettlement && !engagesPlayer;
         }
+
+        /// <summary>
+        /// Whether the player's party is at a settlement, without an order (round 160): inside it, in
+        /// the siege camp before it, or within the reach that <see cref="StartsAtOnce"/> is about. The
+        /// game keeps no name for the last: a party that has left a town is inside none
+        /// (LeaveSettlementAction), and yet it stands at the gate until it moves. Where the travel
+        /// key says "Already there.", this is true.
+        /// </summary>
+        /// <param name="distanceToTheWayIn">From the party to the gate, or to the port for a party at sea. Null where it cannot go in from where it is.</param>
+        /// <param name="reach">The distance under which the game starts this settlement's encounter.</param>
+        public static bool IsAtSettlement(bool inside, bool besieging, float? distanceToTheWayIn, float reach)
+        {
+            return inside || besieging || distanceToTheWayIn < reach;
+        }
     }
 }

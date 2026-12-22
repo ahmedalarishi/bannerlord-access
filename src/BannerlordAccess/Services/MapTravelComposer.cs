@@ -9,6 +9,9 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class MapTravelComposer
     {
+        /// <summary>What stands in place of a direction and a way for the spot where the party is, in a row of the brackets and in the camera's glance.</summary>
+        public const string PartyIsHere = "your party is here";
+
         private static readonly string[] CompassWords =
         {
             "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
@@ -53,11 +56,11 @@ namespace BannerlordAccess.Services
             return $"about {days} days away";
         }
 
+        /// <param name="isHere">The party stands at this place (round 160, the owner's words): there is no direction to it and no way.</param>
         public static string ComposeDestination(
             string name, float dx, float dy, float speedPerHour, int position, int total,
-            string? detail = null, string? note = null, string? plate = null)
+            string? detail = null, string? note = null, string? plate = null, bool isHere = false)
         {
-            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             // Quest targets carry their quest's title: a bare hero name alone would not
             // say why the entry exists. The plate and the note are what the name plate shows
             // beside the name: whose side it is on and a party's number right after it, and a
@@ -65,14 +68,17 @@ namespace BannerlordAccess.Services
             string platePart = string.IsNullOrEmpty(plate) ? string.Empty : $", {plate}";
             string detailPart = string.IsNullOrEmpty(detail) ? string.Empty : $", for {detail}";
             string notePart = string.IsNullOrEmpty(note) ? string.Empty : $", {note}";
-            if (float.IsNaN(distance) || float.IsInfinity(distance))
-            {
-                return $"{name}{platePart}{detailPart}{notePart}, {position} of {total}.";
-            }
+            string wayPart = isHere ? $", {PartyIsHere}" : WayPart(dx, dy, speedPerHour);
+            return $"{name}{platePart}{wayPart}{detailPart}{notePart}, {position} of {total}.";
+        }
 
-            string? eta = DescribeEta(distance, speedPerHour);
-            string etaPart = eta == null ? string.Empty : $", {eta}";
-            return $"{name}{platePart}, {CompassWord(dx, dy)}{etaPart}{detailPart}{notePart}, {position} of {total}.";
+        /// <summary>The direction of a destination and the time to it, or nothing for one with no position.</summary>
+        private static string WayPart(float dx, float dy, float speedPerHour)
+        {
+            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            return float.IsNaN(distance) || float.IsInfinity(distance)
+                ? string.Empty
+                : $", {CompassWord(dx, dy)}{EtaPart(DescribeEta(distance, speedPerHour))}";
         }
 
         /// <summary>

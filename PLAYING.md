@@ -701,6 +701,7 @@ Settlement and encounter menus that open on the map are fully readable and navig
 ### Travel by keyboard
 
 - Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, then what the screen shows beside the name, and the place in the list: "Poros, hostile, southeast, about 9 hours away, Southern Empire, 2 of 53."
+  - Where your party stands there is no way to go, and you hear that in place of the direction and the time: "Poros, yours, your party is here, Southern Empire, 1 of 53." It is so in a place you are in, at its gate after you left it, and in your siege camp before it. A quest's person who is in that place has the same words.
 - Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
   - After the name of a town, a castle or a village you hear whose side it is on, which the screen shows by the name's color. "hostile" is at war with you, "yours" is your own kingdom's, and "allied" is an ally's. A neutral place has no word.
   - Towns, castles and villages end with the kingdom they belong to, which a sighted player knows by the banner beside the name. Where a clan without a kingdom holds the place, you hear the clan.
