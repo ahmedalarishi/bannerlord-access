@@ -83,7 +83,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                 var gate = settlement.GatePosition;
                 into.Add(new MapDestination(
                     settlement.StringId, name!, gate.X, gate.Y, category,
-                    note: DescribePlate(settlement, DescribeAvailableQuests(settlement))));
+                    note: DescribePlate(settlement, DescribeAvailableQuests(settlement)),
+                    plate: DescribeSide(settlement)));
             }
 
             // Visible mobile parties (raiders, lords, caravans): IsVisible is the game's
@@ -161,6 +162,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     y = gate.Y;
                     name = settlement.Name?.ToString();
                     note = DescribePlate(settlement, quests: null); // the row names its quest already
+                    plate = DescribeSide(settlement);
                 }
                 else if (target is MobileParty party)
                 {
@@ -243,6 +245,24 @@ namespace BannerlordAccess.Abstractions.Adapters
                     && Campaign.Current.TournamentManager.GetTournamentGame(settlement.Town) != null, false),
                 quests,
                 Part("a settlement's kingdom", () => settlement.MapFaction?.Name?.ToString(), null));
+        }
+
+        /// <summary>
+        /// The color of a settlement's name plate, in a word (SettlementNameplateVM.RefreshRelationStatus,
+        /// read from the game's code, v1.5.7): the same reads in the same order, so that the word and
+        /// the color cannot differ. It shows at any distance. A hideout's plate has it too: its
+        /// bandits are at war with the player.
+        /// </summary>
+        private string? DescribeSide(Settlement settlement)
+        {
+            return Part("whose side a settlement is on", () =>
+            {
+                IFaction? own = Hero.MainHero?.MapFaction;
+                return settlement.OwnerClan == null ? null : MapPlateComposer.Side(
+                    FactionManager.IsAtWarAgainstFaction(settlement.MapFaction, own),
+                    DiplomacyHelper.IsSameFactionAndNotEliminated(settlement.MapFaction, own),
+                    DiplomacyHelper.HasAllianceWithFaction(settlement.MapFaction, own));
+            }, null);
         }
 
         /// <summary>The one picture above a settlement's plate, in the game's own words: a siege goes before a rebellion.</summary>

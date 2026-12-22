@@ -155,6 +155,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Looters, hostile, 9 troops, west, about 1 hour away, 1 of 1.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 158: whose side a settlement is on stands right after its name, as "hostile" does
+        /// for a party, and its kingdom at the end of its words. A quest's target says both too.
+        /// </summary>
+        [Fact]
+        public void ASettlementsSide_StandsRightAfterItsName()
+        {
+            _provider.Destinations.Add(new MapDestination(
+                "poros", "Poros", 0f, 20f, MapDestinationCategories.Towns, note: "Southern Empire", plate: "hostile"));
+            _provider.Destinations.Add(new MapDestination(
+                "quest:poros", "Poros", 0f, 20f, MapDestinationCategories.QuestTargets,
+                "Art of the Trade", "Southern Empire", "hostile"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Poros, hostile, north, about 2 hours away, Southern Empire, 1 of 1.", _reader.Announced.Last().Text);
+
+            navigator.CycleCategoryNext();
+            navigator.CycleNext();
+            Assert.Equal(
+                "Poros, hostile, north, about 2 hours away, for Art of the Trade, Southern Empire, 1 of 1.",
+                _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void AnnounceCurrentReReadsLiveState()
         {

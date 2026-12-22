@@ -60,7 +60,8 @@ namespace BannerlordAccess.Services
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             // Quest targets carry their quest's title: a bare hero name alone would not
             // say why the entry exists. The plate and the note are what the name plate shows
-            // beside the name: a party's right after it, a settlement's after the way there.
+            // beside the name: whose side it is on and a party's number right after it, and a
+            // settlement's pictures and its kingdom after the way there.
             string platePart = string.IsNullOrEmpty(plate) ? string.Empty : $", {plate}";
             string detailPart = string.IsNullOrEmpty(detail) ? string.Empty : $", for {detail}";
             string notePart = string.IsNullOrEmpty(note) ? string.Empty : $", {note}";

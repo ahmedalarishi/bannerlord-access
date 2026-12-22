@@ -50,14 +50,15 @@ namespace BannerlordAccess.Abstractions
         public string? Detail { get; }
 
         /// <summary>
-        /// What a settlement's name plate shows beside its name, said after the way there: its
-        /// pictures in words and whose it is, "Sheep, quest available, Southern Empire".
+        /// The rest of a settlement's name plate, said after the way there: its pictures in words
+        /// and the kingdom its banner stands for, "Sheep, quest available, Southern Empire".
         /// </summary>
         public string? Note { get; }
 
         /// <summary>
-        /// What a party's name plate shows beside its name, said right after the name: "hostile,
-        /// 12 troops". Who it is and how strong decides whether one rides there or away.
+        /// What is said right after the name, from the name plate's color, and from its number for a
+        /// party: "hostile, 12 troops", or "yours" for a town of the player's own kingdom. Whose it
+        /// is and how strong decides whether one rides there or away.
         /// </summary>
         public string? Plate { get; }
     }
