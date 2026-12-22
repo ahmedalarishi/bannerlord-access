@@ -34,9 +34,9 @@ namespace BannerlordAccess.Abstractions.Adapters
             return GuardedRead("date and time", () =>
             {
                 CampaignTime now = CampaignTime.Now;
-                string? timeState = DescribeTimeControl(Campaign.Current.TimeControlMode);
                 return CampaignStatusComposer.ComposeDateTime(
-                    now.GetDayOfSeason + 1, now.GetSeasonOfYear.ToString(), now.GetYear, timeState);
+                    now.GetDayOfSeason + 1, now.GetSeasonOfYear.ToString(), now.GetYear,
+                    CampaignStatusComposer.DescribeTimeMode(ShownTimeMode()));
             });
         }
 
@@ -103,12 +103,13 @@ namespace BannerlordAccess.Abstractions.Adapters
             });
         }
 
-        private static string? DescribeTimeControl(CampaignTimeControlMode mode)
-        {
-            // Exact-name mapping: "StoppablePlay" is normal play and contains "Stop" —
-            // the old substring check announced "Paused" during normal play.
-            return CampaignStatusComposer.DescribeTimeMode(mode.ToString());
-        }
+        /// <summary>
+        /// The name of the time mode the map bar goes by (MapTimeControlVM.Tick, read from the
+        /// game's code, v1.5.7). Its PAUSED also stands in a play mode, while the clock waits for a
+        /// party with nothing to do: after a lost chase, or at the spot it was sent to. Round 158:
+        /// the game's raw mode had F1 say "Playing" there.
+        /// </summary>
+        internal static string ShownTimeMode() => Campaign.Current.GetSimplifiedTimeControlMode().ToString();
 
         private bool Guarded(string what, Func<bool> read)
         {

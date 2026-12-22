@@ -668,7 +668,7 @@ For melee defense objectives like "defend from the left": make sure the Auto blo
 
 On the map, these status keys are always available:
 
-- F1: date, time, and whether time is paused.
+- F1: date, time, and whether time runs, as the map bar shows it: "Paused", "Playing" or "Fast forward". Time also stands still, and F1 says "Paused", when your party has come to the spot you sent it to or has lost the party it chased. Your next order starts it again.
 - F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
 - F3: current location. While you are held prisoner, where you are held, in the game's words.
 - F4: your character's level, attributes, and top skills. In character creation F4 reads the panel of your choices, as F1 does there; see "Character creation: the steps of your story".
@@ -697,7 +697,8 @@ Travel by keyboard:
   - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
   - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press. A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
 - M: repeat the selected destination from your current position. After you load a game or begin a new one, nothing is selected yet.
-- G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). Space and the number keys say the time's new state: "Paused." or "Time flowing." When you are already there, at a town's gate for example, G says "Already there." and the game opens the place at once, even while time is paused.
+- G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused, so that Space has to start it. When you are already there, at a town's gate for example, G says "Already there." and the game opens the place at once, even while time is paused.
+- Space, 1, 2 and 3: the game's own time keys. Space pauses and starts time, 1 pauses it, 2 plays and 3 is fast forward. The mod says what time does then, in the words of F1: "Paused.", "Playing." or "Fast forward."
 - Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
 
 Looking around the map:
@@ -716,7 +717,7 @@ Settlement and encounter menus that open on the map are fully readable and navig
 ### Held prisoner
 
 While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."
-Space there is the game's own time key, as on the map, and the mod says what it did: "Paused." or "Time flowing." So do 1, 2 and 3.
+Space there is the game's own time key, as on the map, and the mod says what it did: "Paused.", "Playing." or "Fast forward." So do 1, 2 and 3.
 The brackets and M choose and read the places around you, Period reads the ground where the camera looks, and PageUp and PageDown zoom. The camera follows your captor.
 G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
 When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.

@@ -182,7 +182,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
-        /// a tick after the press, and the honest reason when the game refuses changes.
+        /// a tick after the press, in the words of F1, and the honest reason when the game
+        /// refuses changes.
         /// </summary>
         public void AnnounceTimeState()
         {
@@ -193,9 +194,7 @@ namespace BannerlordAccess.Narration
             }
 
             MapPartyState party = partyState.Value;
-            string text = party.IsTimeLocked
-                ? "Time is locked by the game."
-                : party.IsTimePaused ? "Paused." : "Time flowing.";
+            string text = party.IsTimeLocked ? "Time is locked by the game." : Sentences.Finish(party.TimeShown);
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 

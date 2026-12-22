@@ -140,18 +140,26 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, CampaignStatusComposer.IsPausedMode(modeName));
         }
 
-        /// <summary>The party's state on the map keeps the game's position, speed and lock, and is paused only in a true stop.</summary>
+        /// <summary>
+        /// The party's state on the map keeps the game's position, speed and lock. An order waits for
+        /// a time key only in a true stop. Whether time runs is said as the map bar shows it: its
+        /// PAUSED stands in a play mode too, while the clock waits for a party with nothing to do.
+        /// </summary>
         [Theory]
-        [InlineData("Stop", false, true)]
-        [InlineData("FastForwardStop", true, true)]
-        [InlineData("StoppablePlay", false, false)]
-        [InlineData("UnstoppableFastForward", true, false)]
-        public void ThePartysStateIsPausedOnlyInATrueStop(string modeName, bool locked, bool paused)
+        [InlineData("Stop", "Stop", false, true, "Paused")]
+        [InlineData("FastForwardStop", "Stop", true, true, "Paused")]
+        [InlineData("StoppablePlay", "StoppablePlay", false, false, "Playing")]
+        [InlineData("StoppablePlay", "Stop", false, false, "Paused")]
+        [InlineData("StoppableFastForward", "Stop", false, false, "Paused")]
+        [InlineData("UnstoppableFastForwardForPartyWaitTime", "UnstoppableFastForward", true, false, "Fast forward")]
+        public void ThePartysState_KnowsWhetherAnOrderWaits_AndWhatTheMapBarShows(
+            string modeName, string shownModeName, bool locked, bool paused, string shown)
         {
-            var state = CampaignStatusComposer.PartyStateOf(3f, 4f, 5.5f, modeName, locked);
+            var state = CampaignStatusComposer.PartyStateOf(3f, 4f, 5.5f, modeName, shownModeName, locked);
 
             Assert.Equal((3f, 4f, 5.5f), (state.X, state.Y, state.SpeedPerHour));
             Assert.Equal(paused, state.IsTimePaused);
+            Assert.Equal(shown, state.TimeShown);
             Assert.Equal(locked, state.IsTimeLocked);
         }
     }

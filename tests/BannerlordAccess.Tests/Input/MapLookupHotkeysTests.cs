@@ -135,7 +135,7 @@ namespace BannerlordAccess.Tests.Input
         public void ShiftGTravelsToThePointLikeAMapClick_AndTheCameraFollowsThePartyAgain()
         {
             MapLookupHotkeys hotkeys = Create();
-            _travel.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+            _travel.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
             _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
 
             ShiftG(hotkeys);

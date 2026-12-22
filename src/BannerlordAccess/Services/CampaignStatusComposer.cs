@@ -13,9 +13,9 @@ namespace BannerlordAccess.Services
     public static class CampaignStatusComposer
     {
         /// <summary>
-        /// Maps a CampaignTimeControlMode NAME to a spoken word. Exact names matter:
-        /// "StoppablePlay" is the normal PLAY mode and contains the word "Stop" — a
-        /// substring check reported "Paused" during normal play (field-found bug).
+        /// Maps a CampaignTimeControlMode NAME to a spoken word, for F1 and for the answer to a
+        /// time key. Exact names matter: "StoppablePlay" is the normal PLAY mode and contains the
+        /// word "Stop" — a substring check reported "Paused" during normal play (field-found bug).
         /// Only "Stop" and "FastForwardStop" are actually paused.
         /// </summary>
         public static string DescribeTimeMode(string modeName)
@@ -42,10 +42,16 @@ namespace BannerlordAccess.Services
         /// and the game's Space pauses them. A party in another lord's army is held in the army's
         /// menu (DefaultEncounterGameMenuModel), where the map's keys are quiet.
         /// </summary>
+        /// <param name="timeModeName">The game's own mode: only a true stop makes an order wait for a time key.</param>
+        /// <param name="shownTimeModeName">
+        /// The mode as the map bar shows it: a stop also where the clock waits for a party with
+        /// nothing to do, after a lost chase or at the end of a way (round 158).
+        /// </param>
         public static Abstractions.MapPartyState PartyStateOf(
-            float x, float y, float speedPerHour, string timeModeName, bool isTimeLocked)
+            float x, float y, float speedPerHour, string timeModeName, string shownTimeModeName, bool isTimeLocked)
         {
-            return new Abstractions.MapPartyState(x, y, speedPerHour, IsPausedMode(timeModeName), isTimeLocked);
+            return new Abstractions.MapPartyState(
+                x, y, speedPerHour, IsPausedMode(timeModeName), DescribeTimeMode(shownTimeModeName), isTimeLocked);
         }
 
         public static string ComposeDateTime(int dayOfSeason, string season, int year, string? timeState)

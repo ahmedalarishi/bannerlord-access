@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Tests.Fakes
 {
@@ -7,7 +8,7 @@ namespace BannerlordAccess.Tests.Fakes
     public sealed class FakeMapTravelProvider : IMapTravelProvider
     {
         public readonly List<MapDestination> Destinations = new List<MapDestination>();
-        public MapPartyState? Party = new MapPartyState(0f, 0f, speedPerHour: 10f, isTimePaused: false);
+        public MapPartyState? Party = PartyAt(0f, 0f);
         public readonly List<string> TravelRequests = new List<string>();
         public readonly List<(float X, float Y)> PointTravelRequests = new List<(float X, float Y)>();
         public TravelVerdict Verdict = TravelVerdict.Accepted;
@@ -15,6 +16,16 @@ namespace BannerlordAccess.Tests.Fakes
         public int StopCalls;
         public bool ThrowOnCollect;
         public bool ThrowOnTravel;
+
+        /// <summary>
+        /// A party at a place, 10 units an hour fast, with time stopped or in normal play. The clock
+        /// waits for nobody here: a test of that takes CampaignStatusComposer.PartyStateOf.
+        /// </summary>
+        public static MapPartyState PartyAt(float x, float y, bool paused = false, bool locked = false)
+        {
+            string mode = paused ? "Stop" : "StoppablePlay";
+            return CampaignStatusComposer.PartyStateOf(x, y, speedPerHour: 10f, mode, mode, locked);
+        }
 
         public MapPartyState? ReadParty() => Party;
 

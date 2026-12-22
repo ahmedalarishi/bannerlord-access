@@ -41,7 +41,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                 MobileParty party = MobileParty.MainParty;
                 return CampaignStatusComposer.PartyStateOf(
                     party.Position.X, party.Position.Y, party.Speed,
-                    Campaign.Current.TimeControlMode.ToString(), Campaign.Current.TimeControlModeLock);
+                    Campaign.Current.TimeControlMode.ToString(), CampaignStatusAdapter.ShownTimeMode(),
+                    Campaign.Current.TimeControlModeLock);
             }
             catch (Exception exception)
             {

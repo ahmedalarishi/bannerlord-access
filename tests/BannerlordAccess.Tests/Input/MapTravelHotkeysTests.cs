@@ -101,9 +101,9 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_reader.Announced);
 
             Tick(hotkeys);
-            Assert.Equal("Time flowing.", Last);
+            Assert.Equal("Playing.", Last);
 
-            _provider.Party = new MapPartyState(0f, 0f, speedPerHour: 10f, isTimePaused: true);
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
             Tick(hotkeys, Key.D1);
             Tick(hotkeys);
             Assert.Equal("Paused.", Last);
@@ -150,7 +150,7 @@ namespace BannerlordAccess.Tests.Input
 
             Tick(hotkeys, Key.Space);
             Tick(hotkeys);
-            Assert.Equal("Time flowing.", Last);
+            Assert.Equal("Playing.", Last);
             Tick(hotkeys, Key.CloseBraces);
             Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", Last);
             Tick(hotkeys, Key.M);
@@ -202,14 +202,14 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(
                 new[]
                 {
-                    "D1: Time flowing. | a stuck lock is looked for",
-                    "D2: Time flowing. | a stuck lock is looked for",
-                    "D3: Time flowing. | a stuck lock is looked for",
+                    "D1: Playing. | a stuck lock is looked for",
+                    "D2: Playing. | a stuck lock is looked for",
+                    "D3: Playing. | a stuck lock is looked for",
                     "OpenBraces: Poros, north, about 2 hours away, 1 of 3.; Shift: Villages: 2 destinations.; Ctrl+Shift: Villages: 2 destinations.",
                     "CloseBraces: Epicrotea, north, about 8 hours away, 3 of 3.; Shift: Castles: 1 destination.; Ctrl+Shift: Castles: 1 destination.",
                     "G: Traveling to Ortysia, about 5 hours away. | goes to ortysia; Shift: nothing; Ctrl+Shift: nothing",
                     "M: Ortysia, east, about 5 hours away, 2 of 3.",
-                    "Space: Time flowing. | a stuck lock is looked for",
+                    "Space: Playing. | a stuck lock is looked for",
                 },
                 (key, held) => Pressed(held, key));
             KeySweep.AssertTheFirstOfTwoActs(

@@ -56,12 +56,13 @@ namespace BannerlordAccess.Abstractions
     /// <summary>Live main-party state on the campaign map.</summary>
     public readonly struct MapPartyState
     {
-        public MapPartyState(float x, float y, float speedPerHour, bool isTimePaused, bool isTimeLocked = false)
+        public MapPartyState(float x, float y, float speedPerHour, bool isTimePaused, string timeShown, bool isTimeLocked)
         {
             X = x;
             Y = y;
             SpeedPerHour = speedPerHour;
             IsTimePaused = isTimePaused;
+            TimeShown = timeShown;
             IsTimeLocked = isTimeLocked;
         }
 
@@ -71,7 +72,14 @@ namespace BannerlordAccess.Abstractions
 
         public float SpeedPerHour { get; }
 
+        /// <summary>
+        /// Whether an order given now waits for a time key: time is stopped, and not only waiting
+        /// for a party with nothing to do, which any order sets going again.
+        /// </summary>
         public bool IsTimePaused { get; }
+
+        /// <summary>Whether time runs, as the map bar shows it, in the words F1 uses: "Paused", "Playing" or "Fast forward".</summary>
+        public string TimeShown { get; }
 
         /// <summary>The game refuses time-mode changes while this is up (story moments).</summary>
         public bool IsTimeLocked { get; }

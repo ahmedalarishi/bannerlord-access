@@ -136,7 +136,7 @@ namespace BannerlordAccess.Tests.Narration
             var navigator = CreateNavigator();
             navigator.CycleNext(); // Poros at 20 north
 
-            _provider.Party = new MapPartyState(0f, 10f, 10f, isTimePaused: false);
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 10f);
             navigator.AnnounceCurrent();
 
             Assert.Equal("Poros, north, about 1 hour away, 1 of 2.", _reader.Announced.Last().Text);
@@ -163,7 +163,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhereTheGameStartsTheEncounterAtOnceTheLineIsAlreadyThere(bool timePaused, bool timeLocked)
         {
             AddTowns();
-            _provider.Party = new MapPartyState(0f, 20f, 10f, timePaused, timeLocked);
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 20f, timePaused, timeLocked);
             _provider.Verdict = TravelVerdict.AlreadyThere;
             var navigator = CreateNavigator();
             navigator.CycleNext();
@@ -195,7 +195,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TravelIssuesTheGameCommandAndAnnounces()
         {
             AddTowns();
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
             var navigator = CreateNavigator();
             navigator.CycleNext();
 
@@ -224,7 +224,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TravelToAPointIssuesTheClickCommandAndSaysThere()
         {
             // Round 85: Enter on the point the camera reads — 20 units north at speed 10.
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
 
             Assert.True(CreateNavigator().TravelToPoint(0f, 20f));
 
@@ -276,18 +276,19 @@ namespace BannerlordAccess.Tests.Narration
         /// The game's Unstoppable modes only keep time running while the party stands still
         /// (Campaign.TickMapTime, read from the game's code, v1.5.7), and the game's Space
         /// pauses them (MapScreen). The party stays the player's: G travels, and the time state
-        /// says only that time flows. Round 119: after Space let time flow, the map said time
-        /// could not be paused, and the next Space paused it.
+        /// says how fast time runs, in the words of F1 (round 158; it had said "Time flowing."
+        /// for both speeds). Round 119: after Space let time flow, the map said time could not be
+        /// paused, and the next Space paused it.
         /// </summary>
         [Theory]
-        [InlineData("UnstoppablePlay")]
-        [InlineData("UnstoppableFastForward")]
-        [InlineData("StoppablePlay")]
-        [InlineData("StoppableFastForward")]
-        public void WhileTimeFlows_GTravels_AndTheTimeStateSaysOnlyThatTimeFlows(string timeMode)
+        [InlineData("UnstoppablePlay", "Playing.")]
+        [InlineData("UnstoppableFastForward", "Fast forward.")]
+        [InlineData("StoppablePlay", "Playing.")]
+        [InlineData("StoppableFastForward", "Fast forward.")]
+        public void WhileTimeFlows_GTravels_AndTheTimeStateSaysHowFast(string timeMode, string spoken)
         {
             AddTowns();
-            _provider.Party = CampaignStatusComposer.PartyStateOf(0f, 0f, 10f, timeMode, isTimeLocked: false);
+            _provider.Party = CampaignStatusComposer.PartyStateOf(0f, 0f, 10f, timeMode, timeMode, isTimeLocked: false);
             var navigator = CreateNavigator();
             navigator.CycleNext();
 
@@ -297,23 +298,43 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Traveling there, about 2 hours away.", _reader.Announced.Last().Text);
 
             navigator.AnnounceTimeState();
-            Assert.Equal("Time flowing.", _reader.Announced.Last().Text);
+            Assert.Equal(spoken, _reader.Announced.Last().Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, _reader.Announced.Last().Priority);
         }
 
-        [Fact]
-        public void TimeStateAnnouncesPausedFlowingAndLocked()
+        /// <summary>
+        /// Round 158: a party that lost the one it chased, or came to the spot it was sent to, waits.
+        /// The clock then stands in a play mode, and the screen shows PAUSED (MapTimeControlVM.Tick,
+        /// read from the game's code, v1.5.7). An order sets the party going, and time runs again by
+        /// itself: G asks for no Space there.
+        /// </summary>
+        [Theory]
+        [InlineData("StoppablePlay")]
+        [InlineData("StoppableFastForward")]
+        public void WhereTheClockWaitsForTheParty_TheTimeIsPaused_AndAnOrderNeedsNoSpace(string timeMode)
         {
+            AddTowns();
+            _provider.Party = CampaignStatusComposer.PartyStateOf(0f, 0f, 10f, timeMode, "Stop", isTimeLocked: false);
             var navigator = CreateNavigator();
+            navigator.CycleNext();
 
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
             navigator.AnnounceTimeState();
             Assert.Equal("Paused.", _reader.Announced.Last().Text);
 
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false);
-            navigator.AnnounceTimeState();
-            Assert.Equal("Time flowing.", _reader.Announced.Last().Text);
+            navigator.TravelToSelected();
+            Assert.Equal("Traveling to Poros, about 2 hours away.", _reader.Announced.Last().Text);
+        }
 
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true, isTimeLocked: true);
+        [Fact]
+        public void TimeState_InATrueStop_AndUnderTheGamesLock()
+        {
+            var navigator = CreateNavigator();
+
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true);
+            navigator.AnnounceTimeState();
+            Assert.Equal("Paused.", _reader.Announced.Last().Text);
+
+            _provider.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: true, locked: true);
             navigator.AnnounceTimeState();
             Assert.Equal("Time is locked by the game.", _reader.Announced.Last().Text);
         }
