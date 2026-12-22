@@ -14,7 +14,21 @@ namespace BannerlordAccess.Narration
         /// <summary>A row of a wait, or of the panel beside it, has the focus: Space is the row's, and the filter keeps it from the game (<see cref="Services.KeyMode.WaitRow"/>).</summary>
         BesideARow,
 
+        /// <summary>
+        /// The player turned to the map from a menu in which the game runs no time, such as a
+        /// town's first one (round 159). It takes none of its time keys there, and the mod says
+        /// that time stands still: on the map a key without a word would seem broken.
+        /// </summary>
+        TimeStands,
+
         /// <summary>Another screen owns the keyboard, or a story notice.</summary>
         Nothing,
+    }
+
+    /// <summary>What follows from how far the game's time keys reach.</summary>
+    internal static class TimeKeysReachMeaning
+    {
+        /// <summary>Whether the game takes them now, so that time can go on: on the open map, and in a wait.</summary>
+        internal static bool TheGameTakesThem(this TimeKeysReach reach) => reach == TimeKeysReach.Alone || reach == TimeKeysReach.BesideARow;
     }
 }

@@ -233,7 +233,7 @@ namespace BannerlordAccess.Input
                 return TypeIntoTheSearch();
             }
 
-            // From a menu that waits to the map's keys, and back (round 158). The game's own Tab
+            // From a menu to the map's keys, and back (round 158). The game's own Tab
             // is the same key and leaves the menu: so this one is asked, which is its claim, in
             // every menu, and acts on a press that the game does not see.
             if (_coordinator.TakesTheMapTurn && _keys.WentDownAlone(MapActions.TurnToTheMap))

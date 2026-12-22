@@ -474,37 +474,38 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Round 158: the turn to the map is the screen's too. Its key is the one to the previous
-        /// tab on other screens, so the screen leaves Tab to the game; and its words name the
-        /// game's time key, so the game has to run time in the screen.
+        /// tab on other screens, so the screen leaves Tab to the game. What is said on the map, and
+        /// what the game's time keys do there, depends on whether the game runs time in the screen,
+        /// so the screen has to tell (round 159).
         /// </summary>
         [Fact]
-        public void ATurnToTheMapBelongsToAScreenThatWaits_WithNoTabsOfItsOwn()
+        public void ATurnToTheMapBelongsToAScreenThatTellsWhetherTimeRuns_WithNoTabsOfItsOwn()
         {
-            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a wait", () => "Map.", () => "On the map.", (vm, log) => "No turn.");
-            ScreenDescriptor Waiting()
+            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a menu", _ => "Map.", () => "On the map.", (vm, log) => null);
+            ScreenDescriptor AMenu()
             {
-                ScreenDescriptor waiting = ListScreen();
-                waiting.MapTurn = toTheMap;
-                waiting.SuppressTabFocusCycle = true;
-                waiting.GameTimeKeys = (vm, log) => true;
-                return waiting;
+                ScreenDescriptor menu = ListScreen();
+                menu.MapTurn = toTheMap;
+                menu.SuppressTabFocusCycle = true;
+                menu.GameTimeKeys = (vm, log) => false;
+                return menu;
             }
 
-            ScreenDescriptor panel = Waiting();
+            ScreenDescriptor panel = AMenu();
             panel.SidePanelOf = "Menu";
-            ScreenDescriptor turnsTabs = Waiting();
+            ScreenDescriptor turnsTabs = AMenu();
             turnsTabs.SuppressTabFocusCycle = false;
-            ScreenDescriptor standsStill = Waiting();
-            standsStill.GameTimeKeys = null;
+            ScreenDescriptor tellsNothingOfTime = AMenu();
+            tellsNothingOfTime.GameTimeKeys = null;
             var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, MapTurn = toTheMap };
             var companion = new ScreenDescriptor("X") { CompanionName = "Bar", MapTurn = toTheMap };
 
             Assert.Contains(Problems(panel), p => p.Contains("MapTurn is the screen's"));
             Assert.Contains(Problems(overlay), p => p.Contains("MapTurn is the screen's"));
             Assert.Contains(Problems(turnsTabs), p => p.Contains("MapTurn") && p.Contains("SuppressTabFocusCycle"));
-            Assert.Contains(Problems(standsStill), p => p.Contains("MapTurn") && p.Contains("GameTimeKeys"));
+            Assert.Contains(Problems(tellsNothingOfTime), p => p.Contains("MapTurn") && p.Contains("GameTimeKeys"));
             Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
-            Assert.Empty(Problems(Waiting()));
+            Assert.Empty(Problems(AMenu()));
         }
 
         [Fact]

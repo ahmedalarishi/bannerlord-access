@@ -285,8 +285,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// How far the map's own keys reach under the screens on top (round 152). With no screen
         /// up, all of them. Where every screen that has the keyboard is a wait the game runs time
-        /// in, with no row to choose (captivity's), the time keys and the keys that only read;
-        /// the same where the player turned to the map from a wait with rows (round 158).
+        /// in, with no row to choose (captivity's), the time keys and the keys that only read.
+        /// Where the player turned to the map from a menu with rows (rounds 158 and 159), the keys
+        /// that only read; what the time keys do there, <see cref="TimeKeysReach"/> has.
         /// Otherwise none: a screen owns the keyboard, or a story notice over all of it
         /// (<see cref="IsModalOverlayShowing"/>).
         /// </summary>
@@ -328,13 +329,21 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Whether the game takes its time keys under the screens on top (round 158): on the open
         /// map, and in a wait, with or without something to choose, and in the panel beside it.
-        /// A row in focus there takes Space as well. Under a story notice it takes none.
+        /// A row in focus there takes Space as well. On the map that the player turned to from a
+        /// menu without a wait it takes none, and there that is said (round 159). Under a story
+        /// notice it takes none either.
         /// </summary>
         public TimeKeysReach TimeKeysReach
         {
             get
             {
-                if (MapKeysReach != MapKeysReach.Nothing)
+                MapKeysReach reach = MapKeysReach;
+                if (reach == MapKeysReach.TurnedTo && !RunsTheGamesTime(_turned!.Screen))
+                {
+                    return TimeKeysReach.TimeStands;
+                }
+
+                if (reach != MapKeysReach.Nothing)
                 {
                     return TimeKeysReach.Alone;
                 }

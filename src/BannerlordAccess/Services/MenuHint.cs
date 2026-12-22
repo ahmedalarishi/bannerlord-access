@@ -26,6 +26,9 @@ namespace BannerlordAccess.Services
         private static readonly KeySentence SpaceRunsTime = KeySentence.OfTheGames(
             "Space pauses or runs time.", "{0} pauses or runs time.", GameKeyId.TimeTogglePause);
 
+        /// <summary>On the map that a player turned to from a menu in which the game runs no time (round 159): it takes none of its time keys there, so none is named.</summary>
+        private static readonly KeySentence TimeStandsStill = KeySentence.Plain("Time stands still.");
+
         /// <summary>And there the map's keys that only read reach. They are the player's (round 153).</summary>
         private static readonly KeySentence TheMapIsRead = KeySentence.OfEach(
             "The brackets, M and Period read the map around you.", null,
@@ -39,12 +42,13 @@ namespace BannerlordAccess.Services
         private static readonly KeySentence TimeBesideOptions = KeySentence.OfTheGames(
             "1 pauses time, 2 and 3 run it.", "{0} pauses time, {1} and {2} run it.", GameKeyId.TimeStop, GameKeyId.TimeNormal, GameKeyId.TimeFastForward);
 
-        /// <summary>One key turns from a menu that waits to the map, and back (round 158, the owner's word).</summary>
+        /// <summary>One key turns from a menu to the map, and back (round 158, the owner's word), also from one that does not wait (round 159).</summary>
         private static readonly KeySentence TurnsToTheMap = KeySentence.Of(MapActions.TurnToTheMap, "{0} turns to the map.");
 
         private static readonly KeySentence ReturnsToTheMenu = KeySentence.Of(MapActions.TurnToTheMap, "{0} returns to the menu.");
 
-        private static readonly KeySentence TurnsOnlyInAWait = KeySentence.Of(MapActions.TurnToTheMap, "{0} turns to the map only in a menu that waits.");
+        /// <summary>What the key for the map says in a menu that leaves the map its keys as it is, such as captivity's wait: there is nothing to turn from.</summary>
+        internal const string TheMapHasItsKeys = "The map's keys work here already.";
 
         /// <param name="panel">The panel beside the menu, by the mod's name for it, or null for none.</param>
         /// <param name="leaveOption">The option the game marks as leaving, by its text, or null for none.</param>
@@ -107,14 +111,12 @@ namespace BannerlordAccess.Services
             }
         }
 
-        /// <summary>What is said as the player turns from a menu that waits to the map: where they are, the keys there, and the way back.</summary>
-        internal static string OnTheMap(KeyBindings keys) => "Map. " + KeySentence.Say(keys, new[] { TheMapIsRead, SpaceRunsTime, ReturnsToTheMenu });
+        /// <summary>What is said as the player turns from a menu to the map: where they are, the keys there, what becomes of time, and the way back.</summary>
+        internal static string OnTheMap(KeyBindings keys, bool timeRuns) =>
+            "Map. " + KeySentence.Say(keys, new[] { TheMapIsRead, timeRuns ? SpaceRunsTime : TimeStandsStill, ReturnsToTheMenu });
 
         /// <summary>What a key of the menu's own says while the player is on the map, where it rests.</summary>
         internal static string AtRestOnTheMap(KeyBindings keys) => "On the map. " + ReturnsToTheMenu.In(keys);
-
-        /// <summary>What the key for the map says in a menu that has no turn to it. One that waits with nothing to choose, such as captivity's, leaves the map its keys as it is.</summary>
-        internal static string NoTurnHere(KeyBindings keys, bool waits) => waits ? "The map's keys work here already." : TurnsOnlyInAWait.In(keys);
 
         /// <summary>Where Slash goes from the panel beside a menu: on to the list of the mod's own, while that has something in it, or back.</summary>
         internal static string FromThePanel(string? then) => then == null ? "Slash returns to the menu." : SlashOpens(then);

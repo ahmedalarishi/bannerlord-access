@@ -98,6 +98,36 @@ namespace BannerlordAccess.Tests.Narration
                 play.Said(() => play.Report("ContextText")));
         }
 
+        /// <summary>
+        /// Round 159: every menu of the map names the turn to it, and on the way through a town
+        /// that would come again and again. It is one of the parts, so it is said once, and in the
+        /// wait only the time keys are new.
+        /// </summary>
+        [Fact]
+        public void OnTheWayThroughATown_TheTurnToTheMapIsNamedOnce()
+        {
+            _menu.MenuContext.GameMenu.OverlayType = FakeMenuOverlayType.SettlementWithBoth;
+            TheMenuBecomes("Town Center", "You have arrived at your fief of Lycaron.", "Go to the keep", "Leave");
+            var play = new ScreenInPlay(Declaration(keepsTheMapTurn: () => true), _menu, Log);
+            Assert.Equal(
+                "Town Center. You have arrived at your fief of Lycaron. Up and down browse options, Space selects. "
+                + "Shift plus Tab turns to the map. Slash opens the settlement panel. Tab chooses Leave.",
+                Assert.Single(play.Opening));
+
+            TheMenuBecomes("Keep", "You are in your town of Lycaron.", "Go to the dungeon", "Back to town center");
+            Assert.Equal(
+                new[] { "Keep. You are in your town of Lycaron. Tab chooses Back to town center." }, play.Said(() => play.Report("ContextText")));
+
+            TheMenuBecomes(string.Empty, "You are waiting in Lycaron.", "Go to the arena", "Stop waiting", waits: true);
+            Assert.Equal(
+                new[] { "You are waiting in Lycaron. 1 pauses time, 2 and 3 run it. Tab chooses Stop waiting." },
+                play.Said(() => play.Report("ContextText")));
+
+            TheMenuBecomes("Town Center", "You have arrived at your fief of Lycaron.", "Go to the keep", "Leave");
+            Assert.Equal(
+                new[] { "Town Center. You have arrived at your fief of Lycaron. Tab chooses Leave." }, play.Said(() => play.Report("ContextText")));
+        }
+
         /// <summary>From the keep into the dungeon Tab chooses the same option, and nothing is said of it.</summary>
         [Fact]
         public void WhereNoKeyChanged_AMenuThatChangesInPlaceKeepsItsHintToItself()
@@ -110,8 +140,9 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>The game fills the options before the text (GameMenuVM.Refresh, read from the game's code, v1.5.7).</summary>
-        private void TheMenuBecomes(string title, string text, string option, string wayOut)
+        private void TheMenuBecomes(string title, string text, string option, string wayOut, bool waits = false)
         {
+            _menu.MenuContext.GameMenu.IsWaitActive = waits;
             _menu.TitleText = title;
             _menu.ItemList.Clear();
             _menu.ItemList.Add(new FakeGameMenuItemVM(option));
@@ -119,10 +150,12 @@ namespace BannerlordAccess.Tests.Narration
             _menu.ContextText = text;
         }
 
-        private static ScreenDescriptor Declaration()
+        /// <param name="keepsTheMapTurn">Whether the key for the turn to the map can be kept from the game. Left out, it cannot, and nothing of the turn is said.</param>
+        private static ScreenDescriptor Declaration(System.Func<bool>? keepsTheMapTurn = null)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, keepsTheMapTurn: keepsTheMapTurn);
             return registry.Find(Screen)!;
         }
 

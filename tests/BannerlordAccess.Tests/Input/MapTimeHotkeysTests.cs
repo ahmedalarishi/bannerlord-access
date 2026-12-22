@@ -14,7 +14,9 @@ namespace BannerlordAccess.Tests.Input
     /// that waits the mod says what time does after each. On a row of such a menu Space is the
     /// row's, and the filter keeps it from the game: nothing is said of time then. Where nothing
     /// can be kept from the game, Space flips time as well, and that is said behind the row's own
-    /// words. The log gets a line for each press while such a menu is up.
+    /// words. The log gets a line for each press while such a menu is up. On the map that the
+    /// player turned to from a menu that does not wait the game takes none of these keys, and the
+    /// mod says so (round 159).
     /// </summary>
     public class MapTimeHotkeysTests
     {
@@ -284,6 +286,62 @@ namespace BannerlordAccess.Tests.Input
             Assert.Single(Said);
         }
 
+        // ---- on the map, from a menu in which the game runs no time (round 159) ----
+
+        /// <summary>
+        /// The game takes none of its time keys there, and a key without a word would seem broken.
+        /// What time does is not the answer: "Paused." would tell of a change, and "Playing." be
+        /// wrong. Nothing is stuck either, so no lock is healed, and it is no press in a wait that
+        /// the log would have to explain.
+        /// </summary>
+        [Theory]
+        [InlineData("Space")]
+        [InlineData("D1")]
+        [InlineData("D2")]
+        [InlineData("D3")]
+        public void WhereTheMenuRunsNoTime_EachTimeKeySaysThat(string key)
+        {
+            _reach = TimeKeysReach.TimeStands;
+            _sentry.ClearsLock = true;
+
+            Tick((Key)System.Enum.Parse(typeof(Key), key));
+            Assert.Empty(Said);
+            AWhileGoesBy();
+
+            Assert.Equal(new[] { ("Time stands still in this menu.", AnnouncementPriority.Interrupt) }, _reader.Announced);
+            Assert.Equal((0, 0), (_sentry.Subscriptions, _sentry.ClearAttempts));
+            Assert.Empty(Logged);
+        }
+
+        /// <summary>The game can end the wait, or begin one, right behind the press. What is said is true as it is said.</summary>
+        [Theory]
+        [InlineData(TimeKeysReach.Alone, TimeKeysReach.TimeStands, "Time stands still in this menu.")]
+        [InlineData(TimeKeysReach.TimeStands, TimeKeysReach.Alone, "Playing.")]
+        [InlineData(TimeKeysReach.TimeStands, TimeKeysReach.Nothing, "")]
+        public void TheAnswer_IsOfTheMenuAsItIsBySpeaking(TimeKeysReach atThePress, TimeKeysReach then, string said)
+        {
+            _reach = atThePress;
+            Tick(Key.Space);
+            _reach = then;
+            AWhileGoesBy();
+
+            Assert.Equal(said, string.Join(" ", Said));
+        }
+
+        /// <summary>A press that was a row's is answered only where its wait goes on, and the map behind a menu without one is no such place.</summary>
+        [Fact]
+        public void WhereTheChoiceEndedTheWaitInPlace_TheRowsPressIsNotAnswered()
+        {
+            OnARowOfASiege("UnstoppablePlay");
+
+            Tick(Key.Space);
+            _menu.Now = new WaitMenuState(FakeWaitMenu.Siege, isWaiting: false, "Stop");
+            _reach = TimeKeysReach.TimeStands;
+            AWhileGoesBy();
+
+            Assert.Empty(Said);
+        }
+
         // ---- the log ----
 
         /// <summary>The game acts on the key before the mod's turn in that frame: what was before is what stood there a frame earlier.</summary>
@@ -382,9 +440,9 @@ namespace BannerlordAccess.Tests.Input
 
         // ---- every key ----
 
-        private static string Pressed(Key[] held, params Key[] keys)
+        private static string Pressed(TimeKeysReach reach, Key[] held, params Key[] keys)
         {
-            var map = new MapTimeHotkeysTests();
+            var map = new MapTimeHotkeysTests { _reach = reach };
             map._input.Hold(held);
             map.Tick(keys);
             map.Tick();
@@ -402,7 +460,21 @@ namespace BannerlordAccess.Tests.Input
                     "D3: Playing. | a stuck lock is looked for",
                     "Space: Playing. | a stuck lock is looked for",
                 },
-                (key, held) => Pressed(held, key));
+                (key, held) => Pressed(TimeKeysReach.Alone, held, key));
+        }
+
+        [Fact]
+        public void WhereTheMenuRunsNoTime_EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "D1: Time stands still in this menu.",
+                    "D2: Time stands still in this menu.",
+                    "D3: Time stands still in this menu.",
+                    "Space: Time stands still in this menu.",
+                },
+                (key, held) => Pressed(TimeKeysReach.TimeStands, held, key));
         }
     }
 }

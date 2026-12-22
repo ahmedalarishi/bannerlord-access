@@ -99,7 +99,7 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// Whether the action was pressed and the press is the mod's alone (round 158): the game
         /// has not seen it and will not. For a key that the game would act on as well, where that
-        /// does harm: Shift plus Tab in a menu that waits, where the game's Tab leaves the menu
+        /// does harm: Shift plus Tab in a menu of the map, where the game's Tab leaves the menu
         /// and takes no notice of Shift. False where no key can be kept from the game, so such a
         /// press is then the game's, as without the mod.
         /// </summary>

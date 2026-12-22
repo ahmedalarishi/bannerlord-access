@@ -17,6 +17,9 @@ namespace BannerlordAccess.Input
     /// nothing can be kept from the game, the same press stops time or runs it: then that is
     /// said, behind the row's own words, unless the choice led out of the wait.
     ///
+    /// On the map that the player turned to from a menu without a wait the game takes none of
+    /// them, and the mod says that time stands still (round 159).
+    ///
     /// While a menu that waits is up, each press gets a line in the log (<see cref="TimeKeyLine"/>),
     /// also where another screen has the keyboard and nothing is said.
     /// </summary>
@@ -81,6 +84,14 @@ namespace BannerlordAccess.Input
             }
 
             TimeKeysReach reach = isOnTheMap ? _reach() : TimeKeysReach.Nothing;
+            if (reach.TheGameTakesThem())
+            {
+                // The sentry tracks the portrait popup's events, one of the writers of the
+                // campaign's time lock, and heals a lock that one of them left behind through
+                // the game's own Closed event, the moment a time key finds it.
+                _sentry.EnsureSubscribed();
+            }
+
             if (reach == TimeKeysReach.Nothing)
             {
                 // Another screen owns the keyboard: Space there is no time key, and an answer
@@ -89,11 +100,7 @@ namespace BannerlordAccess.Input
             }
             else
             {
-                // The sentry tracks the portrait popup's events, one of the writers of the
-                // campaign's time lock, and heals a lock that one of them left behind through
-                // the game's own Closed event, the moment a time key finds it.
-                _sentry.EnsureSubscribed();
-                Answer(menu);
+                Answer(reach, menu);
             }
 
             if ((reach != TimeKeysReach.Nothing || menu != null) && Pressed() is KeyChord pressed)
@@ -129,7 +136,8 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (!isTheRows && _sentry.TryClearStuckLock())
+            // Where time stands because of the menu, nothing is stuck.
+            if (reach.TheGameTakesThem() && !isTheRows && _sentry.TryClearStuckLock())
             {
                 _navigator.AnnounceStuckLockCleared();
             }
@@ -146,8 +154,9 @@ namespace BannerlordAccess.Input
         /// What time does, once it is due: a frame after the press, with the honest "locked" where
         /// the game refuses a change (Campaign.TimeControlMode is gated by its lock). After a
         /// press that was a row's, only where the same menu still waits and time is not what it was.
+        /// Where the menu runs no time, that is the answer: the game took no key.
         /// </summary>
-        private void Answer(WaitMenuState? menu)
+        private void Answer(TimeKeysReach reach, WaitMenuState? menu)
         {
             if (_answerIn == 0 || --_answerIn > 0)
             {
@@ -156,7 +165,14 @@ namespace BannerlordAccess.Input
 
             if (!(_rowsMenuBefore is WaitMenuState before))
             {
-                _navigator.AnnounceTimeState();
+                if (reach == TimeKeysReach.TimeStands)
+                {
+                    _navigator.AnnounceTimeStandsInTheMenu();
+                }
+                else
+                {
+                    _navigator.AnnounceTimeState();
+                }
             }
             else if (menu is WaitMenuState now && now.IsWaiting && now.MenuId == before.MenuId && now.TimeMode != before.TimeMode)
             {

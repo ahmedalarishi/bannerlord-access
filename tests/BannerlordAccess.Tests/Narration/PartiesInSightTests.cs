@@ -242,6 +242,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Hostile Sea Raiders in sight.", Assert.Single(_reader.Announced).Text);
         }
 
+        /// <summary>
+        /// Round 159: the player can turn to the map from a menu that does not wait too. Time
+        /// stands still there, so nobody comes into sight, and who came under the menu before is
+        /// for the brackets. It is said once the campaign can go on.
+        /// </summary>
+        [Fact]
+        public void OnTheMapBehindAMenuWhereTimeStands_ItWaitsAsUnderTheMenu()
+        {
+            OnTheWay();
+            AScreenIsInFront();
+            ComesIntoSight("sea_raiders_1", "Sea Raiders");
+            Stand(1f);
+
+            _timeReach = TimeKeysReach.TimeStands;
+            _reach = MapKeysReach.TurnedTo;
+            Stand(5f);
+            Assert.Empty(_reader.Announced);
+
+            TheMapIsOpen();
+            Stand(1f);
+            Assert.Equal("Hostile Sea Raiders in sight.", Assert.Single(_reader.Announced).Text);
+        }
+
         /// <summary>Between two menus of one encounter the map is bare for a moment, and that is no place to speak.</summary>
         [Fact]
         public void ABareMomentBetweenTwoMenus_IsNoTimeToSpeak()

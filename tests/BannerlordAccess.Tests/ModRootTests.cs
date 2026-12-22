@@ -440,7 +440,7 @@ namespace BannerlordAccess.Tests
             Assert.Equal(before, Spoken.Count);
         }
 
-        // ---- from a menu that waits to the map's keys (round 158) ----
+        // ---- from a menu to the map's keys (rounds 158 and 159) ----
 
         private const string SiegesReason = "You cannot perform this action while you are in a siege.";
 
@@ -542,16 +542,58 @@ namespace BannerlordAccess.Tests
             Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
         }
 
-        /// <summary>The key for the map leaves no menu: in a town's first one, which does not wait, the game's Tab would leave the town.</summary>
+        /// <summary>
+        /// Round 159, the owner's own example: in a town's first menu, which does not wait, they
+        /// hear who is near before they leave the town. The game's Tab would leave it, and never
+        /// sees that key. Time stands still there: the game takes no time key, and moves neither
+        /// the party nor the camera, and each of those keys says so.
+        /// </summary>
         [Fact]
-        public void In_a_menu_that_does_not_wait_the_key_for_the_map_is_kept_from_the_game_and_says_why()
+        public void In_a_towns_first_menu_Shift_plus_Tab_turns_to_the_map_and_time_stands_still_there()
         {
+            _travel.Destinations.Add(new MapDestination("sagora", "Sagora", 0f, 20f, MapDestinationCategories.Towns));
+            Root.BeforeInitialScreen();
+            for (int frame = 0; frame < 20; frame++)
+            {
+                NextFrame();
+            }
+
             _location.IsOnCampaignMap = true;
             TheGameLoads(GameMenu, ATownsMenu());
             NextFrame();
+            Assert.Equal(
+                "Town Center. You have arrived. Up and down browse options, Space selects. Shift plus Tab turns to the map. Tab chooses Leave.",
+                Spoken.Last());
 
             Assert.False(TheGameSeesItsTabAtShiftPlusTab());
-            Assert.Equal("Shift plus Tab turns to the map only in a menu that waits.", Spoken.Last());
+            Assert.Equal(
+                "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu.", Spoken.Last());
+
+            Tap(Key.CloseBraces);
+            Assert.Equal("Sagora, north, about 2 hours away, 1 of 1.", Spoken.Last());
+            foreach (Key takesTime in new[] { Key.Space, Key.D1, Key.D2, Key.D3 })
+            {
+                Tap(Key.M);
+                Tap(takesTime);
+                Assert.Equal("Time stands still in this menu.", Spoken.Last());
+            }
+
+            foreach (Key moves in new[] { Key.G, Key.Home })
+            {
+                Tap(Key.M);
+                Tap(moves);
+                Assert.Equal("Not while a menu is open.", Spoken.Last());
+            }
+
+            Tap(Key.M);
+            _input.Hold(Key.LeftShift);
+            Tap(Key.G);
+            _input.ReleaseAll();
+            Assert.Equal("Not while a menu is open.", Spoken.Last());
+            Assert.Empty(_travel.TravelRequests);
+
+            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.Equal("Town Center.", Spoken.Last());
             Assert.True(TheGameSees(Key.Tab));
         }
 

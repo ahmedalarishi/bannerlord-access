@@ -297,9 +297,16 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// What is said where the game gives no reason (round 158): it has none for one who waits
-        /// in a town or with an army, and yet it moves neither the party nor the camera while a
-        /// menu is open (MapScreen, read from the game's code, v1.5.7).
+        /// And where the player pressed one on the map that they turned to from a menu in which
+        /// the game runs no time (round 159). The state would be no answer: nothing came of the
+        /// press, for the game took no key.
+        /// </summary>
+        public void AnnounceTimeStandsInTheMenu() => _screenReader.Announce("Time stands still in this menu.", AnnouncementPriority.Interrupt);
+
+        /// <summary>
+        /// What is said where the game gives no reason (round 158): it has none for one who is in
+        /// a town, or who waits with an army, and yet it moves neither the party nor the camera
+        /// while a menu is open (MapScreen, read from the game's code, v1.5.7).
         /// </summary>
         private const string NotAtAMenu = "Not while a menu is open.";
 

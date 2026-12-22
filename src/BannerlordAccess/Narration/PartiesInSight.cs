@@ -119,9 +119,10 @@ namespace BannerlordAccess.Narration
             _sight.CollectPartiesInSight(_inSight);
             ForgetWhoIsLongGone(hours.Value);
 
-            // Under a menu that does not wait, a talk or another screen nothing is said. Who comes
-            // meanwhile stays unknown, and is said once the campaign can go on again.
-            _campaignGoesOnFor = _timeReach() == TimeKeysReach.Nothing ? 0f : _campaignGoesOnFor + dt;
+            // Under a menu that does not wait, on the map behind one (round 159), in a talk and on
+            // another screen nothing is said. Who comes meanwhile stays unknown, and is said once
+            // the campaign can go on again.
+            _campaignGoesOnFor = _timeReach().TheGameTakesThem() ? _campaignGoesOnFor + dt : 0f;
             bool maySpeak = _campaignGoesOnFor >= SecondsUntilItSpeaks;
 
             _enemies.Clear();

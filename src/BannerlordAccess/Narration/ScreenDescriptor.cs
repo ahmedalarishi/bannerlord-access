@@ -794,9 +794,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The player can turn from the screen, and from its side panels, to the map's own keys and
-        /// back (round 158): a menu that waits. The key for it is the one to the previous tab on
-        /// other screens, so this one leaves Tab to the game (SuppressTabFocusCycle); and time runs
-        /// in it (GameTimeKeys), since the words for the turn name the game's time key.
+        /// back (round 158): a menu over the map. The key for it is the one to the previous tab on
+        /// other screens, so this one leaves Tab to the game (SuppressTabFocusCycle). And it tells
+        /// whether the game runs time in it (GameTimeKeys): what is said on the map, and what the
+        /// game's time keys do there, depends on that (round 159).
         /// </summary>
         internal MapTurn? MapTurn { get; set; }
 
@@ -1196,7 +1197,7 @@ namespace BannerlordAccess.Narration
 
                 if (GameTimeKeys == null)
                 {
-                    Problem("MapTurn says that the game's time key works on the map: it needs GameTimeKeys, a screen that the game runs time in.");
+                    Problem("MapTurn says on the map whether time runs there or stands still: it needs GameTimeKeys, which tells the two apart.");
                 }
             }
 

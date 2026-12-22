@@ -184,10 +184,11 @@ namespace BannerlordAccess.Tests.Narration
         /// said, and back on the map neither: after a battle won, the player knows.
         /// </summary>
         [Theory]
-        [InlineData(MapKeysReach.Nothing, true)]
-        [InlineData(MapKeysReach.TimeAndLook, true)]
-        [InlineData(MapKeysReach.Nothing, false)]
-        public void WhoGoesWhileTheMapIsNotThePlayers_IsNotSaid(MapKeysReach reach, bool onTheMap)
+        [InlineData(MapKeysReach.Nothing, true, MapKeysReach.Everything)]
+        [InlineData(MapKeysReach.TimeAndLook, true, MapKeysReach.Everything)]
+        [InlineData(MapKeysReach.Nothing, false, MapKeysReach.Everything)]
+        [InlineData(MapKeysReach.Nothing, true, MapKeysReach.TurnedTo)] // from the menu to the map behind it (round 159)
+        public void WhoGoesWhileTheMapIsNotThePlayers_IsNotSaid(MapKeysReach reach, bool onTheMap, MapKeysReach then)
         {
             TemionIsChosen();
             TemionIsChased();
@@ -198,7 +199,7 @@ namespace BannerlordAccess.Tests.Narration
             GetsOutOfSight("temion");
             _map.ChasedPartyId = null;
             Ride(3f);
-            _reach = MapKeysReach.Everything;
+            _reach = then;
             _location.IsOnCampaignMap = true;
             Ride(3f);
 

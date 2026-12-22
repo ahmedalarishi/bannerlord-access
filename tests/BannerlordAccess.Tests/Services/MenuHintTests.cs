@@ -143,7 +143,8 @@ namespace BannerlordAccess.Tests.Services
 
         /// <summary>
         /// Round 158: the way to the map's keys stands behind the time keys, as a part of its own.
-        /// A menu that changes in place into one that waits then says only what is new.
+        /// A menu that changes in place then says it only where it is new. Round 159: a menu that
+        /// does not wait has it too, without the time keys.
         /// </summary>
         [Fact]
         public void TheWayToTheMap_IsAPartOfItsOwn_BehindTheTimeKeys()
@@ -155,20 +156,26 @@ namespace BannerlordAccess.Tests.Services
                     "Slash opens the settlement panel.", "Tab chooses Stop waiting.",
                 },
                 MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true, turnsToTheMap: true));
+            Assert.Equal(
+                new[] { "Up and down browse options, Space selects.", "Shift plus Tab turns to the map.", "Tab chooses Leave." },
+                MenuHint.Parts(null, "Leave", hasOptions: true, timeRuns: false, turnsToTheMap: true));
             Assert.DoesNotContain(
                 MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true), part => part.Contains("map"));
         }
 
-        /// <summary>What is said on the map names the keys as the player and the game have them now.</summary>
+        /// <summary>What is said on the map names the keys as the player and the game have them now. Where time stands it promises no key for it.</summary>
         [Fact]
         public void OnTheMap_TheWordsNameThePlayersKeysAndTheGames()
         {
+            var asTheyCome = new KeyBindings(KeyActions.All);
             Assert.Equal(
                 "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
-                MenuHint.OnTheMap(new KeyBindings(KeyActions.All)));
-            Assert.Equal("On the map. Shift plus Tab returns to the menu.", MenuHint.AtRestOnTheMap(new KeyBindings(KeyActions.All)));
-            Assert.Equal("Shift plus Tab turns to the map only in a menu that waits.", MenuHint.NoTurnHere(new KeyBindings(KeyActions.All), waits: false));
-            Assert.Equal("The map's keys work here already.", MenuHint.NoTurnHere(new KeyBindings(KeyActions.All), waits: true));
+                MenuHint.OnTheMap(asTheyCome, timeRuns: true));
+            Assert.Equal(
+                "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu.",
+                MenuHint.OnTheMap(asTheyCome, timeRuns: false));
+            Assert.Equal("On the map. Shift plus Tab returns to the menu.", MenuHint.AtRestOnTheMap(asTheyCome));
+            Assert.Equal("The map's keys work here already.", MenuHint.TheMapHasItsKeys);
 
             var game = new Fakes.FakeGameKeyBindings();
             game.Keys[GameKeyId.TimeTogglePause] = Key.P;
@@ -176,7 +183,8 @@ namespace BannerlordAccess.Tests.Services
             var keys = new KeyBindings(KeyActions.All, game);
             keys.Choose(keys.Choices.With(MapActions.TurnToTheMap.Slots[0], KeyChord.Ctrl(Key.F10)));
 
-            Assert.EndsWith("P pauses or runs time. Ctrl plus F10 returns to the menu.", MenuHint.OnTheMap(keys));
+            Assert.EndsWith("P pauses or runs time. Ctrl plus F10 returns to the menu.", MenuHint.OnTheMap(keys, timeRuns: true));
+            Assert.EndsWith("Time stands still. Ctrl plus F10 returns to the menu.", MenuHint.OnTheMap(keys, timeRuns: false));
             Assert.Equal("On the map. Ctrl plus F10 returns to the menu.", MenuHint.AtRestOnTheMap(keys));
         }
 

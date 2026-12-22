@@ -6,10 +6,11 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The turn from a screen to the map's own keys, and back (round 158, the owner's word), for
-    /// every screen that declares one (<see cref="MapTurn"/>): a menu that waits. The screen stays
-    /// as it is. While the player is turned its own keys rest and the map's act, as under a wait
-    /// with nothing to choose (<see cref="MapKeysReach.TurnedTo"/>). Nothing of it is kept on
-    /// trust: whether the turn still holds is judged at every question.
+    /// every screen that declares one (<see cref="MapTurn"/>): the menus over the map, also one
+    /// that does not wait (round 159, the owner's answer to Q101). The screen stays as it is.
+    /// While the player is turned its own keys rest and the map's act, as under a wait with
+    /// nothing to choose (<see cref="MapKeysReach.TurnedTo"/>). Nothing of it is kept on trust:
+    /// whether the turn still holds is judged at every question.
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
@@ -42,8 +43,12 @@ namespace BannerlordAccess.Narration
 
         private Turned? _turned;
 
-        /// <summary>The count of the player's gestures as a turn was last offered, or was on; none yet before the first.</summary>
-        private int? _turnAtGesture;
+        /// <summary>
+        /// The screen with a turn that was in charge as the mod looked last: what it showed, the
+        /// count of the player's gestures then, and whether it had come there by itself
+        /// (<see cref="CameByItself"/>). None where no such screen was in charge.
+        /// </summary>
+        private (NarrationContext Screen, string? Shows, int Gesture, bool CameByItself)? _seen;
 
         /// <summary>A screen that a turn ended in with no key of the player's: it says its name in so many upkeeps, unless they press a key first, by the count of their gestures.</summary>
         private (NarrationContext Screen, int Upkeeps, int Gesture)? _backAt;
@@ -76,6 +81,7 @@ namespace BannerlordAccess.Narration
                 if (ReferenceEquals(ScreenInCharge(), screen))
                 {
                     _backAt = (screen, UpkeepsUntilAMenusTextStands, _gestures);
+                    _seen = (screen, WhatItShows(screen), _gestures, true);
                 }
 
                 return false;
@@ -90,13 +96,17 @@ namespace BannerlordAccess.Narration
         /// (SiegeEventCampaignBehavior, read from the game's code, v1.5.7). So the key that a
         /// player knows from the camp leaves no menu.
         /// </summary>
-        public bool TakesTheMapTurn => ScreenInCharge()?.Descriptor.MapTurn != null;
+        public bool TakesTheMapTurn => ScreenWithATurn() != null;
+
+        /// <summary>The screen in charge where it declares a turn, whether or not it offers one now; null for any other and for none.</summary>
+        private NarrationContext? ScreenWithATurn() => ScreenInCharge() is { } screen && screen.Descriptor.MapTurn != null ? screen : null;
 
         /// <summary>
-        /// The key for the turn was pressed: to the map, or back to what the player was on. Where
-        /// the screen offers no turn it says why. A wait ends on the game's schedule, and a press
-        /// that was meant for the turn can come just after it: then the screen that has come up is
-        /// read, whose words this press may have cut off.
+        /// The key for the turn was pressed: to the map, or back to what the player was on. The
+        /// game changes a menu on its own schedule too, and a press can come right behind that. On
+        /// the map it was meant for the way back, and in the menu it has cut off the new words: so
+        /// what came by itself is read first, and the next press turns. Where the screen offers no
+        /// turn the key says why.
         /// </summary>
         public void TurnToTheMapOrBack()
         {
@@ -106,39 +116,53 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            bool wasOfferedUntilNow = _turnAtGesture == _gestures; // asked before this press counts as a gesture
-            NarrationContext? screen = ScreenToTurnFrom();
+            if (ScreenWithATurn() is not { } screen)
+            {
+                return;
+            }
+
+            string? shows = WhatItShows(screen);
+            bool cameByItself = CameByItself(screen, shows); // asked before this press counts as a gesture
             NarrationContext? front = AvailableTop();
-            if (screen == null || front == null)
+            _seen = (screen, shows, _gestures, false); // this key puts no menu there: what comes behind it comes by itself
+            if (cameByItself)
             {
-                if (ScreenInCharge() is { } inCharge)
-                {
-                    SayWhereNothingTurns(inCharge, wasOfferedUntilNow);
-                }
-
-                return;
-            }
-
-            _turned = new Turned(screen, WhatItShows(screen), front);
-            _turnAtGesture = _gestures; // the wait can end before the next upkeep looks
-            FocusOn(screen);
-            _log.Info($"The map's keys are on: the player turned from '{screen.Descriptor.ScreenName}' ({_turned.Shows}).");
-            _screenReader.Announce(screen.Descriptor.MapTurn!.OnTheMap, AnnouncementPriority.Interrupt);
-        }
-
-        private void SayWhereNothingTurns(NarrationContext screen, bool wasOfferedUntilNow)
-        {
-            if (wasOfferedUntilNow)
-            {
+                _log.Info($"The key for the map read '{screen.Descriptor.ScreenName}' ({shows}): the game had put the player there with no key of theirs.");
                 ReadTheScreensText(screen);
-                return;
             }
-
-            string why = ReflectionAccess.Guard(
-                _log, "no turn to the map", ListNavigator.NoActionHere,
-                () => screen.Descriptor.MapTurn?.NoTurn(screen.ViewModel, _log) ?? ListNavigator.NoActionHere);
-            _screenReader.Announce(why, AnnouncementPriority.Interrupt);
+            else if (front != null && IsSideBySide(front) && WhyNoTurnFrom(screen) == null)
+            {
+                TurnToTheMap(screen, shows, front);
+            }
+            else
+            {
+                SayWhyNothingTurns(screen);
+            }
         }
+
+        private void TurnToTheMap(NarrationContext screen, string? shows, NarrationContext from)
+        {
+            _turned = new Turned(screen, shows, from);
+            FocusOn(screen);
+            _log.Info($"The map's keys are on: the player turned from '{screen.Descriptor.ScreenName}' ({shows}).");
+            _screenReader.Announce(screen.Descriptor.MapTurn!.OnTheMap(RunsTheGamesTime(screen)), AnnouncementPriority.Interrupt);
+        }
+
+        private void SayWhyNothingTurns(NarrationContext screen)
+        {
+            string? why = ReflectionAccess.Guard<string?>(
+                _log, "no turn to the map", null, () => screen.Descriptor.MapTurn!.NoTurn(screen.ViewModel, _log));
+            _screenReader.Announce(why ?? ListNavigator.NoActionHere, AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Whether what the screen shows now came by itself, or a turn ended in it, and the player
+        /// has pressed no key since: they may not have taken it in. What they choose is there in the
+        /// frame of their key, and that key counts by then. A screen that has just come up, or that
+        /// something else was over, is none of these: its opening said where they are, or its name.
+        /// </summary>
+        private bool CameByItself(NarrationContext screen, string? shows) =>
+            _seen is { } seen && ReferenceEquals(seen.Screen, screen) && seen.Gesture == _gestures && (seen.CameByItself || seen.Shows != shows);
 
         /// <summary>Back to the row the player was on, and where that is gone or they were on none, to the name of what they were in. The panel they turned from can be gone too.</summary>
         private void TurnBack(Turned turned)
@@ -165,12 +189,18 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>The upkeep's part: whether a turn is offered in this frame, and the name of a screen that one ended in.</summary>
+        /// <summary>The upkeep's part: what stands there in this frame, and the name of a screen that a turn ended in.</summary>
         private void LookAtTheTurn()
         {
-            if (IsTurnedToTheMap || ScreenToTurnFrom() != null)
+            _ = IsTurnedToTheMap; // a turn that is over ends here at the latest
+            if (ScreenWithATurn() is { } screen)
             {
-                _turnAtGesture = _gestures;
+                string? shows = WhatItShows(screen);
+                _seen = (screen, shows, _gestures, CameByItself(screen, shows));
+            }
+            else
+            {
+                _seen = null;
             }
 
             if (_backAt is not { } back)
@@ -228,14 +258,6 @@ namespace BannerlordAccess.Narration
 
             string? shows = WhatItShows(screen);
             return shows != turned.Shows ? $"'{name}' shows {shows} now" : WhyNoTurnFrom(screen);
-        }
-
-        /// <summary>The screen that the player can turn from now; null where none offers it.</summary>
-        private NarrationContext? ScreenToTurnFrom()
-        {
-            NarrationContext? screen = ScreenInCharge();
-            NarrationContext? front = PeekAvailableTop();
-            return screen?.Descriptor.MapTurn != null && front != null && IsSideBySide(front) && WhyNoTurnFrom(screen) == null ? screen : null;
         }
 
         /// <summary>Why the player cannot turn from a screen that declares it, as it is now; null where they can.</summary>

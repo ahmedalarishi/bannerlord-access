@@ -4,6 +4,7 @@ namespace BannerlordAccess.Narration
     /// How far the map's own keys reach under the screens on top (round 152). A screen owns the
     /// keyboard, except a wait with nothing to choose: there the game reads its own time keys
     /// (MapScreen.BeforeTick, read from the game's code, v1.5.7), and nothing of the map moves.
+    /// Under every other menu the player has to turn to the map first (round 158).
     /// </summary>
     public enum MapKeysReach
     {
@@ -14,8 +15,9 @@ namespace BannerlordAccess.Narration
         TimeAndLook,
 
         /// <summary>
-        /// The player turned to the map from a menu that waits and has something to choose (round
-        /// 158, <see cref="MapTurn"/>): the same keys as under a wait with nothing to choose.
+        /// The player turned to the map from a menu (round 158, <see cref="MapTurn"/>): the keys
+        /// that only read the map, as under a wait with nothing to choose. Whether the game takes
+        /// its time keys there is said beside it (<see cref="TimeKeysReach"/>).
         /// </summary>
         TurnedTo,
 

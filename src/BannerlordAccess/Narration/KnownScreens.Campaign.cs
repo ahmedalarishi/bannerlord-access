@@ -311,16 +311,20 @@ namespace BannerlordAccess.Narration
 
         private static bool HasOptions(object viewModel, Services.LogService log) => ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0;
 
+        /// <summary>Whether the menu leaves the map its keys as it is: a wait with nothing to choose, such as captivity's (<see cref="MapKeysReach.TimeAndLook"/>).</summary>
+        private static bool LeavesTheMapItsKeys(object viewModel, Services.LogService log) =>
+            WaitRunsTime(viewModel, log) && !HasOptions(viewModel, log);
+
         /// <summary>
         /// Why the player cannot turn from the menu to the map's keys now, for the log; null where
-        /// they can: in a menu that waits and has something to choose. One with nothing to choose,
-        /// such as captivity's, leaves the map its keys as it is. The game's own Tab leaves the
-        /// menu, with Shift as without: where that key cannot be kept from the game, no turn is
-        /// offered, for the press would do both.
+        /// they can: in every menu, also in one that does not wait (round 159, the owner's answer
+        /// to Q101), for a sighted player's mouse reads the map under each (MapScreen, read from
+        /// the game's code, v1.5.7). One that leaves the map its keys has nothing to turn from. The
+        /// game's own Tab leaves the menu, with Shift as without: where that key cannot be kept
+        /// from the game, no turn is offered, for the press would do both.
         /// </summary>
         private static string? WhyNotToTheMap(object viewModel, Func<bool>? keepsTheMapTurn, Services.LogService log) =>
-            !WaitRunsTime(viewModel, log) ? "the game runs no time in the menu"
-            : !HasOptions(viewModel, log) ? "the menu has nothing to choose"
+            LeavesTheMapItsKeys(viewModel, log) ? "the wait has nothing to choose, and leaves the map its keys"
             : keepsTheMapTurn?.Invoke() != true ? "their key cannot be kept from the game"
             : null;
 
@@ -383,9 +387,9 @@ namespace BannerlordAccess.Narration
             var toTheMap = new MapTurn(
                 whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, keepsTheMapTurn, log),
                 shows: (viewModel, log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log),
-                onTheMap: () => Services.MenuHint.OnTheMap(keys),
+                onTheMap: timeRuns => Services.MenuHint.OnTheMap(keys, timeRuns),
                 atRest: () => Services.MenuHint.AtRestOnTheMap(keys),
-                noTurn: (viewModel, log) => Services.MenuHint.NoTurnHere(keys, waits: WaitRunsTime(viewModel, log)));
+                noTurn: (viewModel, log) => LeavesTheMapItsKeys(viewModel, log) ? Services.MenuHint.TheMapHasItsKeys : null);
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
                 new ScreenDescriptor("Menu")
