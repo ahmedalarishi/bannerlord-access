@@ -1725,8 +1725,25 @@ your influence: "Owner of Pravend. Total Influence: 993.". Then it browses as on
 list, in the screen's order: first the panel on the left, which tells what the vote
 is about, then the options.
 
-The panel's title is a heading, and H goes from it to the first option. What the
-panel reads depends on the decision:
+The dialog comes as you open the kingdom screen with K, and says how many hours are
+left. Escape there, its Cancel, leaves the decision for later: the dialog comes again
+the next time you open the screen. The decision itself has no way back. Escape does
+nothing in it, and it ends with your choice and Enter. When the hours are over, the
+kingdom decides without you. If you rule it, the game opens the screen by itself then,
+once you are on the open map, and the dialog has no Cancel.
+
+A town or castle that your kingdom takes goes to a vote too, once the kingdom has more
+than one clan:
+
+- The vote does not begin as the place falls, although the game says "Pravend is
+  taken. Election is started." It comes within a day, once campaign time runs. Until
+  it is over the ruler holds the place.
+- After several conquests the votes come one after another.
+- The options are at most three lords, those with the best claims. Your own name is
+  among them when your claim is one of the three, and you choose it like any other.
+
+The panel's title is a heading, and H goes from it to the first option. On a town or
+castle it stops at "Details" on the way. What the panel reads depends on the decision:
 
 - A policy: its name, what it does, and each of its effects, as on the kingdom
   screen's Policies tab.
