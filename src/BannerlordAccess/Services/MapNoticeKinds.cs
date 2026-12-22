@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// The table of the campaign map's notices (round 158). By the owner's answer the mod says
+    /// those that no other line tells, and the rest stands in the list only: the message log and
+    /// the game's top line have them in words of their own, which the mod says.
+    ///
+    /// Each entry was held against the game's code, v1.5.7: who puts up the notice, and which log
+    /// entry or top line comes with it. A test holds the names to the game's types, so a kind
+    /// that a later version brings is seen at the build. Until then it is said.
+    /// </summary>
+    internal static class MapNoticeKinds
+    {
+        /// <summary>A decision of the player's realm that waits for them.</summary>
+        internal const string Decision = "KingdomDecisionMapNotification";
+
+        /// <summary>The same kind of the game's, for a decision that the realm made without the player.</summary>
+        internal const string DecisionMade = Decision + ", already made";
+
+        /// <summary>A settlement that is the player's now, and nothing else says so: a clan left their realm or died out.</summary>
+        internal const string NewOwner = "SettlementOwnerChangedMapNotification";
+
+        /// <summary>The same kind of the game's, for a settlement whose way to the player another line told.</summary>
+        internal const string NewOwnerKnown = NewOwner + ", by a siege or an election";
+
+        /// <summary>The title of the game's own dialogs on a decision.</summary>
+        private static readonly GameText DecisionWord = new GameText("ho5EndaV", "Decision");
+
+        private const string AnOfferWaits = "no other line says that an offer waits";
+        private const string TheFeud = "no other line tells the feud";
+
+        internal static IReadOnlyList<MapNoticeKind> All { get; } = new[]
+        {
+            // ---- what waits for the player ----
+            new MapNoticeKind(Decision, true, "no other line says that a decision waits") { Label = DecisionWord },
+            new MapNoticeKind("PeaceOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("RansomOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("MarriageOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("MercenaryOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("VassalOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("AllianceOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("AcceptCallToWarOfferMapNotification", true, AnOfferWaits),
+            new MapNoticeKind("ProposeCallToWarOfferMapNotification", true, "no other line says that an ally can be called"),
+            new MapNoticeKind("PartyLeaderChangeNotification", true, "no other line says that a party is without a leader"),
+            new MapNoticeKind("AlleyUnderAttackMapNotification", true, "no other line tells the attack"),
+            new MapNoticeKind("AlleyLeaderDiedMapNotification", true, "no other line says that an alley is without a leader"),
+            new MapNoticeKind("EducationMapNotification", true, "no other line says that a child waits for a choice"),
+            new MapNoticeKind("ConspiracyQuestMapNotification", true, "the game's top line has the quest's name alone"),
+            new MapNoticeKind("BloodFeudClanMemberCapturedMapNotification", true, TheFeud),
+
+            // ---- news that only the notice brings ----
+            new MapNoticeKind("BloodFeudClanMemberExecuteCancelledMapNotification", true, TheFeud),
+            new MapNoticeKind("BloodFeudClanMemberGotExecutedMapNotification", true, "the message log has the execution, and not that it was for the feud"),
+            new MapNoticeKind("BloodFeudClanMemberExecutedLordMapNotification", true, "the message log has the execution, and not that it was for the feud"),
+            new MapNoticeKind("BloodFeudStartedMapNotification", true, TheFeud),
+            new MapNoticeKind("BloodFeudEndedMapNotification", true, TheFeud),
+            new MapNoticeKind("TraitChangedMapNotification", true, "no other line tells the trait"),
+            new MapNoticeKind("HeirComeOfAgeMapNotification", true, "no other line says that a child is of age"),
+            new MapNoticeKind("TributeFinishedMapNotification", true, "no other line says that a tribute has ended"),
+            new MapNoticeKind("ArmyDispersionMapNotification", true, "the message log has it only where the player is in the army, and there is no notice then"),
+            new MapNoticeKind(NewOwner, true, "no other line says that the settlement fell to the player"),
+
+            // ---- what another line tells ----
+            new MapNoticeKind(NewOwnerKnown, false, "the game's top line, or the election, told how it came"),
+            new MapNoticeKind(DecisionMade, false, "the message log and the game's top line have the outcome"),
+            new MapNoticeKind("WarMapNotification", false, "the message log has every declaration of war"),
+            new MapNoticeKind("PeaceMapNotification", false, "the message log has every peace"),
+            new MapNoticeKind("SettlementUnderSiegeMapNotification", false, "the message log and the game's top line have the siege"),
+            new MapNoticeKind("SettlementRebellionMapNotification", false, "the game's top line has the rebellion"),
+            new MapNoticeKind("ChildBornMapNotification", false, "the message log and the game's top line have the birth"),
+            new MapNoticeKind("DeathMapNotification", false, "the message log has the death"),
+            new MapNoticeKind("MarriageMapNotification", false, "the message log has the marriage"),
+            new MapNoticeKind("ArmyCreationMapNotification", false, "the message log says who gathers an army"),
+            new MapNoticeKind("KingdomDestroyedMapNotification", false, "the message log has the end of the kingdom"),
+        };
+
+        private static readonly IReadOnlyDictionary<string, MapNoticeKind> ByName =
+            All.ToDictionary(kind => kind.Name, StringComparer.Ordinal);
+
+        /// <summary>The entry of a kind. One that the table does not know is said: better twice than not at all.</summary>
+        internal static MapNoticeKind Of(string name) =>
+            ByName.TryGetValue(name, out MapNoticeKind? known)
+                ? known
+                : new MapNoticeKind(name, true, "the mod's table does not know this kind") { IsKnown = false };
+
+        /// <summary>
+        /// Which of the two notices on a decision this is. The game's code gives the one that
+        /// waits the title of the choice, or for a player who only votes the title of the vote;
+        /// the one that is made has the outcome (DefaultLogsCampaignBehavior, v1.5.7).
+        /// </summary>
+        internal static string ForADecision(string? text, string? choiceTitle, string? voteTitle) =>
+            text == choiceTitle || text == voteTitle ? Decision : DecisionMade;
+
+        /// <summary>
+        /// Which notice of a new owner this is. The game puts one up for each settlement that
+        /// becomes the player's, whichever way (CommentOnChangeSettlementOwnerBehavior, v1.5.7).
+        /// </summary>
+        /// <param name="fromAnEnemy">It was an enemy's: the top line said that it is taken.</param>
+        /// <param name="fromTheRuler">It was the ruler's, who holds a conquest until its election.</param>
+        /// <param name="wasThePlayersBefore">It was the player's before: a ruler who holds it, and is elected.</param>
+        internal static string ForANewOwner(bool fromAnEnemy, bool fromTheRuler, bool wasThePlayersBefore) =>
+            fromAnEnemy || fromTheRuler || wasThePlayersBefore ? NewOwnerKnown : NewOwner;
+    }
+}

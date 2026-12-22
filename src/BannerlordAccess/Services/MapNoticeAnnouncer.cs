@@ -5,14 +5,17 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// What the mod does as the campaign map puts up a notice (round 158). The game shows a
-    /// picture and plays a short sound, and writes nothing into its message log.
+    /// picture and plays a short sound; its text comes only with the mouse over it. The mod
+    /// writes each into its log, and says those that no other line tells, in their turn.
     /// </summary>
     internal sealed class MapNoticeAnnouncer
     {
+        private readonly IScreenReaderService _screenReader;
         private readonly LogService _log;
 
-        internal MapNoticeAnnouncer(LogService log)
+        internal MapNoticeAnnouncer(IScreenReaderService screenReader, LogService log)
         {
+            _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
@@ -21,6 +24,10 @@ namespace BannerlordAccess.Services
         internal void Came(MapNotice notice, bool fromALoad)
         {
             _log.Info(MapNoticeWords.LogLine(notice, fromALoad));
+            if (!fromALoad && MapNoticeKinds.Of(notice.Kind).IsSaid)
+            {
+                _screenReader.Announce(MapNoticeWords.Line(notice), AnnouncementPriority.Normal);
+            }
         }
     }
 }

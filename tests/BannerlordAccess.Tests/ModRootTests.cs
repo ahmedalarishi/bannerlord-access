@@ -1054,6 +1054,25 @@ namespace BannerlordAccess.Tests
                 Logged(LogLevel.Info).Where(line => line.StartsWith("Map notice", StringComparison.Ordinal)));
         }
 
+        [Fact]
+        public void A_notice_of_the_map_is_spoken_in_its_turn_and_interrupts_nothing()
+        {
+            Root.BeforeInitialScreen();
+
+            Root.OnMapNotice(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
+
+            Assert.Contains(_speech.Spoken, line => line.Text == "Peace Offer. A courier has arrived." && !line.Interrupt);
+        }
+
+        /// <summary>The map makes its picture on the same event, after the mod.</summary>
+        [Fact]
+        public void A_notice_that_fails_in_the_mod_does_not_stop_the_games_own()
+        {
+            Root.OnMapNotice(null!, fromALoad: false);
+
+            Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith("The narration of a map notice failed.", StringComparison.Ordinal));
+        }
+
         // ---- the start and the frame ----
 
         [Fact]

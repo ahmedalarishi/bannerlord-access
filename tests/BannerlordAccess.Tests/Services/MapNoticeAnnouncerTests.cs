@@ -1,0 +1,67 @@
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// A notice as it comes (round 158): in the log always, and spoken where no other line tells it.
+    /// </summary>
+    public class MapNoticeAnnouncerTests
+    {
+        private readonly FakeScreenReader _speech = new FakeScreenReader();
+        private readonly FakeLogSink _sink = new FakeLogSink();
+        private readonly MapNoticeAnnouncer _announcer;
+
+        public MapNoticeAnnouncerTests()
+        {
+            _announcer = new MapNoticeAnnouncer(_speech, new LogService(_sink));
+        }
+
+        private string Logged => Assert.Single(_sink.Entries).Message;
+
+        [Fact]
+        public void ANoticeThatNothingElseTells_IsSaidInItsTurn()
+        {
+            _announcer.Came(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
+
+            (string text, AnnouncementPriority priority) = Assert.Single(_speech.Announced);
+            Assert.Equal("Peace Offer. A courier has arrived.", text);
+            Assert.Equal(AnnouncementPriority.Normal, priority);
+            Assert.Equal("Map notice [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
+        }
+
+        [Fact]
+        public void ANoticeThatAnotherLineTells_IsInTheLogWithTheReason()
+        {
+            _announcer.Came(new MapNotice("WarMapNotification", "Declaration of War", "War was declared."), fromALoad: false);
+
+            Assert.Empty(_speech.Announced);
+            Assert.Equal(
+                "Map notice [WarMapNotification]: Declaration of War. War was declared. Not said: the message log has every declaration of war.",
+                Logged);
+        }
+
+        /// <summary>After a load the notices stand as before: they are no news, and the player hears how many there are.</summary>
+        [Fact]
+        public void ANoticeThatALoadPutsUpAgain_IsNotSaid()
+        {
+            _announcer.Came(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: true);
+
+            Assert.Empty(_speech.Announced);
+            Assert.Equal("Map notice, put up again by the load [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
+        }
+
+        [Fact]
+        public void AKindTheTableDoesNotKnow_IsSaid_AndTheLogSaysSo()
+        {
+            _announcer.Came(new MapNotice("SomethingNewMapNotification", "Something", "It came."), fromALoad: false);
+
+            Assert.Equal("Something. It came.", Assert.Single(_speech.Announced).Text);
+            Assert.Equal(
+                "Map notice [SomethingNewMapNotification]: Something. It came. Said: the mod's table does not know this kind.",
+                Logged);
+        }
+    }
+}

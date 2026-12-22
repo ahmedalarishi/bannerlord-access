@@ -1,6 +1,9 @@
 using System;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Election;
+using TaleWorlds.CampaignSystem.MapNotificationTypes;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
@@ -26,9 +29,31 @@ namespace BannerlordAccess.Abstractions.Adapters
         public static bool ALoadIsRunning => MBGameManager.Current?.IsLoaded == false;
 
         /// <summary>A notice as the game hands it out. A part that cannot be read is left out, and the log says so.</summary>
-        public MapNotice Read(InformationData data) => new MapNotice(
-            data.GetType().Name,
-            ReflectionAccess.Guard(_log, "map notice title", null, () => data.TitleText?.ToString()),
-            ReflectionAccess.Guard(_log, "map notice text", null, () => data.DescriptionText?.ToString()));
+        public MapNotice Read(InformationData data)
+        {
+            string? text = ReflectionAccess.Guard(_log, "map notice text", null, () => data.DescriptionText?.ToString());
+            return new MapNotice(
+                ReflectionAccess.Guard(_log, "map notice kind", data.GetType().Name, () => KindOf(data, text)),
+                ReflectionAccess.Guard(_log, "map notice title", null, () => data.TitleText?.ToString()),
+                text);
+        }
+
+        /// <summary>The kind of a notice as the mod's table names it: the game's type, and for two of them which of its notices this is.</summary>
+        private static string KindOf(InformationData data, string? text)
+        {
+            switch (data)
+            {
+                case KingdomDecisionMapNotification { Decision: KingdomDecision decision }:
+                    return MapNoticeKinds.ForADecision(text, decision.GetChooseTitle()?.ToString(), decision.GetSupportTitle()?.ToString());
+                case SettlementOwnerChangedMapNotification { PreviousOwner: Hero before } changed:
+                    IFaction own = Hero.MainHero.MapFaction;
+                    return MapNoticeKinds.ForANewOwner(
+                        fromAnEnemy: before.MapFaction != null && before.MapFaction.IsAtWarWith(own),
+                        fromTheRuler: before == own.Leader,
+                        wasThePlayersBefore: before == changed.NewOwner);
+                default:
+                    return data.GetType().Name;
+            }
+        }
     }
 }

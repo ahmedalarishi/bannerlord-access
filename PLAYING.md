@@ -794,6 +794,18 @@ read automatically afterwards. An event keeps the keyboard even when it fires ju
 as you arrive somewhere and the settlement menu opens underneath. Answer the
 event first, and the menu takes over when it closes.
 
+## Notices on the map
+
+Some news comes as a small picture at the edge of the map, with a short sound: a decision
+of your kingdom that waits for you, a courier with an offer, a party of yours without a
+leader. The mod says such a notice as it comes, by its title and its text, for example
+"Peace Offer. A courier bearing a peace offer from the Southern Empire has arrived at the
+court of your realm." A decision says what it is about: "Decision: Owner of Vostrum."
+
+A notice waits its turn and cuts nothing off. The game tells some news twice, in a notice
+and in the message log or a banner: a declaration of war, a peace, a siege of your town, a
+death, a birth, a marriage. Those you hear once, from the log or the banner.
+
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old
