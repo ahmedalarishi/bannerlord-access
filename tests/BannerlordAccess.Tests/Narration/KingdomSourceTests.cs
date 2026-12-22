@@ -1232,7 +1232,9 @@ namespace BannerlordAccess.Tests.Narration
         /// The gift popup names itself and its keys, and reads the clans as the Clans tab does.
         /// Browsing a clan chooses it as the receiver, through the game's OnSelect; the game's own
         /// Enter gives the fief once a clan is chosen, and Escape closes the popup
-        /// (GauntletKingdomScreen, read from the game's code, v1.5.7).
+        /// (GauntletKingdomScreen, read from the game's code, v1.5.7). No row says "selected":
+        /// the row you stand on is the chosen one, always, the first one too as the popup opens
+        /// (KingdomGiftFiefPopupVM.RefreshClanList, read from the game's code, v1.5.7; round 158).
         /// </summary>
         [Fact]
         public void TheGiftPopupReadsTheClans_AndBrowsingChoosesTheReceiver()
@@ -1255,7 +1257,7 @@ namespace BannerlordAccess.Tests.Narration
 
             ReflectionAccess.TryInvokeParameterlessMethod(source.ItemAt!(1)!, popup.ItemFocusMethod!, Log);
 
-            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", Spoken(source)[1]);
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2", Spoken(source)[1]);
             Assert.Same(_kingdom.GiftFief.Clans[1], _kingdom.GiftFief.CurrentSelectedClan);
         }
 

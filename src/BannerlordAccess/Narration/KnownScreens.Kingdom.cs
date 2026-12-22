@@ -1101,7 +1101,8 @@ namespace BannerlordAccess.Narration
         /// The gift-fief popup (the ruler giving a settlement away): browsing selects
         /// the receiving clan through the game's own selection; the screen's native
         /// Enter gifts once a clan is chosen, Escape cancels (GauntletKingdomScreen, read
-        /// from the game's code, v1.5.7).
+        /// from the game's code, v1.5.7). So the row under the cursor is always the chosen
+        /// one, and no row says "selected" (round 158).
         /// </summary>
         private static ScreenDescriptor KingdomGiftFiefDescriptor()
         {
@@ -1112,7 +1113,6 @@ namespace BannerlordAccess.Narration
                     + "Enter gives the settlement, Escape cancels.",
                 ListPropertyName = "Clans",
                 ItemTextProperty = "Name",
-                ItemSelectedProperty = "IsSelected",
                 // The Clans tab's row, in the screen's column order.
                 ItemTextExtraParts = new[]
                 {
