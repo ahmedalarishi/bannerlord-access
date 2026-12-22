@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -38,8 +39,8 @@ namespace BannerlordAccess.Tests.Services
         public void APlateWithNothingToSay_AddsNothing()
         {
             Assert.Null(MapPlateComposer.Party(isEnemy: false, troops: null));
-            Assert.Null(MapPlateComposer.Settlement(null, null, hasTournament: false, null, null));
-            Assert.Null(MapPlateComposer.Settlement("", " ", hasTournament: false, "", null));
+            Assert.Null(InRange(null, null, hasTournament: false, null, null));
+            Assert.Null(InRange("", " ", hasTournament: false, "", null));
         }
 
         /// <summary>The picture above the name first, then those beside it in the game's order, and whose it is last.</summary>
@@ -48,14 +49,61 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(
                 "Sheep, quest available, Southern Empire",
-                MapPlateComposer.Settlement(null, "Sheep", hasTournament: false, "quest available", "Southern Empire"));
+                InRange(null, "Sheep", hasTournament: false, "quest available", "Southern Empire"));
             Assert.Equal(
                 "Under Siege, tournament, 2 quests available, your quest here, Vlandia",
-                MapPlateComposer.Settlement(
-                    "Under Siege", null, hasTournament: true, "2 quests available, your quest here", "Vlandia"));
+                InRange("Under Siege", null, hasTournament: true, "2 quests available, your quest here", "Vlandia"));
             Assert.Equal(
                 "Southern Empire",
-                MapPlateComposer.Settlement(null, null, hasTournament: false, null, "Southern Empire"));
+                InRange(null, null, hasTournament: false, null, "Southern Empire"));
+        }
+
+        /// <summary>
+        /// The pictures of a tournament and of the quests are on the screen only near the place
+        /// (the owner's word, round 158). A siege, what a village produces and the banner show at any
+        /// distance. A press of a bracket reads every place of the map, so what the screen does not
+        /// show is not even asked for.
+        /// </summary>
+        [Fact]
+        public void OutOfRange_ATournamentAndTheQuestsAreNotSaid_AndNotAskedFor()
+        {
+            var asked = new List<string>();
+            string? plate = MapPlateComposer.Settlement(
+                "Under Siege",
+                "Sheep",
+                isInRange: false,
+                () => Asked("the tournament", true),
+                () => Asked("the quests", "2 quests available, your quest here, part of your quest"),
+                "Southern Empire");
+
+            Assert.Equal("Under Siege, Sheep, Southern Empire", plate);
+            Assert.Empty(asked);
+
+            T Asked<T>(string what, T answer)
+            {
+                asked.Add(what);
+                return answer;
+            }
+        }
+
+        /// <summary>
+        /// What the plate goes by (SettlementNameplateVM.RefreshDynamicProperties, read from the
+        /// game's code, v1.5.7): near enough to the player's party, and for a hideout that it is found.
+        /// </summary>
+        [Theory]
+        [InlineData(false, true, true, true)]
+        [InlineData(false, true, false, false)] // a town far away: on the map, but out of the party's sight
+        [InlineData(true, true, false, true)]
+        [InlineData(true, false, true, false)]
+        public void InRange_IsNearTheParty_AndForAHideoutThatItIsFound(
+            bool isHideout, bool isVisible, bool isInspected, bool expected)
+        {
+            Assert.Equal(expected, MapPlateComposer.IsInRange(isHideout, isVisible, isInspected));
+        }
+
+        private static string? InRange(string? above, string? product, bool hasTournament, string? quests, string? kingdom)
+        {
+            return MapPlateComposer.Settlement(above, product, isInRange: true, () => hasTournament, () => quests, kingdom);
         }
     }
 }

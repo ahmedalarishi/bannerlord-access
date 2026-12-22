@@ -84,7 +84,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 var gate = settlement.GatePosition;
                 into.Add(new MapDestination(
                     settlement.StringId, name!, gate.X, gate.Y, category,
-                    note: DescribePlate(settlement, DescribeAvailableQuests(settlement)),
+                    note: DescribePlate(settlement, () => DescribeAvailableQuests(settlement)),
                     plate: DescribeSide(settlement)));
             }
 
@@ -164,7 +164,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     x = gate.X;
                     y = gate.Y;
                     name = settlement.Name?.ToString();
-                    note = DescribePlate(settlement, quests: null); // the row names its quest already
+                    note = DescribePlate(settlement, quests: () => null); // the row names its quest already
                     plate = DescribeSide(settlement);
                 }
                 else if (target is MobileParty party)
@@ -235,18 +235,22 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// What a settlement's name plate shows beside its name right now (SettlementNameplateVM and
-        /// SettlementNameplateEventsVM, read from the game's code, v1.5.7). A siege, a rebellion,
-        /// what a village produces and the banner show at any distance, a tournament only while the
-        /// settlement is within view. The banner is the owner clan's in its kingdom's colors, so it
-        /// is said as that kingdom; a clan without one, or a hideout's bandits, by its own name.
+        /// What a settlement's name plate shows beside its name right now (SettlementNameplateVM,
+        /// SettlementNameplateEventsVM and the plate's prefabs, read from the game's code and files,
+        /// v1.5.7). A siege, a rebellion, what a village produces and the banner show at any
+        /// distance. A tournament and the quests, the markers above the name among them, show only
+        /// in range: also for a tracked settlement, whose plate stays on the screen from far away.
+        /// The banner is the owner clan's in its kingdom's colors, so it is said as that kingdom; a
+        /// clan without one, or a hideout's bandits, by its own name.
         /// </summary>
-        private string? DescribePlate(Settlement settlement, string? quests)
+        private string? DescribePlate(Settlement settlement, Func<string?> quests)
         {
             return MapPlateComposer.Settlement(
                 Part("a siege or a rebellion", () => PictureAboveThePlate(settlement), null),
                 Part("a village's product", () => settlement.Village?.VillageType?.PrimaryProduction?.Name?.ToString(), null),
-                Part("a tournament", () => settlement.IsInspected && settlement.IsTown
+                Part("whether a settlement is in range", () => MapPlateComposer.IsInRange(
+                    settlement.IsHideout, settlement.IsVisible, settlement.IsInspected), false),
+                () => Part("a tournament", () => settlement.IsTown
                     && Campaign.Current.TournamentManager.GetTournamentGame(settlement.Town) != null, false),
                 quests,
                 Part("a settlement's kingdom", () => settlement.MapFaction?.Name?.ToString(), null));

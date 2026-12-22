@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 
 namespace BannerlordAccess.Services
@@ -41,13 +42,27 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// "Sheep, quest available, Southern Empire". The picture above the name first, a siege or a
         /// rebellion; then those beside it in the game's order, what a village produces, a
-        /// tournament and the quests; and last the banner, as the name of whose it is.
+        /// tournament and the quests; and last the banner, as the name of whose it is. A tournament
+        /// and the quests have their pictures only in range (<see cref="IsInRange"/>): out of it
+        /// they are not even asked for.
         /// </summary>
         public static string? Settlement(
-            string? above, string? product, bool hasTournament, string? quests, string? kingdom)
+            string? above, string? product, bool isInRange, Func<bool> hasTournament, Func<string?> quests, string? kingdom)
         {
-            return Join(above, product, hasTournament ? "tournament" : null, quests, kingdom);
+            return Join(
+                above,
+                product,
+                isInRange && hasTournament() ? "tournament" : null,
+                isInRange ? quests() : null,
+                kingdom);
         }
+
+        /// <summary>
+        /// Whether a settlement's plate shows the pictures that go with the distance: near enough to
+        /// the player's party, or for a hideout as long as it is found (SettlementNameplateVM.IsInRange,
+        /// read from the game's code, v1.5.7).
+        /// </summary>
+        public static bool IsInRange(bool isHideout, bool isVisible, bool isInspected) => isHideout ? isVisible : isInspected;
 
         private static string? Join(params string?[] parts)
         {
