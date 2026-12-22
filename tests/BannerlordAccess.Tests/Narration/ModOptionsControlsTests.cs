@@ -187,6 +187,7 @@ namespace BannerlordAccess.Tests.Narration
                 "Click under the camera: Shift plus G",
                 "Camera to your party: Home",
                 "Details: Period",
+                "Encyclopedia page: Ctrl plus Period",
                 "Zoom in: PageUp",
                 "Zoom out: PageDown",
                 "In a scene, heading",

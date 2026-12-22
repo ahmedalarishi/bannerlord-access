@@ -434,11 +434,66 @@ namespace BannerlordAccess.Tests.Narration
             var navigator = CreateNavigator();
             navigator.CycleNext();
             _logSink.Entries.Clear();
+            _reader.Announced.Clear();
 
             navigator.AnnounceDetails();
 
-            Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", _reader.Announced.Last().Text);
+            Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", Assert.Single(_reader.Announced).Text);
             Assert.Contains(_logSink.Entries, entry => entry.Level == logged && entry.Message.Contains("details"));
+        }
+
+        /// <summary>Round 158, the owner's word: Ctrl plus Period opens the page of what Period reads.</summary>
+        [Fact]
+        public void ThePage_IsTheChosens_AndTheNearestsWhereNothingIsChosen()
+        {
+            AddTowns();
+            _provider.Links["poros"] = "Settlement-poros";
+            _provider.Links["ortysia"] = "Settlement-ortysia";
+            var navigator = CreateNavigator();
+
+            Assert.True(navigator.TryFindPage(out string? link));
+            Assert.Equal("Settlement-poros", link);
+
+            navigator.CycleNext();
+            Assert.True(navigator.TryFindPage(out link));
+            Assert.Equal("Settlement-ortysia", link);
+            navigator.TravelToSelected();
+            Assert.Equal("ortysia", Assert.Single(_provider.TravelRequests));
+        }
+
+        /// <summary>A hideout, a caravan and bandits have no page. Whoever opens pages says so, as on a screen's rows.</summary>
+        [Fact]
+        public void WhatHasNoPage_GivesNoLink_AndSaysNothingItself()
+        {
+            AddTowns();
+            var navigator = CreateNavigator();
+
+            Assert.True(navigator.TryFindPage(out string? link));
+
+            Assert.Null(link);
+            Assert.Empty(_reader.Announced);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Level >= LogLevel.Warning);
+        }
+
+        [Fact]
+        public void AFailureToFindThePage_IsNoPage_AndLogged()
+        {
+            AddTowns();
+            _provider.ThrowOnLink = true;
+
+            Assert.True(CreateNavigator().TryFindPage(out string? link));
+
+            Assert.Null(link);
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("page"));
+        }
+
+        [Fact]
+        public void WithNoDestination_ItIsSaid_AndThereIsNoPageToOpen()
+        {
+            Assert.False(CreateNavigator().TryFindPage(out string? link));
+
+            Assert.Null(link);
+            Assert.Equal("No destinations.", Assert.Single(_reader.Announced).Text);
         }
 
         /// <summary>

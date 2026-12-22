@@ -117,6 +117,33 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// The game's link to the encyclopedia page of the selection, null where it has none (round
+        /// 158, the owner's word). With nothing selected yet it is the nearest, as for Period, and
+        /// that is selected then. False where there is nothing to select: that has been said.
+        /// </summary>
+        public bool TryFindPage(out string? link)
+        {
+            link = null;
+            if (!TryGetContext(out _, out List<MapDestination> destinations))
+            {
+                return false;
+            }
+
+            MapDestination destination = destinations[Math.Max(0, IndexOfCurrent(destinations))];
+            Choose(destination);
+            try
+            {
+                link = _provider.EncyclopediaLinkOf(destination.Id);
+            }
+            catch (Exception exception)
+            {
+                _log.Error($"Finding the encyclopedia page of '{destination.Id}' failed.", exception);
+            }
+
+            return true;
+        }
+
         public void TravelToSelected()
         {
             if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))

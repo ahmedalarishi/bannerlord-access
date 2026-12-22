@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
@@ -26,6 +27,7 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly MapTravelNavigator _navigator;
         private readonly LogService _log = new LogService(new FakeLogSink());
+        private readonly List<string?> _pagesAskedFor = new List<string?>();
         private MapKeysReach _reach = MapKeysReach.Everything;
 
         public MapLookupHotkeysTests()
@@ -37,11 +39,13 @@ namespace BannerlordAccess.Tests.Input
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns));
             _travel.Tooltips["poros"] = PorosTooltip;
-            return KeyTables.MapLookup(_reader, _lookup, _navigator, () => _reach, _input, _location, _log);
+            _travel.Links["poros"] = PorosLink;
+            return KeyTables.MapLookup(_reader, _lookup, _navigator, () => _reach, _input, _location, _log, openPage: _pagesAskedFor.Add);
         }
 
         private const string PorosTooltip = "Poros. Owner. Clan: Leonipardes";
         private const string PorosDetails = PorosTooltip + ".";
+        private const string PorosLink = "Settlement-poros";
         private const string PorosRow = "Poros, northeast, about 2 hours away, 1 of 1.";
         private const string GroundAt20 = "Steppe, east, about 2 hours away.";
 
@@ -77,6 +81,12 @@ namespace BannerlordAccess.Tests.Input
         {
             _input.Hold(Key.LeftShift);
             Tick(hotkeys, 0.016f, Key.G);
+        }
+
+        private void CtrlPeriod(MapLookupHotkeys hotkeys)
+        {
+            _input.Hold(Key.LeftControl);
+            Tick(hotkeys, 0.016f, Key.Period);
         }
 
         [Fact]
@@ -263,6 +273,51 @@ namespace BannerlordAccess.Tests.Input
                 Tick(hotkeys, 0.5f);
                 Assert.Equal(GroundAt20, Last);
             }
+        }
+
+        /// <summary>
+        /// Round 158, the owner's word: Ctrl plus Period opens the encyclopedia page of what Period
+        /// reads, the chosen place or the ground, which has none. The place stays chosen: back from
+        /// the page, Period reads it as before.
+        /// </summary>
+        [Fact]
+        public void CtrlPeriod_OpensThePageOfWhatPeriodReads()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            Tick(hotkeys, 0.5f);
+
+            foreach (System.Action key in new System.Action[] { _navigator.CycleNext, _navigator.CycleCategoryNext, _navigator.AnnounceCurrent })
+            {
+                _pagesAskedFor.Clear();
+                CtrlPeriod(hotkeys);
+                Assert.Equal(new string?[] { null }, _pagesAskedFor);
+
+                key();
+                int said = _reader.Announced.Count;
+                CtrlPeriod(hotkeys);
+                Assert.Equal(new[] { null, PorosLink }, _pagesAskedFor);
+                Assert.Equal(said, _reader.Announced.Count);
+
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.Equal(PorosDetails, Last);
+                PanTo20(hotkeys);
+                Tick(hotkeys, 0.5f);
+            }
+        }
+
+        /// <summary>The only destination is gone by the time of the key: that is said, and no page is asked for.</summary>
+        [Fact]
+        public void CtrlPeriod_WithNoDestinationLeft_AsksForNoPage()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _navigator.CycleNext();
+            _travel.Destinations.Clear();
+
+            CtrlPeriod(hotkeys);
+
+            Assert.Empty(_pagesAskedFor);
+            Assert.Equal("No destinations.", Last);
         }
 
         /// <summary>Home turns to the ground, where the party is: so Period reads the party's speed after it.</summary>
@@ -573,6 +628,8 @@ namespace BannerlordAccess.Tests.Input
             _navigator.CycleNext();
             Tick(hotkeys, 0.016f, Key.Period);
             Assert.Equal(PorosDetails, Last);
+            CtrlPeriod(hotkeys);
+            Assert.Equal(new[] { PorosLink }, _pagesAskedFor);
             Tick(hotkeys, 0.016f, Key.PageUp);
             Assert.NotEmpty(_lookup.ZoomTargets);
             Tick(hotkeys, 0.016f, Key.Home);
@@ -598,7 +655,8 @@ namespace BannerlordAccess.Tests.Input
             map.Tick(hotkeys, 0.016f, keys);
             map.Tick(hotkeys, 0.016f);
             return string.Join(" | ", map._reader.Announced.Select(line => line.Text)
-                .Concat(map._travel.PointTravelRequests.Select(point => $"goes to {point.X:F0}, {point.Y:F0}")));
+                .Concat(map._travel.PointTravelRequests.Select(point => $"goes to {point.X:F0}, {point.Y:F0}"))
+                .Concat(map._pagesAskedFor.Select(link => link ?? "the page of the ground")));
         }
 
         [Fact]
@@ -608,7 +666,8 @@ namespace BannerlordAccess.Tests.Input
                 new[]
                 {
                     "G: nothing; Shift: Traveling there, about 2 hours away. | goes to 0, 20; Ctrl+Shift: Traveling there, about 2 hours away. | goes to 0, 20",
-                    "Period: Steppe, north, about 2 hours away. Nearest settlement: Poros, east, about 1 hour away.",
+                    "Period: Steppe, north, about 2 hours away. Nearest settlement: Poros, east, about 1 hour away.; "
+                        + "Ctrl: the page of the ground; Ctrl+Shift: the page of the ground",
                     "Home: Camera back on your party.",
                     "PageUp: Camera height 15 percent.",
                     "PageDown: Camera height 21 percent.",

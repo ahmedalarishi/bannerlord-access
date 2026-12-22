@@ -287,6 +287,7 @@ mod's that you can change. This manual names every key as it is at first.
   does: a lord's party opens its leader's page, and a caravan, a garrison, militia
   or villagers have none, so the key only clicks.
   This is the sighted "click the name" affordance made into a key.
+  On the campaign map it opens the page of the destination you chose.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
   one exists. It locks a weapon on the smithy's Smelt tab, and adds hero troops or
   removes a captain on the deployment
@@ -710,6 +711,7 @@ Settlement and encounter menus that open on the map are fully readable and navig
   - A party's details are its clan and kingdom, and near you also what it does, its speed and its kinds of troops: "Troops: 45, 3 wounded". What the game hides, you hear as "unknown".
   - At a battle, a raid or a siege the game shows the two sides, and so you hear them one after the other: "Field Battle. Attackers: Temion's Party, Southern Empire, Troops 60, 4 wounded. Defenders: Looters, Looters, Troops 21."
   - Once you have moved the camera, Period reads the ground under it instead, as told below. The next bracket, category key or M turns it back to your destination.
+- Ctrl plus Period: the encyclopedia page of the same destination: a town's, a castle's or a village's own, and for a lord's party or an army the page of the lord who leads it. Escape in the page brings you back to the map, with the same destination chosen. For a hideout, a caravan, bandits or the ground you hear "No encyclopedia entry here."
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused, so that Space has to start it. When you are already there, at a town's gate for example, G says "Already there." and the game opens the place at once, even while time is paused.
 - Space, 1, 2 and 3: the game's own time keys. Space pauses and starts time, 1 pauses it, 2 plays and 3 is fast forward. The mod says what time does then, in the words of F1: "Paused.", "Playing." or "Fast forward."
 - Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
@@ -732,7 +734,7 @@ Snow on the ground costs nothing by itself, but snowy weather slows everyone by 
 
 While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."
 Space there is the game's own time key, as on the map, and the mod says what it did: "Paused.", "Playing." or "Fast forward." So do 1, 2 and 3.
-The brackets and M choose and read the places around you, and PageUp and PageDown zoom. The camera follows your captor. Period reads the details of the place or party you chose last. Until you choose one, it reads the ground where the camera looks.
+The brackets and M choose and read the places around you, and PageUp and PageDown zoom. The camera follows your captor. Period reads the details of the place or party you chose last, and Ctrl plus Period opens its encyclopedia page. Until you choose one, Period reads the ground where the camera looks.
 G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
 When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.
 F3 then says where you are held, in the game's words, for example "Prisoner of Deserters."
@@ -2297,7 +2299,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - M: repeats the chosen destination. G: travel to it.
 - Shift plus G: the map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.
 - W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
-- Period: details of the destination you chose last, or of the spot under the camera after you moved the camera.
+- Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result.

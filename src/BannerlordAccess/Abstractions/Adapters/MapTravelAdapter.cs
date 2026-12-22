@@ -498,6 +498,31 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
+        public string? EncyclopediaLinkOf(string destinationId)
+        {
+            if (Campaign.Current == null)
+            {
+                return null;
+            }
+
+            switch (Find(destinationId))
+            {
+                case Settlement settlement:
+                    // The settlements' page takes nothing else, though every settlement has a link
+                    // (DefaultEncyclopediaSettlementPage.IsValidEncyclopediaItem, read from the
+                    // game's code, v1.5.7).
+                    return settlement.IsFortification || settlement.IsVillage ? settlement.EncyclopediaLink : null;
+                case MobileParty party:
+                    // The game's own way from a party to a page (MobilePartyVisual.OnOpenEncyclopedia,
+                    // read from the game's code, v1.5.7).
+                    return party.IsLordParty ? party.LeaderHero?.EncyclopediaLink : null;
+                case Hero hero:
+                    return hero.EncyclopediaLink;
+                default:
+                    return null;
+            }
+        }
+
         private TravelVerdict TravelTo(Settlement destination)
         {
             NavigationHelper.GetInteractionDataForMainParty(

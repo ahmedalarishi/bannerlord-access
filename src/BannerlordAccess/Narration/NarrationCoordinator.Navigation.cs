@@ -54,30 +54,7 @@ namespace BannerlordAccess.Narration
 
                 if (!string.IsNullOrEmpty(link))
                 {
-                    // The page the game loads attaches synchronously (LoadMovie inside
-                    // GoToLink); a jump the game took without a page following is
-                    // reported, never left silent (round 87, the prisoner rows).
-                    NarrationContext? topBefore = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
-                    string? refusal = ReflectionAccess.Guard<string?>(
-                        _log, "encyclopedia link", null, () => _openEncyclopediaLink(link!));
-                    if (refusal != null)
-                    {
-                        _log.Debug($"Encyclopedia link refused: {refusal} ({link}).");
-                        _screenReader.Announce(refusal, AnnouncementPriority.Interrupt);
-                        return;
-                    }
-
-                    PurgeDeadContexts();
-                    NarrationContext? topAfter = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
-                    if (ReferenceEquals(topBefore, topAfter))
-                    {
-                        _log.Warn($"Encyclopedia link taken by the game but no page attached: {link}.");
-                        _screenReader.Announce("The encyclopedia did not open.", AnnouncementPriority.Interrupt);
-                        return;
-                    }
-
-                    _playActivationSound?.Invoke();
-                    _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}: {link}.");
+                    OpenEncyclopediaPage(link!, item.GetType().Name);
                     return;
                 }
             }
@@ -90,7 +67,56 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            _screenReader.Announce("No encyclopedia entry here.", AnnouncementPriority.Interrupt);
+            _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
+        }
+
+        private const string NoEncyclopediaEntry = "No encyclopedia entry here.";
+
+        /// <summary>
+        /// Ctrl+Period on the campaign map (round 158): the page of what the player chose there, by
+        /// the game's link to it, as no row of a screen is behind it. No link is no entry.
+        /// </summary>
+        public void OpenEncyclopediaPage(string? link)
+        {
+            if (string.IsNullOrEmpty(link) || _openEncyclopediaLink == null)
+            {
+                _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            PurgeDeadContexts();
+            OpenEncyclopediaPage(link!, "the campaign map");
+        }
+
+        /// <summary>
+        /// The game's jump to a page, once there is a link and the start gave a way to jump. The page
+        /// the game loads attaches synchronously (LoadMovie inside GoToLink); a jump the game
+        /// took without a page following is reported, never left silent (round 87, the prisoner
+        /// rows).
+        /// </summary>
+        private void OpenEncyclopediaPage(string link, string from)
+        {
+            NarrationContext? topBefore = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+            string? refusal = ReflectionAccess.Guard<string?>(
+                _log, "encyclopedia link", null, () => _openEncyclopediaLink!(link));
+            if (refusal != null)
+            {
+                _log.Debug($"Encyclopedia link refused: {refusal} ({link}).");
+                _screenReader.Announce(refusal, AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            PurgeDeadContexts();
+            NarrationContext? topAfter = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+            if (ReferenceEquals(topBefore, topAfter))
+            {
+                _log.Warn($"Encyclopedia link taken by the game but no page attached: {link}.");
+                _screenReader.Announce("The encyclopedia did not open.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            _playActivationSound?.Invoke();
+            _log.Debug($"Encyclopedia opened via link on {from}: {link}.");
         }
 
         public void MoveNext()

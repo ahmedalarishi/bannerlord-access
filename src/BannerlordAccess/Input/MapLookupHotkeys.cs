@@ -15,7 +15,8 @@ namespace BannerlordAccess.Input
     ///
     /// Its keys read the details of what the player turned to last (round 158): the chosen
     /// place or party, or the point under the camera, its travel penalty, the nearest
-    /// settlement, and on the party its speed breakdown; make the map click where the
+    /// settlement, and on the party its speed breakdown; open the encyclopedia page of the
+    /// same place or party; make the map click where the
     /// camera looks, which on open terrain travels there, and on the party is the click on
     /// your own party, which the game treats as hold position; zoom, a tap for one wheel
     /// notch, held to keep going; and run the game's own fast move back onto the party.
@@ -44,6 +45,7 @@ namespace BannerlordAccess.Input
         private readonly KeyReader _keys;
         private readonly IGameLocation _location;
         private readonly LogService _log;
+        private readonly Action<string?> _openPage;
         private readonly FirstPressed _atThePoint;
         private readonly HoldRepeatTracker _zoomIn = new HoldRepeatTracker(ZoomHoldDelaySeconds);
         private readonly HoldRepeatTracker _zoomOut = new HoldRepeatTracker(ZoomHoldDelaySeconds);
@@ -51,6 +53,7 @@ namespace BannerlordAccess.Input
 
         private bool _zoomHeldMoved;
 
+        /// <param name="openPage">Opens an encyclopedia page by the game's link to it. Without a link it says that there is no entry.</param>
         internal MapLookupHotkeys(
             IScreenReaderService screenReader,
             IMapLookupProvider lookup,
@@ -58,7 +61,8 @@ namespace BannerlordAccess.Input
             Func<MapKeysReach> reach,
             KeyReader keys,
             IGameLocation location,
-            LogService log)
+            LogService log,
+            Action<string?> openPage)
         {
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _lookup = lookup ?? throw new ArgumentNullException(nameof(lookup));
@@ -67,10 +71,12 @@ namespace BannerlordAccess.Input
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _location = location ?? throw new ArgumentNullException(nameof(location));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _openPage = openPage ?? throw new ArgumentNullException(nameof(openPage));
             _atThePoint = new FirstPressed(keys)
             {
                 { MapActions.BackToParty, () => WhereTheMapMoves(ReturnToParty) },
                 { MapActions.Spot, ReadDetails },
+                { MapActions.EncyclopediaPage, OpenThePage },
                 { MapActions.ClickUnderTheCamera, () => WhereTheMapMoves(ClickWhereTheCameraLooks) },
             };
         }
@@ -184,6 +190,19 @@ namespace BannerlordAccess.Input
             else
             {
                 ReadTheGround();
+            }
+        }
+
+        /// <summary>The encyclopedia page of what Period reads. The ground has none.</summary>
+        private void OpenThePage()
+        {
+            if (!_travel.IsChoiceInFocus)
+            {
+                _openPage(null);
+            }
+            else if (_travel.TryFindPage(out string? link))
+            {
+                _openPage(link);
             }
         }
 

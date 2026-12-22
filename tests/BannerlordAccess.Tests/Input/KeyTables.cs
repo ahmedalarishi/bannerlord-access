@@ -61,10 +61,13 @@ namespace BannerlordAccess.Tests.Input
             KeyBindings? bindings = null, KeyModes? modes = null)
             => new MapTravelHotkeys(navigator, reach, Keys(input, modes, bindings: bindings), location, sentry);
 
+        /// <param name="openPage">What opens an encyclopedia page by its link. Left out, nothing does.</param>
         internal static MapLookupHotkeys MapLookup(
             IScreenReaderService screenReader, IMapLookupProvider lookup, MapTravelNavigator travel, Func<MapKeysReach> reach,
-            IInputSource input, IGameLocation location, LogService log, KeyBindings? bindings = null, KeyModes? modes = null)
-            => new MapLookupHotkeys(screenReader, lookup, travel, reach, Keys(input, modes, bindings: bindings), location, log);
+            IInputSource input, IGameLocation location, LogService log, KeyBindings? bindings = null, KeyModes? modes = null,
+            Action<string?>? openPage = null)
+            => new MapLookupHotkeys(
+                screenReader, lookup, travel, reach, Keys(input, modes, bindings: bindings), location, log, openPage ?? (_ => { }));
 
         internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) => new ModOptionsHotkeys(Keys(input), screen);
 

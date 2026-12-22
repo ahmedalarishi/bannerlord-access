@@ -148,6 +148,69 @@ namespace BannerlordAccess.Tests.Narration
             return coordinator;
         }
 
+        /// <summary>
+        /// Round 158: the campaign map opens a page by its link alone, where no screen is up and no
+        /// row is behind it. What can go wrong is said there as it is over a row.
+        /// </summary>
+        [Fact]
+        public void APageOpensByItsLinkAlone_WithNoScreenUp()
+        {
+            _registry.Register(typeof(FakePeopleScreen).FullName!, new ScreenDescriptor("Page")
+            {
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "ItemText",
+            });
+            var openedLinks = new List<string>();
+            int clicks = 0;
+            NarrationCoordinator coordinator = null!;
+            coordinator = new NarrationCoordinator(
+                _reader, _registry, new LogService(new FakeLogSink()), () => clicks++,
+                openEncyclopediaLink: link =>
+                {
+                    openedLinks.Add(link);
+                    coordinator.OnMovieLoaded("EncyclopediaSettlementPage", new FakePeopleScreen());
+                    return null;
+                });
+
+            coordinator.OpenEncyclopediaPage("Settlement-poros");
+
+            Assert.Equal(new[] { "Settlement-poros" }, openedLinks);
+            Assert.Equal(1, clicks);
+            Assert.DoesNotContain(_reader.Announced, line => line.Text.Contains("ncyclopedia"));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void WithoutALink_ThereIsNoEntry_AndTheGameIsNotAsked(string? link)
+        {
+            bool asked = false;
+            var coordinator = new NarrationCoordinator(
+                _reader, _registry, new LogService(new FakeLogSink()), openEncyclopediaLink: _ =>
+                {
+                    asked = true;
+                    return null;
+                });
+
+            coordinator.OpenEncyclopediaPage(link);
+
+            Assert.False(asked);
+            Assert.Equal("No encyclopedia entry here.", Assert.Single(_reader.Announced).Text);
+        }
+
+        [Theory]
+        [InlineData("No encyclopedia page for this entry.", "No encyclopedia page for this entry.")]
+        [InlineData(null, "The encyclopedia did not open.")]
+        public void APageThatDoesNotOpen_SaysWhy(string? refusal, string expected)
+        {
+            var coordinator = new NarrationCoordinator(
+                _reader, _registry, new LogService(new FakeLogSink()), openEncyclopediaLink: _ => refusal);
+
+            coordinator.OpenEncyclopediaPage("Settlement-poros");
+
+            Assert.Equal(expected, Assert.Single(_reader.Announced).Text);
+        }
+
         [Fact]
         public void ALinkTheGameRefuses_SpeaksTheReason()
         {

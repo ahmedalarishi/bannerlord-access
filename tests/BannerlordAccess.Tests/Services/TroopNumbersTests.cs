@@ -61,6 +61,8 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("Is anyone there?")]
         [InlineData("4.3")]
         [InlineData("+3")]
+        [InlineData("(+3)")]
+        [InlineData("Loyalty (-1.5)")]
         [InlineData("")]
         public void AnythingElse_StaysAsItIs(string cell)
         {

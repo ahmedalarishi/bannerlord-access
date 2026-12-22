@@ -150,6 +150,12 @@ namespace BannerlordAccess.Abstractions
         /// </summary>
         string? DescribeDestination(string destinationId);
 
+        /// <summary>
+        /// The game's own link to a destination's encyclopedia page: a settlement's, or the leader's of
+        /// a lord's party. Null for what has no page, as a hideout or a caravan (round 158).
+        /// </summary>
+        string? EncyclopediaLinkOf(string destinationId);
+
         void Stop();
 
         /// <summary>

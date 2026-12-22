@@ -65,6 +65,11 @@ namespace BannerlordAccess.Services
             "Reads the details of the place or the party you chose last, or of the spot under the camera after you moved the camera.",
             Key.Period);
 
+        internal static readonly KeyAction EncyclopediaPage = Here.Mod(
+            "EncyclopediaPage", "Encyclopedia page",
+            "Opens the encyclopedia page of the place you chose last, or of the lord whose party it is.",
+            Ctrl(Key.Period));
+
         internal static readonly KeyAction ZoomIn = Here.Mod(
             "ZoomIn", "Zoom in", "Moves the camera closer, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageUp);
 

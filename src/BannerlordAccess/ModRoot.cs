@@ -265,7 +265,8 @@ namespace BannerlordAccess
                 () => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach,
                 Keys,
                 location,
-                _log);
+                _log,
+                coordinator.OpenEncyclopediaPage);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is
             // loaded or opened here: the sound library enters the process at the first

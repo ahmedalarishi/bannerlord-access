@@ -22,6 +22,11 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool ThrowOnDescribe;
 
+        /// <summary>The game's link to a destination's encyclopedia page, by the destination's id. One that is not here has no page.</summary>
+        public readonly Dictionary<string, string> Links = new Dictionary<string, string>();
+
+        public bool ThrowOnLink;
+
         /// <summary>
         /// A party at a place, 10 units an hour fast, with time stopped or in normal play. The clock
         /// waits for nobody here: a test of that takes CampaignStatusComposer.PartyStateOf.
@@ -52,6 +57,16 @@ namespace BannerlordAccess.Tests.Fakes
             }
 
             return Tooltips.TryGetValue(destinationId, out string? tooltip) ? tooltip : null;
+        }
+
+        public string? EncyclopediaLinkOf(string destinationId)
+        {
+            if (ThrowOnLink)
+            {
+                throw new System.InvalidOperationException("boom");
+            }
+
+            return Links.TryGetValue(destinationId, out string? link) ? link : null;
         }
 
         public TravelVerdict TryTravelTo(string destinationId)
