@@ -123,6 +123,10 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   hot key in the game's decompiled libraries, one line each with its file and line. The
   list holds lines of the game's code, so it goes into the scratch folder, never into the
   repository. It is the start of the table of what the game reads in each place.
+- `unknown-screens.py <decompiled folder> <the mod's source folder> <list file>` lists every
+  screen that the game's decompiled libraries load, first the ones that the mod's source
+  does not name. Those are gone through by hand: many are marks that no player misses. Round
+  159 found four silent screens of the campaign with it.
 - `game-api-diff/` is for a game update. A small C# program writes every type and member
   of a set of the game's reference assemblies into text files, one line a member.
   `analyze.py` compares two such dumps and looks every removed or changed name up among the
@@ -495,6 +499,9 @@ The game updates itself through Steam. What to do then, in this order:
    - Read the new SandBox, StoryMode, CampaignSystem and MountAndBlade assemblies with
      `ilspycmd` for what changed in behavior, and the prefab files for what a screen
      shows.
+   - Run `tools/dev/unknown-screens.py` over the old and the new decompiled libraries and
+     compare the two lists. What is new among the unknown ones is a screen that the mod
+     does not know.
    - Search every hotkey category of the new version for the mod's keys, and bring
      `docs/KEYS.md` up to date. To find who reads a newly bound key, search the game's
      libraries as two-byte text: compiled text literals are UTF-16, and a plain search

@@ -112,6 +112,56 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("2 reads", output);
         }
 
+        /// <summary>
+        /// A screen is known by its view model or by one that this derives from, as the mod's
+        /// registry finds it; where the game declares the base alone, each kind of it is held
+        /// against the mod by itself. A comment that names a screen makes nothing speak.
+        /// </summary>
+        [Fact]
+        public void The_unknown_screens_come_first_in_the_list_of_the_screens_that_the_game_loads()
+        {
+            string View(string viewModel, string movie) =>
+                "class View\n{\n    object Now() { return _dataSource; }\n    private " + viewModel + " _dataSource;\n    void Open()\n    {\n"
+                + "        _layer.LoadMovie(\"" + movie + "\", (ViewModel)(object)_dataSource);\n    }\n}\n";
+            Write("decompiled/Views/BarView.cs", View("BarVM", "Bar"));
+            Write("decompiled/Views/OfferView.cs", View("OfferPopupVM", "OfferPopup"));
+            Write("decompiled/Views/PanelView.cs", View("PanelVM", "Panel"));
+            Write("decompiled/Views/PartyView.cs", View("PartyVM", "PartyScreen"));
+            Write("decompiled/Views/PartyOfferView.cs", View("PartyOfferVM", "PartyOffer"));
+            Write("decompiled/Views/QueryView.cs", View("QueryPopupVM", "QueryPopup"));
+            Write("decompiled/Views/PageView.cs", "class PageView\n{\n    void Open(string page)\n    {\n        _layer.LoadMovie(page, Next());\n    }\n}\n");
+            Write("decompiled/Models/Panels.cs",
+                "public abstract class PanelVM : ViewModel { }\npublic class TownPanelVM : PanelVM { }\npublic class ArmyPanelVM : PanelVM { }\n"
+                + "public class QueryPopupVM : PopupBaseVM { }\npublic abstract class PopupBaseVM : ViewModel { }\n");
+            Write("decompiled/Engine/GauntletLayer.cs",
+                "class GauntletLayer\n{\n    public Movie LoadMovie(string movieName, ViewModel dataSource)\n    {\n        return Context.LoadMovie(movieName, dataSource);\n    }\n}\n");
+            Write("mod/Screens.cs",
+                "class Screens\n{\n    // It has no entry yet: \"Game.Offers.OfferPopupVM\".\n    void All()\n    {\n        Register(\"Game.Party.PartyVM\");\n"
+                + "        Register(\"Game.Popups.PopupBaseVM\");\n        Register(\"Game.Panels.TownPanelVM\");\n    }\n}\n");
+            Write("mod/Hooks/BarHook.cs", "class BarHook\n{\n    void See(BarVM bar) { }\n}\n");
+            string list = Path.Combine(_scratch, "screens.tsv");
+
+            (int exitCode, string output) = Python(
+                Root, "tools/dev/unknown-screens.py", Path.Combine(_scratch, "decompiled"), Path.Combine(_scratch, "mod"), list);
+
+            Assert.Equal(0, exitCode);
+            string At(string file, int line = 7) => Path.Combine("Views", file) + ":" + line;
+            Assert.Equal(
+                new[]
+                {
+                    "unknown\tOfferPopup\tOfferPopupVM\t" + At("OfferView.cs"),
+                    "unknown\tPanel\tArmyPanelVM\t" + At("PanelView.cs"),
+                    "unknown\tPartyOffer\tPartyOfferVM\t" + At("PartyOfferView.cs"),
+                    "unknown\tpage\t?\t" + At("PageView.cs", 5),
+                    "named\tBar\tBarVM\t" + At("BarView.cs"),
+                    "screen\tPanel\tTownPanelVM\t" + At("PanelView.cs"),
+                    "screen\tPartyScreen\tPartyVM\t" + At("PartyView.cs"),
+                    "screen\tQueryPopup\tQueryPopupVM\t" + At("QueryView.cs"),
+                },
+                File.ReadAllLines(list));
+            Assert.Contains("8 screens and marks, 4 of them unknown", output);
+        }
+
         [Fact]
         public void The_test_times_name_the_slowest_class_first()
         {
