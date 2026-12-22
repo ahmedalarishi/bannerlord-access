@@ -823,6 +823,9 @@ says "Notice", then the words, and then "Press Enter to continue."
 
 - Enter closes it. The game itself takes only a click of the mouse there, so this key is the
   mod's.
+- A few have buttons too, such as the question before a lord is executed. The mod cannot
+  press them yet. Enter only closes such a notice, and nothing comes of it: nobody is
+  executed.
 - Until then nothing behind it can be done, as for a sighted player. The keys of the map, of a
   menu and of a screen rest, and so do the time keys. Each says "A story notice is up. Enter
   closes it.", and nothing else happens.
