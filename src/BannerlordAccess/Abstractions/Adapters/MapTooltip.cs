@@ -9,6 +9,7 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 
 namespace BannerlordAccess.Abstractions.Adapters
@@ -74,8 +75,14 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             HashSet<string> aboutKeys = RowsAboutKeys(parley);
             var tooltip = new PropertyBasedTooltipVM(kind, arguments);
+
+            // What stands in front of a party's number (the callers of
+            // TooltipRefresherCollection.AddPartyTroopProperties, read from the game's code, v1.5.7).
+            var numbers = new TroopNumbers(
+                GameTexts.FindText("str_map_tooltip_troops").ToString(),
+                GameTexts.FindText("str_map_tooltip_prisoners").ToString());
             return TooltipReader.ComposeRows(
-                tooltip.TooltipPropertyList.Where(row => !aboutKeys.Contains(row.ValueLabel)), log, inWords: TroopNumbers.InWords);
+                tooltip.TooltipPropertyList.Where(row => !aboutKeys.Contains(row.ValueLabel)), log, inWords: numbers.InWords);
         }
 
         /// <summary>

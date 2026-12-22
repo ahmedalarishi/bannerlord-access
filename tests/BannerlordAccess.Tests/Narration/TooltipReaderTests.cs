@@ -208,7 +208,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Field Battle. Attackers: Derthert's Party, Aldric's Party, Vlandia, Troops 420, 12 wounded. "
                     + "Defenders: Temion's Party, Southern Empire, Troops unknown. Since: 2 hours",
-                TooltipReader.ComposeRows(rows, _log, inWords: TroopNumbers.InWords));
+                TooltipReader.ComposeRows(rows, _log, inWords: TroopsAndPrisoners));
+        }
+
+        /// <summary>
+        /// Round 158, by the owner's word: a hidden number of troops is said with its size, which the
+        /// game's question marks tell behind "Troops". Behind "Ships" the same mark is any number
+        /// (RefreshMobilePartyTooltip, read from the game's code, v1.5.7). So the label in front of a
+        /// cell goes to whoever puts the cell into words.
+        /// </summary>
+        [Fact]
+        public void AHiddenNumberOfTroops_IsSaidWithItsSize_AndHiddenShipsAreUnknown()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Temion's Party"),
+                new FakeTooltipRow("Faction", "Southern Empire"),
+                new FakeTooltipRow("Troops", " (?)"),
+                new FakeTooltipRow("Prisoners", "??"), // also where a language sets no parentheses
+                new FakeTooltipRow("Ships", " (?)"),
+            };
+
+            Assert.Equal(
+                "Temion's Party. Faction: Southern Empire. Troops: unknown, up to 10. Prisoners: unknown, up to 100. Ships: unknown",
+                TooltipReader.ComposeRows(rows, _log, inWords: TroopsAndPrisoners));
         }
 
         [Fact]
@@ -231,8 +254,12 @@ namespace BannerlordAccess.Tests.Narration
             var rows = new List<object> { new FakeTooltipRow("Troops", " (45+3w)") };
 
             Assert.Equal("Troops: (45+3w)", TooltipReader.ComposeRows(rows, _log));
-            Assert.Equal("Troops: 45, 3 wounded", TooltipReader.ComposeRows(rows, _log, inWords: TroopNumbers.InWords));
+            Assert.Equal("Troops: 45, 3 wounded", TooltipReader.ComposeRows(rows, _log, inWords: TroopsAndPrisoners));
         }
+
+        /// <summary>What the map's tooltips are read with, in English.</summary>
+        private static string TroopsAndPrisoners(string label, string cell) =>
+            new TroopNumbers("Troops", "Prisoners").InWords(label, cell);
 
         /// <summary>
         /// A picture with no words of its own is called by its tooltip's title (round 152: the

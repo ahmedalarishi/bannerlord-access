@@ -92,10 +92,11 @@ namespace BannerlordAccess.Narration
         /// </param>
         /// <param name="inWords">
         /// What puts a cell into words that the screen writes in signs, for a tooltip that has
-        /// such: the campaign map's numbers of troops (round 158). It gets each cell as it reads.
+        /// such: the campaign map's numbers of troops (round 158). It gets the label in front of the
+        /// cell, empty for a label's own cell, and then the cell as it reads.
         /// </param>
         internal static string? ComposeRows(
-            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string>? inWords = null)
+            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null)
         {
             string name = Clean(title);
             bool named = name.Length == 0; // nothing to put in a title's place
@@ -209,16 +210,17 @@ namespace BannerlordAccess.Narration
         /// A row's two cells. Delegate-backed rows refresh their labels first; rows without the
         /// methods are passed over quietly. A value the game withholds, "???", is a word (round 158).
         /// </summary>
-        private static (string Definition, string Value) Cells(object row, LogService log, Func<string, string>? inWords)
+        private static (string Definition, string Value) Cells(object row, LogService log, Func<string, string, string>? inWords)
         {
             ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
             ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
-            return (Cell("DefinitionLabel"), Cell("ValueLabel"));
+            string definition = Cell("DefinitionLabel", label: string.Empty);
+            return (definition, Cell("ValueLabel", label: definition));
 
-            string Cell(string label)
+            string Cell(string property, string label)
             {
-                string cell = MaskedValue.InWords(Clean(ReflectionAccess.ReadProperty<string>(row, label, log)));
-                return inWords == null ? cell : inWords(cell);
+                string cell = Clean(ReflectionAccess.ReadProperty<string>(row, property, log));
+                return MaskedValue.InWords(inWords == null ? cell : inWords(label, cell));
             }
         }
 
