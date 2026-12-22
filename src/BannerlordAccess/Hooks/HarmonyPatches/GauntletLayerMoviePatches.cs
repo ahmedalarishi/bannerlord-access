@@ -190,8 +190,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     /// The one universal ViewModel discovery point: every Gauntlet screen binds its ViewModel
     /// through GauntletLayer.LoadMovie(string, ViewModel) (verified in v1.4.7). One postfix
     /// here narrates any registered screen — no per-screen hooks anywhere. The movie it
-    /// returns holds the screen's widgets, where a popup's button gets the record of a click
-    /// (round 154, ClickRecord).
+    /// returns holds the screen's widgets, and so its buttons (round 154 and 159, MovieButtons).
     /// </summary>
     [HarmonyPatch(typeof(GauntletLayer), "LoadMovie", typeof(string), typeof(ViewModel))]
     internal static class GauntletLayerLoadMoviePatch
@@ -203,15 +202,14 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 // IsActive gates navigation while another screen covers this one; UIContext
                 // goes null when the layer is finalized (including teardown paths that never
                 // call ReleaseMovie — Options, GlobalLayers), which marks the context dead.
-                // Both are queried live at input time, never cached, and so is the button
-                // that a popup's click is left on.
-                GauntletMovieIdentifier movie = __result;
+                // Both are queried live at input time, never cached, and so is each button of
+                // the movie.
                 PatchContext.Coordinator?.OnMovieLoaded(
                     movieName,
                     dataSource,
                     isNavigationAvailable: () => __instance.IsActive,
                     isAlive: () => __instance.UIContext != null,
-                    leaveClickOn: buttonId => ClickRecord.LeaveOnButton(movie, buttonId, PatchContext.Log));
+                    buttons: new MovieButtons(__result, PatchContext.Log));
                 ViewModelChangeRouting.SubscribeIfWanted(dataSource);
                 if (string.Equals(movieName, "EncyclopediaBar", StringComparison.Ordinal))
                 {

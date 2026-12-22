@@ -152,11 +152,11 @@ namespace BannerlordAccess.Narration
             public PopupClose PendingClose { get; set; }
 
             /// <summary>
-            /// Leaves the game's record of a click on a widget of this screen's movie, found by
-            /// its Id (round 154, ScreenDescriptor.PopupButton). A popup has its screen's, as its
-            /// widgets are in the same movie; null where the screen came without one.
+            /// The buttons of this screen's movie, found by their Ids (round 154,
+            /// ScreenDescriptor.PopupButton). A popup has its screen's, as its widgets are in the
+            /// same movie; null where the screen came without them.
             /// </summary>
-            public Func<string, bool>? LeaveClickOn { get; set; }
+            public IMovieButtons? MovieButtons { get; set; }
 
             /// <summary>For a popup: the count of the player's gestures as it opened. With none since, no key of the player's has reached it (round 154).</summary>
             public int OpenedAtGesture { get; set; }
@@ -757,16 +757,13 @@ namespace BannerlordAccess.Narration
         /// Live probe for whether the owning layer still exists — in game, its UIContext
         /// staying non-null. A context whose layer died without ReleaseMovie gets purged.
         /// </param>
-        /// <param name="leaveClickOn">
-        /// Leaves the game's record of a click on a widget of the movie, found by its Id, as a
-        /// real click does; true when it was left (round 154, ScreenDescriptor.PopupButton).
-        /// </param>
+        /// <param name="buttons">The buttons of the movie, for the few whose widget has a part in what they do (<see cref="IMovieButtons"/>).</param>
         public void OnMovieLoaded(
             string movieName,
             object? dataSource,
             Func<bool>? isNavigationAvailable = null,
             Func<bool>? isAlive = null,
-            Func<string, bool>? leaveClickOn = null)
+            IMovieButtons? buttons = null)
         {
             PurgeDeadContexts();
             if (dataSource == null)
@@ -820,7 +817,7 @@ namespace BannerlordAccess.Narration
                 : () => layerGate() && IsShown(dataSource, descriptor);
             var context = new NarrationContext(dataSource, descriptor, gate, isAlive ?? AlwaysAvailable)
             {
-                LeaveClickOn = leaveClickOn,
+                MovieButtons = buttons,
             };
             SeedTextEchoState(context);
             if (descriptor.TabbedOptions != null)

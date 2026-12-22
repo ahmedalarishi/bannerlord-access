@@ -604,7 +604,7 @@ namespace BannerlordAccess.Narration
             {
                 Opener = context,
                 OpenerIndex = openerIndex,
-                LeaveClickOn = context.LeaveClickOn,
+                MovieButtons = context.MovieButtons,
                 OpenedAtGesture = _gestures,
             };
             ListSource? source;
@@ -641,15 +641,15 @@ namespace BannerlordAccess.Narration
         private void LeaveTheClickOnItsButton(NarrationContext host, ScreenDescriptor popup)
         {
             string button = popup.PopupButton!;
-            Func<string, bool>? leaveClickOn = host.LeaveClickOn;
-            if (leaveClickOn == null)
+            IMovieButtons? buttons = host.MovieButtons;
+            if (buttons == null)
             {
                 _log.WarnOnce($"'{popup.ScreenName}' opens on the button '{button}', and '{host.Descriptor.ScreenName}' "
                     + "came without a way to its widgets: the game may shut the popup at once.");
                 return;
             }
 
-            ReflectionAccess.Guard(_log, $"the record of a click on '{button}'", false, () => leaveClickOn(button));
+            ReflectionAccess.Guard(_log, $"the record of a click on '{button}'", false, () => buttons.LeaveClickOn(button));
         }
     }
 }

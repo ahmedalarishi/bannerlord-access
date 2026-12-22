@@ -72,27 +72,26 @@ namespace BannerlordAccess.Tests.Narration
         private protected sealed class ScreenInPlay
         {
             private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+            private readonly FakeMovieButtons _buttons = new FakeMovieButtons();
             private readonly object _viewModel;
 
             /// <param name="others">The screens that can come up beside it or over it. Left out, none can.</param>
-            public ScreenInPlay(ScreenDescriptor screen, object viewModel, LogService log, ScreenDescriptorRegistry? others = null)
+            /// <param name="buttons">The buttons of the screen's movie, where they do more than keep the record of a click.</param>
+            public ScreenInPlay(
+                ScreenDescriptor screen, object viewModel, LogService log, ScreenDescriptorRegistry? others = null, IMovieButtons? buttons = null)
             {
                 ScreenDescriptorRegistry registry = others ?? new ScreenDescriptorRegistry();
                 registry.Register(viewModel.GetType().FullName!, screen);
                 _viewModel = viewModel;
                 Keys = new NarrationCoordinator(_screenReader, registry, log);
-                Keys.OnMovieLoaded("the screen", viewModel, leaveClickOn: button =>
-                {
-                    ClicksLeftOn.Add(button);
-                    return true;
-                });
+                Keys.OnMovieLoaded("the screen", viewModel, buttons: buttons ?? _buttons);
                 Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }
 
             public NarrationCoordinator Keys { get; }
 
             /// <summary>The buttons of the screen's movie on which the game's record of a click was left (ScreenDescriptor.PopupButton), in order.</summary>
-            public List<string> ClicksLeftOn { get; } = new List<string>();
+            public IReadOnlyList<string> ClicksLeftOn => _buttons.ClicksLeftOn;
 
             /// <summary>What the screen said as it opened.</summary>
             public string[] Opening { get; }

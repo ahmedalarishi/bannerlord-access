@@ -537,16 +537,12 @@ namespace BannerlordAccess.Tests.Narration
             RegisterTheChooser(button: "ChooserButton");
             var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
             var host = new FakeChooserHost();
-            var clicks = new List<string>();
-            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
-            {
-                clicks.Add(button);
-                return true;
-            });
+            var buttons = new FakeMovieButtons();
+            coordinator.OnMovieLoaded("TownManagement", host, buttons: buttons);
 
             Open(coordinator, host);
 
-            Assert.Equal(new[] { "ChooserButton" }, clicks);
+            Assert.Equal(new[] { "ChooserButton" }, buttons.ClicksLeftOn);
             Assert.True(coordinator.IsOnTop(host.Chooser));
             Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
         }
@@ -611,18 +607,14 @@ namespace BannerlordAccess.Tests.Narration
             var sink = new FakeLogSink();
             var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
             var host = new FakeNestingHost();
-            var clicks = new List<string>();
-            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
-            {
-                clicks.Add(button);
-                return true;
-            });
+            var buttons = new FakeMovieButtons();
+            coordinator.OnMovieLoaded("TownManagement", host, buttons: buttons);
             coordinator.MoveNext();
 
             coordinator.ActivateCurrentItem();
 
             Assert.True(coordinator.IsOnTop(host.Chooser.Inner));
-            Assert.Equal(new[] { "InnerButton" }, clicks);
+            Assert.Equal(new[] { "InnerButton" }, buttons.ClicksLeftOn);
             Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
         }
 
@@ -632,16 +624,12 @@ namespace BannerlordAccess.Tests.Narration
             RegisterTheChooser();
             var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
             var host = new FakeChooserHost();
-            var clicks = new List<string>();
-            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
-            {
-                clicks.Add(button);
-                return true;
-            });
+            var buttons = new FakeMovieButtons();
+            coordinator.OnMovieLoaded("TownManagement", host, buttons: buttons);
 
             Open(coordinator, host);
 
-            Assert.Empty(clicks);
+            Assert.Empty(buttons.ClicksLeftOn);
         }
 
         /// <summary>A screen that came without a way to its widgets says so once in the log; the popup still opens.</summary>

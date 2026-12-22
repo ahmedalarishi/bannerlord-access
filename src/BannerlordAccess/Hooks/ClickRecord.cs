@@ -1,6 +1,5 @@
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
-using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 
@@ -37,29 +36,5 @@ namespace BannerlordAccess.Hooks
             && ReflectionAccess.WriteProperty(events, ReleasedOn, widget, log)
             && ReferenceEquals(events.LatestMouseDownWidget, widget)
             && ReferenceEquals(events.LatestMouseUpWidget, widget);
-
-        /// <summary>
-        /// Leaves a click's records on a button of the movie, found by its Id among all its
-        /// widgets, anew on every call: a popup that names its button opens on this
-        /// (ScreenDescriptor.PopupButton). False, with a warning once, where the movie has no
-        /// such button or the records were not left: the game may then shut the popup at once.
-        /// </summary>
-        internal static bool LeaveOnButton(GauntletMovieIdentifier movie, string buttonId, LogService log)
-        {
-            Widget? button = movie.Movie?.RootWidget?.FindChild(buttonId, includeAllChildren: true);
-            if (button == null)
-            {
-                log.WarnOnce($"The movie '{movie.MovieName}' has no widget '{buttonId}': the game may shut the popup that opens on it at once.");
-                return false;
-            }
-
-            if (!Leave(button.EventManager, button, log))
-            {
-                log.WarnOnce($"The record of a click could not be left on '{buttonId}' in the movie '{movie.MovieName}': the game may shut the popup that opens on it at once.");
-                return false;
-            }
-
-            return true;
-        }
     }
 }
