@@ -16,6 +16,10 @@ namespace BannerlordAccess.Tests.Services
     {
         private static readonly MapDestination Poros = new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns);
 
+        /// <summary>The town at whose gate the party stands, a little beside the party itself.</summary>
+        private static readonly MapDestination PorosWithTheParty =
+            new MapDestination("poros", "Poros", 0f, 1f, MapDestinationCategories.Towns, isHere: true);
+
         [Fact]
         public void TheGlanceIsTerrainCompassAndTravelTime()
         {
@@ -121,6 +125,29 @@ namespace BannerlordAccess.Tests.Services
                 "Forest, your party is here. " + Speed + ": 3.2. Nearest settlement: Poros, northeast, about 2 hours away.",
                 MapLookupComposer.ComposeDetails(
                     new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, Poros, partySpeed: Speed + ": 3.2" + FullStop));
+        }
+
+        /// <summary>
+        /// Round 161, the owner's answer to Q105: at a town's gate the brackets say that the party is
+        /// at the town, and this sentence still gave a direction and less than an hour.
+        /// </summary>
+        [Fact]
+        public void OnThePartyAtASettlement_TheNearestOneIsWhereThePartyIs()
+        {
+            Assert.Equal(
+                "Forest, your party is here. Party Speed. Total: 3.2. Nearest settlement: Poros, your party is here.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, PorosWithTheParty, partySpeed: "Party Speed. Total: 3.2"));
+        }
+
+        /// <summary>The sentence tells of the point under the camera: from any other point there is a way to the town, also while the party is in it.</summary>
+        [Fact]
+        public void AwayFromTheParty_TheTownItIsInHasADirection()
+        {
+            Assert.Equal(
+                "Forest, east, about 2 hours away. Nearest settlement: Poros, west, about 2 hours away.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest"), 20f, 0f, 0f, 0f, 10f, PorosWithTheParty, partySpeed: null));
         }
 
         [Fact]

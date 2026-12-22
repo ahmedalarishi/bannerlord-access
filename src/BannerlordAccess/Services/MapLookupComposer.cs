@@ -44,7 +44,9 @@ namespace BannerlordAccess.Services
         /// game's rule, "up to" because perks and culture only ever reduce it), the
         /// nearest settlement from the point, and — on the party — the party's own speed
         /// breakdown in place of the general penalty (its tooltip already names the
-        /// terrain line).
+        /// terrain line). A settlement the party is at has no way to it, and says so as the
+        /// brackets do (round 161, the owner's answer to Q105); from a point away from the
+        /// party there is one.
         /// </summary>
         public static string ComposeDetails(
             MapTerrain? terrain,
@@ -71,7 +73,9 @@ namespace BannerlordAccess.Services
 
             if (nearest != null)
             {
-                parts.Add("Nearest settlement: " + Relation(nearest.Name, nearest.X - x, nearest.Y - y, speedPerHour));
+                parts.Add("Nearest settlement: " + (onParty && nearest.IsHere
+                    ? $"{nearest.Name}, {MapTravelComposer.PartyIsHere}"
+                    : Relation(nearest.Name, nearest.X - x, nearest.Y - y, speedPerHour)));
             }
 
             return string.Join(". ", parts) + ".";

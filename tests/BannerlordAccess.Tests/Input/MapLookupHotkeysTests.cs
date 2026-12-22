@@ -413,6 +413,21 @@ namespace BannerlordAccess.Tests.Input
                 Last);
         }
 
+        /// <summary>Round 161: at a town's gate the key says of the town what the brackets say of it.</summary>
+        [Fact]
+        public void PeriodOnThePartyAtATownsGate_SaysThatThePartyIsThere()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _travel.Destinations.Clear();
+            _travel.Destinations.Add(new MapDestination("poros", "Poros", 1f, 1f, MapDestinationCategories.Towns, isHere: true));
+            _lookup.PartySpeed = "Party Speed. Total: 4.3";
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.Equal("Steppe, your party is here. Party Speed. Total: 4.3. Nearest settlement: Poros, your party is here.", Last);
+        }
+
         [Fact]
         public void ShiftGTravelsToThePointLikeAMapClick_AndTheCameraFollowsThePartyAgain()
         {
