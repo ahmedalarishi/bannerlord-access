@@ -1037,6 +1037,23 @@ namespace BannerlordAccess.Tests
             Assert.Contains(FleetRefusal, Spoken);
         }
 
+        // ---- the notices of the campaign map ----
+
+        [Fact]
+        public void A_notice_of_the_map_is_in_the_log_with_its_kind_its_title_and_its_text()
+        {
+            Root.OnMapNotice(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
+            Root.OnMapNotice(new MapNotice("RansomOfferMapNotification", "Ransom Offer", "A courier waits."), fromALoad: true);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Map notice [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.",
+                    "Map notice, put up again by the load [RansomOfferMapNotification]: Ransom Offer. A courier waits.",
+                },
+                Logged(LogLevel.Info).Where(line => line.StartsWith("Map notice", StringComparison.Ordinal)));
+        }
+
         // ---- the start and the frame ----
 
         [Fact]

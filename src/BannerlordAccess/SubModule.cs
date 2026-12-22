@@ -16,7 +16,7 @@ namespace BannerlordAccess
     /// the mod, each part behind a seam, and hands it to <see cref="ModRoot"/>, which builds the
     /// mod's own parts (round 132); then it puts on the patches. Afterwards it hands the game's
     /// events to the root: the first screen, every frame, the screens that come and go, the
-    /// message log. Every lifecycle override is fully guarded: a narration failure must never
+    /// message log, the campaign map's notices. Every lifecycle override is fully guarded: a narration failure must never
     /// take the game down.
     /// </summary>
     public sealed class SubModule : MBSubModuleBase
@@ -40,6 +40,9 @@ namespace BannerlordAccess
 
         /// <summary>The timing of the mod's work in a frame a key went down (round 115): one for the whole game, handed to the root and to each scene.</summary>
         private Hooks.KeyPressTiming? _keyPressTiming;
+
+        /// <summary>The campaign map's notices, as the game keeps them.</summary>
+        private Abstractions.Adapters.MapNoticesAdapter? _mapNotices;
 
         private FileLogSink? _fileSink;
         private ISpeechProvider? _speechProvider;
@@ -193,6 +196,11 @@ namespace BannerlordAccess
                 // panel-key refusals ("You cannot open the clan screen..."), relation
                 // and quest updates, battle notices — feedback sighted players glance at.
                 TaleWorlds.Library.InformationManager.DisplayMessageInternal += OnInformationMessage;
+                // The campaign map's notices: a picture at the screen's edge and a short sound,
+                // with no line in the message log. A public static event too. The game empties it
+                // only as it closes (Module.FinalizeModule, read from the game's code, v1.5.7).
+                _mapNotices = new Abstractions.Adapters.MapNoticesAdapter(_log);
+                TaleWorlds.Core.MBInformationManager.OnAddMapNotice += OnMapNotice;
                 _log.Info("Services wired and Harmony patches applied.");
                 // Which .NET runtime the game runs the mod on (round 98). The game's folder
                 // ships a Mono library beside the .NET Framework's loader and the process
@@ -330,11 +338,31 @@ namespace BannerlordAccess
             _root?.OnMessage(message?.Information);
         }
 
+        /// <summary>
+        /// A notice of the campaign map, handed to the root. The map makes its picture on the
+        /// same event, after the mod: what fails here is logged, and the event goes on.
+        /// </summary>
+        private void OnMapNotice(TaleWorlds.Core.InformationData data)
+        {
+            try
+            {
+                if (_mapNotices != null)
+                {
+                    _root?.OnMapNotice(_mapNotices.Read(data), Abstractions.Adapters.MapNoticesAdapter.ALoadIsRunning);
+                }
+            }
+            catch (Exception exception)
+            {
+                _log.Error("A notice of the campaign map could not be read.", exception);
+            }
+        }
+
         protected override void OnSubModuleUnloaded()
         {
             try
             {
                 TaleWorlds.Library.InformationManager.DisplayMessageInternal -= OnInformationMessage;
+                TaleWorlds.Core.MBInformationManager.OnAddMapNotice -= OnMapNotice;
                 ScreenManager.OnPopScreen -= OnScreenPopped;
                 ScreenManager.OnPushScreen -= OnScreenPushed;
                 // A screen of the mod that is still open gives the keyboard back first.

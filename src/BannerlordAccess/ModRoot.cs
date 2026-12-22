@@ -69,6 +69,7 @@ namespace BannerlordAccess
         private readonly RepeatingKey _repeatingKey;
         private readonly NavigationHotkeys _hotkeys;
         private readonly MapStatusHotkeys _mapStatusHotkeys;
+        private readonly MapNoticeAnnouncer _mapNotices;
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTimeHotkeys _mapTimeHotkeys;
         private readonly SiegeWatch _siegeWatch;
@@ -254,6 +255,7 @@ namespace BannerlordAccess
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.
             _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), new CaretWatch(caret, _screenReader), _log);
             _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location, coordinator.ReadSummary);
+            _mapNotices = new MapNoticeAnnouncer(_log);
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTimeHotkeys = new MapTimeHotkeys(
                 _travelNavigator, () => coordinator.TimeKeysReach, Keys, location, stuckLockSentry, waitMenu, _screens, _log);
@@ -747,6 +749,22 @@ namespace BannerlordAccess
             catch (Exception exception)
             {
                 _log.Error("Message log narration failed.", exception);
+            }
+        }
+
+        /// <summary>
+        /// A notice of the campaign map, as the game puts it up. The game's own map hears of it
+        /// after the mod, on the same event, so nothing that fails here may leave.
+        /// </summary>
+        internal void OnMapNotice(MapNotice notice, bool fromALoad)
+        {
+            try
+            {
+                _mapNotices.Came(notice, fromALoad);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("The narration of a map notice failed.", exception);
             }
         }
 
