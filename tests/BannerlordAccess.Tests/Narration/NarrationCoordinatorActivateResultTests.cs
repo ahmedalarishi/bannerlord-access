@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
@@ -64,6 +66,76 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(1, _plainActivations);
             Assert.DoesNotContain(_reader.Announced, a => a.Text == "Bookmarked.");
+        }
+
+        private sealed class FakeOffer
+        {
+        }
+
+        /// <summary>
+        /// Accepts an offer whose screen the game takes away while the press runs, as it does with
+        /// an offer of marriage (round 160).
+        /// </summary>
+        /// <param name="beneath">The screen under it; null on the bare map.</param>
+        /// <param name="whatTheGameDoes">Within the press, before the screen goes.</param>
+        private List<(string Text, AnnouncementPriority Priority)> SaidAfterAccepting(object? beneath, Action<NarrationCoordinator> whatTheGameDoes)
+        {
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            var offer = new FakeOffer();
+            _registry.Register(typeof(FakeScreen).FullName!, new ScreenDescriptor("The game's dialog"));
+            _registry.Register(typeof(FakeTurnScreen).FullName!, new ScreenDescriptor("The town"));
+            _registry.Register(typeof(FakeOffer).FullName!, new ScreenDescriptor("Offer")
+            {
+                CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+                {
+                    new PanelRow(() => "Accept", activateForResult: () =>
+                    {
+                        whatTheGameDoes(coordinator);
+                        coordinator.OnMovieReleased(offer);
+                        return "Offer accepted.";
+                    }),
+                }),
+            });
+            if (beneath != null)
+            {
+                coordinator.OnMovieLoaded("Beneath", beneath);
+            }
+
+            coordinator.OnMovieLoaded("Offer", offer);
+            coordinator.MoveNext();
+            _reader.Announced.Clear();
+
+            coordinator.ActivateCurrentItem();
+            coordinator.Tick();
+            return _reader.Announced;
+        }
+
+        /// <summary>A line of the game's own message log, such as a relation that has changed, comes in the same press, and is not cut off.</summary>
+        [Fact]
+        public void WhereThePressTookItsScreenAway_TheOutcomeIsHeardOnTheBareMap_BehindWhatTheGameSaid()
+        {
+            List<(string, AnnouncementPriority)> said = SaidAfterAccepting(null, _ => _reader.Announce("Your relation is increased."));
+
+            Assert.Equal(
+                new[] { ("Your relation is increased.", AnnouncementPriority.Normal), ("Offer accepted.", AnnouncementPriority.High) }, said);
+        }
+
+        [Fact]
+        public void WhereThePressTookItsScreenAway_TheOutcomeIsHeardBeforeTheScreenThatIsBack()
+        {
+            List<(string Text, AnnouncementPriority)> said = SaidAfterAccepting(new FakeTurnScreen(), _ => { });
+
+            Assert.Equal(new[] { "Offer accepted.", "The town" }, said.Select(line => line.Text));
+        }
+
+        /// <summary>The game answers the press with a dialog of its own. That says what came of it.</summary>
+        [Fact]
+        public void WhereThePressOpenedSomethingElse_ThatSpeaksAlone()
+        {
+            List<(string Text, AnnouncementPriority)> said = SaidAfterAccepting(
+                new FakeTurnScreen(), coordinator => coordinator.OnMovieLoaded("Dialog", new FakeScreen()));
+
+            Assert.Equal(new[] { "The game's dialog" }, said.Select(line => line.Text));
         }
 
         [Fact]

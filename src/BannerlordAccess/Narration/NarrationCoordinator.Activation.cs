@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -360,6 +361,7 @@ namespace BannerlordAccess.Narration
         private void ActivateItemOn(NarrationContext context, Func<int> row)
         {
             ListNavigator navigator = context.Navigator!;
+            NarrationContext? beneath = context.Opener ?? _contexts.ElementAtOrDefault(_contexts.IndexOf(context) - 1);
             int index = row();
             string? sound = navigator.SoundAt(index);
             AnnouncementPriority outcomePriority = AnnouncementPriority.Interrupt;
@@ -406,12 +408,13 @@ namespace BannerlordAccess.Narration
                 // The activation itself opened a new surface (a movie load, or an auto
                 // popup pushed by the change events it raised) — that surface announced
                 // itself and owns speech; re-reading the old row would talk over it.
-                // A choice that closed its own popup opened nothing (round 122): what the
-                // row has to say about it is heard over the screen that is back.
-                if (result.Speak && context.Opener != null && ReferenceEquals(Top, context.Opener)
-                    && !_contexts.Contains(context))
+                // A choice that took its own popup away opened nothing (round 122), and nor did
+                // one that took its screen (round 160, an offer of marriage): what the row has to
+                // say about it is heard over the screen that is back, or on the bare map. The game
+                // may have said something of its own with a screen; that is heard first.
+                if (result.Speak && ReferenceEquals(Top, beneath))
                 {
-                    _screenReader.Announce(result.Announcement, outcomePriority);
+                    _screenReader.Announce(result.Announcement, context.Opener == null ? AnnouncementPriority.High : outcomePriority);
                 }
 
                 return;
