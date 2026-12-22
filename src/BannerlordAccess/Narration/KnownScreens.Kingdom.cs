@@ -1074,16 +1074,17 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The election popup's descriptor (an auto popup on the kingdom screen: it
         /// opens from the game's decision queue, not from our activation). It opens with
-        /// the decision's title, which the popup shows above the options. The game also
-        /// keeps a description of the decision and your total influence, and shows neither
-        /// on the popup (KingdomDecision.xml, read from the game's files, v1.5.7): round 153
-        /// took them out of the opening.
+        /// the decision's title, which the popup shows above the options, and with your
+        /// influence. The game keeps a text of your influence, and a description of the
+        /// decision, for the popup, and shows neither on it (KingdomDecision.xml, read from
+        /// the game's files, v1.5.7): the influence is said by the owner's word (round 158),
+        /// and the description stays out (round 153).
         /// </summary>
         private static ScreenDescriptor KingdomDecisionDescriptor()
         {
             return new ScreenDescriptor("Decision")
             {
-                AnnounceProperties = new[] { "CurrentDecision.TitleText" },
+                AnnounceProperties = new[] { "CurrentDecision.TitleText", "CurrentDecision.TotalInfluenceText" },
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
                 CustomListSource = CreateKingdomDecisionSource,
 

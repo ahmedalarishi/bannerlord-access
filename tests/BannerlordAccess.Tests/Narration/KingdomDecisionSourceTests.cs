@@ -34,9 +34,9 @@ namespace BannerlordAccess.Tests.Narration
         private FakeDecision Decision => _decisions.CurrentDecision!;
 
         /// <summary>
-        /// The popup names itself, reads the decision's title, reads it again when the game puts
-        /// up the next decision, and after a vote reads what it costs you. Its keys add the game's
-        /// reason while the vote cannot end yet.
+        /// The popup names itself, reads the decision's title and your influence, reads them again
+        /// when the game puts up the next decision, and after a vote reads what it costs you. Its
+        /// keys add the game's reason while the vote cannot end yet.
         /// </summary>
         [Fact]
         public void ThePopupNamesItself_ReadsTheDecision_AndSaysWhyItCannotEndYet()
@@ -44,7 +44,7 @@ namespace BannerlordAccess.Tests.Narration
             ScreenDescriptor popup = Popup();
 
             Assert.Equal("Decision", popup.ScreenName);
-            Assert.Equal(new[] { "CurrentDecision.TitleText" }, popup.AnnounceProperties);
+            Assert.Equal(new[] { "CurrentDecision.TitleText", "CurrentDecision.TotalInfluenceText" }, popup.AnnounceProperties);
             Assert.Equal(new[] { "CurrentDecision" }, popup.ReannounceOnPropertyChange);
             Assert.True(popup.SuppressEnterActivation);
             Assert.True(popup.AnnounceCurrentAfterActivate);
@@ -108,20 +108,22 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// Round 153: the popup opens with what its screen shows, the decision's title. The game
-        /// keeps a description of the decision and your influence beside it, and shows neither
-        /// anywhere on the popup (KingdomDecision.xml, read from the game's files, v1.5.7).
+        /// The popup opens with the decision's title and your influence, then its keys. The game
+        /// keeps the influence and a description of the decision for the popup, and shows neither
+        /// on it (KingdomDecision.xml, read from the game's files, v1.5.7). Round 153 took both
+        /// out; the influence is there again by the owner's word, and the description is not (round 158).
         /// </summary>
         [Fact]
-        public void TheOpeningSaysTheTitle_AndNeitherTextTheScreenNeverShows()
+        public void TheOpeningSaysTheTitleAndYourInfluence_AndNotTheDescription()
         {
+            Decision.IsPlayerSupporter = false;
+            Decision.TitleText = "Owner of Pravend";
+            Decision.TotalInfluenceText = "Total Influence: 993";
             var play = new ScreenInPlay(Popup(), _decisions, Log);
-            string opening = string.Join(" ", play.Opening);
 
-            Assert.Contains("Decision", opening);
-            Assert.Contains(Decision.TitleText, opening);
-            Assert.DoesNotContain(Decision.DescriptionText, opening);
-            Assert.DoesNotContain(Decision.TotalInfluenceText, opening);
+            Assert.Equal(
+                new[] { $"Decision. Owner of Pravend. Total Influence: 993. {RulersKeys} You need to select an outcome." },
+                play.Opening);
         }
 
         /// <summary>Round 147: the reason is said at Enter itself too, which the game leaves unanswered until the vote can end.</summary>

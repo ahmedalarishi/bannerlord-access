@@ -1720,9 +1720,10 @@ there says "No action here." Enter or Escape closes the kingdom screen.
 ### Kingdom decisions and elections
 
 When your kingdom votes on something, a dialog first announces that a decision
-needs you. Confirming it opens the decision itself, which announces its title.
-Then it browses as one list, in the screen's order: first the panel on the left,
-which tells what the vote is about, then the options.
+needs you. Confirming it opens the decision itself, which announces its title and
+your influence: "Owner of Pravend. Total Influence: 993.". Then it browses as one
+list, in the screen's order: first the panel on the left, which tells what the vote
+is about, then the options.
 
 The panel's title is a heading, and H goes from it to the first option. What the
 panel reads depends on the decision:
