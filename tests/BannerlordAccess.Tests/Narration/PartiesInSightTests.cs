@@ -24,10 +24,25 @@ namespace BannerlordAccess.Tests.Narration
         private readonly HashSet<PartyType> _wanted = new HashSet<PartyType> { PartyType.Enemy };
         private readonly PartiesInSight _sight;
         private MapKeysReach _reach = MapKeysReach.Everything;
+        private TimeKeysReach _timeReach = TimeKeysReach.Alone;
 
         public PartiesInSightTests()
         {
-            _sight = new PartiesInSight(_reader, _map, () => _reach, _location, _wanted.Contains, () => null, new LogService(_logSink));
+            _sight = new PartiesInSight(
+                _reader, _map, () => _timeReach, () => _reach, _location, _wanted.Contains, () => null, new LogService(_logSink));
+        }
+
+        /// <summary>A town's own menu, a talk or another screen: the game's time keys do nothing there, and the map's are not reached.</summary>
+        private void AScreenIsInFront()
+        {
+            _timeReach = TimeKeysReach.Nothing;
+            _reach = MapKeysReach.Nothing;
+        }
+
+        private void TheMapIsOpen()
+        {
+            _timeReach = TimeKeysReach.Alone;
+            _reach = MapKeysReach.Everything;
         }
 
         /// <summary>The campaign goes on for so many hours, frame by frame, in fast forward: 0.02 hours a frame.</summary>
@@ -158,22 +173,62 @@ namespace BannerlordAccess.Tests.Narration
         // ---- where the mod keeps quiet ----
 
         /// <summary>
-        /// Under a menu, a talk or another screen nothing is said, in a settlement and while the
-        /// player is a prisoner. Back on the map, whoever came meanwhile and is still there is
-        /// said; whoever was there before is not, however long the stay.
+        /// The owner's answer to Q100: in every menu that waits it is said as on the open map, for
+        /// the campaign goes on behind it. On an option of a siege's menu or a town's, on the
+        /// menu's own text, as a prisoner, and where the player turned from such a menu to the map.
         /// </summary>
         [Theory]
-        [InlineData(MapKeysReach.Nothing, MapKeysReach.Everything)]
-        [InlineData(MapKeysReach.TimeAndLook, MapKeysReach.Everything)]
-        [InlineData(MapKeysReach.Nothing, MapKeysReach.TurnedTo)]
-        public void UnderAMenu_ItWaits_AndSaysOnTheMapWhoIsStillThere(MapKeysReach underTheMenu, MapKeysReach onTheMap)
+        [InlineData(TimeKeysReach.BesideARow, MapKeysReach.Nothing)]
+        [InlineData(TimeKeysReach.Alone, MapKeysReach.Nothing)]
+        [InlineData(TimeKeysReach.Alone, MapKeysReach.TimeAndLook)]
+        [InlineData(TimeKeysReach.Alone, MapKeysReach.TurnedTo)]
+        public void InEveryMenuThatWaits_AnEnemyIsSaid_AsOnTheMap(TimeKeysReach timeReach, MapKeysReach reach)
+        {
+            OnTheWay();
+            _timeReach = timeReach;
+            _reach = reach;
+            Ride(1);
+
+            ComesIntoSight("derthert", "Derthert's Army");
+            _sight.Tick(Frame);
+
+            Assert.Equal(("Hostile Derthert's Army in sight.", AnnouncementPriority.Warning), Assert.Single(_reader.Announced));
+        }
+
+        /// <summary>The wait goes on while the cursor moves between the menu's text and its options, and from the map into the wait: nobody is said a second time.</summary>
+        [Fact]
+        public void WhoWasSaidOnTheMap_IsNotSaidAgainInTheWait()
+        {
+            OnTheWay();
+            ComesIntoSight("looters_1", "Looters");
+            Ride(0.1);
+            _reach = MapKeysReach.Nothing;
+            _timeReach = TimeKeysReach.BesideARow;
+            Ride(3);
+            _timeReach = TimeKeysReach.Alone;
+            Ride(3);
+            TheMapIsOpen();
+            Ride(3);
+
+            Assert.Single(_reader.Announced);
+        }
+
+        /// <summary>
+        /// Under a menu that does not wait, a talk or another screen nothing is said. Back on the
+        /// map, or in a menu that waits, whoever came meanwhile and is still there is said; whoever
+        /// was there before is not, however long the stay.
+        /// </summary>
+        [Theory]
+        [InlineData(TimeKeysReach.Alone, MapKeysReach.Everything)]
+        [InlineData(TimeKeysReach.BesideARow, MapKeysReach.Nothing)]
+        public void UnderAScreen_ItWaits_AndSaysLaterWhoIsStillThere(TimeKeysReach timeReachThen, MapKeysReach reachThen)
         {
             OnTheWay();
             ComesIntoSight("looters_1", "Looters");
             Ride(0.1);
             _reader.Announced.Clear();
 
-            _reach = underTheMenu;
+            AScreenIsInFront();
             ComesIntoSight("sea_raiders_1", "Sea Raiders");
             ComesIntoSight("deserters_1", "Deserters");
             Ride(8);
@@ -181,7 +236,8 @@ namespace BannerlordAccess.Tests.Narration
             Ride(1);
             Assert.Empty(_reader.Announced);
 
-            _reach = onTheMap;
+            _timeReach = timeReachThen;
+            _reach = reachThen;
             Stand(1f);
             Assert.Equal("Hostile Sea Raiders in sight.", Assert.Single(_reader.Announced).Text);
         }
@@ -191,15 +247,15 @@ namespace BannerlordAccess.Tests.Narration
         public void ABareMomentBetweenTwoMenus_IsNoTimeToSpeak()
         {
             OnTheWay();
-            _reach = MapKeysReach.Nothing;
+            AScreenIsInFront();
             ComesIntoSight("looters_1", "Looters");
             Ride(1);
 
             for (int times = 0; times < 5; times++)
             {
-                _reach = MapKeysReach.Everything;
+                TheMapIsOpen();
                 Stand(0.2f);
-                _reach = MapKeysReach.Nothing;
+                AScreenIsInFront();
                 Stand(0.2f);
             }
 

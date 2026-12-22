@@ -207,13 +207,14 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Which parties the mod names as they come into sight on the campaign map, a row for each
-        /// type (round 158, the owner's word: enemies from the start, the others off).
+        /// type (round 158, the owner's word: enemies from the start, the others off). Each holds
+        /// on the open map and in every menu that waits.
         /// </summary>
         public static readonly IReadOnlyList<KeyValuePair<ModOption, PartyType>> PartiesInSight = new[]
         {
             SightRow(PartyType.Enemy, ModSettings.EnemiesInSightKey, "Enemies in sight",
-                "Says when a party that is hostile to you comes into sight on the campaign map: Hostile Looters in sight. "
-                + "The line comes at once, also over the message log, but never over the answer to a key.",
+                "Says when a party that is hostile to you comes into sight, on the campaign map and in a menu that waits there: "
+                + "Hostile Looters in sight. The line comes at once, also over the message log, but never over the answer to a key.",
                 startsOn: true),
             SightRow(PartyType.LordOrArmy, ModSettings.LordsInSightKey, "Lords and armies in sight",
                 "Says when a lord's party or an army that is not hostile comes into sight on the campaign map."),

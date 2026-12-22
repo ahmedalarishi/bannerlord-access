@@ -273,6 +273,7 @@ namespace BannerlordAccess
             // notice owns the map (it waits for Enter), so the lookup yields to it, and so do
             // the lines about parties that come into sight (round 158).
             MapKeysReach MapReach() => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach;
+            TimeKeysReach TimeReach() => coordinator.IsModalOverlayShowing ? TimeKeysReach.Nothing : coordinator.TimeKeysReach;
             _mapLookupHotkeys = new MapLookupHotkeys(
                 _screenReader,
                 mapLookup,
@@ -283,7 +284,7 @@ namespace BannerlordAccess
                 _log,
                 coordinator.OpenEncyclopediaPage);
             _partiesInSight = new PartiesInSight(
-                _screenReader, mapTravel, MapReach, location, type => store.IsOn(ModOptions.InSight(type)),
+                _screenReader, mapTravel, TimeReach, MapReach, location, type => store.IsOn(ModOptions.InSight(type)),
                 () => _travelNavigator.Choice, _log);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is

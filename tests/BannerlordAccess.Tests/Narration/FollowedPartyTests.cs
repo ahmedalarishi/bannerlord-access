@@ -29,7 +29,9 @@ namespace BannerlordAccess.Tests.Narration
         {
             var log = new LogService(_logSink);
             _brackets = new MapTravelNavigator(_reader, _map, log);
-            _sight = new PartiesInSight(_reader, _map, () => _reach, _location, type => false, () => _brackets.Choice, log);
+            // The game's time runs all the while, as in a menu that waits: only whether the player is at the map counts here.
+            _sight = new PartiesInSight(
+                _reader, _map, () => TimeKeysReach.Alone, () => _reach, _location, type => false, () => _brackets.Choice, log);
             _map.Destinations.Add(new MapDestination("poros", "Poros", 0f, 90f, MapDestinationCategories.Towns));
             IsInSight("temion", "Temion's Party", 0f, 20f);
             IsInSight("looters", "Looters", 50f, 0f);

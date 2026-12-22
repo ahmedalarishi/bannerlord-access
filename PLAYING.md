@@ -140,8 +140,8 @@ The options, tab by tab:
     game's console" says more.
   - Board game repeats moves: off at first. A change takes hold the next time the game
     starts.
-  - Enemies in sight: on at first. The mod says when an enemy comes into sight on the
-    campaign map. "Parties in sight" says more.
+  - Enemies in sight: on at first. The mod says when an enemy comes into sight, on the
+    campaign map and in a menu that waits there. "Parties in sight" says more.
   - Lords and armies in sight, Caravans in sight, Villagers in sight, Other parties in
     sight: off at first. The same for parties that are not hostile to you.
 - **Controls**: a row for each key of the mod's that you can change. "Choosing your
@@ -728,14 +728,15 @@ Settlement and encounter menus that open on the map are fully readable and navig
 
 ### Parties in sight
 
-While you are on the campaign map, the mod says by itself when an enemy comes into your party's sight: "Hostile Looters in sight." Several at the same moment are counted: "3 hostile parties in sight." The line has no more than that. How many they are and where, you hear in the brackets' category Parties.
+On the campaign map, and in every menu that waits there, the mod says by itself when an enemy comes into your party's sight: "Hostile Looters in sight." Several at the same moment are counted: "3 hostile parties in sight." The line has no more than that. How many they are and where, you hear in the brackets' category Parties.
 
 - An enemy's line comes at once. It cuts off a line of the game's message log, but never the answer to a key: then it waits until the answer is over.
 - Each party is said once. When it has been out of sight for six hours of the campaign's time, it counts as new.
 - The other types of parties are silent until you switch them on. Their rows are on the Speech tab of the mod's options screen (Ctrl plus F11), and so is the one for enemies: "Enemies in sight", "Lords and armies in sight", "Caravans in sight", "Villagers in sight" and "Other parties in sight", such as a town's patrol. You hear "Caravan of Zimena the Freedwoman in sight.", and where many pass, "4 parties in sight."
 - An enemy's caravan counts as an enemy, and so do an enemy's villagers.
-- When you lose the party you travel to, or the one you chose last with the brackets, you hear that once: "Temion's Party out of sight." If you were traveling to it, the game gives the chase up and your party stands still. No other party is said to leave.
-- In a settlement, and under a menu, a talk or another screen, nothing is said. Back on the map you hear who has come meanwhile and is still there. The same goes for a menu that waits, until you turn to the map from it with Shift plus Tab.
+- When you lose the party you travel to, or the one you chose last with the brackets, you hear that once: "Temion's Party out of sight." If you were traveling to it, the game gives the chase up and your party stands still. No other party is said to leave. You hear this on the map only, or after you turned to it from a menu.
+- A menu that waits is, for example, your siege camp, or waiting in a town or a village. "Menus that wait" says more of them. There you hear who comes as on the map, also as a prisoner.
+- In any other menu, such as a town's first one, in a talk and on another screen nothing is said. Once you are on the map again, or wait, you hear who has come meanwhile and is still there.
 - Who is in sight when you load a game is not said, since nobody has come. The parties that joined an army and hideouts are not said either.
 - From 10 in the evening to 2 at night your party sees only half as far, so whoever comes then is close.
 
@@ -769,7 +770,7 @@ In a menu that waits and has options, Shift plus Tab takes you to the map's keys
 
 - The brackets, M, Period and Ctrl plus Period, PageUp and PageDown, and F1 to F4 do what they do on the map. Slash opens the list of the map's notices.
 - Space, 1, 2 and 3 are the game's time keys there.
-- You hear who comes into sight, as on the open map. In the menu itself you do not.
+- You hear who comes into sight, as in the menu itself. To hear where they are, use the brackets here.
 - G, Shift plus G and Home would move your party or the camera, which the game does not do while a menu is open. They say the game's reason, for example "You cannot perform this action while you are in a siege." Where the game gives none, as in a town, they say "Not while a menu is open."
 - The arrows, End, H and U belong to the menu and do nothing meanwhile. They say "On the map. Shift plus Tab returns to the menu."
 - Shift plus Tab again brings you back to the option or the panel's row that you were on, and reads it. If you were on the menu's own text, you hear the menu's title, or its text where it has no title.
@@ -785,6 +786,7 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
 - The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
+- An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Shift plus Tab and the brackets then tell you where it is.
 
 ### Held prisoner
 

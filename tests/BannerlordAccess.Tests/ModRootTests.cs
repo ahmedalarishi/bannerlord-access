@@ -560,24 +560,23 @@ namespace BannerlordAccess.Tests
             Assert.StartsWith("You are besieging Vostrum.", Spoken.Last(), StringComparison.Ordinal);
         }
 
-        /// <summary>At the menu the mod keeps quiet about the parties around. The player who turned to the map hears who is there.</summary>
+        /// <summary>The owner's answer to Q100: in the camp of a siege the player hears who comes, on an option of its menu as on the map that they turned to.</summary>
         [Fact]
-        public void Who_came_into_sight_is_said_once_the_player_turned_to_the_map()
+        public void In_a_menu_that_waits_who_comes_into_sight_is_said_on_its_options_and_on_the_map_behind_it()
         {
             OnTheCampaignMap();
             OnTheFirstOptionOfASiege(isEnabled: false);
+            Wait(1.5f);
+
+            ComesIntoSight("derthert", "Derthert's Army", PartyType.Enemy);
+            Wait(1.5f);
+            Assert.Equal("Hostile Derthert's Army in sight.", Spoken.Last());
+
+            TheGameSeesItsTabAtShiftPlusTab();
             ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
             Wait(1.5f);
-            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
-
-            TheGameSeesItsTabAtShiftPlusTab();
-            Wait(1.5f);
             Assert.Equal("Hostile Looters in sight.", Spoken.Last());
-
-            ComesIntoSight("looters_2", "Looters", PartyType.Enemy);
-            TheGameSeesItsTabAtShiftPlusTab();
-            Wait(1.5f);
-            Assert.StartsWith("Lead an assault", Spoken.Last(), StringComparison.Ordinal);
+            Assert.Equal(2, Spoken.Count(line => line.Contains("in sight")));
         }
 
         /// <summary>As on the open map. The list is a screen of its own, so the player is at the menu once it closes.</summary>
@@ -1647,7 +1646,27 @@ namespace BannerlordAccess.Tests
             Assert.Equal(("Hostile Looters in sight.", false), _speech.Spoken.Last());
         }
 
-        /// <summary>A campaign's map that comes up begins anew: who is in sight there is no news. A story notice or a screen over the map keeps the mod quiet.</summary>
+        /// <summary>A story notice waits for its Enter and is being read: the mod keeps quiet beside it, on the open map as in a menu that waits.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Beside_a_story_notice_nobody_is_said_to_come_into_sight(bool inASiege)
+        {
+            OnTheCampaignMap();
+            if (inASiege)
+            {
+                OnTheFirstOptionOfASiege(isEnabled: false);
+                Wait(1.5f);
+            }
+
+            AStoryNoticeComes();
+            ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
+            Wait(1.5f);
+
+            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
+        }
+
+        /// <summary>A campaign's map that comes up begins anew: who is in sight there is no news. A screen over the map keeps the mod quiet.</summary>
         [Fact]
         public void Who_is_in_sight_as_a_map_comes_up_is_no_news_and_under_a_screen_the_mod_is_quiet()
         {
