@@ -25,6 +25,7 @@ namespace BannerlordAccess.Tests.Narration
         private const string TurnedToTheMap =
             "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.";
         private const string AtRest = "On the map. Shift plus Tab returns to the menu.";
+        private const string OnlyInAWait = "Shift plus Tab turns to the map only in a menu that waits.";
         private const string HintOfASiege =
             "Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map.";
         private const string Assault = "Lead an assault, disabled: You need to wait for the siege equipment to be prepared, 1 of 2";
@@ -307,15 +308,13 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// The most important one. Where no key can be kept from the game, a press would turn to
         /// the map and leave the menu at once: so the turn is not offered, does nothing and is
-        /// not named. The same where there is nothing to turn from.
+        /// not named.
         /// </summary>
         [Theory]
         [InlineData("the modes are switched off")]
         [InlineData("the filter is not in its place")]
         [InlineData("the player gave its key away")]
-        [InlineData("the menu does not wait")]
-        [InlineData("the menu has nothing to choose")]
-        public void Where_the_turn_is_not_offered_it_is_not_named_and_the_press_is_the_games(string why)
+        public void Where_the_key_cannot_be_kept_the_turn_is_not_named_and_the_press_is_the_games(string why)
         {
             switch (why)
             {
@@ -332,12 +331,8 @@ namespace BannerlordAccess.Tests.Narration
 
             _menu.MenuId = "town_wait_menus";
             _menu.ContextText = "You are waiting in Vostrum.";
-            _menu.MenuContext.GameMenu.IsWaitActive = why != "the menu does not wait";
-            if (why != "the menu has nothing to choose")
-            {
-                _menu.ItemList.Add(new FakeGameMenuItemVM("Stop waiting", leaves: true));
-            }
-
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Stop waiting", leaves: true));
             string opening = Assert.Single(Said(() => _screens.OnMovieLoaded("GameMenu", _menu)));
             Assert.DoesNotContain("turns to the map", opening);
 
@@ -346,6 +341,119 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_screens.IsTurnedToTheMap);
             Assert.NotEqual(MapKeysReach.TurnedTo, _screens.MapKeysReach);
             Assert.Empty(AboutTheTurn());
+        }
+
+        /// <summary>
+        /// A menu without a turn keeps the key from the game too: its own Tab takes no notice of
+        /// Shift, and would choose the way out of the very next menu. Tab alone stays the game's.
+        /// </summary>
+        [Theory]
+        [InlineData(false, OnlyInAWait)]
+        [InlineData(true, "The map's keys work here already.")]
+        public void Where_a_menu_has_no_turn_the_key_says_why_and_leaves_nothing(bool waits, string why)
+        {
+            _menu.MenuId = "town";
+            _menu.ContextText = "You have arrived.";
+            _menu.MenuContext.GameMenu.IsWaitActive = waits;
+            if (!waits)
+            {
+                _menu.ItemList.Add(new FakeGameMenuItemVM("Leave", leaves: true));
+            }
+
+            Assert.DoesNotContain("turns to the map", Assert.Single(Said(() => _screens.OnMovieLoaded("GameMenu", _menu))));
+            for (int press = 0; press < 3; press++)
+            {
+                Assert.Equal(new[] { why }, ShiftTab());
+                Assert.Equal(AnnouncementPriority.Interrupt, _reader.Announced.Last().Priority);
+            }
+
+            Assert.False(_theGameLeft);
+            Assert.False(_screens.IsTurnedToTheMap);
+            Assert.Empty(AboutTheTurn());
+
+            Assert.Empty(Tap(Key.Tab));
+            Assert.True(_theGameLeft);
+        }
+
+        /// <summary>
+        /// How a siege would be lost: its way out asks first, and the question has a way out of
+        /// its own, which ends the siege (SiegeEventCampaignBehavior, read from the game's code,
+        /// v1.5.7). A player who wants one more look at the map before they answer, or who missed
+        /// the Shift the first time, presses the key they know from the camp.
+        /// </summary>
+        [Theory]
+        [InlineData("the way out was chosen")]
+        [InlineData("Tab without its Shift")]
+        [InlineData("Tab without its Shift, on the map")]
+        [InlineData("a Shift that came late")]
+        public void After_the_camp_the_key_does_not_answer_the_question_whether_to_leave(string how)
+        {
+            Siege();
+            switch (how)
+            {
+                case "the way out was chosen":
+                    Tap(Key.End);
+                    Tap(Key.Space);
+                    break;
+                case "Tab without its Shift, on the map":
+                    ShiftTab();
+                    Tap(Key.Tab);
+                    break;
+                case "Tab without its Shift":
+                    Tap(Key.Tab);
+                    break;
+                case "a Shift that came late":
+                    Said(() =>
+                    {
+                        _keyboard.Hold(Key.Tab);
+                        Frame(Key.Tab);
+                        _keyboard.Hold(Key.LeftShift);
+                        Frame();
+                        _keyboard.ReleaseAll();
+                    });
+                    break;
+            }
+
+            Said(() => TurnInto("menu_siege_strategies_break_siege", "", "Your siege engines will be lost.", waits: false));
+            _theGameLeft = false;
+            ShiftTab();
+
+            Assert.Equal(new[] { OnlyInAWait }, ShiftTab());
+            Assert.False(_theGameLeft);
+        }
+
+        [Fact]
+        public void A_reason_that_cannot_be_read_leaves_no_press_without_an_answer()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(Cover).FullName!, new ScreenDescriptor("Wait")
+            {
+                SuppressTabFocusCycle = true,
+                GameTimeKeys = (_, _) => true,
+                MapTurn = new MapTurn(
+                    (_, _) => "not now", (_, _) => "a wait", () => "Map.", () => "On the map.", (_, _) => throw new InvalidOperationException("planted")),
+            });
+            var screens = new NarrationCoordinator(_reader, registry, Log);
+            screens.OnMovieLoaded("Wait", _cover);
+
+            screens.TurnToTheMapOrBack();
+
+            Assert.Equal("No action here.", _reader.Announced.Last().Text);
+            Assert.Contains("planted", Assert.Single(TakeErrors()));
+        }
+
+        /// <summary>The panel beside such a menu is no way round it, and keeps its row.</summary>
+        [Fact]
+        public void On_the_panel_beside_a_menu_without_a_turn_the_key_says_why_too()
+        {
+            Siege();
+            Said(() => TurnInto("encounter", "", "The garrison sallies out.", waits: false));
+            IntoThePanel();
+            Tap(Key.Down);
+
+            Assert.Equal(new[] { OnlyInAWait }, ShiftTab());
+            Assert.False(_theGameLeft);
+            Assert.Equal(new[] { "Defenders, 2 of 2" }, Tap(Key.Down));
         }
 
         /// <summary>A fault in the filter: from that press on every key is the game's.</summary>
@@ -379,6 +487,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.EndsWith("Space pauses or runs time. Ctrl plus F10 returns to the menu.", Assert.Single(Tap(Key.F10, Key.LeftControl)));
             Assert.Equal(new[] { "On the map. Ctrl plus F10 returns to the menu." }, Tap(Key.Down));
             Assert.Equal(new[] { "You are besieging Vostrum." }, Tap(Key.F10, Key.LeftControl));
+            _menu.MenuContext.GameMenu.IsWaitActive = false;
+            Tap(Key.Up);
+            Assert.Equal(new[] { "Ctrl plus F10 turns to the map only in a menu that waits." }, Tap(Key.F10, Key.LeftControl));
 
             Assert.False(_theGameLeft);
             Assert.Empty(ShiftTab());
@@ -741,42 +852,51 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The wait ends on the game's own schedule, as when an army comes to relieve the town. A
-        /// player who presses the key just then means the turn, and the game's Tab would leave
-        /// what has come up instead. So the press stays the mod's until the player's next key
-        /// there, and says where they are.
+        /// player who presses the key just then means the turn. The press may have cut off the
+        /// words of what has come up, so it says where they are; the next one says why nothing
+        /// turns.
         /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void A_press_just_after_the_wait_ended_says_the_menu_and_does_not_leave_it(bool wasTurned)
+        [InlineData("in the menu")]
+        [InlineData("on the map")]
+        [InlineData("just turned")]
+        [InlineData("just turned back")]
+        public void A_press_just_after_the_wait_ended_says_the_menu_and_does_not_leave_it(string where)
         {
             Siege();
             Tap(Key.Down);
-            if (wasTurned)
+            if (where == "on the map" || where == "just turned back")
             {
                 ShiftTab();
             }
 
-            Said(() => TurnInto("encounter", "Vostrum", "The garrison sallies out.", waits: false));
+            bool rightBehindATurn = where.StartsWith("just", StringComparison.Ordinal);
+            if (rightBehindATurn)
+            {
+                _keyboard.Hold(Key.LeftShift);
+                Frame(Key.Tab);
+                _keyboard.ReleaseAll();
+            }
+
+            Said(() => TurnInto("encounter", "Vostrum", "The garrison sallies out.", waits: false, textAtOnce: rightBehindATurn));
 
             Assert.Equal(new[] { "Vostrum. The garrison sallies out." }, ShiftTab());
             Assert.False(_theGameLeft);
 
-            // That was a key of theirs, and the next one is the game's.
-            Assert.Empty(ShiftTab());
-            Assert.True(_theGameLeft);
+            Assert.Equal(new[] { OnlyInAWait }, ShiftTab());
+            Assert.False(_theGameLeft);
         }
 
         [Fact]
-        public void Once_the_player_has_pressed_a_key_on_the_new_menu_Tab_is_the_games_with_Shift_as_without()
+        public void Once_the_player_has_pressed_a_key_on_the_new_menu_the_key_says_why_nothing_turns()
         {
             Siege();
             ShiftTab();
             Said(() => TurnInto("encounter", "Vostrum", "The garrison sallies out.", waits: false));
             Tap(Key.Down);
 
-            Assert.Empty(ShiftTab());
-            Assert.True(_theGameLeft);
+            Assert.Equal(new[] { OnlyInAWait }, ShiftTab());
+            Assert.False(_theGameLeft);
         }
     }
 }

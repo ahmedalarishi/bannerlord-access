@@ -14,18 +14,22 @@ namespace BannerlordAccess.Narration
     {
         private readonly Func<string> _onTheMap;
         private readonly Func<string> _atRest;
+        private readonly Func<object, LogService, string> _noTurn;
 
         /// <param name="whyNot">Why the player cannot turn from the screen as it is now, for the log; null where they can.</param>
         /// <param name="shows">What the screen shows now, by the game's name for it. A turn is over once that is another.</param>
         /// <param name="onTheMap">What is said as the player turns: where they are now, and the keys there.</param>
         /// <param name="atRest">What a key of the screen's own says while the player is on the map.</param>
+        /// <param name="noTurn">What the key for the turn says on the screen while the player cannot turn from it.</param>
         internal MapTurn(
-            Func<object, LogService, string?> whyNot, Func<object, LogService, string?> shows, Func<string> onTheMap, Func<string> atRest)
+            Func<object, LogService, string?> whyNot, Func<object, LogService, string?> shows, Func<string> onTheMap, Func<string> atRest,
+            Func<object, LogService, string> noTurn)
         {
             WhyNot = whyNot ?? throw new ArgumentNullException(nameof(whyNot));
             Shows = shows ?? throw new ArgumentNullException(nameof(shows));
             _onTheMap = onTheMap ?? throw new ArgumentNullException(nameof(onTheMap));
             _atRest = atRest ?? throw new ArgumentNullException(nameof(atRest));
+            _noTurn = noTurn ?? throw new ArgumentNullException(nameof(noTurn));
         }
 
         internal Func<object, LogService, string?> WhyNot { get; }
@@ -35,5 +39,7 @@ namespace BannerlordAccess.Narration
         internal string OnTheMap => _onTheMap();
 
         internal string AtRest => _atRest();
+
+        internal string NoTurn(object viewModel, LogService log) => _noTurn(viewModel, log);
     }
 }

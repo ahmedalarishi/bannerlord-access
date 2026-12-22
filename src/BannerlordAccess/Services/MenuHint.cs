@@ -44,6 +44,8 @@ namespace BannerlordAccess.Services
 
         private static readonly KeySentence ReturnsToTheMenu = KeySentence.Of(MapActions.TurnToTheMap, "{0} returns to the menu.");
 
+        private static readonly KeySentence TurnsOnlyInAWait = KeySentence.Of(MapActions.TurnToTheMap, "{0} turns to the map only in a menu that waits.");
+
         /// <param name="panel">The panel beside the menu, by the mod's name for it, or null for none.</param>
         /// <param name="leaveOption">The option the game marks as leaving, by its text, or null for none.</param>
         /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
@@ -99,6 +101,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>What a key of the menu's own says while the player is on the map, where it rests.</summary>
         internal static string AtRestOnTheMap(KeyBindings keys) => "On the map. " + ReturnsToTheMenu.In(keys);
+
+        /// <summary>What the key for the map says in a menu that has no turn to it. One that waits with nothing to choose, such as captivity's, leaves the map its keys as it is.</summary>
+        internal static string NoTurnHere(KeyBindings keys, bool waits) => waits ? "The map's keys work here already." : TurnsOnlyInAWait.In(keys);
 
         /// <summary>Where Slash goes from the panel beside a menu: on to the list of the mod's own, while that has something in it, or back.</summary>
         internal static string FromThePanel(string? then) => then == null ? "Slash returns to the menu." : SlashOpens(then);

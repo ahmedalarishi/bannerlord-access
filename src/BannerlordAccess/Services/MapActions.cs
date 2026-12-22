@@ -89,9 +89,10 @@ namespace BannerlordAccess.Services
         /// The owner's choice in round 158: from a menu that waits to the map's keys, and back. The
         /// game reads Tab there and takes no notice of Shift: it chooses the menu's way out, a
         /// siege's too (MapScreen.OnFrameTick, read from the game's code, v1.5.7). So the table asks
-        /// for this one only while a turn is offered, and acts on a press only where the game does
-        /// not see it (<see cref="KeyReader.WentDownAlone"/>). Tab alone stays the game's. On other
-        /// screens the same key is the one to the previous tab, which a menu does not have.
+        /// for this one in every menu, also in one that has no turn, and acts on a press only where
+        /// the game does not see it (<see cref="KeyReader.WentDownAlone"/>). Tab alone stays the
+        /// game's. On other screens the same key is the one to the previous tab, which a menu does
+        /// not have.
         /// </summary>
         internal static readonly KeyAction TurnToTheMap = Here.Mod(
             "TurnToTheMap", "Turn to the map", "In a menu that waits: the map's keys, and back to the menu.",

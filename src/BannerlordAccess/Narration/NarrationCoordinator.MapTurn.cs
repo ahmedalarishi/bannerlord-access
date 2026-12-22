@@ -83,17 +83,20 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Whether the key for the turn is asked for now: where a turn is offered or on, and for
-        /// a moment longer. The wait ends on the game's schedule, and a press that was meant for
-        /// the turn can come just after it: the game's own Tab would leave the menu that has come
-        /// up. So the key stays the mod's there until the player's next one.
+        /// Whether the key for the turn is asked for now, which is its claim: on every screen that
+        /// declares a turn, and on the panels beside it, also while it offers none. The game's own
+        /// Tab takes no notice of Shift and leaves a menu, and one menu follows another: the
+        /// question behind a siege's "Leave" has a way out of its own, which ends the siege
+        /// (SiegeEventCampaignBehavior, read from the game's code, v1.5.7). So the key that a
+        /// player knows from the camp leaves no menu.
         /// </summary>
-        public bool TakesTheMapTurn => _turnAtGesture == _gestures && ScreenInCharge()?.Descriptor.MapTurn != null;
+        public bool TakesTheMapTurn => ScreenInCharge()?.Descriptor.MapTurn != null;
 
         /// <summary>
         /// The key for the turn was pressed: to the map, or back to what the player was on. Where
-        /// the turn was offered until just now, the screen that has come up is read, whose words
-        /// this press may have cut off.
+        /// the screen offers no turn it says why. A wait ends on the game's schedule, and a press
+        /// that was meant for the turn can come just after it: then the screen that has come up is
+        /// read, whose words this press may have cut off.
         /// </summary>
         public void TurnToTheMapOrBack()
         {
@@ -103,22 +106,38 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            bool wasOfferedUntilNow = _turnAtGesture == _gestures; // asked before this press counts as a gesture
             NarrationContext? screen = ScreenToTurnFrom();
             NarrationContext? front = AvailableTop();
             if (screen == null || front == null)
             {
                 if (ScreenInCharge() is { } inCharge)
                 {
-                    ReadTheScreensText(inCharge);
+                    SayWhereNothingTurns(inCharge, wasOfferedUntilNow);
                 }
 
                 return;
             }
 
             _turned = new Turned(screen, WhatItShows(screen), front);
+            _turnAtGesture = _gestures; // the wait can end before the next upkeep looks
             FocusOn(screen);
             _log.Info($"The map's keys are on: the player turned from '{screen.Descriptor.ScreenName}' ({_turned.Shows}).");
             _screenReader.Announce(screen.Descriptor.MapTurn!.OnTheMap, AnnouncementPriority.Interrupt);
+        }
+
+        private void SayWhereNothingTurns(NarrationContext screen, bool wasOfferedUntilNow)
+        {
+            if (wasOfferedUntilNow)
+            {
+                ReadTheScreensText(screen);
+                return;
+            }
+
+            string why = ReflectionAccess.Guard(
+                _log, "no turn to the map", ListNavigator.NoActionHere,
+                () => screen.Descriptor.MapTurn?.NoTurn(screen.ViewModel, _log) ?? ListNavigator.NoActionHere);
+            _screenReader.Announce(why, AnnouncementPriority.Interrupt);
         }
 
         /// <summary>Back to the row the player was on, and where that is gone or they were on none, to the name of what they were in. The panel they turned from can be gone too.</summary>
@@ -127,7 +146,6 @@ namespace BannerlordAccess.Narration
             NarrationContext back = _contexts.Contains(turned.From) && StandsBesideTheScreen(turned.From) ? turned.From : turned.Screen;
             EndTheTurn("the player turned back");
             FocusOn(back);
-            _gestures++; // as for every key of theirs
             if (ReflectionAccess.Guard(_log, "row under the cursor", -1, () => back.Navigator?.VisiblePosition ?? -1) >= 0)
             {
                 AnnounceMoveResult(back, navigator => navigator.ReadCurrent());

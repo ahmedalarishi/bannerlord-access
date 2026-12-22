@@ -541,6 +541,19 @@ namespace BannerlordAccess.Tests
             Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
         }
 
+        /// <summary>The key for the map leaves no menu: in a town's first one, which does not wait, the game's Tab would leave the town.</summary>
+        [Fact]
+        public void In_a_menu_that_does_not_wait_the_key_for_the_map_is_kept_from_the_game_and_says_why()
+        {
+            _location.IsOnCampaignMap = true;
+            TheGameLoads(GameMenu, ATownsMenu());
+            NextFrame();
+
+            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.Equal("Shift plus Tab turns to the map only in a menu that waits.", Spoken.Last());
+            Assert.True(TheGameSees(Key.Tab));
+        }
+
         /// <summary>The game stops asking the filter for its keys, as after a fault: the way back could no longer be kept from it, so the menu's own keys are back at once.</summary>
         [Fact]
         public void Where_the_keys_can_be_kept_no_longer_the_player_is_back_at_the_menu()

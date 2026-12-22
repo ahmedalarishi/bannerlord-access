@@ -135,6 +135,8 @@ namespace BannerlordAccess.Tests.Services
                 "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
                 MenuHint.OnTheMap(new KeyBindings(KeyActions.All)));
             Assert.Equal("On the map. Shift plus Tab returns to the menu.", MenuHint.AtRestOnTheMap(new KeyBindings(KeyActions.All)));
+            Assert.Equal("Shift plus Tab turns to the map only in a menu that waits.", MenuHint.NoTurnHere(new KeyBindings(KeyActions.All), waits: false));
+            Assert.Equal("The map's keys work here already.", MenuHint.NoTurnHere(new KeyBindings(KeyActions.All), waits: true));
 
             var game = new Fakes.FakeGameKeyBindings();
             game.Keys[GameKeyId.TimeTogglePause] = Key.P;

@@ -671,7 +671,8 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "Name",
                 SuppressTabFocusCycle = true,
                 GameTimeKeys = (viewModel, _) => true,
-                MapTurn = new MapTurn((viewModel, _) => null, (viewModel, _) => "town_wait_menus", () => "Map.", () => "On the map."),
+                MapTurn = new MapTurn(
+                    (viewModel, _) => null, (viewModel, _) => "town_wait_menus", () => "Map.", () => "On the map.", (viewModel, _) => "No turn."),
             });
             registry.Register(typeof(FakePanel).FullName!, catalog.Find(Overlay + "SettlementMenuOverlayVM")!);
             var reader = new FakeScreenReader();

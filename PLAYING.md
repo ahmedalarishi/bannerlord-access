@@ -775,8 +775,8 @@ In a menu that waits and has options, Shift plus Tab takes you to the map's keys
 - The arrows, End, H and U belong to the menu and do nothing meanwhile. They say "On the map. Shift plus Tab returns to the menu."
 - Shift plus Tab again brings you back to the option or the panel's row that you were on, and reads it. If you were on the menu's own text, you hear the menu's title, or its text where it has no title.
 - The turn ends by itself when the menu closes or becomes another one, when the wait ends, and when a screen, a talk, a question or the event log comes up. You then hear what is in front of you, and in the menu you stand on its text.
-- Tab alone stays the game's key for the menu's way out, such as Leave in a siege. The game takes no notice of Shift: in a menu that does not wait, Shift plus Tab is the way out too.
-- Steam has the same key for its overlay, unless you chose another one in Steam's settings or switched the overlay off there. If that is in your way, give the turn another key: on the Controls tab of the mod's options its row is "Turn to the map".
+- Tab alone stays the game's key for the menu's way out, such as Leave in a siege. Shift plus Tab never leaves a menu, although the game itself takes no notice of Shift. In a menu that does not wait you hear "Shift plus Tab turns to the map only in a menu that waits.", and nothing is chosen, for example on the question that the game asks before you leave a siege. While you are held prisoner it says "The map's keys work here already."
+- Steam has the same key for its overlay, unless you chose another one in Steam's settings or switched the overlay off there. If that is in your way, give the turn another key: on the Controls tab of the mod's options its row is "Turn to the map". Shift plus Tab is then the game's again, and leaves a menu as Tab does.
 - Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, there is no such turn. The menu does not name the key, and Shift plus Tab leaves the menu as Tab does.
 
 ### Besieging a town or a castle

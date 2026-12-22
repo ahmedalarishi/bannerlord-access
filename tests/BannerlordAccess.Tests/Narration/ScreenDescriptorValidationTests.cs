@@ -480,7 +480,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ATurnToTheMapBelongsToAScreenThatWaits_WithNoTabsOfItsOwn()
         {
-            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a wait", () => "Map.", () => "On the map.");
+            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a wait", () => "Map.", () => "On the map.", (vm, log) => "No turn.");
             ScreenDescriptor Waiting()
             {
                 ScreenDescriptor waiting = ListScreen();

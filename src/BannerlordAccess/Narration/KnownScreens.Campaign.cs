@@ -384,7 +384,8 @@ namespace BannerlordAccess.Narration
                 whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, keepsTheMapTurn, log),
                 shows: (viewModel, log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log),
                 onTheMap: () => Services.MenuHint.OnTheMap(keys),
-                atRest: () => Services.MenuHint.AtRestOnTheMap(keys));
+                atRest: () => Services.MenuHint.AtRestOnTheMap(keys),
+                noTurn: (viewModel, log) => Services.MenuHint.NoTurnHere(keys, waits: WaitRunsTime(viewModel, log)));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
                 new ScreenDescriptor("Menu")
