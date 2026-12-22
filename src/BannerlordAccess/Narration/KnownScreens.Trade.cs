@@ -87,7 +87,7 @@ namespace BannerlordAccess.Narration
                         if (!trading)
                         {
                             string warning = discardPile
-                                ? $"Careful: their side here is {InventoryPurpose.DiscardPile}; what you leave "
+                                ? $"Careful: the other side here is {InventoryPurpose.DiscardPile}; what you leave "
                                     + "on it is destroyed when you confirm. "
                                 : string.Empty;
                             return $"{place}Up and down browse. {Moving}"
@@ -97,7 +97,7 @@ namespace BannerlordAccess.Narration
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
-                        return $"{place}Your gold: {gold}. Up and down browse their goods and your items. "
+                        return $"{place}Your gold: {gold}. Up and down browse both sides. "
                             + Moving
                             + "Period reads an item's stats. U equips or unequips "
                             + "on the character in the Equipping row. "

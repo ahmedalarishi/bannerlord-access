@@ -7,7 +7,8 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The party screen's four rosters as one browsable list, each named on its first row with
-    /// its size, which is a stop for the heading key (round 95). Space moves one member of the focused
+    /// its size, which is a stop for the heading key (round 95). Those of the other side go by
+    /// the name that the screen writes over it (round 158). Space moves one member of the focused
     /// stack to the other side via the row's own ExecuteTransferSingle — the post-battle
     /// "take prisoners and rescued troops" flow — where the row shows its transfer arrow, and
     /// says "No action here." where it does not. It says what was moved (round 147). Rows carry
@@ -26,19 +27,20 @@ namespace BannerlordAccess.Narration
         private const string PrisonersShown = "ArePrisonersRelevantOnCurrentMode";
 
         /// <summary>
-        /// The rosters in the order they are read: the mod's name for each, the game's list, the
-        /// flag that the screen shows its kind now, and how many it has room for, zero where the
-        /// game sets no limit. The game fills all four in every mode. Where only troops are
-        /// handled, as when a garrison gets some, the screen hides the prisoners with their
-        /// headings, and where only prisoners are, the troops (PartyVM.InitializeTroopLists and
-        /// the PartyScreen prefab, v1.5.7).
+        /// The rosters in the order they are read: the mod's name for each; on the other side,
+        /// whose own name goes first (<see cref="NameOf"/>), the screen's word for its kind; the
+        /// game's list, the flag that the screen shows its kind now, and how many it has room
+        /// for, zero where the game sets no limit. The game fills all four in every mode. Where
+        /// only troops are handled, as when a garrison gets some, the screen hides the prisoners
+        /// with their headings, and where only prisoners are, the troops
+        /// (PartyVM.InitializeTroopLists and the PartyScreen prefab, v1.5.7).
         /// </summary>
-        private static readonly (string Label, string Property, string Shown, string Limit)[] Rosters =
+        private static readonly (string Name, string? Kind, string Property, string Shown, string Limit)[] Rosters =
         {
-            ("Their troops", "OtherPartyTroops", MembersShown, "PartyScreenLogic.LeftPartyMembersSizeLimit"),
-            ("Their prisoners", "OtherPartyPrisoners", PrisonersShown, "PartyScreenLogic.LeftPartyPrisonersSizeLimit"),
-            ("Your troops", "MainPartyTroops", MembersShown, "PartyScreenLogic.RightPartyMembersSizeLimit"),
-            ("Your prisoners", "MainPartyPrisoners", PrisonersShown, "PartyScreenLogic.RightPartyPrisonersSizeLimit"),
+            ("Their troops", "TroopsLabel", "OtherPartyTroops", MembersShown, "PartyScreenLogic.LeftPartyMembersSizeLimit"),
+            ("Their prisoners", "PrisonersLabel", "OtherPartyPrisoners", PrisonersShown, "PartyScreenLogic.LeftPartyPrisonersSizeLimit"),
+            ("Your troops", null, "MainPartyTroops", MembersShown, "PartyScreenLogic.RightPartyMembersSizeLimit"),
+            ("Your prisoners", null, "MainPartyPrisoners", PrisonersShown, "PartyScreenLogic.RightPartyPrisonersSizeLimit"),
         };
 
         /// <summary>The screen's four buttons that move everybody, which Q, E, A and D press too.</summary>
@@ -62,15 +64,53 @@ namespace BannerlordAccess.Narration
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow>();
-            foreach ((string label, string property, string shown, string limit) in Rosters)
+            foreach ((string name, string? kind, string property, string shown, string limit) in Rosters)
             {
                 if (Is(_viewModel, shown))
                 {
-                    AddRoster(rows, label, property, limit);
+                    AddRoster(rows, () => NameOf(name, kind), property, limit);
                 }
             }
 
             return rows;
+        }
+
+        /// <summary>
+        /// Whose the other side is, for the screen's opening: a garrison, a dungeon, a party.
+        /// Null where it is nobody's. The screen writes "Dismiss" over it then, for want of a
+        /// name: after a battle, on the screen opened from the map, and for an alley of yours,
+        /// whose name the game does not hand on (PartyVM.InitializeStaticInformation and
+        /// PartyScreenHelper, read from the game's code, v1.5.7).
+        /// </summary>
+        internal string? OtherSide()
+        {
+            bool isNobodys = Read(_viewModel, "PartyScreenLogic.LeftOwnerParty") == null
+                && Text(_viewModel, "PartyScreenLogic.LeftPartyName").Length == 0;
+            return isNobodys ? null : NameOverTheOtherSide();
+        }
+
+        private string NameOverTheOtherSide() => Text(_viewModel, "OtherPartyNameLbl");
+
+        /// <summary>
+        /// What a roster is called. The other side's go by the name that the screen writes over
+        /// that side, and by their kind behind it where both kinds are shown: "Phasos,
+        /// prisoners". Where one kind is, the name tells it alone: "Prisoners of Poros". With one
+        /// kind and nobody's side, which is an alley, the kind is the name: "Dismiss" would be
+        /// wrong for those who stay there. The mod's own name stands in where one of these words
+        /// is missing.
+        /// </summary>
+        private string NameOf(string name, string? kind)
+        {
+            if (kind == null)
+            {
+                return name;
+            }
+
+            string itsKind = Text(_viewModel, kind);
+            string[] words = Is(_viewModel, MembersShown) && Is(_viewModel, PrisonersShown)
+                ? new[] { NameOverTheOtherSide(), itsKind.ToLowerInvariant() }
+                : new[] { OtherSide() ?? itsKind };
+            return words.All(word => word.Length > 0) ? Listed(words) : name;
         }
 
         private static BulkMove MoveOfAll(string method, string whom, string done, string from, string yours) =>
@@ -97,22 +137,22 @@ namespace BannerlordAccess.Narration
         private int Movable(string property) =>
             List(_viewModel, property).Where(troop => Is(troop, "IsTroopTransferrable")).Sum(troop => Number(troop, "Number"));
 
-        private void AddRoster(List<PanelRow> rows, string label, string property, string limit)
+        private void AddRoster(List<PanelRow> rows, Func<string> name, string property, string limit)
         {
             List<object> troops = List(_viewModel, property);
-            string Named() => $"{label}, {Size(troops, Number(_viewModel, limit))}";
+            string Named() => $"{name()}, {Size(troops, Number(_viewModel, limit))}";
 
             // The screen keeps the heading over an empty roster. It is worth a row while it
             // says how much room there is, and a bare zero is not.
             if (troops.Count == 0 && Number(_viewModel, limit) > 0)
             {
-                rows.Add(PanelRow.Heading(Named, identity: label));
+                rows.Add(PanelRow.Heading(Named, identity: property));
             }
 
             int first = rows.Count;
             foreach (object troop in troops)
             {
-                rows.Add(TroopRow(troop, label, property, rows.Count == first ? Named : null));
+                rows.Add(TroopRow(troop, property, rows.Count == first ? Named : null));
             }
 
             StartSection(rows, first);
@@ -130,7 +170,7 @@ namespace BannerlordAccess.Narration
             return Listed(limit > 0 ? $"{all} of {limit}" : $"{all}", When(wounded > 0, $"{wounded} wounded"));
         }
 
-        private PanelRow TroopRow(object troop, string roster, string property, Func<string>? opening)
+        private PanelRow TroopRow(object troop, string property, Func<string>? opening)
         {
             string id = Text(troop, "StringId");
             int StillThere() => HowMany(property, id);
@@ -151,7 +191,7 @@ namespace BannerlordAccess.Narration
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.
                 refusal: () => Is(troop, "IsTroopTransferrable") ? null : NoActionHere,
-                identity: (roster, id));
+                identity: (property, id));
         }
 
         /// <summary>

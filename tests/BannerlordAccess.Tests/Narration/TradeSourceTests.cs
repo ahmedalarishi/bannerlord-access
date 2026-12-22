@@ -422,8 +422,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Space moves one to the other side. Right takes one, Left gives one back. ", opening);
         }
 
+        /// <summary>Round 158: one of the sides can be a stash or a warehouse of your own, and its goods are not "theirs".</summary>
+        [Fact]
+        public void TheOpeningOfATrade_SpeaksOfBothSides()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+
+            string opening = Descriptor().DynamicAttachHint!(trade, Log)!;
+
+            Assert.Contains("Up and down browse both sides. Space moves one to the other side. ", opening);
+        }
+
+        /// <summary>The game names the other side always. Where the name is missing, the mod says which side it is, and no more.</summary>
+        [Fact]
+        public void AnotherSideWithoutAName_IsTheOtherSide()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            trade.LeftInventoryOwnerName = string.Empty;
+
+            Assert.Contains("The other side: 1 item", Rows(KnownScreens.CreateTradeSource(trade, Log)!));
+        }
+
         private const string PileWarning =
-            "Careful: their side here is the discard pile; what you leave on it is destroyed when you confirm. ";
+            "Careful: the other side here is the discard pile; what you leave on it is destroyed when you confirm. ";
 
         /// <summary>
         /// Round 147: the pile was known by the English word in its name. With the game in German
@@ -696,7 +717,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, trade.RightItemListVM[0].Bought);
 
             // The bow is yours alone: nothing to buy back.
-            Assert.Equal("They have none.", source.AdjustAt!(7, +1));
+            Assert.Equal("None on the other side.", source.AdjustAt!(7, +1));
             Assert.Equal(0, trade.RightItemListVM[1].Bought);
         }
 

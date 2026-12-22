@@ -140,10 +140,16 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        /// <summary>The room in each list; none said where it is zero.</summary>
+        /// <summary>The room in each list; none said where it is zero. And whose the other side is.</summary>
         [StandsFor("TaleWorlds.CampaignSystem.Party.PartyScreenLogic")]
         private sealed class FakePartyLogic
         {
+            /// <summary>The party on the other side; none where the screen was opened without one.</summary>
+            public object? LeftOwnerParty { get; set; }
+
+            /// <summary>What the opener of the screen calls the other side; empty or none where it says nothing.</summary>
+            public FakeTextObject? LeftPartyName { get; set; }
+
             public int LeftPartyMembersSizeLimit { get; set; }
 
             public int LeftPartyPrisonersSizeLimit { get; set; }
@@ -157,6 +163,17 @@ namespace BannerlordAccess.Tests.Narration
         private sealed class FakePartyScreen
         {
             public FakePartyLogic PartyScreenLogic { get; } = new FakePartyLogic();
+
+            /// <summary>
+            /// What the screen writes over the other side: the party's name, or else what the
+            /// opener calls it, or else "Dismiss" (PartyVM.InitializeStaticInformation, read
+            /// from the game's code, v1.5.7).
+            /// </summary>
+            public string OtherPartyNameLbl { get; set; } = "Dismiss";
+
+            public string TroopsLabel { get; set; } = "Troops";
+
+            public string PrisonersLabel { get; set; } = "Prisoners";
 
             /// <summary>Whether the screen shows the lists of troops now: not where only prisoners are handled.</summary>
             public bool AreMembersRelevantOnCurrentMode { get; set; } = true;
@@ -274,6 +291,14 @@ namespace BannerlordAccess.Tests.Narration
         {
             var screen = new FakePartyScreen();
             screen.MainPartyTroops.AddRange(troops.Select(troop => new FakePartyRow(troop.Name, troop.Number) { Screen = screen }));
+            return screen;
+        }
+
+        /// <summary>The screen with a party of that name on its other side.</summary>
+        private static FakePartyScreen Beside(string party, FakePartyScreen screen)
+        {
+            screen.PartyScreenLogic.LeftOwnerParty = new object();
+            screen.OtherPartyNameLbl = party;
             return screen;
         }
 
@@ -446,7 +471,7 @@ namespace BannerlordAccess.Tests.Narration
             navigator.Activate();
             Assert.Equal("Imperial Archer, 4, 3 of 4", navigator.ReadCurrent());
             Assert.Equal("Your troops, 26: Main Hero, 1, 2 of 4", navigator.MovePrevious());
-            Assert.Equal("Their troops, 2: Imperial Archer, 2, 1 of 4", navigator.MovePrevious());
+            Assert.Equal("Dismiss, troops, 2: Imperial Archer, 2, 1 of 4", navigator.MovePrevious());
         }
 
         /// <summary>
@@ -466,7 +491,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
             ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
-            Assert.Equal("Their troops, 7: Looter, 2", source.TextAt(0));
+            Assert.Equal("Dismiss, troops, 7: Looter, 2", source.TextAt(0));
             Assert.Equal("Sea Raider, 5", source.TextAt(1));
             Assert.Equal("Your troops, 28 of 60: Main Hero, 1", source.TextAt(2));
             Assert.Equal("Your prisoners, 4 of 10, 3 wounded: Looter, 4", source.TextAt(5));
@@ -498,25 +523,151 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AListTheScreenHides_IsNotRead()
         {
-            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            FakePartyScreen screen = Beside("Phasos's Party", YourTroops(("Main Hero", 1)));
             screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4));
             screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 20;
             ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
             Assert.Equal(
-                new[] { "Their troops, 5: Sea Raider, 5", "Their prisoners, 0 of 20", "Your troops, 1: Main Hero, 1", "Your prisoners, 4: Looter, 4" },
+                new[] { "Phasos's Party, troops, 5: Sea Raider, 5", "Phasos's Party, prisoners, 0 of 20", "Your troops, 1: Main Hero, 1", "Your prisoners, 4: Looter, 4" },
                 Enumerable.Range(0, source.Count()).Select(source.TextAt));
 
             screen.ArePrisonersRelevantOnCurrentMode = false;
             Assert.Equal(
-                new[] { "Their troops, 5: Sea Raider, 5", "Your troops, 1: Main Hero, 1" },
+                new[] { "Phasos's Party, 5: Sea Raider, 5", "Your troops, 1: Main Hero, 1" },
                 Enumerable.Range(0, source.Count()).Select(source.TextAt));
 
             screen.ArePrisonersRelevantOnCurrentMode = true;
             screen.AreMembersRelevantOnCurrentMode = false;
             Assert.Equal(
-                new[] { "Their prisoners, 0 of 20", "Your prisoners, 4: Looter, 4" },
+                new[] { "Phasos's Party, 0 of 20", "Your prisoners, 4: Looter, 4" },
                 Enumerable.Range(0, source.Count()).Select(source.TextAt));
+        }
+
+        /// <summary>
+        /// Round 158: the other side was "their" everywhere, in a town of the player's own as
+        /// well. The screen writes a name over it, and that is what its lists are called. Where
+        /// both kinds are shown, the kind follows; where one is, the name tells it alone. Your
+        /// own stay "yours", whatever the screen writes there.
+        /// </summary>
+        [Fact]
+        public void TheOtherSide_HasTheNameTheScreenWritesOverIt()
+        {
+            FakePartyScreen screen = Beside("Garrison of Poros", YourTroops(("Main Hero", 1)));
+            screen.PartyScreenLogic.LeftPartyMembersSizeLimit = 695;
+            screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 511) { WoundedCount = 34 });
+            screen.ArePrisonersRelevantOnCurrentMode = false;
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            Assert.Equal(
+                new[] { "Garrison of Poros, 511 of 695, 34 wounded: Imperial Archer, 511, 34 wounded", "Your troops, 1: Main Hero, 1" },
+                Rows(source));
+
+            screen.OtherPartyNameLbl = "Phasos's Party";
+            screen.ArePrisonersRelevantOnCurrentMode = true;
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 12));
+            Assert.Equal("Phasos's Party, troops, 511 of 695, 34 wounded: Imperial Archer, 511, 34 wounded", source.TextAt(0));
+            Assert.Equal("Phasos's Party, prisoners, 12: Looter, 12", source.TextAt(1));
+        }
+
+        /// <summary>A name that only the opener gives is a name as well: a town's dungeon is "Prisoners of Poros", and no party.</summary>
+        [Fact]
+        public void ANameOfTheOpeners_IsTheSidesName()
+        {
+            FakePartyScreen screen = YourTroops();
+            screen.OtherPartyNameLbl = "Prisoners of Poros";
+            screen.PartyScreenLogic.LeftPartyName = new FakeTextObject("Prisoners of Poros");
+            screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 150;
+            screen.AreMembersRelevantOnCurrentMode = false;
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal(new[] { "Prisoners of Poros, 0 of 150" }, Rows(source));
+        }
+
+        /// <summary>
+        /// Round 158, the owner's choice: after a battle, and on the screen opened from the map,
+        /// the other side is nobody's, and the screen writes "Dismiss" over it.
+        /// </summary>
+        [Fact]
+        public void WhereTheOtherSideIsNobodys_ItIsCalledAsTheScreenCallsIt()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            screen.PartyScreenLogic.LeftPartyName = new FakeTextObject(string.Empty);
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 694) { IsPrisoner = true, WoundedCount = 694 });
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Dismiss, prisoners, 694, 694 wounded: Looter, 694", source.TextAt(0));
+
+            screen.OtherPartyNameLbl = "Ablegen";
+            screen.PrisonersLabel = "Gefangene";
+            Assert.Equal("Ablegen, gefangene, 694, 694 wounded: Looter, 694", source.TextAt(0));
+        }
+
+        /// <summary>
+        /// For an alley of yours the game forgets to hand its name on, so the screen writes
+        /// "Dismiss" there too, over troops that stay in the alley
+        /// (PartyScreenHelper.OpenScreenForManagingAlley, read from the game's code, v1.5.7).
+        /// Only one kind is shown then, and the screen's word for it says what is there.
+        /// </summary>
+        [Fact]
+        public void WhereTheScreenHasOneKindAndNoName_TheKindIsTheName()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            screen.ArePrisonersRelevantOnCurrentMode = false;
+            screen.PartyScreenLogic.LeftPartyMembersSizeLimit = 11;
+            screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 5));
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Troops, 5 of 11: Imperial Archer, 5", source.TextAt(0));
+        }
+
+        /// <summary>A word that the game does not give leaves the mod's own, and never half a name.</summary>
+        [Fact]
+        public void WhereTheScreensWordsAreMissing_TheModsOwnStandIn()
+        {
+            FakePartyScreen screen = Beside(string.Empty, YourTroops());
+            screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 4));
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            Assert.Equal(new[] { "Their troops, 5: Sea Raider, 5", "Their prisoners, 4: Looter, 4" }, Rows(source));
+
+            screen.OtherPartyNameLbl = "Phasos's Party";
+            screen.PrisonersLabel = string.Empty;
+            Assert.Equal(new[] { "Phasos's Party, troops, 5: Sea Raider, 5", "Their prisoners, 4: Looter, 4" }, Rows(source));
+        }
+
+        /// <summary>The names are read live, and a row is known by its list: a name that changes while the screen is open loses nobody's place.</summary>
+        [Fact]
+        public void WhenTheSidesNameChanges_TheCursorKeepsItsTroop()
+        {
+            FakePartyScreen screen = Beside("Garrison of Poros", YourTroops(("Main Hero", 1)));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 5));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Recruit", 6));
+            screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 150;
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+
+            Assert.True(navigator.TryFocusIndex(1));
+            screen.OtherPartyNameLbl = "Garrison of Ortysia";
+            Assert.Equal("Imperial Recruit, 6, 2 of 4", navigator.ReadCurrent());
+
+            Assert.Equal("Garrison of Ortysia, prisoners, 0 of 150, heading, 3 of 4", navigator.MoveNext());
+            screen.OtherPartyNameLbl = "Garrison of Poros";
+            Assert.Equal("Garrison of Poros, prisoners, 0 of 150, heading, 3 of 4", navigator.ReadCurrent());
+        }
+
+        /// <summary>The opening names the other side, as a trade's does, and leaves out one that is nobody's: "Dismiss" there would sound like an order.</summary>
+        [Fact]
+        public void TheOpeningNamesTheOtherSide_WhereItIsSomebodys()
+        {
+            const string AndOn = "Up and down browse all rosters. Space moves one to the other side. ";
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            Assert.StartsWith("Party. " + AndOn, new ScreenInPlay(Descriptor(), screen, Log).Opening[0]);
+
+            screen.PartyScreenLogic.LeftPartyName = new FakeTextObject("Prisoners of Poros");
+            screen.OtherPartyNameLbl = "Prisoners of Poros";
+            Assert.StartsWith("Party. Prisoners of Poros. " + AndOn, new ScreenInPlay(Descriptor(), screen, Log).Opening[0]);
+
+            Beside("Garrison of Poros", screen);
+            Assert.StartsWith("Party. Garrison of Poros. " + AndOn, new ScreenInPlay(Descriptor(), screen, Log).Opening[0]);
         }
 
         /// <summary>

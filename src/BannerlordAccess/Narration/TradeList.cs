@@ -150,7 +150,7 @@ namespace BannerlordAccess.Narration
             var theirs = VisibleItems("LeftItemListVM");
             string owner = Text(_viewModel, "LeftInventoryOwnerName");
             rows.Add(PanelRow.Heading(
-                () => $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} {(theirs.Count == 1 ? "item" : "items")}",
+                () => $"{(owner.Length > 0 ? owner : "The other side")}: {theirs.Count} {(theirs.Count == 1 ? "item" : "items")}",
                 identity: "theirs"));
             foreach (object item in theirs)
             {
@@ -302,7 +302,7 @@ namespace BannerlordAccess.Narration
         {
             if (!theirSide && !SideHas("LeftItemListVM", Text(item, "ItemDescription")))
             {
-                return "They have none.";
+                return "None on the other side.";
             }
 
             return Step(item, theirSide, "ExecuteBuySingle");

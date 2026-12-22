@@ -790,7 +790,8 @@ colour and nothing extra is spoken.
 - Right always moves one item toward you, from their row, or from your own row when they
   stock that item too. It reads the row again, with the new number.
 - Left always gives one back, from your row, or on their row one that you took. If the
-  other side is out, or you have none to give, the row says so instead.
+  other side is out, Right says "None on the other side." If you have none to give, Left
+  says "You have none to give back."
 - A row that reads "disabled" is one the game moves neither way, such as anything but
   trade goods in a warehouse: "Hunting Bow, disabled: This item cannot be traded or
   discarded". The screen shows no count and no price on it. Space, Left and Right say the
@@ -1408,13 +1409,22 @@ end.
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and
-rescued troops) reads all four rosters as one list: their troops, their prisoners, your
-troops, your prisoners, each section announced as you reach it. Its first row says how
-many are in it, of how many it has room for, and how many of them are wounded: "Your
-troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets no limit, you hear the
-number alone. An empty roster that has room in it is a heading: "Your prisoners, 0 of
-10". A roster that the screen does not show is not read either: there are no prisoners
-where you give troops to a garrison, and no troops where you only sell prisoners.
+rescued troops) reads all four rosters as one list: the other side's troops and
+prisoners, then your troops and your prisoners, each section announced as you reach it.
+Its first row says how many are in it, of how many it has room for, and how many of them
+are wounded: "Your troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets no
+limit, you hear the number alone. An empty roster that has room in it is a heading:
+"Your prisoners, 0 of 10". A roster that the screen does not show is not read either:
+there are no prisoners where you give troops to a garrison, and no troops where you only
+sell prisoners.
+
+The other side has the name that the screen writes over it, and the opening says it:
+"Party. Garrison of Poros." Its list begins with that name: "Garrison of Poros, 511 of
+695, 34 wounded: Imperial Archer, 40". Where the screen shows troops and prisoners, you
+hear which: "Phasos, prisoners, 12". After a battle, and on the screen that you open with
+P, the other side is nobody's. The screen calls it "Dismiss", because you let go whoever
+stays there: "Dismiss, prisoners, 694, 694 wounded". The people you leave in an alley of
+yours are just "Troops, 5 of 11".
 
 Space moves one member of the focused stack to the other side and says who went: "Moved
 one Imperial Archer." A hero goes by name: "Moved Gudra." With Shift held it moves five,
@@ -1431,9 +1441,9 @@ troops from the other side, and E gives all of yours. A and D do the same with t
 prisoners. They move as many as there is room for: "All troops taken. Yours: 47.", or
 "15 troops taken, 3 left. Yours: 60." You yourself always stay.
 
-Careful with E on the screen that you open with P. The other side there is the troops you
-let go. E sends your whole party away: "All troops given. Yours: 1." Enter then lets them
-go for good, without asking. Q takes them back, and Escape cancels everything.
+Careful with E on the screen that you open with P. The other side there, "Dismiss", is the
+troops you let go. E sends your whole party away: "All troops given. Yours: 1." Enter then
+lets them go for good, without asking. Q takes them back, and Escape cancels everything.
 
 U upgrades or recruits, as described below. The game's modifiers count for it too: U
 takes one, Shift plus U up to five, and Ctrl plus U all that are ready.

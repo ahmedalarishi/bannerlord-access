@@ -16,17 +16,21 @@ namespace BannerlordAccess.Narration
         {
             // The party screen (movie 'PartyScreen'): troop and prisoner management,
             // including the post-battle "take prisoners and rescued troops" flow. All
-            // four rosters browse as one list with section labels; Space moves one of
-            // the focused stack across, five with Shift and all of it with Ctrl. U
-            // upgrades one of the focused troop (or recruits a recruitable prisoner),
-            // with the same two modifiers; Period reads the upgrade paths.
+            // four rosters browse as one list, the other side's under the name the screen
+            // writes over it (round 158); Space moves one of the focused stack across,
+            // five with Shift and all of it with Ctrl. U upgrades one of the focused
+            // troop (or recruits a recruitable prisoner), with the same two modifiers;
+            // Period reads the upgrade paths.
             // Enter (Done) and Escape (Cancel) stay native — the leave-behind
             // confirmation dialog already narrates.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM",
                 new ScreenDescriptor("Party")
                 {
-                    AttachHint = "Up and down browse all rosters. Space moves one to the other side. "
+                    // Whose the other side is leads, as in a trade.
+                    DynamicAttachHint = (viewModel, log) =>
+                        (new PartyList(viewModel, log).OtherSide() is { Length: > 0 } side ? $"{side}. " : string.Empty)
+                        + "Up and down browse all rosters. Space moves one to the other side. "
                         + "Left and Right preview a troop's upgrade paths, U upgrades along the "
                         + "previewed path, or recruits one prisoner when the row says "
                         + "recruitable now. Period reads upgrade costs, "
