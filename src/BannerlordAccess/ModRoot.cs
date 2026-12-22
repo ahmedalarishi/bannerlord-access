@@ -84,7 +84,7 @@ namespace BannerlordAccess
 
         /// <summary>The options screen's Controls tab: the options check start reads it.</summary>
         private readonly ControlsTab _controls;
-        private readonly ModOptionsHotkeys _modOptionsHotkeys;
+        private readonly OwnScreenHotkeys _modOptionsHotkeys;
         private readonly EngineConsoleWatch _engineConsoleWatch;
         private readonly ConsoleWindow _console;
         private readonly ConsoleHotkeys _consoleHotkeys;
@@ -415,7 +415,7 @@ namespace BannerlordAccess
                     : _console!.IsUp ? ScreenRefusals.TheConsoleIsOpen
                     : null,
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
-            _modOptionsHotkeys = new ModOptionsHotkeys(Keys, _modOptions);
+            _modOptionsHotkeys = new OwnScreenHotkeys(Keys, _modOptions, AnywhereActions.Options);
 
             // The console (round 149): Alt plus Tilde, the game's own key for it. The engine
             // opens its silent window for that key and hides the keys from the game. The watch

@@ -76,7 +76,7 @@ namespace BannerlordAccess.Hooks
 
         public bool HasKeyboard => _holder != null && ScreenManager.FocusedLayer == _holder.Layer;
 
-        public bool TryTake(out string? refusal)
+        public bool TryTake(string screen, out string? refusal)
         {
             refusal = null;
             if (_holder != null)
@@ -91,7 +91,7 @@ namespace BannerlordAccess.Hooks
                 // idle by the pause, and the load would stand still until the screen closed.
                 if (ScreenManager.TopScreen == null || TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive)
                 {
-                    refusal = ScreenRefusals.TheGameIsLoading("The options");
+                    refusal = ScreenRefusals.TheGameIsLoading(screen);
                     return false;
                 }
 
@@ -128,7 +128,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 Release();
-                refusal = ScreenRefusals.CannotOpenNow("The options");
+                refusal = ScreenRefusals.CannotOpenNow(screen);
                 return false;
             }
         }

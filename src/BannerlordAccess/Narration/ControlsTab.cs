@@ -37,6 +37,9 @@ namespace BannerlordAccess.Narration
         private readonly KeyBindings _bindings;
         private readonly KeyModes _modes;
         private readonly KeyCapture _capture;
+
+        /// <summary>The question that awaits Enter or Escape, while one does.</summary>
+        private readonly KeyQuestion _question;
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
         private readonly Action<KeyChoices>? _save;
@@ -50,9 +53,6 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The key of the game's a new key is waited for, while one is.</summary>
         private GameKeyOption? _choosingForTheGame;
-
-        /// <summary>A question that awaits Enter or Escape, while one does.</summary>
-        private Question? _asked;
 
         /// <param name="modes">The modes the key tables are read with: they all rest while a key is chosen.</param>
         /// <param name="keyboard">The keyboard, where the key is waited for.</param>
@@ -68,6 +68,7 @@ namespace BannerlordAccess.Narration
             _bindings = bindings ?? throw new ArgumentNullException(nameof(bindings));
             _modes = modes ?? throw new ArgumentNullException(nameof(modes));
             _capture = new KeyCapture(keyboard ?? throw new ArgumentNullException(nameof(keyboard)));
+            _question = new KeyQuestion(keyboard, modes);
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _save = save;
@@ -89,7 +90,7 @@ namespace BannerlordAccess.Narration
         internal string TurnedTo => "Enter or Space chooses a new key.";
 
         /// <summary>Whether a key is waited for, or the answer to a question: then no other key of the mod acts.</summary>
-        internal bool IsChoosing => _choosingFor != null || _choosingForTheGame != null || _asked != null;
+        internal bool IsChoosing => _choosingFor != null || _choosingForTheGame != null || _question.IsAsked;
 
         /// <summary>A row for each slot, with a heading where a new place or mode begins, then the game's keys, and last the row that puts every key back.</summary>
         internal IEnumerable<PanelRow> Rows()
@@ -146,7 +147,7 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>One frame: the key waited for, once it is pressed.</summary>
+        /// <summary>One frame: the key waited for, or the answer, once a key is pressed.</summary>
         internal void Tick()
         {
             if (!IsChoosing)
@@ -156,19 +157,19 @@ namespace BannerlordAccess.Narration
 
             try
             {
-                KeyChord? pressed = _capture.Tick();
-                if (pressed is KeyChord key)
+                string? answer = _question.IsAsked ? _question.Tick()
+                    : !(_capture.Tick() is KeyChord key) ? null
+                    : _choosingFor is KeySlot slot ? Judge(slot, key)
+                    : Judge(_choosingForTheGame!.Value, key);
+                if (answer != null)
                 {
-                    string answer = _asked is Question asked ? Answer(asked, key)
-                        : _choosingFor is KeySlot slot ? Judge(slot, key)
-                        : Judge(_choosingForTheGame!.Value, key);
                     _speech.Announce(answer, AnnouncementPriority.Interrupt);
                 }
             }
             catch (Exception exception)
             {
                 // The keys must never stay at rest: whatever failed, they act again.
-                _log.Error($"A key of the Controls tab could not be chosen or put back ({_asked?.What ?? _choosingFor?.Id ?? _choosingForTheGame?.Id.ToString()}); every key acts as before.", exception);
+                _log.Error($"A key of the Controls tab could not be chosen or put back ({_question.About ?? _choosingFor?.Id ?? _choosingForTheGame?.Id.ToString()}); every key acts as before.", exception);
                 Stop();
                 _speech.Announce(KeyChoiceWords.Failed, AnnouncementPriority.Interrupt);
             }
@@ -179,7 +180,7 @@ namespace BannerlordAccess.Narration
         {
             _choosingFor = null;
             _choosingForTheGame = null;
-            _asked = null;
+            _question.Stop();
             _capture.Stop();
             _modes.IsChoosingAKey = false;
         }
@@ -189,7 +190,6 @@ namespace BannerlordAccess.Narration
         {
             _choosingFor = slot;
             _choosingForTheGame = null;
-            _asked = null;
             _capture.Start();
             _modes.IsChoosingAKey = true;
             return KeyChoiceWords.Prompt(slot);
@@ -206,11 +206,11 @@ namespace BannerlordAccess.Narration
             KeyChoiceVerdict verdict = KeyChoiceRules.Judge(_bindings, slot, slot.Defaults[0]);
             return verdict.Losing.Count == 0
                 ? Hold(verdict)
-                : Ask(new Question(
+                : Ask(
                     slot.Id + " put back",
                     KeyChoiceWords.PutBackQuestion(verdict, _bindings.Of),
                     () => Hold(verdict),
-                    () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot))));
+                    () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot)));
         }
 
         /// <summary>The row before Close: every key's default back, the game's keyboard keys too, once Enter says so.</summary>
@@ -221,7 +221,7 @@ namespace BannerlordAccess.Narration
                 return KeyChoiceWords.AllAtTheirDefaults;
             }
 
-            return Ask(new Question(
+            return Ask(
                 "every key put back",
                 KeyChoiceWords.PutAllQuestion,
                 () =>
@@ -243,7 +243,7 @@ namespace BannerlordAccess.Narration
 
                     return (putBack < moved.Count ? KeyChoiceWords.AllPutBack + " " + GameKeyChoiceWords.NotTaken : KeyChoiceWords.AllPutBack) + unsaved;
                 },
-                () => KeyChoiceWords.NothingPutBack));
+                () => KeyChoiceWords.NothingPutBack);
         }
 
         /// <summary>The game's keys whose keyboard key is not the one they start with.</summary>
@@ -253,7 +253,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The key pressed for the slot, as the rules judge it.</summary>
         private string Judge(KeySlot slot, KeyChord pressed)
         {
-            if (IsKeyOf(ScreenActions.Back, pressed))
+            if (KeyQuestion.IsKeyOf(ScreenActions.Back, pressed))
             {
                 Stop();
                 return KeyChoiceWords.Cancelled(slot, _bindings.Of(slot));
@@ -280,41 +280,19 @@ namespace BannerlordAccess.Narration
             string question = verdict.PutsTheKeysBack
                 ? KeyChoiceWords.PutBackQuestion(verdict, _bindings.Of)
                 : KeyChoiceWords.Question(verdict, _gameName);
-            return Ask(new Question(
+            return Ask(
                 slot.Id + "=" + verdict.Chord,
                 question,
                 () => Hold(verdict),
-                () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot))));
+                () => KeyChoiceWords.Cancelled(slot, _bindings.Of(slot)));
         }
 
-        /// <summary>A question that Enter or Escape answers: every key rests until then.</summary>
-        private string Ask(Question question)
+        /// <summary>A question that Enter or Escape answers: no key is waited for any longer.</summary>
+        private string Ask(string about, string words, Func<string> yes, Func<string> no)
         {
             _choosingFor = null;
             _choosingForTheGame = null;
-            _asked = question;
-            _capture.Start();
-            _modes.IsChoosingAKey = true;
-            return question.Words;
-        }
-
-        /// <summary>The key pressed at a question: Enter says yes, Escape no, and any other says the question again.</summary>
-        private string Answer(Question asked, KeyChord pressed)
-        {
-            if (IsKeyOf(ScreenActions.Confirm, pressed))
-            {
-                Stop();
-                return asked.Yes();
-            }
-
-            if (IsKeyOf(ScreenActions.Back, pressed))
-            {
-                Stop();
-                return asked.No();
-            }
-
-            _capture.Start();
-            return asked.Words;
+            return _question.Ask(about, words, yes, no);
         }
 
         private string Hold(KeyChoiceVerdict verdict)
@@ -397,7 +375,6 @@ namespace BannerlordAccess.Narration
 
             _choosingFor = null;
             _choosingForTheGame = option;
-            _asked = null;
             _capture.Start();
             _modes.IsChoosingAKey = true;
             return GameKeyChoiceWords.Prompt(_gameKeyName(option.Id));
@@ -422,7 +399,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The key pressed for a key of the game's, as the rules judge it.</summary>
         private string Judge(GameKeyOption option, KeyChord pressed)
         {
-            if (IsKeyOf(ScreenActions.Back, pressed))
+            if (KeyQuestion.IsKeyOf(ScreenActions.Back, pressed))
             {
                 Stop();
                 return GameKeyChoiceWords.Cancelled(RowOf(option));
@@ -462,11 +439,11 @@ namespace BannerlordAccess.Narration
             }
 
             string? partner = verdict.Partner is GameKeyOption other ? _gameKeyName(other.Id) : null;
-            return Ask(new Question(
+            return Ask(
                 option.Id + "=" + verdict.Chord,
                 GameKeyChoiceWords.Question(key, _gameKeyName(option.Id), verdict.PutsBack, partner, KeyName(verdict.Before), verdict.Losing, SetOff(verdict)),
                 () => HoldTheGames(verdict),
-                () => GameKeyChoiceWords.Cancelled(RowOf(option))));
+                () => GameKeyChoiceWords.Cancelled(RowOf(option)));
         }
 
         /// <summary>What the question says of each key of the game's that a Shift or a Ctrl alone would set off, in the verdict's order.</summary>
@@ -520,9 +497,6 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
-        /// <summary>Whether the key pressed is one of the action's, whatever was held with it: the question's Enter and Escape are the screens' own.</summary>
-        private static bool IsKeyOf(KeyAction action, KeyChord pressed) => action.Defaults.Any(chord => chord.Key == pressed.Key);
-
         /// <summary>The item of a row of the game's own keys: Period reads its explanation (ModOptionsScreen).</summary>
         internal sealed class TheGamesKey
         {
@@ -537,26 +511,6 @@ namespace BannerlordAccess.Narration
             internal GameKeyOption Option { get; }
 
             internal string Explain() => _explain();
-        }
-
-        /// <summary>A question of the tab: what it is about, for the log; what is said; and what Enter and Escape do.</summary>
-        private sealed class Question
-        {
-            internal Question(string what, string words, Func<string> yes, Func<string> no)
-            {
-                What = what;
-                Words = words;
-                Yes = yes;
-                No = no;
-            }
-
-            internal string What { get; }
-
-            internal string Words { get; }
-
-            internal Func<string> Yes { get; }
-
-            internal Func<string> No { get; }
         }
     }
 }

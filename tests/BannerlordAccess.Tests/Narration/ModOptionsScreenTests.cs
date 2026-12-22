@@ -40,7 +40,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NavigationHotkeys _keys;
         private readonly SettingsStore _store;
         private readonly ModOptionsScreen _screen;
-        private readonly ModOptionsHotkeys _optionKeys;
+        private readonly OwnScreenHotkeys _optionKeys;
         private string _file = string.Empty;
         private string? _refuseToOpen;
 
@@ -187,6 +187,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(_screen.IsOpen);
             Assert.False(_host.IsHeld);
+            Assert.Equal("The options", _host.AskedFor); // the sentence is the game's side's, and names the screen
             Assert.Equal("A dialog of the game is open. Close it first.", LastSpoken);
             Assert.False(_coordinator.HasFocusedNavigation);
         }
@@ -213,6 +214,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, _host.Released);
             Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Error
                 && entry.Message.Contains("could not be shown"));
+        }
+
+        /// <summary>Whatever fails as it closes, the game has its keyboard back, and it is not open any longer.</summary>
+        [Fact]
+        public void IfItCannotBeTakenOffTheStack_ItIsClosed_AndTheKeyboardIsGivenBack()
+        {
+            var log = new LogService(_logSink);
+            var screen = new ModOptionsScreen(
+                _store,
+                new ControlsTab(_bindings, new KeyModes(), _input, _speech, log),
+                _speech,
+                log,
+                _host,
+                _ => { },
+                _ => throw new System.InvalidOperationException("the stack is gone"));
+            screen.Toggle();
+            Assert.True(screen.IsOpen);
+
+            screen.Close();
+
+            Assert.False(screen.IsOpen);
+            Assert.False(_host.IsHeld);
+            Assert.Equal("Options closed.", LastSpoken);
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error
+                && entry.Message.Contains("Taking the options screen off the screen stack failed."));
         }
 
         [Fact]

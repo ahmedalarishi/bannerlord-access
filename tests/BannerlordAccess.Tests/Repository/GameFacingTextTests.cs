@@ -30,9 +30,11 @@ namespace BannerlordAccess.Tests.Repository
         /// and 16 with the order bar's answer where a scene has no orders. Two of the 16 were
         /// in the scene's code and not spoken: a comment after a line of code, and the label
         /// of a summary for the log. 15 since round 149; 14 since round 154, when that
-        /// comment went with its line. When a sentence moves out, lower it here.
+        /// comment went with its line; 12 since round 158, when the modal host was told the
+        /// screen it refuses instead of naming the options in both of its refusals. When a
+        /// sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 14;
+        private const int SentencesLeft = 12;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");

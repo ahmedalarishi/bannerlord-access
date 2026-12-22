@@ -21,12 +21,9 @@ namespace BannerlordAccess.Narration
     /// at once, is spoken, and is written to the settings file by the store. There is no
     /// save step and nothing to cancel: what is heard is what holds.
     ///
-    /// While it is open it has the keyboard to itself, through <see cref="IModalHost"/>.
-    /// It never opens without it, closes if it is ever lost, and gives it back whatever
-    /// way it closes: the three rules that keep a screen of the mod from sitting over a
-    /// game that still listens, and the game from staying deaf or paused after it.
+    /// While it is open it has the keyboard to itself, as every <see cref="OwnScreen"/> has.
     /// </summary>
-    internal sealed class ModOptionsScreen
+    internal sealed class ModOptionsScreen : OwnScreen
     {
         public const string ScreenName = "Bannerlord Access options";
 
@@ -34,16 +31,9 @@ namespace BannerlordAccess.Narration
 
         private readonly SettingsStore _store;
         private readonly ControlsTab _controls;
-        private readonly IScreenReaderService _speech;
         private readonly LogService _log;
-        private readonly IModalHost _host;
-        private readonly Action<ModOptionsScreen> _show;
-        private readonly Action<ModOptionsScreen> _hide;
         private readonly Action<Action<bool>>? _ensureSoundOutput;
         private readonly Action<string>? _playCue;
-        private readonly Func<string?>? _refuseToOpen;
-        private readonly Func<bool>? _isOnTop;
-        private bool _open;
         private string? _soundToPlay;
 
         /// <summary>The tab that shows, by its place in ModOptions.Tabs. It stays while the screen is closed.</summary>
@@ -65,37 +55,26 @@ namespace BannerlordAccess.Narration
             IScreenReaderService speech,
             LogService log,
             IModalHost host,
-            Action<ModOptionsScreen> show,
-            Action<ModOptionsScreen> hide,
+            Action<OwnScreen> show,
+            Action<OwnScreen> hide,
             Action<Action<bool>>? ensureSoundOutput = null,
             Action<string>? playCue = null,
             Func<string?>? refuseToOpen = null,
             Func<bool>? isOnTop = null)
+            : base(speech, log, host, show, hide, refuseToOpen, isOnTop)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _controls = controls ?? throw new ArgumentNullException(nameof(controls));
-            _speech = speech ?? throw new ArgumentNullException(nameof(speech));
-            _log = log ?? throw new ArgumentNullException(nameof(log));
-            _host = host ?? throw new ArgumentNullException(nameof(host));
-            _show = show ?? throw new ArgumentNullException(nameof(show));
-            _hide = hide ?? throw new ArgumentNullException(nameof(hide));
+            _log = log;
             _ensureSoundOutput = ensureSoundOutput;
             _playCue = playCue;
-            _refuseToOpen = refuseToOpen;
-            _isOnTop = isOnTop;
         }
 
-        public bool IsOpen => _open;
+        protected override string NameInTheLog => "options screen";
 
-        /// <summary>
-        /// True once the Close row was chosen: the screen closes as soon as the key that
-        /// chose it is up (the key table sees to it), so that the key does not come up,
-        /// or stay down, in a game that has the keyboard back.
-        /// </summary>
-        public bool CloseAsked { get; private set; }
+        protected override string NameInARefusal => "The options";
 
-        /// <summary>True while it is open and the keyboard is with it: false under a dialog of the game.</summary>
-        public bool HasKeyboard => _open && _host.HasKeyboard;
+        protected override string SaidAsItCloses => ClosedLine;
 
         /// <summary>The keys, said when the screen opens. The heading key is named on a tab that has headings.</summary>
         public string Hint => IsOnTheControls ? _controls.Hint :
@@ -132,113 +111,16 @@ namespace BannerlordAccess.Narration
             };
         }
 
-        /// <summary>The screen's own key: opens it, or closes it.</summary>
-        public void Toggle()
-        {
-            if (_open)
-            {
-                Close();
-                return;
-            }
+        /// <summary>
+        /// What the rows say is what the settings file says now: it may have been edited by
+        /// hand, or written by the setup program, since the game started.
+        /// </summary>
+        protected override void OnOpening() => _store.Refresh();
 
-            string? inTheWay = _refuseToOpen?.Invoke();
-            if (inTheWay != null)
-            {
-                _speech.Announce(inTheWay, AnnouncementPriority.Interrupt);
-                return;
-            }
+        protected override void WhileOpen() => _controls.Tick();
 
-            // The keyboard first: without it there is no screen.
-            if (!_host.TryTake(out string? refusal))
-            {
-                _log.Info("The options screen did not open: " + (refusal ?? "the keyboard could not be taken") + ".");
-                _speech.Announce(refusal ?? ScreenRefusals.CannotOpenNow("The options"), AnnouncementPriority.Interrupt);
-                return;
-            }
-
-            _open = true;
-            try
-            {
-                // What the rows say is what the settings file says now: it may have been
-                // edited by hand, or written by the setup program, since the game started.
-                _store.Refresh();
-                _log.Info("Options screen opened.");
-                _show(this);
-            }
-            catch (Exception exception)
-            {
-                // From here on the keyboard is taken: whatever fails on the way onto the
-                // screen stack, a screen that could not be shown must not keep it.
-                _log.Error("The options screen could not be shown; the keyboard is given back.", exception);
-                _open = false;
-                _host.Release();
-            }
-        }
-
-        public void Close()
-        {
-            Close(AnnouncementPriority.Interrupt);
-        }
-
-        private void Close(AnnouncementPriority priority)
-        {
-            if (!_open)
-            {
-                return;
-            }
-
-            CloseAsked = false;
-
-            // A key that was being chosen is no longer: the mod's keys act again.
-            _controls.Stop();
-            _speech.Announce(ClosedLine, priority);
-            try
-            {
-                // Taken off the stack while it still counts as open, so that the screen
-                // underneath says its name again (the hearing quiz's lesson, round 106).
-                _hide(this);
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Taking the options screen off the screen stack failed.", exception);
-            }
-            finally
-            {
-                // Whatever happened above: the keyboard goes back to the game.
-                _open = false;
-                _host.Release();
-                _log.Info("Options screen closed.");
-            }
-        }
-
-        /// <summary>One frame of the game. While open, the keyboard is kept; a keyboard lost for good closes the screen.</summary>
-        public void Tick()
-        {
-            if (!_open)
-            {
-                return;
-            }
-
-            if (!_host.Keep())
-            {
-                _log.Warn("The options screen lost the keyboard and closes, so that it does not sit over a game that listens.");
-                Close();
-                return;
-            }
-
-            // The game brought up a screen of its own (on the campaign map its pause menu
-            // opens by itself when the game's window loses focus). The mod's screen goes,
-            // so that there is one screen and the keys are that screen's. Said without
-            // cutting off what the game's screen says about itself.
-            if (_isOnTop != null && !_isOnTop())
-            {
-                _log.Info("Something of the game's came up over the options screen: it closes and leaves the keys to the game.");
-                Close(AnnouncementPriority.Normal);
-                return;
-            }
-
-            _controls.Tick();
-        }
+        /// <summary>A key that was being chosen is no longer: the mod's keys act again.</summary>
+        protected override void OnClosing() => _controls.Stop();
 
         /// <summary>What Period reads for an option: a key it names is the player's.</summary>
         internal static string Explain(ModOption option, KeyBindings keys)
@@ -279,7 +161,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(RowFor(option));
             }
 
-            rows.Add(new PanelRow(() => "Close", activate: () => CloseAsked = true));
+            rows.Add(new PanelRow(() => "Close", activate: AskToClose));
             return rows;
         }
 
@@ -355,7 +237,7 @@ namespace BannerlordAccess.Narration
                 {
                     string? latest = _soundToPlay;
                     _soundToPlay = null;
-                    if (!opened || latest == null || !_open)
+                    if (!opened || latest == null || !IsOpen)
                     {
                         return;
                     }

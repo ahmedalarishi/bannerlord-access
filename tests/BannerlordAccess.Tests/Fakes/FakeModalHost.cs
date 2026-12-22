@@ -13,6 +13,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int Taken;
 
+        /// <summary>The screen that asked last, as a refusal of the game's side names it.</summary>
+        public string? AskedFor;
+
         public int Released;
 
         public int Kept;
@@ -24,8 +27,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool HasKeyboard => IsHeld && !DialogOnTop;
 
-        public bool TryTake(out string? refusal)
+        public bool TryTake(string screen, out string? refusal)
         {
+            AskedFor = screen;
             refusal = Refuse;
             if (Refuse != null)
             {

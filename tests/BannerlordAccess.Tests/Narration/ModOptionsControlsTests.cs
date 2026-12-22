@@ -36,7 +36,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NarrationCoordinator _coordinator;
         private readonly NavigationHotkeys _keys;
         private readonly ModOptionsScreen _screen;
-        private readonly ModOptionsHotkeys _optionKeys;
+        private readonly OwnScreenHotkeys _optionKeys;
         private string _file = string.Empty;
 
         /// <summary>keys.txt as the tab last wrote it; null before it wrote it.</summary>

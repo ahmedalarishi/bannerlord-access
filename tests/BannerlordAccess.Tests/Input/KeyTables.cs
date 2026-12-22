@@ -78,11 +78,12 @@ namespace BannerlordAccess.Tests.Input
             => new MapLookupHotkeys(
                 screenReader, lookup, travel, reach, Keys(input, modes, bindings: bindings), location, log, openPage ?? (_ => { }));
 
-        internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) => new ModOptionsHotkeys(Keys(input), screen);
+        internal static OwnScreenHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) =>
+            new OwnScreenHotkeys(Keys(input), screen, AnywhereActions.Options);
 
         /// <summary>The same over keys a player chose (round 153), with the modes they are read with.</summary>
-        internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen, KeyBindings bindings, KeyModes modes) =>
-            new ModOptionsHotkeys(Keys(input, modes, bindings: bindings), screen);
+        internal static OwnScreenHotkeys ModOptions(IInputSource input, ModOptionsScreen screen, KeyBindings bindings, KeyModes modes) =>
+            new OwnScreenHotkeys(Keys(input, modes, bindings: bindings), screen, AnywhereActions.Options);
 
         internal static HearingQuizHotkeys HearingQuiz(IInputSource input, HearingQuiz quiz) => new HearingQuizHotkeys(Keys(input), quiz);
 

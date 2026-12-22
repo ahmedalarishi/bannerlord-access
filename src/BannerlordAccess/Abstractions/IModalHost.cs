@@ -30,7 +30,8 @@ namespace BannerlordAccess.Abstractions
         /// Takes the keyboard and the mouse from the game, and pauses a game that is
         /// running. False when it cannot, with a sentence to speak; nothing is held then.
         /// </summary>
-        bool TryTake(out string? refusal);
+        /// <param name="screen">The screen that asks, as the sentence names it, with its article: "The options".</param>
+        bool TryTake(string screen, out string? refusal);
 
         /// <summary>Gives back everything that was taken. Harmless when nothing is held.</summary>
         void Release();

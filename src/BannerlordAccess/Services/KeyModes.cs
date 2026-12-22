@@ -28,9 +28,10 @@ namespace BannerlordAccess.Services
         internal bool IsTyping { get; set; }
 
         /// <summary>
-        /// Whether a player is choosing a key on the Controls tab (round 153): every chord rests
-        /// and none is taken, so that the key they press is the choice and nothing else. The tab
-        /// that asks for a key gives the keys back as it stops asking, whatever way it stops.
+        /// Whether a player is choosing a key on the Controls tab (round 153), or answers a question
+        /// on a screen of the mod's own: every chord rests and none is taken, so that the key they
+        /// press is the choice and nothing else. Who asks for a key gives the keys back as it stops
+        /// asking, whatever way it stops.
         /// </summary>
         internal bool IsChoosingAKey { get; set; }
 
