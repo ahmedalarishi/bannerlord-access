@@ -22,8 +22,18 @@ namespace BannerlordAccess.Narration
         /// <summary>The button's tooltip, which holds the reason while it is grey.</summary>
         public string HintProperty { get; set; } = "DoneHint";
 
+        /// <summary>
+        /// A text of the screen's own that says what to do first, where the button has no tooltip
+        /// (round 160): a child's education asks for a choice. It stands in place of
+        /// <see cref="HintProperty"/>.
+        /// </summary>
+        public string? ReasonProperty { get; set; }
+
         /// <summary>The button's text.</summary>
         public string TextProperty { get; set; } = "DoneText";
+
+        /// <summary>Where the reason is read.</summary>
+        internal string ReasonPath => ReasonProperty ?? HintProperty + ".HintText";
 
         /// <summary>
         /// What Enter has to say now: the game's reason, or, where the game gives none, the
@@ -54,6 +64,6 @@ namespace BannerlordAccess.Narration
             && !ReflectionAccess.ReadProperty<bool>(viewModel, CoveredProperty, log);
 
         private string? Reason(object viewModel, LogService log) =>
-            ReflectionAccess.ReadPropertyAsText(viewModel, HintProperty + ".HintText", log);
+            ReflectionAccess.ReadPropertyAsText(viewModel, ReasonPath, log);
     }
 }

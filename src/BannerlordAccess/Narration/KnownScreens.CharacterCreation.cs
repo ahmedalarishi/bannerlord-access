@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace BannerlordAccess.Narration
 {
     /// <summary>
@@ -9,39 +5,6 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>
-        /// What F1 and F4 read on the steps of the story and on the review (round 150): the panel
-        /// that adds up the choices. Read from the game's code, v1.5.7
-        /// (CharacterCreationGainedPropertiesVM and its items, with the prefab
-        /// CharacterCreationGainedProperties): an attribute's text is the game's own, its name
-        /// and its sum; a skill shows one mark under its icon for each focus point; the skills
-        /// of no attribute stand after the others.
-        /// </summary>
-        private static string? ChoicesPanel(object stage, Services.LogService log)
-        {
-            object? panel = ReflectionAccess.ReadProperty<object>(stage, "GainedPropertiesController", log);
-            if (panel == null)
-            {
-                return null;
-            }
-
-            var attributes = new List<string>();
-            var skills = new List<object>();
-            foreach (object group in ReflectionAccess.ReadList(panel, "GainGroups", log))
-            {
-                attributes.Add(ReflectionAccess.ReadPropertyAsText(group, "Attribute.NameText", log) ?? string.Empty);
-                skills.AddRange(ReflectionAccess.ReadList(group, "Skills", log));
-            }
-
-            skills.AddRange(ReflectionAccess.ReadList(panel, "OtherSkills", log));
-            return Services.ChoicesPanelWords.Compose(
-                attributes,
-                skills.Select(skill => (
-                        ReflectionAccess.ReadPropertyAsText(skill, "SkillObj.Name", log) ?? string.Empty,
-                        ReflectionAccess.ReadList(skill, "FocusPointGainList", log).Count))
-                    .ToList());
-        }
-
         /// <summary>Campaign character creation: the culture, story, clan naming, review, and options stages.</summary>
         /// <param name="names">The game's dialog for a name: the hero's on the review, the clan's on its stage (round 150).</param>
         private static void RegisterCharacterCreation(ScreenDescriptorRegistry registry, Abstractions.INameDialog names)
@@ -97,7 +60,7 @@ namespace BannerlordAccess.Narration
                     ItemDetailProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
-                    ScreenSummary = ChoicesPanel,
+                    ScreenSummary = ChoicesPanel.OfTheHero,
                 });
 
             // Clan naming stage: the clan's name is a row, and Space on it opens the game's
@@ -131,7 +94,7 @@ namespace BannerlordAccess.Narration
                     ItemActivateAnnounceProperties = new[] { "Description" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
-                    ScreenSummary = ChoicesPanel,
+                    ScreenSummary = ChoicesPanel.OfTheHero,
                 });
 
             // The campaign options stage, the last of character creation (round 133): the same

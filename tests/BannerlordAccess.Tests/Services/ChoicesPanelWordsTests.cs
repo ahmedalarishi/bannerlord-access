@@ -1,17 +1,23 @@
-using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// The line of character creation's panel that adds up the choices (round 150): the
-    /// attributes in the game's words, then the skills that have focus points.
+    /// The line of the panel that adds up the choices, in character creation (round 150) and in a
+    /// child's education (round 160): the attributes in the game's words, then the skills that
+    /// have points of their own, then those that have focus points.
     /// </summary>
     public class ChoicesPanelWordsTests
     {
-        private static string? Compose(string[] attributes, params (string Skill, int Points)[] focus) =>
-            ChoicesPanelWords.Compose(attributes, focus);
+        private static readonly (string, int, bool)[] None = new (string, int, bool)[0];
+
+        /// <summary>The panel as character creation has it: no numbers of the skills, and no mark said.</summary>
+        private static string? Compose(string[] attributes, params (string Skill, int Points)[] focus) => ChoicesPanelWords.Compose(
+            attributes.Select(attribute => (attribute, false)).ToArray(),
+            None,
+            focus.Select(skill => (skill.Skill, skill.Points, false)).ToArray());
 
         [Fact]
         public void The_attributes_come_first_then_each_skill_with_its_focus_points()
@@ -37,7 +43,38 @@ namespace BannerlordAccess.Tests.Services
         public void A_panel_with_nothing_in_it_says_nothing()
         {
             Assert.Null(Compose(new string[0]));
-            Assert.Null(ChoicesPanelWords.Compose(new List<string>(), new List<(string, int)> { ("Charm", 0) }));
+            Assert.Null(Compose(new string[0], ("Charm", 0)));
+        }
+
+        /// <summary>The numbers under the icons of the skills, which only a child's education shows. A 0 stands under every icon that has none yet.</summary>
+        [Fact]
+        public void The_skills_own_points_stand_before_the_focus_points()
+        {
+            Assert.Equal(
+                "Social: 3. Skill points: Charm 15, Leadership 30. Focus points: Leadership 2.",
+                ChoicesPanelWords.Compose(
+                    new[] { ("Social: 3", false) },
+                    new[] { ("Charm", 15, false), ("Leadership", 30, false), ("Trade", 0, false) },
+                    new[] { ("Charm", 0, false), ("Leadership", 2, false), ("Trade", 0, false) }));
+        }
+
+        /// <summary>The screen marks with an arrow what a choice has raised: an attribute, a skill's number and its focus points, each by itself.</summary>
+        [Fact]
+        public void What_the_screen_marks_as_increased_says_so()
+        {
+            Assert.Equal(
+                "Vigor: 2, Social: 3 increased. Skill points: Charm 15, Leadership 30 increased. Focus points: Charm 5 increased, Leadership 5.",
+                ChoicesPanelWords.Compose(
+                    new[] { ("Vigor: 2", false), ("Social: 3 ", true) },
+                    new[] { ("Charm", 15, false), ("Leadership", 30, true) },
+                    new[] { ("Charm", 5, true), ("Leadership", 5, false) }));
+        }
+
+        /// <summary>A part without a text says nothing, marked or not.</summary>
+        [Fact]
+        public void A_mark_alone_is_nothing_to_say()
+        {
+            Assert.Null(ChoicesPanelWords.Compose(new[] { (" ", true) }, new[] { ("Charm", 0, true) }, new[] { (" ", 1, true) }));
         }
     }
 }

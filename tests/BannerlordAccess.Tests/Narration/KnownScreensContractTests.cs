@@ -333,7 +333,7 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.DoneButton?.EnabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.DisabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.CoveredProperty, "Done button's popup", Missing);
-            CheckPath(host, descriptor.DoneButton?.HintProperty, "Done button's hint", Missing);
+            CheckPath(host, descriptor.DoneButton?.ReasonPath, "Done button's reason", Missing);
             CheckPath(host, descriptor.DoneButton?.TextProperty, "Done button's text", Missing);
             if (descriptor.OverlayQuestion is { } question)
             {

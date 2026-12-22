@@ -23,6 +23,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHint DoneHint { get; } = new FakeHint("You don't have enough money.");
 
+            public string ChooseText { get; set; } = "Choose a Talent";
+
             public FakeScreen? Inner { get; set; }
         }
 
@@ -66,6 +68,19 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Done, disabled", done.Refusal(_screen, Log));
             Assert.Equal("Enter confirms.", done.HintWithReason("Enter confirms.", _screen, Log));
+        }
+
+        /// <summary>Round 160: a child's education asks for a choice on the screen itself, and its button has no tooltip.</summary>
+        [Fact]
+        public void AReasonThatStandsOnTheScreen_IsSaidInPlaceOfATooltips()
+        {
+            var done = new DoneButton { EnabledProperty = "IsDoneEnabled", ReasonProperty = "ChooseText" };
+
+            Assert.Equal("Choose a Talent", done.Refusal(_screen, Log));
+            _screen.ChooseText = string.Empty;
+            Assert.Equal("Done, disabled", done.Refusal(_screen, Log));
+            _screen.IsDoneEnabled = true;
+            Assert.Null(done.Refusal(_screen, Log));
         }
 
         /// <summary>While one of the game's popups lies over the screen, Enter closes the popup and has nothing to do with Done.</summary>

@@ -70,6 +70,7 @@ namespace BannerlordAccess.Narration
             RegisterClan(registry);
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
+            RegisterEducation(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
             RegisterCampaign(registry, keys, readSiege, notices, keepsTheMapTurn);

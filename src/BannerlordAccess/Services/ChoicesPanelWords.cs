@@ -4,25 +4,46 @@ using System.Linq;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// The line of character creation's panel that adds up the choices (round 150), which F1
-    /// and F4 read there: the attributes in the game's words, "Social: 6", then each skill that
-    /// has focus points, as many as the screen shows marks under its icon. A skill without
-    /// any is left out: its marks are empty frames.
+    /// The line of the panel that adds up the choices, which F1 reads: in character creation
+    /// (round 150, F4 as well) and in a child's education (round 160). The attributes in the
+    /// game's words, "Social: 6", then the skills by what they have: points of their own, and
+    /// focus points, as many as the screen shows marks under the icon. A skill without any is left
+    /// out: its marks are empty frames, and its number is 0.
     /// </summary>
     internal static class ChoicesPanelWords
     {
         /// <summary>The game's word for the marks, "Focus Point", as its choices name them.</summary>
         internal const string FocusPoints = "Focus points";
 
+        /// <summary>Its word for the number under a skill's icon: a choice "gains 15 Skill Points".</summary>
+        internal const string SkillPoints = "Skill points";
+
+        /// <summary>Its word for what the screen marks with an arrow: "Social is increased by 1."</summary>
+        internal const string Increased = "increased";
+
         /// <summary>The line; null where the panel has nothing to say.</summary>
-        internal static string? Compose(IReadOnlyList<string> attributes, IReadOnlyList<(string Skill, int Points)> focus)
+        /// <param name="attributes">Each attribute's text, and whether the screen marks it as increased.</param>
+        /// <param name="values">Each skill's own number; none where the panel shows no such numbers.</param>
+        /// <param name="focus">How many marks each skill has for its focus points.</param>
+        internal static string? Compose(
+            IReadOnlyList<(string Text, bool IsIncreased)> attributes,
+            IReadOnlyList<(string Skill, int Points, bool IsIncreased)> values,
+            IReadOnlyList<(string Skill, int Points, bool IsIncreased)> focus)
         {
-            string values = string.Join(", ", attributes.Select(attribute => attribute.Trim()).Where(attribute => attribute.Length > 0));
-            string points = string.Join(", ", focus
-                .Where(skill => skill.Points > 0 && skill.Skill.Trim().Length > 0)
-                .Select(skill => $"{skill.Skill.Trim()} {skill.Points}"));
-            string line = Sentences.Join(new[] { values, points.Length == 0 ? string.Empty : LabelValue.Join(FocusPoints, points) });
+            string line = Sentences.Join(new[] { Listed(attributes), Points(SkillPoints, values), Points(FocusPoints, focus) });
             return line.Length == 0 ? null : Sentences.Finish(line);
         }
+
+        private static string Points(string kind, IReadOnlyList<(string Skill, int Points, bool IsIncreased)> skills)
+        {
+            string listed = Listed(skills
+                .Where(skill => skill.Points > 0 && skill.Skill.Trim().Length > 0)
+                .Select(skill => ($"{skill.Skill.Trim()} {skill.Points}", skill.IsIncreased)));
+            return listed.Length == 0 ? string.Empty : LabelValue.Join(kind, listed);
+        }
+
+        private static string Listed(IEnumerable<(string Text, bool IsIncreased)> parts) => string.Join(", ", parts
+            .Where(part => part.Text.Trim().Length > 0)
+            .Select(part => part.IsIncreased ? $"{part.Text.Trim()} {Increased}" : part.Text.Trim()));
     }
 }

@@ -527,6 +527,29 @@ and says it, as the dice beside the name does. Then your choices: Up and Down br
 and Space reads the details of one. Enter continues to the campaign options, the last
 stage, and Enter there starts the campaign. Escape goes back.
 
+## A child's education
+
+At the ages of 2, 5, 8, 11, 14 and 16 the game asks you to guide a child of your clan. The
+notice on the map is "Child Education". Slash opens the list of the notices, and Space on
+this one opens the education.
+
+Each age has three pages and a summary, much like the steps of your own story. A page says
+the time of life, its text, and what it asks for, such as "Early Childhood. Ira is now old
+enough to play independently with the other children... Choose a Talent". Up and Down browse
+the options. Space chooses one and reads its text and what it gives: "Leadership gains 1
+Focus Point and 15 Skill Points. Social is increased by 1." You can choose another one as
+long as you are on the page.
+
+Enter goes on to the next page. Before you have chosen it says what the page asks for. The
+third page has only one option, and the game has chosen it already: you hear its text and
+what it gives, and Enter goes on. The summary has a row for each page with what it gave.
+Enter is "Done" there, and only then does the child get it all.
+
+F1 reads the panel beside the page: the child's attributes, then the skills with points,
+then the focus points. What the choice on the page has raised says "increased", where the
+screen shows an arrow: "Social: 3 increased. Skill points: Leadership 15 increased. Focus
+points: Leadership 1 increased." On the summary that is everything the pages gave.
+
 ## Missions: moving through the 3D world
 
 Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.
@@ -2474,7 +2497,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices.
+- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has.
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.

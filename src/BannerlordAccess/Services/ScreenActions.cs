@@ -63,12 +63,12 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// The smithy's key since round 122, the owner's choice there; a key of every screen
-        /// since round 150, when character creation's panel came to be read by it too. A screen
-        /// without such numbers leaves it silent.
+        /// since round 150, when character creation's panel came to be read by it too, and since
+        /// round 160 a child's education. A screen without such numbers leaves it silent.
         /// </summary>
         internal static readonly KeyAction Summary = Here.Mod(
             "Summary", "The screen's numbers",
-            "Reads in one line the numbers the screen shows all the time: the smithy's weapon, and in character creation the panel of your choices.",
+            "Reads in one line the numbers the screen shows all the time: the smithy's weapon, in character creation the panel of your choices, and in a child's education what the child has.",
             Key.F1);
 
         /// <summary>

@@ -74,8 +74,10 @@ namespace BannerlordAccess.Narration
         /// <summary>A word that a row says only while something is so.</summary>
         protected static string? When(bool condition, string words) => condition ? words : null;
 
-        /// <summary>One of several to choose from: its name, and "selected" while it is the chosen one.</summary>
-        protected string Choice(object? row, string namePath) => Listed(Text(row, namePath), When(Is(row, "IsSelected"), RowWords.Selected()));
+        /// <summary>One of several to choose from: its name, and "selected" while it is the chosen one, without the period of its own then.</summary>
+        protected string Choice(object? row, string namePath) => Is(row, "IsSelected")
+            ? Listed(SentenceMarks.TrimFullStops(Text(row, namePath), ' '), RowWords.Selected())
+            : Text(row, namePath);
 
         /// <summary>The words of a row of small pictures, which the mouse shows over each of them.</summary>
         protected string[] HintTexts(object? target, string listPath) =>
