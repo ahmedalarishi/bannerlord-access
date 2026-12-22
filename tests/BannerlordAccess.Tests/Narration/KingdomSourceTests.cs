@@ -9,13 +9,12 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The kingdom screen against game version 1.5.7 (K on the map): one list, the category row
-    /// first, then the leader, the shown tab's entries and their actions, and the kingdom's own
-    /// two buttons. Browsing an entry selects it in the game, so the action rows act on the entry
-    /// last focused. Round 116, step 4 of the plan: every row is pinned over fakes that stand for
-    /// the game's own view models, with the game's own texts. The screen has not been in the
-    /// field yet: X2 and X17 to X19 of docs/FIELD-TESTS-SPECIAL.md wait for a kingdom. Where a
-    /// pinned line says words of the mod's own, the line names the owner's ruling that keeps
-    /// them, which docs/DECISIONS.md holds.
+    /// first, then the leader, the shown tab's entries as one selector (round 158), the panel and
+    /// the actions of the entry chosen, and the kingdom's own two buttons. Left and Right on the
+    /// selector choose in the game, so the action rows act on the entry it names. Round 116, step
+    /// 4 of the plan: every row is pinned over fakes that stand for the game's own view models,
+    /// with the game's own texts. Where a pinned line says words of the mod's own, the line names
+    /// the owner's ruling that keeps them, which docs/DECISIONS.md holds.
     /// </summary>
     public class KingdomSourceTests : ScreenBuilderTests
     {
@@ -29,12 +28,12 @@ namespace BannerlordAccess.Tests.Narration
         /// The row's box for villages is bound to a number the game's view model does not have,
         /// so it shows none; the view model's garrison, militia and governor for the row are never
         /// filled (FiefTuple and KingdomSettlementItemVM, read from the screen's prefab and the
-        /// game's code, v1.5.7). The selected fief's panel follows as rows of its own, in the
+        /// game's code, v1.5.7). The chosen fief's panel follows as rows of its own, in the
         /// screen's order: its name, its owner, its stats as the clan screen reads them, its
         /// villages, then the action. The owner's answer to Q42.
         /// </summary>
         [Fact]
-        public void AFiefReadsTheColumnsOfTheScreensRow_ThenTheSelectedFiefsPanel()
+        public void AFiefReadsTheColumnsOfTheScreensRow_ThenTheChosenFiefsPanel()
         {
             _kingdom.SetSelectedCategory(1);
             FakeKingdomFief pravend = _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220, "Ryibelet", "Hertogea");
@@ -49,8 +48,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Fiefs tab, 2 of 5",
                     "Leader: Derthert",
-                    "Pravend, owner Derthert, prosperity 5200, defenders 220, selected",
-                    "Sargot, owner Aldric, prosperity 1850, defenders 120",
+                    "Fiefs, selector, Pravend, owner Derthert, prosperity 5200, defenders 220, 1 of 2",
                     "Pravend",
                     "Owner: Derthert",
                     "Walls: 3",
@@ -63,10 +61,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
                 new[] { "No action here.", "No action here.", "No action here." },
-                new[] { 5, 8, 9 }.Select(source.ActivationRefusalAt!));
+                new[] { 4, 7, 8 }.Select(source.ActivationRefusalAt!));
+            Assert.Equal("Sargot, owner Aldric, prosperity 1850, defenders 120, 2 of 2", Step(source, 1));
         }
 
         /// <summary>
@@ -95,7 +94,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
             _kingdom.GiftFief.Add("dey Tervagne", 2, 7, 610);
 
-            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", Spoken(Source())[2]);
+            Assert.Equal("Clans, selector, dey Tervagne, influence 610, members 7, fiefs 2, 1 of 1", Spoken(Source())[2]);
             Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2", Spoken(GiftPopup())[0]);
         }
 
@@ -112,7 +111,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
 
             Assert.Equal(
-                "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, selected",
+                "Armies, selector, Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, 1 of 1",
                 Spoken(Source())[2]);
         }
 
@@ -154,8 +153,9 @@ namespace BannerlordAccess.Tests.Narration
         // ---- the screen and its first two rows ----
 
         /// <summary>
-        /// The screen names itself and its keys. Browsing selects through the game's OnSelect;
-        /// the game's own Enter and Escape close the screen, and its tab keys switch the tabs
+        /// The screen names itself and its keys. What is chosen is chosen on the tab's selector, so
+        /// no row asks the game for more as the cursor lands on it (ListSelector). The
+        /// game's own Enter and Escape close the screen, and its tab keys switch the tabs
         /// (GauntletKingdomScreen, read from the game's code, v1.5.7). The election and gift
         /// popups open on the game's schedule, inside the screen.
         /// </summary>
@@ -168,10 +168,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Name" }, descriptor.AnnounceProperties);
             Assert.Equal(
                 "The top row switches tabs with Left and Right; Tab works anywhere. "
-                    + "Up and down browse; browsing selects. Space acts on the focused row. "
+                    + "Up and down browse; Left and Right on a selector choose another entry. "
+                    + "Space acts on the focused row. "
                     + "Enter or Escape closes the screen.",
                 descriptor.AttachHint);
-            Assert.Equal("OnSelect", descriptor.ItemFocusMethod);
+            Assert.Null(descriptor.ItemFocusMethod);
             Assert.True(descriptor.SuppressEnterActivation);
             Assert.True(descriptor.AnnounceCurrentAfterActivate);
             Assert.Equal("SelectNextCategory", descriptor.TabNextMethod);
@@ -271,18 +272,138 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Clans tab, 1 of 5", Source().TextAt(0));
         }
 
+        // ---- the tab's list as one selector ----
+
+        /// <summary>
+        /// Round 158, the owner's wish: on each of the five tabs the list is one row, named by the
+        /// tab, in the game's word for it, or in the mod's where the game leaves the label empty.
+        /// H stops there, and Space names the row's keys.
+        /// </summary>
+        [Theory]
+        [InlineData(0, "Clans, selector, dey Meroc, influence 1650, members 9, fiefs 4, 1 of 1")]
+        [InlineData(1, "Fiefs, selector, Pravend, owner Derthert, prosperity 5200, defenders 220, 1 of 1")]
+        [InlineData(2, "Policies, selector, Active Policies (1): Serfdom, 1 of 1. Peasants are bound to the land.")]
+        [InlineData(3, "Armies, selector, Derthert's Army, leader Derthert, 450 men, 2 parties, Near Pravend, 1 of 1")]
+        [InlineData(4, "Diplomacy, selector, At War (1): Battania, 1 of 1")]
+        public void EachTabsListIsOneSelector_NamedByItsTab(int tab, string expected)
+        {
+            _kingdom.Clan.Add("dey Meroc", 0, 6, 9, 4, 1650);
+            _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220);
+            _kingdom.Policy.Add(true, "Serfdom", "Peasants are bound to the land.");
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Waiting");
+            _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            _kingdom.SetSelectedCategory(tab);
+            ListSource source = Source();
+
+            Assert.Equal(expected, Spoken(source)[2]);
+            Assert.Equal(new[] { expected }, RowsThatGoOn(source));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2) & RowMarks.SectionStart);
+            Assert.Equal("Left and Right change it.", source.ActivationRefusalAt!(2));
+
+            _kingdom.ClansText = string.Empty;
+            _kingdom.FiefsText = string.Empty;
+            _kingdom.PoliciesText = string.Empty;
+            _kingdom.ArmiesText = string.Empty;
+            _kingdom.DiplomacyText = string.Empty;
+            Assert.Equal(expected, Spoken(source)[2]);
+
+            string[] another = { "Clanes", "Feudos", "Politicas", "Ejercitos", "Diplomacia" };
+            _kingdom.ClansText = another[0];
+            _kingdom.FiefsText = another[1];
+            _kingdom.PoliciesText = another[2];
+            _kingdom.ArmiesText = another[3];
+            _kingdom.DiplomacyText = another[4];
+            Assert.StartsWith(another[tab] + ", selector, ", Spoken(source)[2], StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// As a player meets it: Down comes to the selector and reads it whole, with its own place
+        /// among the rows. Right says the next entry and no more. Down then goes to the panel of
+        /// that entry.
+        /// </summary>
+        [Fact]
+        public void RightOnTheSelectorSaysTheNextEntry_AndDownGoesOnToItsPanel()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+
+            Assert.Equal(
+                new[] { "Clans, selector, dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, 1 of 2, 3 of 8" },
+                play.Said(play.Keys.MoveNext));
+            Assert.Equal(
+                new[] { "dey Tervagne, influence 610, members 7, fiefs 2, 2 of 2" },
+                play.Said(() => play.Keys.AdjustCurrent(1)));
+            Assert.Equal(new[] { "dey Tervagne, Clan Tier: 4, heading, 4 of 8" }, play.Said(play.Keys.MoveNext));
+            Assert.Equal(new[] { "Left and Right change it." }, play.Said(() =>
+            {
+                play.Keys.MovePrevious();
+                play.Keys.ActivateCurrentItem();
+            }).Skip(1));
+        }
+
+        /// <summary>
+        /// An arrow that is held goes on through the entries, as it did through the rows. It ends
+        /// at the list's end, and once it is let go the row is read whole.
+        /// </summary>
+        [Fact]
+        public void AHeldArrowGoesThroughTheEntries_AndEndsAtTheLast()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
+            _kingdom.Clan.Add("dey Fortes", 0, 3, 5, 1, 300);
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+
+            play.Said(() => play.Keys.AdjustCurrent(1));
+            Assert.True(play.Keys.GoOnAdjusting(1, 1));
+            Assert.False(play.Keys.GoOnAdjusting(1, 1));
+
+            Assert.Equal(
+                new[] { "Clans, selector, dey Fortes, influence 300, members 5, fiefs 1, 3 of 3, 3 of 8" },
+                play.Said(() => play.Keys.ArrowIsOver(toRead: true)));
+        }
+
+        /// <summary>
+        /// The game rebuilds its lists after a decision and chooses anew. The selector keeps
+        /// nothing: it stands on what the game has chosen then.
+        /// </summary>
+        [Fact]
+        public void AfterTheGameRebuiltItsLists_TheSelectorStandsOnWhatTheGameHasChosen()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.");
+            _kingdom.Policy.Add(false, "Serfdom", "Peasants are bound to the land.");
+            ListSource source = Source();
+            Step(source, 1);
+
+            _kingdom.Policy.ActivePolicies.Clear();
+            _kingdom.Policy.OtherPolicies.Clear();
+            _kingdom.Policy.CurrentSelectedPolicy = null;
+            _kingdom.Policy.Add(true, "Serfdom", "Peasants are bound to the land.");
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.");
+
+            Assert.Equal(
+                "Policies, selector, Active Policies (2): Serfdom, 1 of 2. Peasants are bound to the land.",
+                Spoken(source)[2]);
+        }
+
         // ---- Clans ----
 
         /// <summary>
         /// The Clans tab reads each clan as the screen's row shows it: its kind, its name and the
-        /// columns Influence, Members and Fiefs. The selected clan's panel follows as rows of its
+        /// columns Influence, Members and Fiefs. The chosen clan's panel follows as rows of its
         /// own, in the screen's order: its name with its tier, its members and its fiefs under
         /// the game's words, then Support and Expel, each with its cost and the game's
         /// explanation (ClanTuple and ClansPanel, read from the screen's prefabs, v1.5.7). The
         /// owner's answer to Q42. Q43 kept the words for the clan's kind, an icon on the screen.
         /// </summary>
         [Fact]
-        public void TheClansTabReadsEachClansColumns_ThenTheSelectedClansPanel()
+        public void TheClansTabReadsEachClansColumns_ThenTheChosenClansPanel()
         {
             _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
             _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
@@ -294,9 +415,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Clans tab, 1 of 5",
                     "Leader: Derthert",
-                    "dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, selected",
-                    "dey Tervagne, influence 610, members 7, fiefs 2",
-                    "Company of the Golden Boar, mercenary, influence 120, members 5, fiefs 0",
+                    "Clans, selector, dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, 1 of 3",
                     "dey Meroc, Clan Tier: 6",
                     "Members: Derthert, Aldric",
                     "Fiefs: Pravend, Sargot",
@@ -308,10 +427,12 @@ namespace BannerlordAccess.Tests.Narration
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
                 new[] { "No action here.", "No action here.", "No action here." },
-                new[] { 5, 6, 7 }.Select(source.ActivationRefusalAt!));
+                new[] { 3, 4, 5 }.Select(source.ActivationRefusalAt!));
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, 2 of 3", Step(source, 1));
+            Assert.Equal("Company of the Golden Boar, mercenary, influence 120, members 5, fiefs 0, 3 of 3", Step(source, 1));
         }
 
         /// <summary>
@@ -331,23 +452,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.DoesNotContain(Spoken(Source()), line => line.StartsWith("Fiefs", StringComparison.Ordinal));
         }
 
-        /// <summary>Browsing a clan selects it in the game, so Support and Expel act on the clan last browsed.</summary>
+        /// <summary>A step on the selector chooses the clan in the game, so Support and Expel act on it.</summary>
         [Fact]
-        public void BrowsingAClanSelectsItInTheGame_AndSupportAndExpelActOnIt()
+        public void AStepChoosesTheClanInTheGame_AndSupportAndExpelActOnIt()
         {
             _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
             _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
             ListSource source = Source();
 
-            Focus(source, 3);
+            Step(source, 1);
+            new ListNavigator(source).Activate(4);
             new ListNavigator(source).Activate(5);
-            new ListNavigator(source).Activate(6);
 
             string[] spoken = Spoken(source);
-            Assert.Equal("dey Meroc, ruling clan, influence 1650, members 9, fiefs 4", spoken[2]);
-            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", spoken[3]);
-            Assert.Equal("dey Tervagne, Clan Tier: 4", spoken[4]);
-            Assert.StartsWith("Support dey Tervagne: ", spoken[5], StringComparison.Ordinal);
+            Assert.Equal("Clans, selector, dey Tervagne, influence 610, members 7, fiefs 2, 2 of 2", spoken[2]);
+            Assert.Equal("dey Tervagne, Clan Tier: 4", spoken[3]);
+            Assert.StartsWith("Support dey Tervagne: ", spoken[4], StringComparison.Ordinal);
             Assert.Equal(new[] { "Support dey Tervagne", "Expel dey Tervagne" }, _kingdom.Clan.Pressed);
         }
 
@@ -376,8 +496,8 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// With nothing selected, as with no clan in the list, a tab says the screen's words in
-        /// place of the selected entry's panel and its buttons, as "No Clan Selected"
+        /// With no entry in its list a tab has no selector, and says the screen's words in place
+        /// of the chosen entry's panel and its buttons, as "No Clan Selected"
         /// (KingdomCategoryVM and the tabs' prefabs, read from the game's code and the screen's
         /// prefabs, v1.5.7). Create Army stays: it stands under the list, not in the panel. Space
         /// on the words says there is no action. The owner's answer to Q44.
@@ -396,6 +516,7 @@ namespace BannerlordAccess.Tests.Narration
             int index = Array.IndexOf(spoken, words);
 
             Assert.Equal(before, spoken[index - 1]);
+            Assert.DoesNotContain(spoken, line => line.Contains("selector"));
             Assert.Equal(new[] { "Leave Kingdom", "Change kingdom name" }, spoken.Skip(index + 1));
             Assert.Equal("No action here.", source.ActivationRefusalAt!(index));
         }
@@ -418,7 +539,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Clans tab, 1 of 5",
                     "Leader: Derthert",
-                    "dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, selected",
+                    "Clans, selector, dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, 1 of 1",
                     "Aucun clan choisi",
                     "Leave Kingdom",
                     "Change kingdom name",
@@ -429,26 +550,26 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Fiefs ----
 
         /// <summary>
-        /// The fief action acts on the fief last browsed, and reads by the case as the game words
+        /// The fief action acts on the fief chosen, and reads by the case as the game words
         /// it: a fief of your own is gifted, without a cost (KingdomSettlementVM, read from the
         /// game's code, v1.5.7).
         /// </summary>
         [Fact]
-        public void TheFiefActionActsOnTheFiefLastBrowsed_AndAGiftHasNoCost()
+        public void TheFiefActionActsOnTheFiefChosen_AndAGiftHasNoCost()
         {
             _kingdom.SetSelectedCategory(1);
             _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220);
             _kingdom.Settlement.Add("Sargot", "Aldric", 1850, 120);
             ListSource source = Source();
 
-            Focus(source, 3);
+            Step(source, 1);
             _kingdom.Settlement.AnnexText = "Gift";
             _kingdom.Settlement.HasCost = false;
             _kingdom.Settlement.AnnexActionExplanationText = "Gift this settlement to a clan in your kingdom.";
-            new ListNavigator(source).Activate(6);
+            new ListNavigator(source).Activate(5);
 
-            Assert.Equal(new[] { "Sargot", "Owner: Aldric" }, Spoken(source).Skip(4).Take(2));
-            Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[6]);
+            Assert.Equal(new[] { "Sargot", "Owner: Aldric" }, Spoken(source).Skip(3).Take(2));
+            Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[5]);
             Assert.Equal(new[] { "Gift Sargot" }, _kingdom.Settlement.Pressed);
         }
 
@@ -469,17 +590,17 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Policies ----
 
         /// <summary>
-        /// The Policies tab reads both lists, each under its heading with its count, as the
-        /// screen shows them side by side: the active policies, then the others
-        /// (PoliciesPanel, read from the screen's prefab, v1.5.7). The game selects the first
-        /// active policy when the tab opens (KingdomPoliciesVM, read from the game's code,
-        /// v1.5.7). No row switches between the lists: the screen has none. The owner's answer
-        /// to Q39. A policy's row reads its name, then what the policy is: the screen's row shows
-        /// the name alone, and the owner ruled in round 152 that the row explains itself (note
-        /// 6.1). The description is the policy's own (KingdomPolicyItemVM.Explanation).
+        /// The Policies tab reads both lists in one selector, each named by its heading with its
+        /// count as the walk comes into it, in the screen's order: the active policies, then the
+        /// others under them (PoliciesPanel, read from the screen's prefab, v1.5.7; the owner's
+        /// answer to Q39, and their wish of round 158). The game selects the first active policy
+        /// when the tab opens (KingdomPoliciesVM, read from the game's code, v1.5.7). A policy
+        /// reads its name and its place, then what the policy is: the screen's row shows the name
+        /// alone, and the owner ruled in round 152 that the row explains itself (note 6.1). The
+        /// description is the policy's own (KingdomPolicyItemVM.Explanation).
         /// </summary>
         [Fact]
-        public void ThePoliciesTabReadsBothLists_EachUnderItsHeading()
+        public void ThePoliciesTabReadsBothListsInOneSelector_EachNamedByItsHeading()
         {
             _kingdom.SetSelectedCategory(2);
             _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
@@ -492,26 +613,44 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Policies tab, 3 of 5",
                     "Leader: Derthert",
-                    "Active Policies (1)",
-                    "Feudal Inheritance, selected. Fiefs pass to the clan's heirs.",
-                    "Other Policies (2)",
-                    "Land Tax. Landowners pay a tax on their lands.",
-                    "Serfdom. Peasants are bound to the land.",
+                    "Policies, selector, Active Policies (1): Feudal Inheritance, 1 of 3. Fiefs pass to the clan's heirs.",
+                    "Feudal Inheritance",
                 },
-                Spoken(source).Take(7));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+                Spoken(source).Take(4));
+            Assert.Equal("Other Policies (2): Land Tax, 2 of 3. Landowners pay a tax on their lands.", Step(source, 1));
+            Assert.Equal("Serfdom, 3 of 3. Peasants are bound to the land.", Step(source, 1));
         }
 
         /// <summary>
-        /// The selected policy's panel follows the lists as rows of its own, in the screen's
+        /// A kingdom without an active policy: the game then chooses none by itself
+        /// (KingdomPoliciesVM.SetDefaultSelectedPolicy, read from the game's code, v1.5.7). The
+        /// empty list's heading stays, the selector says the screen's words, and Right takes the
+        /// first of the others.
+        /// </summary>
+        [Fact]
+        public void WithoutAnActivePolicyNoneIsChosen_AndRightTakesTheFirstOfTheOthers()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.");
+            _kingdom.Policy.Add(false, "Serfdom", "Peasants are bound to the land.");
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[] { "Active Policies (0)", "Policies, selector, No Policy Selected", "No Policy Selected", "Leave Kingdom" },
+                Spoken(source).Skip(2).Take(4));
+            Assert.Equal("Other Policies (2): Land Tax, 1 of 2. Landowners pay a tax on their lands.", Step(source, 1));
+            Assert.Equal("Land Tax", Spoken(source)[4]);
+        }
+
+        /// <summary>
+        /// The chosen policy's panel follows the selector as rows of its own, in the screen's
         /// order: its name, its description, its effects one to a line, the support for it in
         /// the game's words with the percentage the bar carries, then the button with its cost and
         /// the game's explanation (PoliciesPanel, read from the screen's prefab, v1.5.7). The
         /// owner's answer to Q42. Q43 kept the word "likelihood" after the percentage.
         /// </summary>
         [Fact]
-        public void TheSelectedPolicysPanelFollowsTheLists()
+        public void TheChosenPolicysPanelFollowsTheSelector()
         {
             _kingdom.SetSelectedCategory(2);
             _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
@@ -529,11 +668,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
-                Spoken(source).Skip(6));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(6));
+                Spoken(source).Skip(3));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
                 new[] { "No action here.", "No action here.", "No action here." },
-                new[] { 7, 8, 9 }.Select(source.ActivationRefusalAt!));
+                new[] { 4, 5, 6 }.Select(source.ActivationRefusalAt!));
         }
 
         /// <summary>
@@ -557,27 +696,27 @@ namespace BannerlordAccess.Tests.Narration
                     "Clans gain more influence",
                     "Support for abolishing: 45% likelihood",
                 },
-                Spoken(source).Skip(5).Take(4));
+                Spoken(source).Skip(4).Take(4));
         }
 
         /// <summary>
-        /// Browsing a policy of either list selects it in the game, and the one button acts on
-        /// it: on a policy that is not active it proposes to enact it.
+        /// A step chooses a policy of either list in the game, and the one button acts on it: on a
+        /// policy that is not active it proposes to enact it.
         /// </summary>
         [Fact]
-        public void BrowsingAPolicyOfEitherListSelectsIt_AndTheButtonActsOnIt()
+        public void AStepChoosesAPolicyOfEitherList_AndTheButtonActsOnIt()
         {
             _kingdom.SetSelectedCategory(2);
             _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
             _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.", "More tax from villages", "Less loyalty in towns");
             ListSource source = Source();
 
-            Focus(source, 5);
-            new ListNavigator(source).Activate(11);
+            Step(source, 1);
+            new ListNavigator(source).Activate(8);
 
             string[] spoken = Spoken(source);
-            Assert.Equal("Feudal Inheritance. Fiefs pass to the clan's heirs.", spoken[3]);
-            Assert.Equal("Land Tax, selected. Landowners pay a tax on their lands.", spoken[5]);
+            Assert.Equal(
+                "Policies, selector, Other Policies (1): Land Tax, 2 of 2. Landowners pay a tax on their lands.", spoken[2]);
             Assert.Equal(
                 new[]
                 {
@@ -588,7 +727,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Support for enacting: 45% likelihood",
                     "Propose: Land Tax, costs 100 influence. Consider enacting this policy",
                 },
-                spoken.Skip(6).Take(6));
+                spoken.Skip(3).Take(6));
             Assert.Equal(new[] { "Propose Land Tax" }, _kingdom.Policy.Pressed);
         }
 
@@ -602,15 +741,15 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Policy.DoneHint.HintText = "You don't have enough influence.";
             ListSource source = Source();
 
-            Assert.True(source.IsDisabledAt(8));
-            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(8));
+            Assert.True(source.IsDisabledAt(7));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(7));
         }
 
         // ---- Armies ----
 
         /// <summary>
-        /// The Armies tab reads each army's row, then Create Army, which stands under the list,
-        /// then the selected army's panel as rows of its own, in the screen's order: its name as
+        /// The Armies tab reads its selector, then Create Army, which stands under the list,
+        /// then the chosen army's panel as rows of its own, in the screen's order: its name as
         /// a heading; its men and its cohesion in the game's words; what it does, which the game
         /// writes with a link, and the map button beside it; its parties by name under the
         /// game's heading; then the buttons (ArmiesPanel, read from the screen's prefab, v1.5.7).
@@ -618,7 +757,7 @@ namespace BannerlordAccess.Tests.Narration
         /// portrait.
         /// </summary>
         [Fact]
-        public void TheArmiesTabReadsEachArmysColumns_ThenTheSelectedArmysPanel()
+        public void TheArmiesTabReadsEachArmysColumns_ThenTheChosenArmysPanel()
         {
             _kingdom.SetSelectedCategory(3);
             _kingdom.Army.Add(
@@ -633,8 +772,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Armies tab, 4 of 5",
                     "Leader: Derthert",
-                    "Derthert's Army, leader Derthert, 450 men, 2 parties, Near Pravend, selected",
-                    "Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, your army",
+                    "Armies, selector, Derthert's Army, leader Derthert, 450 men, 2 parties, Near Pravend, 1 of 2",
                     "Create Army",
                     "Derthert's Army",
                     "Men Count: 450",
@@ -647,10 +785,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
             Assert.Equal(
                 new[] { "No action here.", "No action here.", "No action here.", "No action here." },
-                new[] { 6, 7, 8, 10 }.Select(source.ActivationRefusalAt!));
+                new[] { 5, 6, 7, 9 }.Select(source.ActivationRefusalAt!));
+            Assert.Equal("Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, your army, 2 of 2", Step(source, 1));
         }
 
         /// <summary>
@@ -668,7 +807,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.ShowOnMapHint.HintText = "Montrer sur la carte";
             ListSource source = Source();
 
-            Focus(source, 3);
+            Step(source, 1);
 
             Assert.Equal(
                 new[]
@@ -678,7 +817,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Manage: Polmarc's Army. Manage your army",
                     "Leave Kingdom",
                 },
-                Spoken(source).Skip(9).Take(4));
+                Spoken(source).Skip(8).Take(4));
         }
 
         /// <summary>
@@ -717,12 +856,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The army buttons act through the game's own methods, on the army last browsed. Create
+        /// The army buttons act through the game's own methods, on the army chosen. Create
         /// Army calls the same method as Manage, as the screen's button does (ArmiesPanel, read
         /// from the screen's prefab, v1.5.7).
         /// </summary>
         [Fact]
-        public void TheArmyButtonsActOnTheArmyLastBrowsed()
+        public void TheArmyButtonsActOnTheArmyChosen()
         {
             _kingdom.SetSelectedCategory(3);
             _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
@@ -730,12 +869,12 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.CanManageCurrentArmy = true;
             ListSource source = Source();
 
-            Focus(source, 3);
-            new ListNavigator(source).Activate(4);
-            new ListNavigator(source).Activate(11);
-            new ListNavigator(source).Activate(9);
-            Focus(source, 2);
-            new ListNavigator(source).Activate(11);
+            Step(source, 1);
+            new ListNavigator(source).Activate(3);
+            new ListNavigator(source).Activate(10);
+            new ListNavigator(source).Activate(8);
+            Step(source, -1);
+            new ListNavigator(source).Activate(10);
 
             Assert.Equal(
                 new[] { "Manage Polmarc's Army", "Manage Polmarc's Army", "Show Polmarc's Army", "Disband Derthert's Army" },
@@ -780,11 +919,11 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Diplomacy ----
 
         /// <summary>
-        /// The Diplomacy tab reads its two lists, each under its heading with its count, and each
-        /// row as the screen's row shows it: a war its enemy's name; a kingdom at peace its name,
-        /// then its icons by the names their hovers give (WarTuple and TruceTuple, read from the
-        /// screen's prefabs, v1.5.7). The war and peace icons on every row say what the list's
-        /// heading says. Then the selected kingdom's panel, as rows of its own in the screen's
+        /// The Diplomacy tab reads its two lists in one selector, each named by its heading with
+        /// its count, and each entry as the screen's row shows it: a war its enemy's name; a
+        /// kingdom at peace its name, then its icons by the names their hovers give (WarTuple and
+        /// TruceTuple, read from the screen's prefabs, v1.5.7). The war and peace icons on every
+        /// row say what the list's heading says. Then the chosen kingdom's panel, as rows of its own in the screen's
         /// order: the title; your kingdom and the other on either side of it, each with its
         /// leader and its clans, the war's days between them; under it the war strategy on the
         /// left and the other kingdom's other wars on the right; the bars, each with the number
@@ -793,7 +932,7 @@ namespace BannerlordAccess.Tests.Narration
         /// show, and the casualties as the numbers at the ends of their bar.
         /// </summary>
         [Fact]
-        public void TheDiplomacyTabReadsItsRows_ThenTheSelectedWarsPanel()
+        public void TheDiplomacyTabReadsItsTwoLists_ThenTheChosenWarsPanel()
         {
             _kingdom.SetSelectedCategory(4);
             FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
@@ -813,10 +952,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Diplomacy tab, 5 of 5",
                     "Leader: Derthert",
-                    "At War (1)",
-                    "Battania, selected",
-                    "At Peace (1)",
-                    "Sturgia, Receiving Tribute from Vlandia",
+                    "Diplomacy, selector, At War (1): Battania, 1 of 2",
                     "Vlandia, At War, Battania",
                     "Vlandia, leader Derthert",
                     "Clans: dey Meroc, dey Tervagne",
@@ -834,10 +970,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(new[] { RowMarks.Heading, RowMarks.Heading, RowMarks.Heading }, new[] { 2, 4, 6 }.Select(source.MarksAt!));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
                 Enumerable.Repeat("No action here.", 8),
-                new[] { 7, 8, 9, 10, 11, 13, 14, 15 }.Select(source.ActivationRefusalAt!));
+                new[] { 4, 5, 6, 7, 8, 10, 11, 12 }.Select(source.ActivationRefusalAt!));
+            Assert.Equal("At Peace (1): Sturgia, Receiving Tribute from Vlandia, 2 of 2", Step(source, 1));
         }
 
         /// <summary>
@@ -845,7 +982,7 @@ namespace BannerlordAccess.Tests.Narration
         /// the tribute, by who pays it, then the trade agreement and the alliance. Its panel reads
         /// the tribute under the kingdom that pays it, each agreement with the game's "Expires in
         /// 12 days." beside it, and the bars (read from the screen's prefabs and the game's code,
-        /// v1.5.7). The owner's answers to Q42 and Q41.
+        /// v1.5.7). The owner's answers to Q42 and Q41. With no war, the wars' heading stays a row.
         /// </summary>
         [Fact]
         public void AKingdomAtPeaceReadsItsRowsIcons_ThenItsPanel()
@@ -863,7 +1000,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Sturgia, Receiving Tribute from Vlandia, Trade Agreement, Alliance, selected",
+                    "At War (0)",
+                    "Diplomacy, selector, At Peace (1): Sturgia, Receiving Tribute from Vlandia, Trade Agreement, Alliance, 1 of 1",
                     "Vlandia, At Peace, Sturgia",
                     "Vlandia, leader Derthert, Paying 50 per day, 20 days remaining.",
                     "Sturgia, leader Raganvad",
@@ -872,7 +1010,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Tribute Received: Vlandia 0, Sturgia 1000",
                     "Leave Kingdom",
                 },
-                Spoken(Source()).Skip(4).Take(8));
+                Spoken(Source()).Skip(2).Take(9));
         }
 
         /// <summary>
@@ -890,12 +1028,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Sturgia, Paying Tribute to Vlandia, selected",
+                    "Diplomacy, selector, At Peace (1): Sturgia, Paying Tribute to Vlandia, 1 of 1",
                     "Vlandia, At Peace, Sturgia",
                     "Vlandia, leader Derthert",
                     "Sturgia, leader Raganvad, Paying 50 per day, 20 days remaining.",
                 },
-                Spoken(Source()).Skip(4).Take(4));
+                Spoken(Source()).Skip(3).Take(4));
         }
 
         /// <summary>
@@ -921,14 +1059,14 @@ namespace BannerlordAccess.Tests.Narration
                     "Battania, At War: Sturgia, Khuzait Khanate",
                     "Battania, Alliance: Western Empire",
                 },
-                Spoken(Source()).Skip(9).Take(3));
+                Spoken(Source()).Skip(8).Take(3));
         }
 
         /// <summary>
         /// The second toggle shows the war's recent events in place of the bars, each with when
         /// it happened; the first brings the bars back (DiplomacyPanel and KingdomDiplomacyVM,
         /// read from the screen's prefab and the game's code, v1.5.7). The choice stays while
-        /// another kingdom is browsed: a kingdom at peace has no war log, so its panel then
+        /// another kingdom is chosen: a kingdom at peace has no war log, so its panel then
         /// shows neither the log nor the bars, as the screen's does.
         /// </summary>
         [Fact]
@@ -941,7 +1079,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
             ListSource source = Source();
 
-            new ListNavigator(source).Activate(12);
+            new ListNavigator(source).Activate(9);
 
             Assert.Equal(
                 new[]
@@ -950,13 +1088,13 @@ namespace BannerlordAccess.Tests.Narration
                     "Show kingdom comparison bars",
                     "Show recent events in this war, selected",
                 },
-                Spoken(source).Skip(10).Take(3));
+                Spoken(source).Skip(7).Take(3));
 
-            new ListNavigator(source).Activate(11);
-            Assert.Equal("Casualties Inflicted: Vlandia 380, Battania 420", Spoken(source)[10]);
+            new ListNavigator(source).Activate(8);
+            Assert.Equal("Casualties Inflicted: Vlandia 380, Battania 420", Spoken(source)[7]);
 
-            new ListNavigator(source).Activate(12);
-            Focus(source, 5);
+            new ListNavigator(source).Activate(9);
+            Step(source, 1);
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Tribute Received", StringComparison.Ordinal));
         }
 
@@ -974,9 +1112,9 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
             ListSource source = Source();
 
-            new ListNavigator(source).Activate(12);
+            new ListNavigator(source).Activate(9);
 
-            Assert.Equal(NewOwnerOfSargot + ", " + Summer3, Spoken(source)[10]);
+            Assert.Equal(NewOwnerOfSargot + ", " + Summer3, Spoken(source)[7]);
         }
 
         /// <summary>
@@ -993,17 +1131,17 @@ namespace BannerlordAccess.Tests.Narration
             war.IsBehaviorSelectionEnabled = true;
             ListSource source = Source();
 
-            Assert.Equal("Defensive", source.AdjustAt!(9, 1));
-            Assert.Equal("Balanced", source.AdjustAt!(9, -1));
-            Assert.Equal("Offensive", source.AdjustAt!(9, -1));
-            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[9]);
+            Assert.Equal("Defensive", source.AdjustAt!(8, 1));
+            Assert.Equal("Balanced", source.AdjustAt!(8, -1));
+            Assert.Equal("Offensive", source.AdjustAt!(8, -1));
+            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[8]);
             war.IsBehaviorSelectionEnabled = false;
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
         }
 
-        /// <summary>A kingdom at peace, once browsed, has no war strategy: the row goes, as on the screen.</summary>
+        /// <summary>A kingdom at peace, once chosen, has no war strategy: the row goes, as on the screen.</summary>
         [Fact]
-        public void BrowsingAKingdomAtPeaceTakesTheWarStrategyAway()
+        public void AStepToAKingdomAtPeaceTakesTheWarStrategyAway()
         {
             _kingdom.SetSelectedCategory(4);
             _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days").IsBehaviorSelectionEnabled = true;
@@ -1011,10 +1149,10 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
             Assert.Contains(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
 
-            Focus(source, 5);
+            Step(source, 1);
 
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
-            Assert.Equal("Sturgia, selected", Spoken(source)[5]);
+            Assert.Equal("Diplomacy, selector, At Peace (1): Sturgia, 2 of 2", Spoken(source)[2]);
         }
 
         /// <summary>
@@ -1035,12 +1173,12 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.Actions.Add(alliance);
             ListSource source = Source();
 
-            new ListNavigator(source).Activate(8);
+            new ListNavigator(source).Activate(7);
 
-            Assert.Equal("Consider declaring war (Low support), Propose", Spoken(source)[8]);
+            Assert.Equal("Consider declaring war (Low support), Propose", Spoken(source)[7]);
             Assert.Equal(1, peace.Runs);
-            Assert.True(source.IsDisabledAt(9));
-            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(9));
+            Assert.True(source.IsDisabledAt(8));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(8));
         }
 
         // ---- the kingdom's own two buttons ----
@@ -1118,13 +1256,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(_kingdom.GiftFief.Clans[1], _kingdom.GiftFief.CurrentSelectedClan);
         }
 
-        /// <summary>As the coordinator does when the cursor lands on a row: the screen's focus method on the row's entry.</summary>
-        private void Focus(ListSource source, int index)
-        {
-            object? item = source.ItemAt!(index);
-            Assert.NotNull(item);
-            ReflectionAccess.TryInvokeParameterlessMethod(item!, Descriptor().ItemFocusMethod!, Log);
-        }
+        /// <summary>One press of Right, or of Left, on the tab's selector, and what it says.</summary>
+        private static string? Step(ListSource source, int direction) =>
+            source.AdjustAt!(Array.FindIndex(Spoken(source), row => row.Contains(", selector, ")), direction);
 
         private static ScreenDescriptor Descriptor()
         {

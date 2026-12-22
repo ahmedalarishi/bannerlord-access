@@ -268,10 +268,10 @@ mod's that you can change. This manual names every key as it is at first.
 ## Menus and screens
 
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
-- Hold an arrow, and it goes on: after half a second, ten steps a second, until you let go or come to the end. Up and Down go through the rows. Left and Right go on where a row holds an amount, a slider or one of many looks: the goods of a trade, the gold of a barter, a bet, a volume, a hair style. When you let go, the row you came to is read once more, because NVDA breaks off what it says each time a held key repeats. A switch, a tab, a choice of a few, and whatever opens something take one step a press.
+- Hold an arrow, and it goes on: after half a second, ten steps a second, until you let go or come to the end. Up and Down go through the rows. Left and Right go on where a row holds an amount, a slider, one of many looks or a list: the goods of a trade, the gold of a barter, a bet, a volume, a hair style, a kingdom's clans. When you let go, the row you came to is read once more, because NVDA breaks off what it says each time a held key repeats. A switch, a tab, a choice of a few, and whatever opens something take one step a press.
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered. Up that is held stops at the first item.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the town management screen (from part to part), the kingdom screen's lists, a vote of your kingdom (its panel, then the options), army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the town management screen (from part to part), the kingdom screen's panels, a vote of your kingdom (its panel, then the options), army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, each list of the kingdom screen, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
@@ -1633,11 +1633,16 @@ kingdom's name, then browses as one list:
   row. The rows below always show the active category. The screen opens on the
   category you had open last.
 - Then a leader row naming the kingdom's ruler, such as "Leader: Derthert".
-- Then the active category's entries, each read with the screen's columns.
-  Browsing an entry selects it in the game. The rows after the list belong to the
-  selected entry, as the screen's panel shows it, and its buttons act on the entry
-  you last focused. With nothing selected, the screen's own words stand there
-  instead, such as "No Clan Selected".
+- Then the active category's list, all of it in one row: "Clans, selector, dey
+  Tervagne, influence 610, members 7, fiefs 2, 3 of 10". Left and Right choose the
+  entry beside it, in the game too, and say it. They stop at both ends of the list,
+  and go on while you hold them.
+- Policies and Diplomacy have two lists, and the selector goes through both. It names
+  a list as you come into it, with its count: "Other Policies (12): Land Tax, 2 of 13".
+  A list with nothing in it stays a heading of its own, such as "At War (0)".
+- The rows after the selector belong to the entry you chose, as the screen's panel
+  shows it, and its buttons act on that entry. With nothing chosen, the screen's own
+  words stand there instead, such as "No Clan Selected".
 - At the end come the kingdom actions: leave the kingdom (or abdicate, if you rule)
   and change the kingdom's name (rulers only). Each says the game's reason when it
   is unavailable.
@@ -1646,7 +1651,7 @@ What each category holds:
 
 - Clans: every clan with its influence, members, and fiefs, in the order of the
   screen's columns: "dey Tervagne, influence 610, members 7, fiefs 2". The ruling
-  clan and mercenaries say so. The selected clan's panel starts with its name and
+  clan and mercenaries say so. The chosen clan's panel starts with its name and
   tier as a heading, "dey Meroc, Clan Tier: 6", then names its members and its
   fiefs: "Members: Derthert, Aldric". Two action rows follow: support the clan
   (spends your influence to raise the clan's) and propose expelling it, each
@@ -1654,28 +1659,27 @@ What each category holds:
   unavailable.
 - Fiefs: every town and castle with its owner, prosperity, and defenders, as the
   screen's row shows them: "Pravend, owner Derthert, prosperity 5200, defenders
-  220". The selected fief's panel starts with its name as a heading, then its
+  220". The chosen fief's panel starts with its name as a heading, then its
   owner, its stats with their daily change as the clan screen reads them
   ("Loyalty: 22 (-1), warning"), and its villages: "Villages: Ryibelet,
   Hertogea". The action row proposes annexing the fief, or offers to give a fief
   away when you own it and rule the kingdom, with the game's reason when it is
   unavailable. Giving a fief opens a popup listing your clans; browsing selects
   the receiver, Enter gives it, Escape cancels.
-- Policies: both lists, as the screen shows them side by side, each under its
-  heading with its count, "Active Policies (1)" and "Other Policies (12)", each
-  policy read by its name, then what it is, for example "Serfdom. Tenants are
-  forbidden from leaving the lands of their lords without notice." The screen's
-  row shows the name alone; the mod reads the
-  policy's own description with it, so you need not stop on each one to learn
-  what it does. The tab starts on the first active policy, as the
-  game's does. The selected policy's panel starts with its name as a heading,
-  then its description, its effects one to a line, and the support for it:
+- Policies: the active policies, then the others. Each is read by its name and its
+  place, then what it is, for example "Serfdom, 5 of 13. Tenants are forbidden from
+  leaving the lands of their lords without notice." The screen's row shows the name
+  alone; the mod reads the policy's own description with it, so you need not go to
+  each panel to learn what a policy does. The tab starts on the first active policy,
+  as the game's does. While no policy is active the game chooses none, and Right
+  takes the first of the others. The chosen policy's panel starts with its name as a
+  heading, then its description, its effects one to a line, and the support for it:
   "Support for abolishing: 45% likelihood". The proposal row follows, with its
   cost and the game's line: "Consider abolishing this policy" on an active
   policy, "Consider enacting this policy" on another.
 - Armies: every army with its leader, men, parties, and where it is, in the order
   of the screen's columns: "Derthert's Army, leader Derthert, 450 men, 2 parties,
-  Near Pravend". Your own army says so. Create Army follows the list. The selected
+  Near Pravend". Your own army says so. Create Army follows the selector. The chosen
   army's panel starts with its name as a heading, then its men and its cohesion in
   the game's words, "Men Count: 450" and "Cohesion: 80", and its ships while it has
   any. Then what the army is doing, such as "Besieging Sargot", and Show on map,
@@ -1685,12 +1689,11 @@ What each category holds:
   own army, or disbands another army, with the game's line: "Disband: Derthert's Army,
   costs 100 influence. Force this army to disband". Each button says the game's
   reason when it is unavailable.
-- Diplomacy: the wars first, then the kingdoms at peace, each list under its
-  heading with its count.
+- Diplomacy: the wars first, then the kingdoms at peace.
   - A war reads its enemy's name. A kingdom at peace reads its name, then its
     icons by the game's names for them: the tribute, such as "Receiving Tribute
     from Vlandia" when your kingdom pays it, then "Trade Agreement" and "Alliance".
-  - The selected kingdom's panel starts with a heading, "Vlandia, At War,
+  - The chosen kingdom's panel starts with a heading, "Vlandia, At War,
     Battania". Then each kingdom with its leader and any tribute it pays, and its
     clans: "Vlandia, leader Derthert", then "Clans: dey Meroc, dey Tervagne". A
     war's days stand between the two kingdoms.

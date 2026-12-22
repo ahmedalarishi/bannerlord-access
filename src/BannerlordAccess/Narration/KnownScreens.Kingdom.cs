@@ -41,16 +41,17 @@ namespace BannerlordAccess.Narration
             return 0;
         }
 
+        /// <summary>A tab's name: the game's label, or the mod's word where the game leaves it empty.</summary>
+        private static string KingdomTabName(object viewModel, int tab, Services.LogService log)
+        {
+            string? label = ReflectionAccess.ReadProperty<string>(viewModel, KingdomTabs[tab].LabelProperty, log);
+            return string.IsNullOrEmpty(label) ? KingdomTabs[tab].Fallback() : label!;
+        }
+
         private static string ComposeKingdomTab(object viewModel, Services.LogService log)
         {
             int active = ActiveKingdomTab(viewModel, log);
-            string? label = ReflectionAccess.ReadProperty<string>(viewModel, KingdomTabs[active].LabelProperty, log);
-            if (string.IsNullOrEmpty(label))
-            {
-                label = KingdomTabs[active].Fallback();
-            }
-
-            return TabWords.Tab(label!, active + 1, KingdomTabs.Length);
+            return TabWords.Tab(KingdomTabName(viewModel, active, log), active + 1, KingdomTabs.Length);
         }
 
         // ---- The rows of a panel, shared by the kingdom screen's panels and the election popup's ----
@@ -130,10 +131,10 @@ namespace BannerlordAccess.Narration
         /// The kingdom screen (movie 'KingdomManagement', K on the map). Row one is the
         /// category row (the facegen pattern): Left/Right on it, or Tab anywhere,
         /// switch the game's own five categories, and the rows below re-read the active
-        /// tab live. Data rows drive the game's real selection through OnSelect
-        /// (ItemFocusMethod), so the tab's action rows always act on the focused entry,
-        /// with the game's own gates and hover reasons. Its tests hold the names it reads
-        /// to the game's types, v1.5.7, through fakes that the contract test checks.
+        /// tab live. The tab's list is one selector (round 158, the owner's wish), whose choice
+        /// is the game's, so the panel and the action rows under it always belong to the entry
+        /// it names, with the game's own gates and hover reasons. Its tests hold the names it
+        /// reads to the game's types, v1.5.7, through fakes that the contract test checks.
         /// </summary>
         private static ListSource? CreateKingdomSource(object viewModel, Services.LogService log)
         {
@@ -157,9 +158,18 @@ namespace BannerlordAccess.Narration
 
             string Join(List<string> parts) => string.Join(", ", parts);
 
+            // The list of the tab shown as one selector, named by the tab, with the screen's
+            // words while the game has chosen no entry.
+            void AddSelector(List<PanelRow> rows, object tab, params ListSelector.Part[] parts) =>
+                new ListSelector(
+                    () => KingdomTabName(viewModel, ActiveKingdomTab(viewModel, log), log),
+                    () => Text(tab, "NoItemSelectedText"),
+                    log,
+                    parts).AddTo(rows);
+
             // A list's heading with its count, as the game writes it: "Active Policies (1)".
-            PanelRow CountedHeading(object tab, string labelProperty, string countProperty) =>
-                PanelRow.Heading(() => $"{Text(tab, labelProperty)} {Text(tab, countProperty)}".Trim());
+            Func<string> CountedHeading(object tab, string labelProperty, string countProperty) =>
+                () => $"{Text(tab, labelProperty)} {Text(tab, countProperty)}".Trim();
 
             // The selected entry's panel and its buttons, shown while the game holds an
             // entry as selected; in their place the screen's words, as "No Clan Selected"
@@ -195,42 +205,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                foreach (object clan in ReflectionAccess.ReadList(tab, "Clans", log))
-                {
-                    object item = clan;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var parts = new List<string> { Text(item, "Name") };
-                            // ClanType (KingdomClanItemVM.Refresh, read from the game's code,
-                            // v1.5.7): 1 ruling, 2 mercenary.
-                            int clanType = Int(item, "ClanType");
-                            if (clanType == 1)
-                            {
-                                parts.Add("ruling clan");
-                            }
-                            else if (clanType == 2)
-                            {
-                                parts.Add("mercenary");
-                            }
-
-                            // The screen's columns, in their order: Influence, Members, Fiefs
-                            // (ClanTuple, read from the screen's prefabs, v1.5.7). The gift
-                            // popup shows the same row and reads it alike. The tier is the
-                            // panel's (Q42).
-                            parts.Add($"influence {Int(item, "Influence")}");
-                            parts.Add($"members {Int(item, "NumOfMembers")}");
-                            parts.Add($"fiefs {Int(item, "NumOfFiefs")}");
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add(Services.RowWords.Selected());
-                            }
-
-                            return Join(parts);
-                        },
-                        item: () => item));
-                }
-
+                AddSelector(rows, tab, new ListSelector.Part(() => ReflectionAccess.ReadList(tab, "Clans", log), ClanWords));
                 AddSelectedPanel(rows, tab, () =>
                 {
                     // The selected clan's panel, in the screen's order (ClansPanel, read from
@@ -259,6 +234,31 @@ namespace BannerlordAccess.Narration
                 });
             }
 
+            string ClanWords(object clan)
+            {
+                var parts = new List<string> { Text(clan, "Name") };
+
+                // ClanType (KingdomClanItemVM.Refresh, read from the game's code, v1.5.7):
+                // 1 ruling, 2 mercenary.
+                int clanType = Int(clan, "ClanType");
+                if (clanType == 1)
+                {
+                    parts.Add("ruling clan");
+                }
+                else if (clanType == 2)
+                {
+                    parts.Add("mercenary");
+                }
+
+                // The screen's columns, in their order: Influence, Members, Fiefs (ClanTuple,
+                // read from the screen's prefabs, v1.5.7). The gift popup shows the same row and
+                // reads it alike. The tier is the panel's (Q42).
+                parts.Add($"influence {Int(clan, "Influence")}");
+                parts.Add($"members {Int(clan, "NumOfMembers")}");
+                parts.Add($"fiefs {Int(clan, "NumOfFiefs")}");
+                return Join(parts);
+            }
+
             void AddFiefRows(List<PanelRow> rows, object host)
             {
                 object? tab = ReflectionAccess.ReadProperty<object>(host, "Settlement", log);
@@ -267,38 +267,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                foreach (object settlement in ReflectionAccess.ReadList(tab, "Settlements", log))
-                {
-                    object item = settlement;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var parts = new List<string> { Text(item, "Name") };
-                            string owner = Text(item, "Owner.NameText");
-                            if (owner.Length > 0)
-                            {
-                                parts.Add($"owner {owner}");
-                            }
-
-                            // The row's two numbers, as the screen's row shows them. The
-                            // view model's Garrison, Militia and GovernorName are never
-                            // filled (KingdomSettlementItemVM, read from the game's code,
-                            // v1.5.7): Defenders holds the garrison's men, or a village's
-                            // militia. The row's box for villages is bound to a number the
-                            // view model does not have, so it shows none (FiefTuple, read
-                            // from the screen's prefab, v1.5.7): the panel names them.
-                            parts.Add($"prosperity {Int(item, "Prosperity")}");
-                            parts.Add($"defenders {Int(item, "Defenders")}");
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add(Services.RowWords.Selected());
-                            }
-
-                            return Join(parts);
-                        },
-                        item: () => item));
-                }
-
+                AddSelector(rows, tab, new ListSelector.Part(() => ReflectionAccess.ReadList(tab, "Settlements", log), FiefWords));
                 AddSelectedPanel(rows, tab, () =>
                 {
                     // The selected fief's panel, in the screen's order (FiefsPanel, read from
@@ -329,6 +298,26 @@ namespace BannerlordAccess.Narration
                 });
             }
 
+            string FiefWords(object fief)
+            {
+                var parts = new List<string> { Text(fief, "Name") };
+                string owner = Text(fief, "Owner.NameText");
+                if (owner.Length > 0)
+                {
+                    parts.Add($"owner {owner}");
+                }
+
+                // The row's two numbers, as the screen's row shows them. The view model's
+                // Garrison, Militia and GovernorName are never filled (KingdomSettlementItemVM,
+                // read from the game's code, v1.5.7): Defenders holds the garrison's men, or a
+                // village's militia. The row's box for villages is bound to a number the view
+                // model does not have, so it shows none (FiefTuple, read from the screen's
+                // prefab, v1.5.7): the panel names them.
+                parts.Add($"prosperity {Int(fief, "Prosperity")}");
+                parts.Add($"defenders {Int(fief, "Defenders")}");
+                return Join(parts);
+            }
+
             void AddPolicyRows(List<PanelRow> rows, object host)
             {
                 object? tab = ReflectionAccess.ReadProperty<object>(host, "Policy", log);
@@ -337,36 +326,23 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // Both lists, each under its heading with its count, as the screen shows them
-                // side by side (PoliciesPanel, read from the screen's prefab, v1.5.7): the
-                // owner's answer to Q39. The screen has no switch between them.
-                foreach ((string label, string count, string list) in new[]
-                {
-                    ("ActivePoliciesText", "NumOfActivePoliciesText", "ActivePolicies"),
-                    ("OtherPoliciesText", "NumOfOtherPoliciesText", "OtherPolicies"),
-                })
-                {
-                    rows.Add(CountedHeading(tab, label, count));
-                    foreach (object policy in ReflectionAccess.ReadList(tab, list, log))
-                    {
-                        // A row of the list shows the policy's name alone; the rest is the panel's
-                        // (Q42). The row also says what the policy is, by the owner's ruling of
-                        // round 152: a policy could not explain itself on the way down the list.
-                        object item = policy;
-                        rows.Add(new PanelRow(
-                            text: () =>
-                            {
-                                var parts = new List<string> { Text(item, "Name") };
-                                if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                                {
-                                    parts.Add(Services.RowWords.Selected());
-                                }
+                // Both lists in one walk, each named by its heading with its count, in the
+                // screen's order, one under the other (PoliciesPanel, read from the screen's
+                // prefab, v1.5.7): the owner's answer to Q39. A row of the screen's shows the
+                // policy's name alone; the rest is the panel's (Q42). The selector also says what
+                // the policy is, by the owner's ruling of round 152: a policy could not explain
+                // itself on the way through the list.
+                ListSelector.Part Policies(string label, string count, Func<List<object>> policies) => new ListSelector.Part(
+                    policies,
+                    policy => Text(policy, "Name"),
+                    CountedHeading(tab, label, count),
+                    policy => Text(policy, "Explanation"));
 
-                                return Services.Sentences.Join(new[] { Join(parts), Text(item, "Explanation") });
-                            },
-                            item: () => item));
-                    }
-                }
+                AddSelector(
+                    rows,
+                    tab,
+                    Policies("ActivePoliciesText", "NumOfActivePoliciesText", () => ReflectionAccess.ReadList(tab, "ActivePolicies", log)),
+                    Policies("OtherPoliciesText", "NumOfOtherPoliciesText", () => ReflectionAccess.ReadList(tab, "OtherPolicies", log)));
 
                 // The selected policy's panel, in the screen's order: its name, its
                 // description, its effects, the support bar's title with the percentage the
@@ -397,40 +373,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                foreach (object army in ReflectionAccess.ReadList(tab, "Armies", log))
-                {
-                    object item = army;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var parts = new List<string> { Text(item, "ArmyName") };
-                            string leader = Text(item, "Leader.NameText");
-                            if (leader.Length > 0)
-                            {
-                                parts.Add($"leader {leader}");
-                            }
-
-                            // The screen's columns, in their order: Army Name, Leader,
-                            // Strength, Parties, Location (ArmyTuple, read from the screen's
-                            // prefab, v1.5.7). The cohesion and what the army does are the
-                            // panel's (Q42).
-                            parts.Add($"{Int(item, "Strength")} men");
-                            parts.Add($"{Int(item, "LordCount")} parties");
-                            AddPart(parts, Text(item, "Location"));
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsMainArmy", log))
-                            {
-                                parts.Add("your army");
-                            }
-
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add(Services.RowWords.Selected());
-                            }
-
-                            return Join(parts);
-                        },
-                        item: () => item));
-                }
+                AddSelector(rows, tab, new ListSelector.Part(() => ReflectionAccess.ReadList(tab, "Armies", log), ArmyWords));
 
                 // Create and Manage both open the army management screen: one
                 // ExecuteManageArmy opens GauntletKingdomScreen.OpenArmyManagement for
@@ -489,6 +432,29 @@ namespace BannerlordAccess.Narration
                 });
             }
 
+            string ArmyWords(object army)
+            {
+                var parts = new List<string> { Text(army, "ArmyName") };
+                string leader = Text(army, "Leader.NameText");
+                if (leader.Length > 0)
+                {
+                    parts.Add($"leader {leader}");
+                }
+
+                // The screen's columns, in their order: Army Name, Leader, Strength, Parties,
+                // Location (ArmyTuple, read from the screen's prefab, v1.5.7). The cohesion and
+                // what the army does are the panel's (Q42).
+                parts.Add($"{Int(army, "Strength")} men");
+                parts.Add($"{Int(army, "LordCount")} parties");
+                AddPart(parts, Text(army, "Location"));
+                if (ReflectionAccess.ReadProperty<bool>(army, "IsMainArmy", log))
+                {
+                    parts.Add("your army");
+                }
+
+                return Join(parts);
+            }
+
             void AddDiplomacyRows(List<PanelRow> rows, object host)
             {
                 object? tab = ReflectionAccess.ReadProperty<object>(host, "Diplomacy", log);
@@ -497,60 +463,44 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // The rows as the screen's two lists show them (WarTuple and TruceTuple, read
-                // from the screen's prefabs, v1.5.7): a war its enemy's name; a kingdom at peace
-                // its name, then its icons by the names their hovers give: the tribute by who
-                // pays it, the trade agreement, the alliance. The war and peace icons on every
-                // row say what the list's heading says. The owner's answer to Q42; the war
-                // score, which the screen does not show, is gone (Q41).
-                rows.Add(CountedHeading(tab, "PlayerWarsText", "NumOfPlayerWarsText"));
-                foreach (object war in ReflectionAccess.ReadList(tab, "PlayerWars", log))
-                {
-                    object item = war;
-                    rows.Add(new PanelRow(text: () => KingdomRow(item, new List<string>()), item: () => item));
-                }
-
-                rows.Add(CountedHeading(tab, "PlayerTrucesText", "NumOfPlayerTrucesText"));
-                foreach (object truce in ReflectionAccess.ReadList(tab, "PlayerTruces", log))
-                {
-                    object item = truce;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var icons = new List<string>();
-                            int tribute = Int(item, "TributePaid");
-                            if (tribute != 0)
-                            {
-                                AddPart(icons, Text(tab, tribute > 0 ? "ReceivingTributeHint.HintText" : "PayingTributeHint.HintText"));
-                            }
-
-                            if (ReflectionAccess.ReadProperty<bool>(item, "HasTradeAgreement", log))
-                            {
-                                AddPart(icons, Text(tab, "TradeAgreementHint.HintText"));
-                            }
-
-                            if (ReflectionAccess.ReadProperty<bool>(item, "HasAlliance", log))
-                            {
-                                AddPart(icons, Text(tab, "AllianceHint.HintText"));
-                            }
-
-                            return KingdomRow(item, icons);
-                        },
-                        item: () => item));
-                }
-
+                // Both lists in one walk, each named by its heading with its count, and their
+                // rows as the screen shows them (WarTuple and TruceTuple, read from the screen's
+                // prefabs, v1.5.7): a war its enemy's name; a kingdom at peace its name, then its
+                // icons by the names their hovers give: the tribute by who pays it, the trade
+                // agreement, the alliance. The war and peace icons on every row say what the
+                // list's heading says. The owner's answer to Q42; the war score, which the screen
+                // does not show, is gone (Q41).
+                AddSelector(
+                    rows,
+                    tab,
+                    new ListSelector.Part(
+                        () => ReflectionAccess.ReadList(tab, "PlayerWars", log),
+                        war => Text(war, "Faction2Name"),
+                        CountedHeading(tab, "PlayerWarsText", "NumOfPlayerWarsText")),
+                    new ListSelector.Part(
+                        () => ReflectionAccess.ReadList(tab, "PlayerTruces", log),
+                        truce => TruceWords(tab, truce),
+                        CountedHeading(tab, "PlayerTrucesText", "NumOfPlayerTrucesText")));
                 AddSelectedPanel(rows, tab, () => AddDiplomacyPanel(rows, tab));
             }
 
-            // A kingdom's row on the Diplomacy tab: its name, what its icons say, and whether
-            // it is selected.
-            string KingdomRow(object item, List<string> icons)
+            string TruceWords(object tab, object truce)
             {
-                var parts = new List<string> { Text(item, "Faction2Name") };
-                parts.AddRange(icons);
-                if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                var parts = new List<string> { Text(truce, "Faction2Name") };
+                int tribute = Int(truce, "TributePaid");
+                if (tribute != 0)
                 {
-                    parts.Add(Services.RowWords.Selected());
+                    AddPart(parts, Text(tab, tribute > 0 ? "ReceivingTributeHint.HintText" : "PayingTributeHint.HintText"));
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(truce, "HasTradeAgreement", log))
+                {
+                    AddPart(parts, Text(tab, "TradeAgreementHint.HintText"));
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(truce, "HasAlliance", log))
+                {
+                    AddPart(parts, Text(tab, "AllianceHint.HintText"));
                 }
 
                 return Join(parts);
@@ -1195,9 +1145,9 @@ namespace BannerlordAccess.Narration
             // Escape both close the screen, the game's own Q/E switch tabs, and while
             // the election popup is active Enter finalizes the decision instead. Row
             // one is the category row (Left/Right or Tab switch the five categories);
-            // data rows drive the game's real selection via OnSelect so each tab's
-            // action rows (support/expel, annex, propose policy, create/manage/disband
-            // army, declare war/peace) act on the focused entry with the game's own
+            // each tab's list is a selector over the game's own choice (ListSelector), so
+            // the action rows (support/expel, annex, propose policy, create/manage/disband
+            // army, declare war/peace) act on the entry it names with the game's own
             // gates and hover reasons.
             // The election and gift-fief popups are embedded (never LoadMovie'd) and
             // open on the game's schedule -> auto popups. Their change events fire on
@@ -1211,10 +1161,9 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "Name" },
                     AttachHint = "The top row switches tabs with Left and Right; Tab works anywhere. "
-                        + "Up and down browse; browsing selects. Space acts on the focused row. "
-                        + "Enter or Escape closes the screen.",
+                        + "Up and down browse; Left and Right on a selector choose another entry. "
+                        + "Space acts on the focused row. Enter or Escape closes the screen.",
                     CustomListSource = CreateKingdomSource,
-                    ItemFocusMethod = "OnSelect",
                     SuppressEnterActivation = true,
                     AnnounceCurrentAfterActivate = true,
                     TabNextMethod = "SelectNextCategory",
