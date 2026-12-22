@@ -168,7 +168,7 @@ Built in round 139, in all 12 languages at once, the same way as the families be
 - Found on the way, for a later family:
   - Three words for a row the mod cannot name: "Unnamed choice", "Unnamed item" and "Unnamed option". One word would change English: the owner's word first.
   - English names where the game gives none: "Skill", "Perk", "Entry", "Troop", "Volunteer", "Clear Selection", and "someone" in a scene.
-  - The character sheet's heading "Character", and "at" before a perk's level. Manage Troops' count, health and "{NAME} cannot be changed.". "This role cannot be changed." and "This formation's type cannot be changed.". The share's hint and its other sentences. The kingdom's "Clans" before its clans. The battle's order panel's "active".
+  - "At" before a perk's level. The character sheet's heading "Character", which stood here, is the game's own word since round 158. Manage Troops' count, health and "{NAME} cannot be changed.". "This role cannot be changed." and "This formation's type cannot be changed.". The share's hint and its other sentences. The kingdom's "Clans" before its clans. The battle's order panel's "active".
 
 ## The sixth family: "Selected:" and "you have"
 
@@ -210,5 +210,5 @@ Built in round 142, in all 12 languages at once, the same way as the families be
 ### Not in this family
 
 - The other English words of the same lines stay English: "not enough" before a short material; "from" in a recipe; the order panel's "and", "None selected." and "All selected."; the trade's "price", "cost" and "stock". The period after the order panel's selection stays the code's. By NVDA's files, its Japanese says such a period aloud, never heard: `docs/BACKLOG.md` has the code's periods.
-- Other sentences that begin alike: the order of battle's "Selected heroes:", and the board game's "Selected" before a square, a verb there. The trade's "You have none to give back." and "They have none to sell.".
+- Other sentences that begin alike: the order of battle's "Selected heroes:", and the board game's "Selected" before a square, a verb there. The trade's "You have none to give back." and "None on the other side.".
 - Found on the way, for a later family: the smithy's outcomes, "Refined", "Not enough" with its "and", and "smelted, 2 left" with its "none"; "Smith:", "stamina", "skill" and "Sort:".
