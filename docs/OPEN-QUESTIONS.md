@@ -41,8 +41,9 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
+- **Q102.** On the party screen an upgrade path that was heard with Left or Right still counts when the cursor comes back to that troop later, and U then upgrades along it. On a hero's row the choice is forgotten as the cursor leaves. Forget it on a troop's row too? Proposed: yes. [159]
+- **Q103.** The place where your party stands reads in the brackets "Poros, yours, north, less than an hour away, Southern Empire, 1 of 53." It has no direction and no way there. Say "your party is here" in their place, as Period does of the party's own spot? Proposed: yes. [159]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
-- **Q101.** Shift plus Tab in a menu of the map that does not wait, such as a town's first one. It now says "Shift plus Tab turns to the map only in a menu that waits.", and nothing happens. It could turn to the map's keys there too, to look around while time stands. It never leaves the menu, whichever it is: the game's own Tab would, and that could end a siege. [158]
 
 ## The unattended tour
 
