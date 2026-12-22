@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace BannerlordAccess.Services
@@ -55,6 +56,26 @@ namespace BannerlordAccess.Services
                 isInRange && hasTournament() ? "tournament" : null,
                 isInRange ? quests() : null,
                 kingdom);
+        }
+
+        /// <summary>
+        /// "2 quests available, your quest here, part of your quest": the quest pictures of a
+        /// settlement's plate in range. Two of them say the last: the one beside the name, for a
+        /// quest that needs someone there, and the marker above it, for a quest that needs the
+        /// place itself. The plate has both also in a second look for the story's quests. The words
+        /// are the same for all of them and are said once.
+        /// </summary>
+        /// <param name="available">The people's issues that nobody solves yet.</param>
+        /// <param name="solvedWithoutAQuest">Those that are solved for the player without a quest, by a companion or by a lord's word.</param>
+        /// <param name="givenHere">Each of the player's quests that has someone there: true for its giver, false for anyone else.</param>
+        /// <param name="pointsAtThePlace">Whether one of the player's quests has the place itself among its targets.</param>
+        public static string? Quests(int available, int solvedWithoutAQuest, IReadOnlyCollection<bool> givenHere, bool pointsAtThePlace)
+        {
+            int yours = solvedWithoutAQuest + givenHere.Count(given => given);
+            return Join(
+                available == 0 ? null : available == 1 ? QuestMarkerWords.Available : $"{available} quests available",
+                yours == 0 ? null : yours == 1 ? "your quest here" : $"{yours} of your quests here",
+                pointsAtThePlace || givenHere.Contains(false) ? QuestMarkerWords.PartOfQuest : null);
         }
 
         /// <summary>

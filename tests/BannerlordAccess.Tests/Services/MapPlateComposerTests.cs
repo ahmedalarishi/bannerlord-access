@@ -87,6 +87,45 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// The quest pictures of a plate (SettlementNameplateEventsVM.RefreshQuestCounts, read from
+        /// the game's code, v1.5.7). Beside the name: work nobody does yet, your quests given there,
+        /// and those that need someone there. An issue that a companion solves has no quest and
+        /// counts as one of yours.
+        /// </summary>
+        [Theory]
+        [InlineData(0, 0, new bool[0], null)]
+        [InlineData(1, 0, new bool[0], "quest available")]
+        [InlineData(2, 0, new bool[0], "2 quests available")]
+        [InlineData(0, 0, new[] { true }, "your quest here")]
+        [InlineData(0, 1, new bool[0], "your quest here")]
+        [InlineData(0, 1, new[] { true }, "2 of your quests here")]
+        [InlineData(0, 0, new[] { true, true }, "2 of your quests here")]
+        [InlineData(0, 0, new[] { false }, "part of your quest")]
+        [InlineData(0, 0, new[] { false, false }, "part of your quest")]
+        [InlineData(2, 1, new[] { false, true }, "2 quests available, 2 of your quests here, part of your quest")]
+        public void TheQuestPicturesBesideTheName_AreSaid_EachOnce(
+            int available, int solvedWithoutAQuest, bool[] givenHere, string? expected)
+        {
+            Assert.Equal(expected, MapPlateComposer.Quests(available, solvedWithoutAQuest, givenHere, pointsAtThePlace: false));
+        }
+
+        /// <summary>
+        /// The marker above the name of a place that a quest points at itself. It says the same as
+        /// the picture for someone there, so the two are said once, also where both stand for one
+        /// quest. It is no quest given there: the count of those stays as it is.
+        /// </summary>
+        [Theory]
+        [InlineData(0, 0, new bool[0], "part of your quest")]
+        [InlineData(0, 0, new[] { false }, "part of your quest")]
+        [InlineData(0, 0, new[] { true }, "your quest here, part of your quest")]
+        [InlineData(1, 1, new[] { true, false }, "quest available, 2 of your quests here, part of your quest")]
+        public void APlaceThatAQuestPointsAtItself_SaysSo_Once(
+            int available, int solvedWithoutAQuest, bool[] givenHere, string expected)
+        {
+            Assert.Equal(expected, MapPlateComposer.Quests(available, solvedWithoutAQuest, givenHere, pointsAtThePlace: true));
+        }
+
+        /// <summary>
         /// What the plate goes by (SettlementNameplateVM.RefreshDynamicProperties, read from the
         /// game's code, v1.5.7): near enough to the player's party, and for a hideout that it is found.
         /// </summary>

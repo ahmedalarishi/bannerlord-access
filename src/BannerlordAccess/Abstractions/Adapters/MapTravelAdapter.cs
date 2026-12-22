@@ -7,6 +7,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -84,7 +85,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 var gate = settlement.GatePosition;
                 into.Add(new MapDestination(
                     settlement.StringId, name!, gate.X, gate.Y, category,
-                    note: DescribePlate(settlement, () => DescribeAvailableQuests(settlement)),
+                    note: DescribePlate(settlement, () => DescribeQuests(settlement)),
                     plate: DescribeSide(settlement)));
             }
 
@@ -341,72 +342,28 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// The map's question-mark marker, spoken: the same
-        /// IssueManager.GetNumOfAvailableIssuesInSettlement count that puts the
-        /// available-issue icon on the sighted settlement nameplate
-        /// (SettlementNameplateEventsVM.RefreshQuestCounts, decompile-verified v1.4.8).
+        /// The quest pictures of a settlement's plate, by the plate's own reads and sums
+        /// (SettlementNameplateEventsVM.RefreshQuestCounts, read from the game's code, v1.5.7). An
+        /// issue that has become a quest is asked for once only, as that quest: StartQuest tracks
+        /// its giver.
+        ///
+        /// The journal's switch for a quest's tracking takes its people's pictures off the plate. It
+        /// does not take off the marker above the name: that one stands in range as long as a quest
+        /// has the place itself among its targets, until the quest lets go of it or ends.
         /// </summary>
-        private string? DescribeAvailableQuests(Settlement settlement)
+        private string? DescribeQuests(Settlement settlement)
         {
-            try
-            {
-                var issues = Campaign.Current?.IssueManager;
-                if (issues == null)
-                {
-                    return null;
-                }
-
-                int available = issues.GetNumOfAvailableIssuesInSettlement(settlement);
-                // GetNumOfAvailableIssuesInSettlement EXCLUDES issues you already
-                // accepted (IssueQuest != null filter — decompile-verified; field
-                // round 63: Tevea's taken quest went silent). Active = being solved,
-                // with a running quest (true) or a dispatched companion (false) —
-                // the sighted nameplate's separate active icon.
-                int active = issues.GetNumOfActiveIssuesInSettlement(settlement, true)
-                    + issues.GetNumOfActiveIssuesInSettlement(settlement, false);
-
-                // The nameplate's REMAINING sources (field round 65: Tevea's quest
-                // flowed through neither issue counter): quests related to the
-                // settlement — given by its people (Item1 true, counted as yours) or
-                // merely pointing at it (Item1 false, "part of your quest").
-                int involved = 0;
-                foreach ((bool givenHere, QuestBase _) in
-                    TaleWorlds.CampaignSystem.ViewModelCollection.CampaignUIHelper
-                        .GetQuestsRelatedToSettlement(settlement))
-                {
-                    if (givenHere)
-                    {
-                        active++;
-                    }
-                    else
-                    {
-                        involved++;
-                    }
-                }
-
-                var parts = new List<string>(3);
-                if (available > 0)
-                {
-                    parts.Add(available == 1 ? "quest available" : $"{available} quests available");
-                }
-
-                if (active > 0)
-                {
-                    parts.Add(active == 1 ? "your quest here" : $"{active} of your quests here");
-                }
-
-                if (involved > 0)
-                {
-                    parts.Add("part of your quest");
-                }
-
-                return parts.Count == 0 ? null : string.Join(", ", parts);
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Reading settlement issues failed.", exception);
-                return null;
-            }
+            return MapPlateComposer.Quests(
+                Part("the quests to be had in a settlement",
+                    () => Campaign.Current.IssueManager.GetNumOfAvailableIssuesInSettlement(settlement), 0),
+                Part("what is solved for the player in a settlement without a quest",
+                    () => Campaign.Current.IssueManager.GetNumOfActiveIssuesInSettlement(settlement, includeQuests: false), 0),
+                Part("the quests that have someone in a settlement",
+                    () => CampaignUIHelper.GetQuestsRelatedToSettlement(settlement).Select(quest => quest.isHeroQuestGiver).ToArray(),
+                    Array.Empty<bool>()),
+                Part("whether a quest points at a settlement itself",
+                    () => Campaign.Current.QuestManager.TrackedObjects.TryGetValue(settlement, out List<QuestBase> quests) && quests.Count > 0,
+                    false));
         }
 
         private static QuestBase? FirstTrackedQuest(List<QuestBase>? quests)
