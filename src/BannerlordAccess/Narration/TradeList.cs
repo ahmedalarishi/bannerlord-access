@@ -6,8 +6,8 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Trade v2 (user design): both sides in one list — their goods, then your
-    /// items. Space transfers one in the row's own direction (buy theirs, sell
+    /// Trade v2 (user design): both sides in one list — the other side's goods, then your
+    /// items. Space transfers one in the row's own direction (buy from their row, sell from
     /// yours) and says that it moved, since nothing is bought before Enter (rounds
     /// 147 and 149); Right always moves one TOWARD you, Left always gives one back,
     /// and both read the row again.
@@ -71,7 +71,7 @@ namespace BannerlordAccess.Narration
             _viewModel = viewModel;
         }
 
-        /// <summary>The rows, made anew from the screen at each read: the three control rows, their goods, your items, what is equipped.</summary>
+        /// <summary>The rows, made anew from the screen at each read: the three control rows, the other side's goods, your items, what is equipped.</summary>
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow> { FilterRow(), EquipmentSetRow(), EquippingRow() };

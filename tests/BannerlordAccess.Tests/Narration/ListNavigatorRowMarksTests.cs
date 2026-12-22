@@ -156,13 +156,13 @@ namespace BannerlordAccess.Tests.Narration
         {
             var rows = new List<Row>
             {
-                new Row { Text = "Their troops: Looter, 4", Marks = RowMarks.SectionStart },
+                new Row { Text = "Garrison of Poros: Looter, 4", Marks = RowMarks.SectionStart },
                 new Row { Text = "Looter Chief, 1" },
                 new Row { Text = "Your troops: Polmarc, 1", Marks = RowMarks.SectionStart },
             };
             ListNavigator navigator = Navigator(rows);
 
-            Assert.Equal("Their troops: Looter, 4, 1 of 3", navigator.MoveToHeading(+1));
+            Assert.Equal("Garrison of Poros: Looter, 4, 1 of 3", navigator.MoveToHeading(+1));
             Assert.Equal("Your troops: Polmarc, 1, 3 of 3", navigator.MoveToHeading(+1));
         }
 

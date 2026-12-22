@@ -769,7 +769,7 @@ Some missions take only part of your party. Attacking a hideout, for instance, l
 ## Trading: buying and selling
 
 In a trade screen (town marketplace, loot, stash) both sides read as one list: first
-the other side's goods under a header with the merchant's name, then "Your items". A
+the other side's goods under a header with its name, then "Your items". A
 merchant row reads "Grain, cost 12, stock 40"; your rows read "Grain, price 12, you
 have 3".
 
@@ -782,16 +782,15 @@ average you have seen); with the Appraiser or Whole Seller perk, your own rows a
 loss" (the price here against what you paid). Without those perks the game shows no
 colour and nothing extra is spoken.
 
-- Space moves one to the other side: from a merchant row to yours, and from your row to
-  theirs. It says what it did: "Moved one Grain." Nothing is bought or sold yet. Enter
-  does that, for all you moved. In the inventory that you open on the map the words are
-  "Moved one Grain to the discard pile.": its other side is a pile, and what lies there
-  when you confirm is destroyed.
-- Right always moves one item toward you, from their row, or from your own row when they
-  stock that item too. It reads the row again, with the new number.
-- Left always gives one back, from your row, or on their row one that you took. If the
-  other side is out, Right says "None on the other side." If you have none to give, Left
-  says "You have none to give back."
+- Space moves one to the other side, whichever side the row is on. It says what it did:
+  "Moved one Grain." Nothing is bought or sold yet. Enter does that, for all you moved.
+  In the inventory that you open on the map the words are "Moved one Grain to the discard
+  pile.": its other side is a pile, and what lies there when you confirm is destroyed.
+- Right always moves one item toward you, from a row of the other side, or from your own
+  row when the other side has that item too. It reads the row again, with the new number.
+- Left always gives one back, from your own row, or from a row of the other side when you
+  have that item too. If the other side is out, Right says "None on the other side." If
+  you have none to give, Left says "You have none to give back."
 - A row that reads "disabled" is one the game moves neither way, such as anything but
   trade goods in a warehouse: "Hunting Bow, disabled: This item cannot be traded or
   discarded". The screen shows no count and no price on it. Space, Left and Right say the

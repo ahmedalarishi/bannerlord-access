@@ -9,8 +9,8 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// Trade v2 (user design): both sides browse in one list — their goods, then your
-    /// items. Space transfers one in the row's own direction; Right always moves one
+    /// Trade v2 (user design): both sides browse in one list — the other side's goods, then
+    /// your items. Space transfers one in the row's own direction; Right always moves one
     /// TOWARD you, Left always gives one back — the game's own SellItem/BuyItem
     /// redirect across sides by item element (decompile-verified), and rows the other
     /// side has none of refuse honestly instead of issuing a doomed transfer. The fakes stand
@@ -540,7 +540,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(40, Assert.Single(trade.LeftItemListVM).ItemCount);
         }
 
-        /// <summary>40 of theirs and 3 of yours, which the game can move.</summary>
+        /// <summary>40 on the other side and 3 of yours, which the game can move.</summary>
         private static FakeTrade GrainOnBothSides(InventoryMode usage, bool withAnotherParty)
         {
             var trade = new FakeTrade(usage, withAnotherParty);
@@ -600,7 +600,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         // The list layout: [0] filter row, [1] equipment set row, [2] equipping row,
-        // [3] their header, [4..] their items, your header, your items,
+        // [3] the other side's header, [4..] its items, your header, your items,
         // "Equipped: <name>" and twelve slots.
         [Fact]
         public void BothSidesBrowse_WithControlRowsHeadersAndTheirOwnWording()
@@ -783,8 +783,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Scarf, cost 306, stock 3, 6 of 21", navigator.MoveNext());
         }
 
-        // Round 147: their goods stand above yours. The last one of a kind that they did not
-        // stock opens a row there, so everything below the gap moves down by one.
+        // Round 147: the other side's goods stand above yours. The last one of a kind that it
+        // did not have opens a row there, so everything below the gap moves down by one.
         [Fact]
         public void WhenYourLastOneGoesToThem_DownReadsYourNextItem()
         {
