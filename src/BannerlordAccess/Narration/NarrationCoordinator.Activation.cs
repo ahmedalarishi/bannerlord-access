@@ -392,7 +392,7 @@ namespace BannerlordAccess.Narration
             // activation that visibly "does nothing" is attributable from the log alone.
             // Round 69: the delegate-row screens (deployment, barter, kingdom...) had been
             // invisible to the factory-level line this replaces.
-            _log.Debug($"Activated '{context.Descriptor.ScreenName}' row: {result.Announcement}");
+            _log.Debug($"Activated '{context.Descriptor.ScreenName}' row: {TextSanitizer.Sanitize(result.Announcement)}");
 
             // The mouse path plays button audio at the widget layer we bypass;
             // this is the same call the game's views make (experimental).

@@ -28,6 +28,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+        private readonly FakeLogSink _sink = new FakeLogSink();
         private int _plainActivations;
 
         private NarrationCoordinator LoadList(string? outcome)
@@ -44,7 +45,7 @@ namespace BannerlordAccess.Tests.Narration
                     activateForResultAt: _ => outcome),
                 AnnounceCurrentAfterActivate = true,
             });
-            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(_sink));
             coordinator.OnMovieLoaded("Movie", new FakeScreen());
             coordinator.MoveNext();
             return coordinator;
@@ -57,6 +58,15 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Bookmarked.", _reader.Announced.Last().Text);
             Assert.Equal(0, _plainActivations);
+        }
+
+        /// <summary>A perk's two effects have a blank line between them. A log is read line by line, so what they say stands in one, as the spoken line does.</summary>
+        [Fact]
+        public void TheLogHasWhatARowSaysOnOneLine()
+        {
+            LoadList("Quick Draw. Faster aim.\n \nMore damage.").ActivateCurrentItem();
+
+            Assert.Contains((LogLevel.Debug, "Activated 'Screen' row: Quick Draw. Faster aim. More damage."), _sink.Entries);
         }
 
         [Fact]

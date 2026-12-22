@@ -6,10 +6,12 @@ using TaleWorlds.CampaignSystem;
 namespace BannerlordAccess.Hooks
 {
     /// <summary>
-    /// The character-portrait popup events are the ONLY writers of the campaign's
-    /// TimeControlModeLock (decompile-verified), and the field rounds keep finding
-    /// leaked locks — an Opened without its Closed freezes the map forever with
-    /// nothing visible to dismiss. The sentry counts opens against closes (logging
+    /// A portrait's popup holds the campaign's time with TimeControlModeLock, and the
+    /// field rounds kept finding leaked locks: an Opened without its Closed freezes the map
+    /// forever with nothing visible to dismiss. Army management, a map event, an offer of
+    /// marriage, the choice of an heir, the cheats' window and the camera on its way to a
+    /// point hold it too, each with an end of its own that lets it go (read from the game's
+    /// code, v1.5.7). The sentry counts opens against closes (logging
     /// each with its character, so the next leak names its exact source) and, when
     /// the lock is stuck with an unmatched open, fires the game's OWN Closed event —
     /// the popup's normal unlock path, not a forced write. It stands behind the
