@@ -23,8 +23,6 @@ namespace BannerlordAccess.Services
 
         internal const string PutAway = "Put away.";
 
-        internal const string Kept = "Kept.";
-
         /// <summary>The two that the game keeps on the map until they are opened: a child's education, and an execution by one of the clan.</summary>
         internal const string HasToBeOpened = "This one has to be opened.";
 

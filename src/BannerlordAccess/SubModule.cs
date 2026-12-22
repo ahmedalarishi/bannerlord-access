@@ -170,6 +170,7 @@ namespace BannerlordAccess
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
                 Hooks.HarmonyPatches.BulkMovePatch.Apply(harmony, root.Catalog.BulkMoves, _log);
+                Hooks.HarmonyPatches.OwnKeysPatch.Apply(harmony, root.Catalog.OwnEscapes, _log);
                 // Opt-in only: the achievement patches never ride PatchAll.
                 if (root.SettingsAtStart.EnableAchievements)
                 {

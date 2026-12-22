@@ -73,6 +73,17 @@ namespace BannerlordAccess.Tests.Narration
                     TextProperty = "NoSuchText",
                 },
                 BulkMoves = new[] { new BulkMove("NoSuchMove", (viewModel, log) => () => string.Empty) },
+                Escape = new ScreenEscape("NoSuchWayBack")
+                {
+                    HeardIn = new[]
+                    {
+                        ("No.Such.View", "HandleInput"),
+                        ("SandBox.GauntletUI.Map.GauntletMarriageOfferPopupView", "NoSuchHandler"),
+                        ("SandBox.GauntletUI.Map.GauntletMarriageOfferPopupView", "HandleInput"),
+                        ("SandBox.GauntletUI.Map.GauntletMarriageOfferPopupView", "IsEscaped"),
+                        ("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM", "RefreshValues"),
+                    },
+                },
                 AutoPopups = new[]
                 {
                     ("MenuOptions", "Count", new ScreenDescriptor("Probe popup") { PopupOpensOnChangeOf = "NoSuchContent" }),
@@ -103,7 +114,11 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Contains(problems, p => p.Contains($"'NoSuch{name}'"));
             }
 
-            Assert.Equal(23, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchWayBack"));
+            Assert.Contains(problems, p => p.Contains("No.Such.View"));
+            Assert.Contains(problems, p => p.Contains("NoSuchHandler"));
+            Assert.Contains(problems, p => p.Contains("InitialMenuVM._dataSource"));
+            Assert.Equal(27, problems.Count);
         }
 
         /// <summary>
@@ -345,6 +360,12 @@ namespace BannerlordAccess.Tests.Narration
                 CheckMethod(host, move.Method, "bulk move", Missing);
             }
 
+            CheckMethod(host, descriptor.Escape?.Method, "Escape's method", Missing);
+            foreach ((string view, string method) in descriptor.Escape?.HeardIn ?? Array.Empty<(string, string)>())
+            {
+                CheckWhereAKeyIsHeard(view, method, Missing);
+            }
+
             if (descriptor.TabbedOptions != null)
             {
                 TabbedOptionsDescriptor tabs = descriptor.TabbedOptions;
@@ -524,6 +545,28 @@ namespace BannerlordAccess.Tests.Narration
             if (ResolvePath(type, path, out bool verifiable) == null && verifiable)
             {
                 missing(what, path);
+            }
+        }
+
+        /// <summary>A view of the game's that hears Escape itself: the patch passes its method over, which answers nothing or whether it heard, and finds the screen by the view's field.</summary>
+        private void CheckWhereAKeyIsHeard(string view, string method, Action<string, string> missing)
+        {
+            Type? type = FindType(view);
+            if (type == null)
+            {
+                missing("view that hears Escape", view);
+                return;
+            }
+
+            string? answers = FindMethod(type, method)?.ReturnType.FullName;
+            if (answers != "System.Void" && answers != "System.Boolean")
+            {
+                missing("method that hears Escape", $"{type.Name}.{method}");
+            }
+
+            if (!HasMember(type, ScreenEscape.ScreenOfAView))
+            {
+                missing("the view's screen", $"{type.Name}.{ScreenEscape.ScreenOfAView}");
             }
         }
 

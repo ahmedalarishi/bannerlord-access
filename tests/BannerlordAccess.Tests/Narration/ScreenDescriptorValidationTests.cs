@@ -566,6 +566,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
         }
 
+        /// <summary>Round 160: Escape is asked of the screen in front, and held for what the catalog registers.</summary>
+        [Fact]
+        public void OnlyARegisteredScreenHasAnEscapeOfItsOwn_AndItNamesWhereTheGameHearsTheKey()
+        {
+            ScreenEscape Declines() => new ScreenEscape("ExecuteDecline") { HeardIn = new[] { ("A.View", "HandleInput") } };
+            ScreenDescriptor screen = ListScreen();
+            screen.Escape = Declines();
+            ScreenDescriptor unheard = ListScreen();
+            unheard.Escape = new ScreenEscape("ExecuteDecline");
+            ScreenDescriptor withAPopup = ListScreen();
+            withAPopup.AutoPopups = new[] { ("Popup", "IsShown", new ScreenDescriptor("Popup") { Escape = Declines() }) };
+            var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, Escape = Declines() };
+            var companion = new ScreenDescriptor("Bar") { CompanionName = "Bar", Escape = Declines() };
+            var withItsOwnKeys = new ScreenDescriptor("X") { HasItsOwnKeys = true, Escape = Declines() };
+
+            Assert.Empty(Problems(screen));
+            Assert.Contains(Problems(withItsOwnKeys), p => p.Contains("Escape") && p.Contains("HasItsOwnKeys"));
+            Assert.Contains(Problems(unheard), p => p.Contains("HeardIn"));
+            Assert.Contains(Problems(withAPopup), p => p.Contains("Escape") && p.Contains("registered"));
+            Assert.Contains(Problems(overlay), p => p.Contains("Escape") && p.Contains("overlay"));
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+        }
+
         [Fact]
         public void ACompanionCarriesNothingElse()
         {

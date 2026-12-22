@@ -569,6 +569,7 @@ namespace BannerlordAccess.Narration
         public void Tick()
         {
             PurgeDeadContexts();
+            LetGoOfEscape();
             LookAtTheTurn();
             LetGoOfTheListLeft();
             SayTheWayBack();
@@ -744,13 +745,16 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Escape: always the game's own key. A popup that says what its close means
+        /// Escape: the game's own key, but on the few screens that have one of the mod's
+        /// (ScreenEscape), where it acts as it comes up. A popup that says what its close means
         /// (PopupCanceledAnnouncement) arms it, to be spoken once the game closes it.
         /// </summary>
         public void NoteEscapePressed()
         {
             PurgeDeadContexts();
             _gestures++;
+            NarrationContext? inFront = PeekAvailableTop();
+            _escapeDownOn = inFront?.Descriptor.Escape == null ? null : inFront;
 
             // The focused top only: an open popup always is, and a screen that attached
             // silently beneath another must not introduce itself on the key closing it.
@@ -1062,15 +1066,17 @@ namespace BannerlordAccess.Narration
             }
 
             NarrationContext? top = Top;
-            int removed = _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource));
-            if (removed == 0)
+            List<NarrationContext> removed = _contexts.FindAll(c => ReferenceEquals(c.ViewModel, dataSource));
+            if (removed.Count == 0)
             {
                 return;
             }
 
+            _contexts.RemoveAll(removed.Contains);
             _focusOffset = 0;
 
             _log.Info($"Screen narration detached ({dataSource.GetType().Name}, depth {_contexts.Count}).");
+            removed.ForEach(SayWhatEscapeCameTo);
             if (top != null && ReferenceEquals(top.ViewModel, dataSource))
             {
                 _wayBackIsOwed = true;
@@ -1319,6 +1325,7 @@ namespace BannerlordAccess.Narration
                     SayWhyItWent(dead);
                     AnnouncePopupClose(dead);
                     AnnounceSessionClose(dead);
+                    SayWhatEscapeCameTo(dead);
                 }
             }
 

@@ -109,7 +109,7 @@ namespace BannerlordAccess.Narration
 
             string PutItAway() => _notices.PutAway(notice) ? MapNoticeWords.PutAway : MapNoticeWords.NotPutAway;
             return MapNoticeKinds.Of(notice.Kind).PuttingItAway is string whatIsLost
-                ? _question.Ask("putting a notice away", MapNoticeWords.AskFirst(whatIsLost), PutItAway, () => MapNoticeWords.Kept)
+                ? _question.Ask("putting a notice away", MapNoticeWords.AskFirst(whatIsLost), PutItAway, () => QuestionWords.Kept)
                 : PutItAway();
         }
     }

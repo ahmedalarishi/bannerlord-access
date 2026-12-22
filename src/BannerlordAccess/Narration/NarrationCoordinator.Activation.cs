@@ -75,6 +75,13 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (ReferenceEquals(context, _asksOnEscape))
+            {
+                _enterDown = (context, true);
+                _enterUp = () => DoWhatWasAsked(context);
+                return;
+            }
+
             bool isTheGames = EnterBelongsToTheGame(context, shift);
             _enterDown = (context, !isTheGames);
             if (isTheGames)

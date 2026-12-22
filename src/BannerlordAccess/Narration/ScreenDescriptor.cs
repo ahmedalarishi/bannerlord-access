@@ -56,6 +56,13 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool KeepsEscapeFromTheScene { get; set; }
 
+        /// <summary>
+        /// What Escape does on the screen in the mod's hands, where the game's own Escape there
+        /// does something that cannot be taken back, or another thing than the way back (round
+        /// 160). Null on every other screen: Escape is the game's, and the mod only listens.
+        /// </summary>
+        internal ScreenEscape? Escape { get; set; }
+
         /// <summary>Name of the ViewModel property holding the navigable item list, e.g. "MenuOptions".</summary>
         public string? ListPropertyName { get; set; }
 
@@ -919,7 +926,7 @@ namespace BannerlordAccess.Narration
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
-                    || KeepsEscapeFromTheScene || MapTurn != null || OverlayQuestion != null)
+                    || KeepsEscapeFromTheScene || Escape != null || MapTurn != null || OverlayQuestion != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -945,6 +952,26 @@ namespace BannerlordAccess.Narration
             if (KeepsEscapeFromTheScene && IsOverlay)
             {
                 Problem("KeepsEscapeFromTheScene is asked of the screens that are open; on an overlay it is dead.");
+            }
+
+            if (Escape != null && IsOverlay)
+            {
+                Problem("Escape is asked of the screen in front; on an overlay it is dead.");
+            }
+
+            if (Escape != null && prefix.Length > 0)
+            {
+                Problem("Escape is held for the registered declaration alone; on this one it is dead.");
+            }
+
+            if (Escape != null && HasItsOwnKeys)
+            {
+                Problem("Escape goes through the mod's key table, which HasItsOwnKeys switches off: the key would be dead.");
+            }
+
+            if (Escape != null && Escape.HeardIn.Count == 0)
+            {
+                Problem("Escape runs from the game's methods that hear the key; without HeardIn it is dead.");
             }
 
             if (HasItsOwnKeys && (hasList || ActivateMethod != null || IsOverlay))

@@ -43,6 +43,10 @@ namespace BannerlordAccess.Narration
         internal IEnumerable<(string ViewModel, string Method)> BulkMoves =>
             _descriptorsByTypeFullName.SelectMany(screen => screen.Value.BulkMoves.Select(move => (screen.Key, move.Method)));
 
+        /// <summary>Every method of the game's, with its type, that hears Escape on a registered screen with an Escape of the mod's.</summary>
+        internal IEnumerable<(string Type, string Method)> OwnEscapes =>
+            _descriptorsByTypeFullName.Values.SelectMany(screen => screen.Escape?.HeardIn ?? Array.Empty<(string, string)>());
+
         /// <summary>The descriptor registered under exactly this type name, or null (no base-type walk).</summary>
         internal ScreenDescriptor? Find(string viewModelTypeFullName)
         {
