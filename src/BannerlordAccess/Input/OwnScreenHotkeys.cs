@@ -52,10 +52,10 @@ namespace BannerlordAccess.Input
             _wentDownHere = new bool[_closers.Length];
         }
 
-        /// <summary>For a key of the map's: it opens its screen on the campaign map, while no other screen is over it.</summary>
+        /// <summary>For a key of the map's: it opens its screen on the campaign map, while no other screen is over it, or the player turned to the map from one (round 158).</summary>
         /// <param name="reach">How far the map's keys reach under the screens on top.</param>
         internal static Func<bool> OnTheOpenMap(IGameLocation location, Func<MapKeysReach> reach) =>
-            () => location.IsOnCampaignMap && reach() == MapKeysReach.Everything;
+            () => location.IsOnCampaignMap && reach().IsAtTheMap();
 
         public void Tick()
         {

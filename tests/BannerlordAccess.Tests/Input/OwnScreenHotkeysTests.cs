@@ -125,9 +125,14 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { "opens", "closes", "opens", "closes" }, _did);
         }
 
-        /// <summary>A key of the map's opens its screen on the campaign map, and not under a screen that covers the map, nor beside a wait that lets some of its keys through.</summary>
+        /// <summary>
+        /// A key of the map's opens its screen on the campaign map, and where the player turned to
+        /// the map from a menu that waits (round 158). Not under a screen that covers the map, nor
+        /// beside a wait that lets some of its keys through.
+        /// </summary>
         [Theory]
         [InlineData(true, MapKeysReach.Everything, true)]
+        [InlineData(true, MapKeysReach.TurnedTo, true)]
         [InlineData(true, MapKeysReach.TimeAndLook, false)]
         [InlineData(true, MapKeysReach.Nothing, false)]
         [InlineData(false, MapKeysReach.Everything, false)]

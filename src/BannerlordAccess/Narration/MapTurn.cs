@@ -1,0 +1,39 @@
+using System;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Declares that the player can turn from a screen to the map's own keys, and back (round 158,
+    /// the owner's word): a menu that waits, while the map goes on behind it. One key does both
+    /// (<see cref="MapActions.TurnToTheMap"/>). The screen stays as it is, with its cursor, and
+    /// only whose keys act changes (<see cref="MapKeysReach.TurnedTo"/>). The coordinator does the
+    /// rest for any screen that declares this (NarrationCoordinator.MapTurn).
+    /// </summary>
+    internal sealed class MapTurn
+    {
+        private readonly Func<string> _onTheMap;
+        private readonly Func<string> _atRest;
+
+        /// <param name="whyNot">Why the player cannot turn from the screen as it is now, for the log; null where they can.</param>
+        /// <param name="shows">What the screen shows now, by the game's name for it. A turn is over once that is another.</param>
+        /// <param name="onTheMap">What is said as the player turns: where they are now, and the keys there.</param>
+        /// <param name="atRest">What a key of the screen's own says while the player is on the map.</param>
+        internal MapTurn(
+            Func<object, LogService, string?> whyNot, Func<object, LogService, string?> shows, Func<string> onTheMap, Func<string> atRest)
+        {
+            WhyNot = whyNot ?? throw new ArgumentNullException(nameof(whyNot));
+            Shows = shows ?? throw new ArgumentNullException(nameof(shows));
+            _onTheMap = onTheMap ?? throw new ArgumentNullException(nameof(onTheMap));
+            _atRest = atRest ?? throw new ArgumentNullException(nameof(atRest));
+        }
+
+        internal Func<object, LogService, string?> WhyNot { get; }
+
+        internal Func<object, LogService, string?> Shows { get; }
+
+        internal string OnTheMap => _onTheMap();
+
+        internal string AtRest => _atRest();
+    }
+}

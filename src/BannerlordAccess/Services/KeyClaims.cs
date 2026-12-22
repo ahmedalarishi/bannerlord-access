@@ -148,6 +148,28 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
+        /// The mod is about to act on the press of a key that went down, and the press must not
+        /// act twice (round 158): it is the mod's from now on until the key is up. False where
+        /// the game has it already, having asked before the claim stood, and where nothing can
+        /// be kept from the game: the mod then leaves the press alone.
+        /// </summary>
+        internal bool Keep(Key key)
+        {
+            ClaimedKey? claimed = Find(key);
+            if (IsBroken || claimed == null)
+            {
+                return false;
+            }
+
+            if (claimed.Owner == Owner.Nobody)
+            {
+                GiveToTheMod(claimed);
+            }
+
+            return claimed.Owner == Owner.Mod;
+        }
+
+        /// <summary>
         /// What the game is told of a key: what the keyboard says, unless the press is the
         /// mod's. The same for every question, whether it went down, is down or came up.
         /// </summary>
@@ -259,13 +281,18 @@ namespace BannerlordAccess.Services
             {
                 if (claimed.HoldsUntil >= Frames && IsMet(claimed.Chord))
                 {
-                    key.Owner = Owner.Mod;
-                    key.PressesKept++;
+                    GiveToTheMod(key);
                     return;
                 }
             }
 
             key.Owner = Owner.Game;
+        }
+
+        private static void GiveToTheMod(ClaimedKey key)
+        {
+            key.Owner = Owner.Mod;
+            key.PressesKept++;
         }
 
         private static bool SaysNothingOfWhatIsHeld(KeyChord chord) => chord.Modifiers == KeyModifiers.None && !chord.IsExact;

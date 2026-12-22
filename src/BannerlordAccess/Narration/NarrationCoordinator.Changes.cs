@@ -176,6 +176,7 @@ namespace BannerlordAccess.Narration
         private void SayTheChange(NarrationContext context)
         {
             context.ChangeIsDue = false;
+            TheScreenSaysItself();
             ScreenDescriptor descriptor = context.Descriptor;
             if ((descriptor.ReannounceRestartsList || descriptor.ReannounceRestartsScreen) && context.Source != null)
             {

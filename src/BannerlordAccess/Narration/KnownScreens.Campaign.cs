@@ -309,6 +309,21 @@ namespace BannerlordAccess.Narration
         private static bool WaitRunsTime(object viewModel, Services.LogService log) =>
             ReflectionAccess.ReadProperty<bool>(viewModel, "MenuContext.GameMenu.IsWaitActive", log);
 
+        private static bool HasOptions(object viewModel, Services.LogService log) => ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0;
+
+        /// <summary>
+        /// Why the player cannot turn from the menu to the map's keys now, for the log; null where
+        /// they can: in a menu that waits and has something to choose. One with nothing to choose,
+        /// such as captivity's, leaves the map its keys as it is. The game's own Tab leaves the
+        /// menu, with Shift as without: where that key cannot be kept from the game, no turn is
+        /// offered, for the press would do both.
+        /// </summary>
+        private static string? WhyNotToTheMap(object viewModel, Func<bool>? keepsTheMapTurn, Services.LogService log) =>
+            !WaitRunsTime(viewModel, log) ? "the game runs no time in the menu"
+            : !HasOptions(viewModel, log) ? "the menu has nothing to choose"
+            : keepsTheMapTurn?.Invoke() != true ? "their key cannot be kept from the game"
+            : null;
+
         /// <summary>The menu of a siege the player is in, on either side of it (SiegeEventCampaignBehavior, v1.5.7).</summary>
         private const string SiegeMenu = "menu_siege_strategies";
 
@@ -326,7 +341,8 @@ namespace BannerlordAccess.Narration
                 : null;
 
         private static void RegisterCampaign(
-            ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices)
+            ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices,
+            Func<bool>? keepsTheMapTurn)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
@@ -364,6 +380,11 @@ namespace BannerlordAccess.Narration
             // Center, Keep, Dungeon, Backstreet, Arena, Village, Castle, a settlement's
             // name outside its walls, the army waited in) and only the description where
             // it has none (encounters, sieges, waiting). The name below is for the logs.
+            var toTheMap = new MapTurn(
+                whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, keepsTheMapTurn, log),
+                shows: (viewModel, log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log),
+                onTheMap: () => Services.MenuHint.OnTheMap(keys),
+                atRest: () => Services.MenuHint.AtRestOnTheMap(keys));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
                 new ScreenDescriptor("Menu")
@@ -389,11 +410,13 @@ namespace BannerlordAccess.Narration
                     AttachHintParts = (viewModel, log) => Services.MenuHint.Parts(
                         Services.MenuHint.PanelOf(ReflectionAccess.ReadProperty<object>(viewModel, "MenuContext.GameMenu.OverlayType", log)?.ToString()),
                         LeaveOptionOf(viewModel, log),
-                        hasOptions: ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0,
+                        hasOptions: HasOptions(viewModel, log),
                         timeRuns: WaitRunsTime(viewModel, log),
                         keys: keys,
-                        then: notices?.NameNow),
+                        then: notices?.NameNow,
+                        turnsToTheMap: toTheMap.WhyNot(viewModel, log) == null),
                     FurtherList = notices,
+                    MapTurn = toTheMap,
                     GameTimeKeys = WaitRunsTime,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The
                     // game keeps Tab; the panel lives on Slash.

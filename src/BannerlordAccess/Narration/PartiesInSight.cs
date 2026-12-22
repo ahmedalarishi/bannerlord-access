@@ -59,7 +59,7 @@ namespace BannerlordAccess.Narration
         private float _mapIsThePlayersFor;
         private float _untilOthersAreSaid;
 
-        /// <param name="reach">How far the map's keys reach now: the map is the player's where they all do.</param>
+        /// <param name="reach">How far the map's keys reach now: the map is the player's where they all do, and where the player turned to it.</param>
         /// <param name="isWanted">Whether the player wants to hear of a type of party. It is asked for each that comes.</param>
         /// <param name="choice">What the player chose last with the brackets, null for nothing.</param>
         public PartiesInSight(
@@ -116,9 +116,10 @@ namespace BannerlordAccess.Narration
             _sight.CollectPartiesInSight(_inSight);
             ForgetWhoIsLongGone(hours.Value);
 
-            // Under a menu, a talk or another screen nothing is said. Who comes meanwhile stays
-            // unknown, and is said once the map is the player's again.
-            bool isThePlayers = _reach() == MapKeysReach.Everything;
+            // Under a menu, a talk or another screen nothing is said, unless the player turned to
+            // the map from a menu that waits. Who comes meanwhile stays unknown, and is said once
+            // the map is the player's again.
+            bool isThePlayers = _reach().IsAtTheMap();
             _mapIsThePlayersFor = isThePlayers ? _mapIsThePlayersFor + dt : 0f;
             bool maySpeak = _mapIsThePlayersFor >= SecondsUntilTheMapIsThePlayers;
 

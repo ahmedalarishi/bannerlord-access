@@ -30,6 +30,7 @@ namespace BannerlordAccess.Tests.Input
             OnTheMap,
             OnAMenuOverTheMap,
             OnAWaitOverTheMap,
+            OnAWaitWithRowsOverTheMap,
             InCharacterCreation,
             InAScene,
         }
@@ -43,6 +44,7 @@ namespace BannerlordAccess.Tests.Input
             { Where.OnTheMap, new[] { KeyPlace.Map } },
             { Where.OnAMenuOverTheMap, new[] { KeyPlace.Map } },
             { Where.OnAWaitOverTheMap, new[] { KeyPlace.Map } },
+            { Where.OnAWaitWithRowsOverTheMap, new[] { KeyPlace.Map } },
             { Where.InCharacterCreation, new[] { KeyPlace.Map } },
             { Where.InAScene, new[] { KeyPlace.Scene } },
         };
@@ -93,7 +95,7 @@ namespace BannerlordAccess.Tests.Input
             modes.Set(KeyMode.Combat, where == Where.InAScene);
             var location = new FakeGameLocation
             {
-                IsOnCampaignMap = where == Where.OnTheMap || where == Where.OnAMenuOverTheMap || where == Where.OnAWaitOverTheMap,
+                IsOnCampaignMap = WorksThere[where].Contains(KeyPlace.Map) && where != Where.InCharacterCreation,
                 IsInCharacterCreation = where == Where.InCharacterCreation,
                 IsInScene = where == Where.InAScene,
                 IsAtMainMenu = where == Where.Nowhere || where == Where.OnAScreen,
@@ -166,6 +168,17 @@ namespace BannerlordAccess.Tests.Input
                 case Where.OnAWaitOverTheMap:
                     // Held prisoner: a menu with no rows whose time runs, so the map's keys reach through it.
                     registry.Register(typeof(FakeWaitScreen).FullName!, new ScreenDescriptor("Wait") { GameTimeKeys = (vm, _) => true });
+                    coordinator.OnMovieLoaded("Wait", new FakeWaitScreen());
+                    break;
+                case Where.OnAWaitWithRowsOverTheMap:
+                    // A siege: a menu with rows whose time runs, from which the player can turn to the map's keys.
+                    registry.Register(typeof(FakeWaitScreen).FullName!, new ScreenDescriptor("Wait")
+                    {
+                        CustomListSource = (vm, _) => Rows(mainRow: false),
+                        GameTimeKeys = (vm, _) => true,
+                        SuppressTabFocusCycle = true,
+                        MapTurn = new MapTurn((vm, _) => null, (vm, _) => "a siege", () => "Map.", () => "On the map."),
+                    });
                     coordinator.OnMovieLoaded("Wait", new FakeWaitScreen());
                     break;
             }

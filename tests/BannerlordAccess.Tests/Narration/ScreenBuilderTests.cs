@@ -146,6 +146,12 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The errors it wrote so far, taken out the same way: for a test in which a read fails.</summary>
         protected string[] TakeErrors() => Take(LogLevel.Error);
 
+        /// <summary>The log's lines that begin so, in order. They stay in it.</summary>
+        protected string[] Logged(string beginning) => _sink.Entries
+            .Select(entry => entry.Message)
+            .Where(line => line.StartsWith(beginning, StringComparison.Ordinal))
+            .ToArray();
+
         private string[] Take(LogLevel level)
         {
             string[] lines = _sink.Entries

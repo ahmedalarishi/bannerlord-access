@@ -96,6 +96,25 @@ namespace BannerlordAccess.Services
             return -1;
         }
 
+        /// <summary>
+        /// Whether the action was pressed and the press is the mod's alone (round 158): the game
+        /// has not seen it and will not. For a key that the game would act on as well, where that
+        /// does harm: Shift plus Tab in a menu that waits, where the game's Tab leaves the menu
+        /// and takes no notice of Shift. False where no key can be kept from the game, so such a
+        /// press is then the game's, as without the mod.
+        /// </summary>
+        internal bool WentDownAlone(KeyAction action)
+        {
+            int which = WhichWentDown(action);
+            if (which < 0)
+            {
+                return false;
+            }
+
+            KeyChord chord = _bindings.Of(action)[which].Chord;
+            return _modes.IsTaken(chord) && _claims?.Keep(chord.Key) == true;
+        }
+
         /// <summary>Whether one of the action's keys came up in this frame, whatever is held: a hand lets go of two keys in either order.</summary>
         internal bool CameUp(KeyAction action)
         {

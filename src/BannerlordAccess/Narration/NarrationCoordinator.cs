@@ -285,7 +285,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// How far the map's own keys reach under the screens on top (round 152). With no screen
         /// up, all of them. Where every screen that has the keyboard is a wait the game runs time
-        /// in, with no row to choose (captivity's), the time keys and the keys that only read.
+        /// in, with no row to choose (captivity's), the time keys and the keys that only read;
+        /// the same where the player turned to the map from a wait with rows (round 158).
         /// Otherwise none: a screen owns the keyboard.
         /// </summary>
         public MapKeysReach MapKeysReach
@@ -293,6 +294,11 @@ namespace BannerlordAccess.Narration
             get
             {
                 PurgeDeadContexts();
+                if (IsTurnedToTheMap)
+                {
+                    return MapKeysReach.TurnedTo;
+                }
+
                 bool anyScreen = false;
                 foreach (NarrationContext context in _contexts)
                 {
@@ -417,10 +423,12 @@ namespace BannerlordAccess.Narration
             _contexts.Exists(context => context.Descriptor.KeepsEscapeFromTheScene && context.IsAvailable());
 
         /// <summary>
-        /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus);
-        /// any stack mutation resets focus to the true top.
+        /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus), and by
+        /// the turn to the map; any stack mutation resets focus to the true top.
         /// </summary>
         private int _focusOffset;
+
+        private void FocusOn(NarrationContext context) => _focusOffset = _contexts.Count - 1 - _contexts.IndexOf(context);
 
         private NarrationContext? Top
         {
@@ -531,6 +539,7 @@ namespace BannerlordAccess.Narration
         public void Tick()
         {
             PurgeDeadContexts();
+            LookAtTheTurn();
             LetGoOfTheListLeft();
             SayTheWayBack();
             AnnounceScreenBackInCharge();
@@ -588,7 +597,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// A list that holds something open in the game lets it go once the focus has left
         /// it (round 118): the settlement panel's party popup holds the game's time still,
-        /// so Slash back to the menu, or any screen that opens above the panel, closes it.
+        /// so Slash back to the menu, or any screen that opens above the panel, closes it. The
+        /// list has other rows then, and its cursor goes where the source says, for a player who
+        /// comes back to it (round 158, the turn to the map).
         /// A list whose screen is gone is not asked: the game's own teardown closes it.
         /// </summary>
         private void LetGoOfTheListLeft()
@@ -607,7 +618,9 @@ namespace BannerlordAccess.Narration
                 _log.Debug($"Focus left '{left!.Descriptor.ScreenName}': its list lets go.");
                 ReflectionAccess.Guard(_log, "list leave", false, () =>
                 {
+                    int previous = left.Navigator?.CurrentIndex ?? -1;
                     leave();
+                    RestartBrowsing(left, previous, outcome: null);
                     return true;
                 });
             }

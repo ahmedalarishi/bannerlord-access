@@ -8,11 +8,12 @@ namespace BannerlordAccess.Input
     /// <summary>
     /// Keyboard travel keys, active only on the campaign map and quiet while any narration
     /// context (menu, dialog) is up, except a wait with nothing to choose (round 152,
-    /// captivity), where the reading keys answer: the destinations, their categories, the
-    /// choice read again, and the travel there. The click where the camera looks shares a key
-    /// with the travel and is the map lookup's (round 86). The game's time keys have a table of
-    /// their own (<see cref="MapTimeHotkeys"/>). Keys and location come through seams, so the
-    /// table runs under the offline tests.
+    /// captivity), and one that the player turned to the map from (round 158). There the
+    /// reading keys answer: the destinations, their categories, the choice read again, and the
+    /// travel there. The click where the camera looks shares a key with the travel and is the
+    /// map lookup's (round 86). The game's time keys have a table of their own
+    /// (<see cref="MapTimeHotkeys"/>). Keys and location come through seams, so the table runs
+    /// under the offline tests.
     /// </summary>
     internal sealed class MapTravelHotkeys
     {
@@ -47,7 +48,7 @@ namespace BannerlordAccess.Input
 
         /// <summary>
         /// G travels where the map is the player's. Under a wait the game moves nobody, and G
-        /// says its own reason (round 152: a prisoner's).
+        /// says why (round 152: a prisoner's reason).
         /// </summary>
         private void Travel()
         {

@@ -160,9 +160,7 @@ namespace BannerlordAccess.Narration
             if (IsListUsable(context) && context.Navigator!.IsAtTop)
             {
                 context.Navigator.MoveToHeader();
-                _screenReader.Announce(
-                    Sentences.Join(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
-                    AnnouncementPriority.Interrupt);
+                ReadTheScreensText(context);
                 return;
             }
 
@@ -186,16 +184,17 @@ namespace BannerlordAccess.Narration
             if (IsListUsable(context))
             {
                 context.Navigator!.MoveToHeader();
-                _screenReader.Announce(
-                    Sentences.Join(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
-                    AnnouncementPriority.Interrupt);
+                ReadTheScreensText(context);
                 return;
             }
 
-            _screenReader.Announce(
-                Sentences.Join(BuildAttachParts(context, includeHint: !context.Descriptor.RereadWithoutHint, includeScreenName: RereadSpeaksName(context))),
-                AnnouncementPriority.Interrupt);
+            ReadTheScreensText(context, withItsHint: !context.Descriptor.RereadWithoutHint);
         }
+
+        /// <summary>The screen's own text, read again for the player.</summary>
+        private void ReadTheScreensText(NarrationContext context, bool withItsHint = false) => _screenReader.Announce(
+            Sentences.Join(BuildAttachParts(context, includeHint: withItsHint, includeScreenName: RereadSpeaksName(context))),
+            AnnouncementPriority.Interrupt);
 
         /// <summary>End: jump to the last item; on list-less screens, the usual full re-read.</summary>
         public void FocusLast()
@@ -760,7 +759,7 @@ namespace BannerlordAccess.Narration
             }
 
             NarrationContext context = _contexts[next];
-            _focusOffset = _contexts.Count - 1 - next;
+            FocusOn(context);
             // Entering a list always starts at the top (user rule): a panel
             // revisited via Tab must not resume at a stale position.
             context.Navigator?.MoveToHeader();
@@ -791,16 +790,21 @@ namespace BannerlordAccess.Narration
             for (int step = 1; step < _contexts.Count; step++)
             {
                 int place = (((from - (direction * step)) % _contexts.Count) + _contexts.Count) % _contexts.Count;
-                NarrationContext context = _contexts[place];
-                bool hasItems = context.Source != null
-                    && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
-                if (IsSideBySide(context) && context.IsAvailable() && hasItems)
+                if (StandsBesideTheScreen(_contexts[place]))
                 {
                     return place;
                 }
             }
 
             return -1;
+        }
+
+        /// <summary>Whether this is the screen in charge or a panel beside it, with something to browse.</summary>
+        private bool StandsBesideTheScreen(NarrationContext context)
+        {
+            bool hasItems = context.Source != null
+                && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
+            return IsSideBySide(context) && context.IsAvailable() && hasItems;
         }
 
         /// <summary>Opens the list that the screen in charge adds behind its panels; false where it adds none, or that has nothing in it.</summary>

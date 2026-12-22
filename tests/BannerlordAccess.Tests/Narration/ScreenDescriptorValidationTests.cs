@@ -472,6 +472,41 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(screen));
         }
 
+        /// <summary>
+        /// Round 158: the turn to the map is the screen's too. Its key is the one to the previous
+        /// tab on other screens, so the screen leaves Tab to the game; and its words name the
+        /// game's time key, so the game has to run time in the screen.
+        /// </summary>
+        [Fact]
+        public void ATurnToTheMapBelongsToAScreenThatWaits_WithNoTabsOfItsOwn()
+        {
+            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a wait", () => "Map.", () => "On the map.");
+            ScreenDescriptor Waiting()
+            {
+                ScreenDescriptor waiting = ListScreen();
+                waiting.MapTurn = toTheMap;
+                waiting.SuppressTabFocusCycle = true;
+                waiting.GameTimeKeys = (vm, log) => true;
+                return waiting;
+            }
+
+            ScreenDescriptor panel = Waiting();
+            panel.SidePanelOf = "Menu";
+            ScreenDescriptor turnsTabs = Waiting();
+            turnsTabs.SuppressTabFocusCycle = false;
+            ScreenDescriptor standsStill = Waiting();
+            standsStill.GameTimeKeys = null;
+            var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, MapTurn = toTheMap };
+            var companion = new ScreenDescriptor("X") { CompanionName = "Bar", MapTurn = toTheMap };
+
+            Assert.Contains(Problems(panel), p => p.Contains("MapTurn is the screen's"));
+            Assert.Contains(Problems(overlay), p => p.Contains("MapTurn is the screen's"));
+            Assert.Contains(Problems(turnsTabs), p => p.Contains("MapTurn") && p.Contains("SuppressTabFocusCycle"));
+            Assert.Contains(Problems(standsStill), p => p.Contains("MapTurn") && p.Contains("GameTimeKeys"));
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+            Assert.Empty(Problems(Waiting()));
+        }
+
         [Fact]
         public void ItemOptionsNeedAList()
         {

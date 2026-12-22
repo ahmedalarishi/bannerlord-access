@@ -106,13 +106,16 @@ namespace BannerlordAccess.Tests.Input
 
         /// <summary>
         /// Round 152, captivity: under a wait with nothing to choose nothing of the map moves.
-        /// The brackets and M read the places around, and G says the game's own reason.
+        /// The brackets and M read the places around, and G says the game's own reason. The same
+        /// where the player turned to the map from a menu that waits (round 158).
         /// </summary>
-        [Fact]
-        public void UnderAWaitWithNothingToChoose_TheReadingKeysAnswer_AndGSaysTheGamesReason()
+        [Theory]
+        [InlineData(MapKeysReach.TimeAndLook)]
+        [InlineData(MapKeysReach.TurnedTo)]
+        public void UnderAWait_TheReadingKeysAnswer_AndGSaysTheGamesReason(MapKeysReach reach)
         {
             MapTravelHotkeys hotkeys = Create();
-            _reach = MapKeysReach.TimeAndLook;
+            _reach = reach;
             _provider.MapActionRefusalText = "You cannot perform this action while you are imprisoned.";
 
             Tick(hotkeys, Key.CloseBraces);
@@ -121,6 +124,27 @@ namespace BannerlordAccess.Tests.Input
             Assert.StartsWith("Poros", Last);
             Tick(hotkeys, Key.G);
             Assert.Equal("You cannot perform this action while you are imprisoned.", Last);
+            Assert.Empty(_provider.TravelRequests);
+        }
+
+        /// <summary>
+        /// The game has a reason for a prisoner and for a siege, and none for one who waits in a
+        /// town (CampaignUIHelper.GetMapScreenActionIsEnabledWithReason, read from the game's code,
+        /// v1.5.7). It moves neither the party nor the camera at any menu, so the mod says that.
+        /// </summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void WhereTheGameGivesNoReason_GSaysThatAMenuIsOpen(string? reason)
+        {
+            MapTravelHotkeys hotkeys = Create();
+            _reach = MapKeysReach.TurnedTo;
+            _provider.MapActionRefusalText = reason;
+
+            Tick(hotkeys, Key.CloseBraces);
+            Tick(hotkeys, Key.G);
+
+            Assert.Equal("Not while a menu is open.", Last);
             Assert.Empty(_provider.TravelRequests);
         }
 

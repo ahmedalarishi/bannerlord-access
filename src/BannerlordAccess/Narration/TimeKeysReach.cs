@@ -8,7 +8,7 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public enum TimeKeysReach
     {
-        /// <summary>The game's alone: on the open map, and in a wait while no row has the focus.</summary>
+        /// <summary>The game's alone: on the open map, in a wait while no row has the focus, and where the player turned from one to the map.</summary>
         Alone,
 
         /// <summary>A row of a wait, or of the panel beside it, has the focus: Space is the row's, and the filter keeps it from the game (<see cref="Services.KeyMode.WaitRow"/>).</summary>

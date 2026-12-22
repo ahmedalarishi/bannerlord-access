@@ -191,6 +191,7 @@ namespace BannerlordAccess.Tests.Narration
                 "Zoom in: PageUp",
                 "Zoom out: PageDown",
                 "Notices: Slash",
+                "Turn to the map: Shift plus Tab",
                 "In a scene, heading",
                 "Next target: right bracket",
                 "Previous target: left bracket",

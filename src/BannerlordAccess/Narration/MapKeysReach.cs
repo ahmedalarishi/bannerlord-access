@@ -13,7 +13,20 @@ namespace BannerlordAccess.Narration
         /// <summary>A wait with nothing to choose, such as captivity's: the time keys, and the keys that only read the map.</summary>
         TimeAndLook,
 
+        /// <summary>
+        /// The player turned to the map from a menu that waits and has something to choose (round
+        /// 158, <see cref="MapTurn"/>): the same keys as under a wait with nothing to choose.
+        /// </summary>
+        TurnedTo,
+
         /// <summary>A screen owns the keyboard.</summary>
         Nothing,
+    }
+
+    /// <summary>What follows from how far the map's keys reach.</summary>
+    internal static class MapKeysReachMeaning
+    {
+        /// <summary>Whether the player is at the map: no screen is over it, or they turned to it from one. A prisoner looks at it from their wait and is not.</summary>
+        internal static bool IsAtTheMap(this MapKeysReach reach) => reach == MapKeysReach.Everything || reach == MapKeysReach.TurnedTo;
     }
 }

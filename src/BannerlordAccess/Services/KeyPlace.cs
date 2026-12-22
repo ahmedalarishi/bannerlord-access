@@ -16,7 +16,11 @@ namespace BannerlordAccess.Services
         internal static readonly KeyPlace Anywhere = new KeyPlace("Anywhere", "Anywhere", within: null, keysCanChange: true);
         internal static readonly KeyPlace Screen = new KeyPlace("Screen", "On any menu or screen", Anywhere, keysCanChange: false);
         internal static readonly KeyPlace Smithy = new KeyPlace("Smithy", "In the smithy", Screen, keysCanChange: true);
-        /// <summary>Its keys also work under the screens over it: F1 to F4 on its menus, and every key of its own on a wait, such as captivity's (MapStatusHotkeys, MapKeysReach).</summary>
+        /// <summary>
+        /// Its keys also work under the screens over it: F1 to F4 on its menus, and every key of
+        /// its own on a wait with nothing to choose, such as captivity's, or one that the player
+        /// turned to the map from (MapStatusHotkeys, MapKeysReach).
+        /// </summary>
         internal static readonly KeyPlace Map = new KeyPlace("Map", "On the campaign map", Anywhere, keysCanChange: true, alsoUnder: Screen);
         internal static readonly KeyPlace Scene = new KeyPlace("Scene", "In a scene", Anywhere, keysCanChange: true);
         internal static readonly KeyPlace Quiz = new KeyPlace("Quiz", "In the hearing quiz", Screen, keysCanChange: false);

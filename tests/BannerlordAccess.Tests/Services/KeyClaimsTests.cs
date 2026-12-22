@@ -295,6 +295,115 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(GameSeesPress(claims, Key.M));
         }
 
+        // ---- a press the mod acts on alone (round 158) ----
+
+        /// <summary>
+        /// In a menu that waits Shift plus Tab turns to the map, and Tab alone is the game's: it
+        /// leaves the menu. A Shift that comes after the Tab changes nothing.
+        /// </summary>
+        [Fact]
+        public void A_key_claimed_with_Shift_that_goes_down_alone_is_the_games_and_not_the_mods_to_act_on()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Shift(Key.Tab));
+            claims.Claim(KeyChord.Shift(Key.Tab));
+            Frame(claims, Key.Tab);
+            Assert.True(GameSeesPress(claims, Key.Tab));
+            Assert.False(claims.Keep(Key.Tab));
+
+            _keyboard.Hold(Key.Tab, Key.LeftShift);
+            for (int frame = 0; frame < 5; frame++)
+            {
+                claims.Claim(KeyChord.Shift(Key.Tab));
+                Frame(claims);
+                Assert.True(GameSeesDown(claims, Key.Tab));
+                Assert.False(claims.Keep(Key.Tab));
+            }
+
+            Assert.Empty(claims.TakeTally().Kept);
+        }
+
+        [Theory]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.RightShift)]
+        public void With_Shift_held_it_is_the_mods_until_the_key_is_up_whichever_of_the_two_comes_up_first(Key shift)
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Shift(Key.Tab));
+            claims.Claim(KeyChord.Shift(Key.Tab));
+            _keyboard.Hold(shift);
+            Frame(claims, Key.Tab);
+            Assert.False(GameSeesPress(claims, Key.Tab));
+            Assert.True(claims.Keep(Key.Tab));
+            Assert.True(GameSeesDown(claims, shift));
+
+            // Shift is let go first, and nobody claims the key any more.
+            _keyboard.ReleaseAll();
+            _keyboard.Hold(Key.Tab);
+            for (int frame = 0; frame < 3 * KeyClaims.FramesAClaimHolds; frame++)
+            {
+                Frame(claims);
+                Assert.False(GameSeesDown(claims, Key.Tab));
+            }
+
+            _keyboard.LetGo(Key.Tab);
+            Frame(claims);
+            Assert.False(GameSeesRelease(claims, Key.Tab));
+
+            // Up, and the next Tab is the game's.
+            Frame(claims);
+            Frame(claims, Key.Tab);
+            Assert.True(GameSeesPress(claims, Key.Tab));
+        }
+
+        /// <summary>The game reads some keys before the mod's turn in a frame. What it saw before the first claim it has acted on.</summary>
+        [Fact]
+        public void A_press_that_the_game_saw_before_the_claim_is_not_the_mods_to_act_on()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Shift(Key.Tab));
+            _keyboard.Hold(Key.LeftShift);
+            Frame(claims, Key.Tab);
+            Assert.True(GameSeesPress(claims, Key.Tab));
+
+            claims.Claim(KeyChord.Shift(Key.Tab));
+            Assert.False(claims.Keep(Key.Tab));
+            Assert.True(GameSeesDown(claims, Key.Tab));
+        }
+
+        /// <summary>And some keys it reads after the mod's turn, or a frame later, when Shift is up again.</summary>
+        [Fact]
+        public void A_press_the_mod_acts_on_before_the_game_asks_is_the_mods_whatever_is_held_by_then()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Shift(Key.Tab));
+            claims.Claim(KeyChord.Shift(Key.Tab));
+            _keyboard.Hold(Key.LeftShift);
+            Frame(claims, Key.Tab);
+            Assert.True(claims.Keep(Key.Tab));
+
+            _keyboard.ReleaseAll();
+            _keyboard.Hold(Key.Tab);
+            Frame(claims);
+
+            Assert.False(GameSeesDown(claims, Key.Tab));
+            Assert.Equal((Key.Tab, 1), Assert.Single(claims.TakeTally().Kept));
+        }
+
+        [Fact]
+        public void Where_nothing_can_be_kept_from_the_game_no_press_is_the_mods_to_act_on()
+        {
+            // A key that no claim was named for.
+            KeyClaims claims = ClaimsOn(Key.J);
+            Frame(claims, Key.Tab);
+            Assert.False(claims.Keep(Key.Tab));
+
+            // A fault in the filter: whether Shift is held cannot be read.
+            var broken = new KeyClaims(new FakeBrokenKeyboard(), new[] { KeyChord.Shift(Key.Tab) }, new LogService(_sink));
+            broken.Claim(KeyChord.Shift(Key.Tab));
+            Assert.True(broken.Tell(Key.Tab, keyboardSays: true));
+            Assert.True(broken.IsBroken);
+            broken.Claim(KeyChord.Shift(Key.Tab));
+            Assert.False(broken.Keep(Key.Tab));
+            Assert.Single(_sink.Entries);
+        }
+
         // ---- the keys that are never taken ----
 
         [Theory]

@@ -791,6 +791,14 @@ namespace BannerlordAccess.Narration
         /// </summary>
         internal FurtherList? FurtherList { get; set; }
 
+        /// <summary>
+        /// The player can turn from the screen, and from its side panels, to the map's own keys and
+        /// back (round 158): a menu that waits. The key for it is the one to the previous tab on
+        /// other screens, so this one leaves Tab to the game (SuppressTabFocusCycle); and time runs
+        /// in it (GameTimeKeys), since the words for the turn name the game's time key.
+        /// </summary>
+        internal MapTurn? MapTurn { get; set; }
+
         /// <summary>A side panel (SidePanelOf), not a screen of its own.</summary>
         public bool IsAuxiliary => SidePanelOf != null;
 
@@ -901,7 +909,7 @@ namespace BannerlordAccess.Narration
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
-                    || KeepsEscapeFromTheScene)
+                    || KeepsEscapeFromTheScene || MapTurn != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -1171,6 +1179,24 @@ namespace BannerlordAccess.Narration
             if (FurtherList != null && (IsOverlay || IsAuxiliary))
             {
                 Problem("FurtherList is the screen's; it is dead on an overlay and on a side panel.");
+            }
+
+            if (MapTurn != null)
+            {
+                if (IsOverlay || IsAuxiliary)
+                {
+                    Problem("MapTurn is the screen's; it is dead on an overlay and on a side panel.");
+                }
+
+                if (!SuppressTabFocusCycle)
+                {
+                    Problem("MapTurn has the key to the previous tab: it needs SuppressTabFocusCycle, a screen whose Tab is the game's.");
+                }
+
+                if (GameTimeKeys == null)
+                {
+                    Problem("MapTurn says that the game's time key works on the map: it needs GameTimeKeys, a screen that the game runs time in.");
+                }
             }
 
             if (AttachHintParts != null)

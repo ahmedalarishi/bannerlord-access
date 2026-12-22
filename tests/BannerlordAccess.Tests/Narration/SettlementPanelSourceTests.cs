@@ -586,7 +586,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(panel.TimeHeld);
             Assert.Equal(14, source.Count());
 
-            // The panel takes up where it stood once the player comes back.
+            // The cursor's place in the popup is no row of the panel's: it goes to the party's
+            // row, once, and then the panel keeps the row it is on.
+            Assert.Equal(13, source.FocusIndexAfterRebuild!(6));
             Assert.Equal(6, source.FocusIndexAfterRebuild!(6));
         }
 
@@ -647,6 +649,59 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.AdjustCurrent(-1);
             Assert.Equal("Derthert's Party, 84, 14 of 14", reader.Announced.Last().Text);
             Assert.False(panel.TimeHeld);
+        }
+
+        /// <summary>
+        /// Round 158: from the panel the player can turn to the map's keys, and time runs there.
+        /// An open popup holds the game's time still, so it closes, and the way back goes to the
+        /// party it was of. With nothing open the way back goes to the row they were on.
+        /// </summary>
+        [Theory]
+        [InlineData(true, "Derthert's Party, 84, 14 of 14")]
+        [InlineData(false, "Militia 120 (-1), 4 of 14")]
+        public void Turning_to_the_map_closes_an_open_popup_and_the_way_back_goes_to_its_party(bool isOpen, string wayBack)
+        {
+            (FakePanel panel, _, _) = TownWithALordsParty();
+            var catalog = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(catalog);
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Menu")
+            {
+                ListPropertyName = "Options",
+                ItemTextProperty = "Name",
+                SuppressTabFocusCycle = true,
+                GameTimeKeys = (viewModel, _) => true,
+                MapTurn = new MapTurn((viewModel, _) => null, (viewModel, _) => "town_wait_menus", () => "Map.", () => "On the map."),
+            });
+            registry.Register(typeof(FakePanel).FullName!, catalog.Find(Overlay + "SettlementMenuOverlayVM")!);
+            var reader = new FakeScreenReader();
+            var coordinator = new NarrationCoordinator(reader, registry, Log);
+            coordinator.OnMovieLoaded("GameMenu", new FakeMenu());
+            coordinator.OnMovieLoaded("SettlementOverlay", panel);
+            coordinator.CyclePanelFocus(+1);
+            coordinator.Tick();
+            if (isOpen)
+            {
+                coordinator.FocusLast();
+                coordinator.ActivateCurrentItem();
+                Assert.True(panel.TimeHeld);
+            }
+            else
+            {
+                for (int row = 0; row < 4; row++)
+                {
+                    coordinator.MoveNext();
+                }
+            }
+
+            coordinator.Tick();
+            coordinator.TurnToTheMapOrBack();
+            Assert.Equal("Map.", reader.Announced.Last().Text);
+            coordinator.Tick();
+            Assert.False(panel.TimeHeld);
+
+            coordinator.TurnToTheMapOrBack();
+            Assert.Equal(wayBack, reader.Announced.Last().Text);
         }
 
         /// <summary>The menu the panel stands beside; its own rows do not matter here.</summary>

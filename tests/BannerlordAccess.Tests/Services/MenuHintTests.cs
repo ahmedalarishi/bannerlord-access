@@ -109,6 +109,43 @@ namespace BannerlordAccess.Tests.Services
                 MenuHint.Parts("encounter panel", "Leave", hasOptions: true, timeRuns: true));
         }
 
+        /// <summary>
+        /// Round 158: the way to the map's keys stands behind the time keys, as a part of its own.
+        /// A menu that changes in place into one that waits then says only what is new.
+        /// </summary>
+        [Fact]
+        public void TheWayToTheMap_IsAPartOfItsOwn_BehindTheTimeKeys()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "Up and down browse options, Space selects.", "1 pauses time, 2 and 3 run it.", "Shift plus Tab turns to the map.",
+                    "Slash opens the settlement panel.", "Tab chooses Stop waiting.",
+                },
+                MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true, turnsToTheMap: true));
+            Assert.DoesNotContain(
+                MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true), part => part.Contains("map"));
+        }
+
+        /// <summary>What is said on the map names the keys as the player and the game have them now.</summary>
+        [Fact]
+        public void OnTheMap_TheWordsNameThePlayersKeysAndTheGames()
+        {
+            Assert.Equal(
+                "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
+                MenuHint.OnTheMap(new KeyBindings(KeyActions.All)));
+            Assert.Equal("On the map. Shift plus Tab returns to the menu.", MenuHint.AtRestOnTheMap(new KeyBindings(KeyActions.All)));
+
+            var game = new Fakes.FakeGameKeyBindings();
+            game.Keys[GameKeyId.TimeTogglePause] = Key.P;
+            game.KeyTexts[Key.P] = "P";
+            var keys = new KeyBindings(KeyActions.All, game);
+            keys.Choose(keys.Choices.With(MapActions.TurnToTheMap.Slots[0], KeyChord.Ctrl(Key.F10)));
+
+            Assert.EndsWith("P pauses or runs time. Ctrl plus F10 returns to the menu.", MenuHint.OnTheMap(keys));
+            Assert.Equal("On the map. Ctrl plus F10 returns to the menu.", MenuHint.AtRestOnTheMap(keys));
+        }
+
         /// <summary>Round 158: behind the panel Slash goes on to a list of the mod's own, while that has something in it. One part, as Slash is one key.</summary>
         [Theory]
         [InlineData("settlement panel", "notices", "Slash opens the settlement panel, then the notices.")]

@@ -297,8 +297,15 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// What is said where the game gives no reason (round 158): it has none for one who waits
+        /// in a town or with an army, and yet it moves neither the party nor the camera while a
+        /// menu is open (MapScreen, read from the game's code, v1.5.7).
+        /// </summary>
+        private const string NotAtAMenu = "Not while a menu is open.";
+
+        /// <summary>
         /// A key that would move the party or the camera, where the game allows neither (round
-        /// 152, captivity): the game's own reason, where it gives one.
+        /// 152, captivity): the game's own reason, or the mod's where it gives none.
         /// </summary>
         public void SayMapActionRefusal()
         {
@@ -313,13 +320,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(reason))
-            {
-                _log.Debug("A map action was held back under a wait menu; the game gives no reason.");
-                return;
-            }
-
-            _screenReader.Announce(Sentences.Finish(reason!), AnnouncementPriority.Interrupt);
+            _screenReader.Announce(string.IsNullOrWhiteSpace(reason) ? NotAtAMenu : Sentences.Finish(reason!), AnnouncementPriority.Interrupt);
         }
 
         public void StopParty()

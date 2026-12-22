@@ -1,0 +1,782 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Input;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The turn from a menu that waits to the map's own keys, and back (round 158, the owner's
+    /// word): Shift plus Tab does both. The game reads Tab there as well, takes no notice of
+    /// Shift, and chooses the menu's way out with it, a siege's too (MapScreen.OnFrameTick, read
+    /// from the game's code, v1.5.7). So a press goes here the way it goes in the game: the game
+    /// looks for its Tab, through the filter in front of its keys, and then the mod's table has
+    /// its turn.
+    /// </summary>
+    public class MapTurnTests : ScreenBuilderTests
+    {
+        private const string Screen = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM";
+        private const string TurnedToTheMap =
+            "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.";
+        private const string AtRest = "On the map. Shift plus Tab returns to the menu.";
+        private const string HintOfASiege =
+            "Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map.";
+        private const string Assault = "Lead an assault, disabled: You need to wait for the siege equipment to be prepared, 1 of 2";
+
+        private readonly FakeInputSource _keyboard = new FakeInputSource();
+        private readonly FakeScreenReader _reader = new FakeScreenReader();
+        private readonly KeyBindings _bindings = new KeyBindings(KeyActions.All);
+        private readonly KeyModes _modes = new KeyModes { Use = KeyModeUse.InUse };
+        private readonly FakeGameMenuVM _menu = new FakeGameMenuVM();
+        private readonly Panel _panel = new Panel();
+        private readonly Cover _cover = new Cover();
+        private readonly StoryNotice _story = new StoryNotice();
+        private readonly KeyClaims _claims;
+        private readonly NarrationCoordinator _screens;
+        private readonly NavigationHotkeys _table;
+
+        /// <summary>Whether the game saw its Tab go down: it then leaves the menu.</summary>
+        private bool _theGameLeft;
+
+        /// <summary>The panel the game shows beside the menu, as far as the keys see it: a side panel with rows.</summary>
+        private sealed class Panel
+        {
+            internal List<string> Rows { get; } = new List<string> { "Attackers", "Defenders" };
+
+            internal int Activated { get; set; }
+        }
+
+        /// <summary>A screen that comes up over the menu.</summary>
+        private sealed class Cover
+        {
+        }
+
+        /// <summary>A story notice of the game's, which waits for Enter over everything.</summary>
+        private sealed class StoryNotice
+        {
+            public bool IsShown { get; set; }
+
+            public string Text { get; set; } = "Vostrum has fallen.";
+
+            public void ExecuteClose() => IsShown = false;
+        }
+
+        public MapTurnTests()
+        {
+            _claims = new KeyClaims(_keyboard, _bindings.OfAMode, Log);
+            _bindings.Changed += () => _claims.Reset(_bindings.OfAMode);
+            var keys = new KeyReader(_keyboard, _bindings, _modes, _claims);
+            var catalog = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(
+                catalog, new ModSettings(), noGame, noGame, noGame, noGame, keys: _bindings,
+                keepsTheMapTurn: () => keys.IsTheModsAlone(MapActions.TurnToTheMap));
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(FakeGameMenuVM).FullName!, catalog.Find(Screen)!);
+            registry.Register(typeof(Panel).FullName!, new ScreenDescriptor("Encounter panel")
+            {
+                SidePanelOf = "Menu",
+                TakesScreenKeys = true,
+                CustomListSource = (viewModel, _) => new ListSource(
+                    count: () => ((Panel)viewModel).Rows.Count,
+                    textAt: index => ((Panel)viewModel).Rows[index],
+                    isDisabledAt: _ => false,
+                    isHiddenAt: _ => false,
+                    activateAt: _ => ((Panel)viewModel).Activated++),
+            });
+            registry.Register(typeof(Cover).FullName!, new ScreenDescriptor("Inquiry")
+            {
+                CustomListSource = (_, _) => new ListSource(() => 1, _ => "Yes", _ => false, _ => false, _ => { }),
+            });
+            registry.Register(typeof(StoryNotice).FullName!, new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "IsShown" },
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "ExecuteClose",
+                OverlayComposer = (viewModel, _) => ((StoryNotice)viewModel).IsShown ? ((StoryNotice)viewModel).Text : null,
+            });
+            _screens = new NarrationCoordinator(_reader, registry, Log);
+            _table = KeyTables.Navigation(_screens, _keyboard, _bindings, _modes, _claims);
+        }
+
+        // ---- the game's frames, and what is said in them ----
+
+        /// <summary>One frame: the game reads its keyboard anew and looks for its Tab, and then the mod has its turn.</summary>
+        private void Frame(params Key[] pressed)
+        {
+            _keyboard.Press(pressed);
+            _claims.NextFrame();
+            _theGameLeft |= _claims.Tell(Key.Tab, _keyboard.IsKeyPressed(Key.Tab));
+            _table.Tick(1f / 60f);
+        }
+
+        /// <summary>Everything said during this, and in the ten frames after it.</summary>
+        private string[] Said(Action action)
+        {
+            int before = _reader.Announced.Count;
+            action();
+            for (int frame = 0; frame < 10; frame++)
+            {
+                Frame();
+            }
+
+            return _reader.Announced.Skip(before).Select(line => line.Text).ToArray();
+        }
+
+        /// <summary>Everything said at a key that is tapped with others held: they are let go after it.</summary>
+        private string[] Tap(Key key, params Key[] held) => Said(() =>
+        {
+            _keyboard.Hold(held);
+            Frame(key);
+            Frame();
+            _keyboard.ReleaseAll();
+        });
+
+        private string[] ShiftTab() => Tap(Key.Tab, Key.LeftShift);
+
+        /// <summary>The siege's menu: a wait with two options, the first of them switched off. What it opened with.</summary>
+        private string Siege(string title = "")
+        {
+            _menu.MenuId = FakeWaitMenu.Siege;
+            _menu.TitleText = title;
+            _menu.ContextText = "You are besieging Vostrum.";
+            _menu.MenuContext.GameMenu.IsWaitActive = true;
+            var assault = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = false };
+            assault.ItemHint.HintText = "You need to wait for the siege equipment to be prepared.";
+            _menu.ItemList.Add(assault);
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Request a parley"));
+            return Assert.Single(Said(() => _screens.OnMovieLoaded("GameMenu", _menu)));
+        }
+
+        /// <summary>The panel comes up beside the menu, and the player goes into it.</summary>
+        private void IntoThePanel()
+        {
+            _screens.OnMovieLoaded("the panel", _panel);
+            Tap(Key.Slash);
+        }
+
+        /// <summary>The game turns the menu into another one: its name and its rows at once, and its text a frame later (GameMenuVM.Refresh and OnFrameTick, read from the game's code, v1.5.7).</summary>
+        private void TurnInto(string id, string title, string text, bool waits, bool textAtOnce = false)
+        {
+            _menu.TitleText = title;
+            _screens.OnViewModelPropertyChanged(_menu, "TitleText");
+            _menu.MenuId = id;
+            _screens.OnViewModelPropertyChanged(_menu, "MenuId");
+            _menu.MenuContext.GameMenu.IsWaitActive = waits;
+            _menu.ItemList.Clear();
+            _menu.ItemList.Add(new FakeGameMenuItemVM("Attack!"));
+            if (!textAtOnce)
+            {
+                Frame();
+            }
+
+            if (_menu.ContextText != text)
+            {
+                _menu.ContextText = text;
+                _screens.OnViewModelPropertyChanged(_menu, "ContextText");
+            }
+        }
+
+        // ---- there and back ----
+
+        [Fact]
+        public void The_hint_of_a_menu_that_waits_names_the_key_behind_the_time_keys()
+        {
+            Assert.Equal($"You are besieging Vostrum. {HintOfASiege}", Siege());
+        }
+
+        [Fact]
+        public void Shift_plus_Tab_turns_to_the_map_and_back_to_the_option_the_player_was_on()
+        {
+            Siege();
+            Assert.Equal(new[] { Assault }, Tap(Key.Down));
+
+            Assert.Equal(new[] { TurnedToTheMap }, ShiftTab());
+            Assert.Equal((MapKeysReach.TurnedTo, TimeKeysReach.Alone), (_screens.MapKeysReach, _screens.TimeKeysReach));
+
+            Assert.Equal(new[] { Assault }, ShiftTab());
+            Assert.Equal((MapKeysReach.Nothing, TimeKeysReach.BesideARow), (_screens.MapKeysReach, _screens.TimeKeysReach));
+            Assert.False(_theGameLeft);
+        }
+
+        [Theory]
+        [InlineData("", "You are besieging Vostrum.")]
+        [InlineData("Siege Camp", "Siege Camp.")]
+        public void With_the_cursor_on_the_text_the_way_back_says_the_title_or_the_text_where_there_is_none(string title, string said)
+        {
+            Siege(title);
+            ShiftTab();
+
+            Assert.Equal(new[] { said }, ShiftTab());
+        }
+
+        /// <summary>The option the cursor was on can be gone by then: the game fills the menu anew while it waits.</summary>
+        [Fact]
+        public void Where_the_option_is_gone_by_then_the_way_back_says_the_menu()
+        {
+            Siege();
+            Tap(Key.End);
+            ShiftTab();
+            _menu.ItemList.RemoveAt(1);
+
+            Assert.Equal(new[] { "You are besieging Vostrum." }, ShiftTab());
+            Assert.Equal(new[] { "Lead an assault, disabled: You need to wait for the siege equipment to be prepared, 1 of 1" }, Tap(Key.Down));
+        }
+
+        [Fact]
+        public void The_log_says_when_the_player_turned_and_when_they_turned_back()
+        {
+            Siege();
+            ShiftTab();
+            ShiftTab();
+
+            Assert.Equal(
+                new[]
+                {
+                    "The map's keys are on: the player turned from 'Menu' (menu_siege_strategies).",
+                    "The map's keys are off: the player turned back.",
+                },
+                AboutTheTurn());
+        }
+
+        private string[] AboutTheTurn() => Logged("The map's keys are ");
+
+        // ---- the game's Tab ----
+
+        [Fact]
+        public void Tab_alone_stays_the_games_on_the_menu_and_on_the_map()
+        {
+            Siege();
+            Assert.Empty(Tap(Key.Tab));
+            Assert.True(_theGameLeft);
+
+            _theGameLeft = false;
+            ShiftTab();
+            Assert.False(_theGameLeft);
+            Assert.Empty(Tap(Key.Tab));
+            Assert.True(_theGameLeft);
+        }
+
+        [Fact]
+        public void A_Shift_that_comes_after_Tab_turns_nothing()
+        {
+            Siege();
+
+            Assert.Empty(Said(() =>
+            {
+                _keyboard.Hold(Key.Tab);
+                Frame(Key.Tab);
+                _keyboard.Hold(Key.LeftShift);
+                Frame();
+                Frame();
+                _keyboard.ReleaseAll();
+            }));
+            Assert.True(_theGameLeft);
+            Assert.False(_screens.IsTurnedToTheMap);
+        }
+
+        [Fact]
+        public void A_Shift_that_is_let_go_before_Tab_leaves_the_game_no_half_key()
+        {
+            Siege();
+
+            Assert.Equal(new[] { TurnedToTheMap }, Said(() =>
+            {
+                _keyboard.Hold(Key.LeftShift, Key.Tab);
+                Frame(Key.Tab);
+                _keyboard.ReleaseAll();
+                _keyboard.Hold(Key.Tab);
+                for (int frame = 0; frame < 20; frame++)
+                {
+                    Frame();
+                    Assert.False(_claims.Tell(Key.Tab, _keyboard.IsKeyDown(Key.Tab)));
+                }
+
+                _keyboard.LetGo(Key.Tab);
+            }));
+            Assert.False(_theGameLeft);
+        }
+
+        /// <summary>
+        /// The most important one. Where no key can be kept from the game, a press would turn to
+        /// the map and leave the menu at once: so the turn is not offered, does nothing and is
+        /// not named. The same where there is nothing to turn from.
+        /// </summary>
+        [Theory]
+        [InlineData("the modes are switched off")]
+        [InlineData("the filter is not in its place")]
+        [InlineData("the player gave its key away")]
+        [InlineData("the menu does not wait")]
+        [InlineData("the menu has nothing to choose")]
+        public void Where_the_turn_is_not_offered_it_is_not_named_and_the_press_is_the_games(string why)
+        {
+            switch (why)
+            {
+                case "the modes are switched off":
+                    _modes.Use = KeyModeUse.SwitchedOff;
+                    break;
+                case "the filter is not in its place":
+                    _modes.Use = KeyModeUse.NotAvailable;
+                    break;
+                case "the player gave its key away":
+                    _bindings.Choose(KeyChoices.None.WithNoKey(MapActions.TurnToTheMap.Slots[0]));
+                    break;
+            }
+
+            _menu.MenuId = "town_wait_menus";
+            _menu.ContextText = "You are waiting in Vostrum.";
+            _menu.MenuContext.GameMenu.IsWaitActive = why != "the menu does not wait";
+            if (why != "the menu has nothing to choose")
+            {
+                _menu.ItemList.Add(new FakeGameMenuItemVM("Stop waiting", leaves: true));
+            }
+
+            string opening = Assert.Single(Said(() => _screens.OnMovieLoaded("GameMenu", _menu)));
+            Assert.DoesNotContain("turns to the map", opening);
+
+            Assert.Empty(ShiftTab());
+            Assert.True(_theGameLeft);
+            Assert.False(_screens.IsTurnedToTheMap);
+            Assert.NotEqual(MapKeysReach.TurnedTo, _screens.MapKeysReach);
+            Assert.Empty(AboutTheTurn());
+        }
+
+        /// <summary>A fault in the filter: from that press on every key is the game's.</summary>
+        [Fact]
+        public void A_filter_that_fails_as_the_key_goes_down_turns_nothing()
+        {
+            Siege();
+            _claims.Claim(KeyChord.Shift(Key.Tab));
+            Assert.False(_claims.IsBroken);
+
+            int before = _reader.Announced.Count;
+            _keyboard.Hold(Key.LeftShift);
+            _keyboard.Press(Key.Tab);
+            var broken = new KeyClaims(new FakeBrokenKeyboard(), _bindings.OfAMode, Log);
+            broken.Claim(KeyChord.Shift(Key.Tab));
+            Assert.True(broken.Tell(Key.Tab, keyboardSays: true));
+            KeyTables.Navigation(_screens, _keyboard, _bindings, _modes, broken).Tick(1f / 60f);
+
+            Assert.Equal(before, _reader.Announced.Count);
+            Assert.False(_screens.IsTurnedToTheMap);
+            Assert.Single(TakeErrors());
+        }
+
+        /// <summary>The key is the player's (round 153). The words name it, and Shift plus Tab is then the game's Tab again.</summary>
+        [Fact]
+        public void A_key_the_player_chose_for_it_is_named_and_does_it()
+        {
+            _bindings.Choose(KeyChoices.None.With(MapActions.TurnToTheMap.Slots[0], KeyChord.Ctrl(Key.F10)));
+
+            Assert.EndsWith("2 and 3 run it. Ctrl plus F10 turns to the map.", Siege());
+            Assert.EndsWith("Space pauses or runs time. Ctrl plus F10 returns to the menu.", Assert.Single(Tap(Key.F10, Key.LeftControl)));
+            Assert.Equal(new[] { "On the map. Ctrl plus F10 returns to the menu." }, Tap(Key.Down));
+            Assert.Equal(new[] { "You are besieging Vostrum." }, Tap(Key.F10, Key.LeftControl));
+
+            Assert.False(_theGameLeft);
+            Assert.Empty(ShiftTab());
+            Assert.True(_theGameLeft);
+        }
+
+        // ---- on the map ----
+
+        /// <summary>A key of the menu's that rests says where the player is, and the cursor stays.</summary>
+        [Fact]
+        public void The_menus_own_keys_rest_and_say_where_the_player_is()
+        {
+            Siege();
+            Tap(Key.Down);
+            ShiftTab();
+
+            foreach (Key key in new[] { Key.Down, Key.Up, Key.Left, Key.Right, Key.End, Key.H, Key.U })
+            {
+                Assert.Equal(new[] { AtRest }, Tap(key));
+            }
+
+            Assert.Equal(new[] { Assault }, ShiftTab());
+        }
+
+        /// <summary>
+        /// Every key the mod can read, at the screens' table, with the player on the map: beside
+        /// the menu's own keys, which rest, it answers none. The map's tables have the brackets, M,
+        /// Period, Home and G, the notices' has Slash, and the time keys, Enter and Tab are the
+        /// game's.
+        /// </summary>
+        [Fact]
+        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    $"Tab: the game leaves the menu; Shift: {Assault}; Ctrl+Shift: {Assault}",
+                    $"U: {AtRest}",
+                    "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
+                    $"H: {AtRest}",
+                    $"Up: {AtRest}",
+                    $"Left: {AtRest}",
+                    $"Right: {AtRest}",
+                    $"End: {AtRest}",
+                    $"Down: {AtRest}",
+                },
+                (key, held) =>
+                {
+                    var play = new MapTurnTests();
+                    play.Siege();
+                    play.Tap(Key.Down);
+                    play.ShiftTab();
+                    IEnumerable<string> said = play.Tap(key, held);
+                    return string.Join(" | ", play._theGameLeft ? said.Append("the game leaves the menu") : said);
+                });
+        }
+
+        /// <summary>Space is the game's time key there, and no option is chosen with it.</summary>
+        [Fact]
+        public void Space_chooses_nothing_while_the_player_is_on_the_map()
+        {
+            Siege();
+            Tap(Key.End);
+            ShiftTab();
+
+            Assert.Empty(Tap(Key.Space));
+            Assert.Equal(0, _menu.ItemList[1].Runs);
+
+            ShiftTab();
+            Tap(Key.Space);
+            Assert.Equal(1, _menu.ItemList[1].Runs);
+        }
+
+        /// <summary>
+        /// Enter opens the game's event log on the map and on the menu alike, so it is the game's
+        /// there. The panel beside the menu keeps it from the game, and gives it back meanwhile.
+        /// </summary>
+        [Fact]
+        public void Enter_is_the_games_on_the_map_also_where_the_panel_had_it()
+        {
+            Siege();
+            IntoThePanel();
+            Tap(Key.Down);
+            Assert.True(_screens.TakesScreenKeys);
+
+            ShiftTab();
+            Assert.False(_screens.TakesScreenKeys);
+            Assert.Empty(Tap(Key.Enter));
+            Assert.Equal(0, _panel.Activated);
+
+            ShiftTab();
+            Assert.True(_screens.TakesScreenKeys);
+            Tap(Key.Enter);
+            Assert.Equal(1, _panel.Activated);
+        }
+
+        /// <summary>Enter acts as it comes up, on what it went down on: that is out of reach once the player turned.</summary>
+        [Fact]
+        public void An_Enter_that_is_held_while_the_player_turns_does_nothing_as_it_comes_up()
+        {
+            Siege();
+            IntoThePanel();
+            Tap(Key.Down);
+            _keyboard.Hold(Key.Enter);
+            Frame(Key.Enter);
+            _keyboard.Hold(Key.LeftShift);
+            Frame(Key.Tab);
+            _keyboard.ReleaseAll();
+            _keyboard.LetGo(Key.Enter);
+            Frame();
+
+            Assert.True(_screens.IsTurnedToTheMap);
+            Assert.Equal(0, _panel.Activated);
+        }
+
+        /// <summary>What the menu says by itself it still says: a new day of the wait.</summary>
+        [Fact]
+        public void The_menus_text_that_changes_is_said_on_the_map_too()
+        {
+            Siege();
+            ShiftTab();
+            _menu.ContextText = "You are besieging Vostrum. The camp is ready.";
+
+            Assert.Equal(
+                new[] { "You are besieging Vostrum. The camp is ready." },
+                Said(() => _screens.OnViewModelPropertyChanged(_menu, "ContextText")));
+            Assert.True(_screens.IsTurnedToTheMap);
+        }
+
+        /// <summary>A story notice waits for Enter over the map as over the menu, and the player is on the map as it closes.</summary>
+        [Fact]
+        public void A_story_notice_is_closed_with_Enter_and_ends_nothing()
+        {
+            _screens.OnMovieLoaded("SceneNotification", _story);
+            Siege();
+            ShiftTab();
+            _story.IsShown = true;
+            _screens.OnViewModelPropertyChanged(_story, "IsShown");
+
+            Tap(Key.Enter);
+
+            Assert.False(_story.IsShown);
+            Assert.True(_screens.IsTurnedToTheMap);
+        }
+
+        // ---- from the panel beside the menu ----
+
+        [Fact]
+        public void From_the_panel_the_way_back_goes_to_the_panels_row()
+        {
+            Siege();
+            IntoThePanel();
+            Tap(Key.Down);
+            Assert.Equal(new[] { "Defenders, 2 of 2" }, Tap(Key.Down));
+
+            Assert.Equal(new[] { TurnedToTheMap }, ShiftTab());
+            Assert.Equal(new[] { AtRest }, Tap(Key.Down));
+            Assert.Equal(new[] { "Defenders, 2 of 2" }, ShiftTab());
+            Assert.False(_theGameLeft);
+        }
+
+        /// <summary>The panel can go meanwhile, or have nobody left in it.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Where_the_panel_is_gone_by_then_the_way_back_says_the_menu(bool isReleased)
+        {
+            Siege();
+            IntoThePanel();
+            Tap(Key.Down);
+            ShiftTab();
+            if (isReleased)
+            {
+                _screens.OnMovieReleased(_panel);
+            }
+            else
+            {
+                _panel.Rows.Clear();
+            }
+
+            Assert.Equal(new[] { "You are besieging Vostrum." }, ShiftTab());
+            Assert.Equal(new[] { Assault }, Tap(Key.Down));
+        }
+
+        [Fact]
+        public void From_the_panels_own_name_the_way_back_says_that_name()
+        {
+            Siege();
+            IntoThePanel();
+            ShiftTab();
+
+            Assert.Equal(new[] { "Encounter panel." }, ShiftTab());
+        }
+
+        // ---- the turn ends by itself ----
+
+        /// <summary>It is judged at every question: from the moment the menu is not that menu any more, the map's keys are off.</summary>
+        [Theory]
+        [InlineData("closes", "'Menu' closed")]
+        [InlineData("is covered", "'Menu' is not in front any more")]
+        [InlineData("is buried", "'Menu' is not in front any more")]
+        [InlineData("is another", "'Menu' shows encounter now")]
+        [InlineData("stops waiting", "the game runs no time in the menu")]
+        [InlineData("has no option left", "the menu has nothing to choose")]
+        [InlineData("cannot keep its key", "their key cannot be kept from the game")]
+        public void It_ends_by_itself_and_the_log_says_why(string how, string why)
+        {
+            bool isThere = true;
+            Siege();
+            _screens.OnMovieReleased(_menu);
+            _screens.OnMovieLoaded("GameMenu", _menu, () => isThere, () => true);
+            Frame();
+            ShiftTab();
+            Assert.Equal(MapKeysReach.TurnedTo, _screens.MapKeysReach);
+
+            switch (how)
+            {
+                case "closes":
+                    _screens.OnMovieReleased(_menu);
+                    break;
+                case "is covered":
+                    _screens.OnMovieLoaded("Inquiry", _cover);
+                    break;
+                case "is buried":
+                    isThere = false;
+                    break;
+                case "is another":
+                    _menu.MenuId = "encounter";
+                    break;
+                case "stops waiting":
+                    _menu.MenuContext.GameMenu.IsWaitActive = false;
+                    break;
+                case "has no option left":
+                    _menu.ItemList.Clear();
+                    break;
+                case "cannot keep its key":
+                    _modes.Use = KeyModeUse.NotAvailable;
+                    break;
+            }
+
+            Assert.NotEqual(MapKeysReach.TurnedTo, _screens.MapKeysReach);
+            Assert.False(_screens.IsTurnedToTheMap);
+            Assert.Equal($"The map's keys are off: {why}.", AboutTheTurn().Last());
+        }
+
+        [Fact]
+        public void Where_the_same_menu_stays_it_says_its_name_and_its_keys_are_on_again()
+        {
+            Siege("Siege Camp");
+            Tap(Key.Down);
+            ShiftTab();
+
+            Assert.Equal(new[] { "Siege Camp" }, Said(() => _menu.MenuContext.GameMenu.IsWaitActive = false));
+            Assert.Equal(new[] { Assault }, Tap(Key.Down));
+        }
+
+        /// <summary>
+        /// Space runs time on the map and chooses on a row. Where the turn ended without a key of
+        /// the player's, the next Space may still be meant for time: the cursor is on the menu's
+        /// text by then, where it is that in a menu that waits, and chooses nothing in any.
+        /// </summary>
+        [Theory]
+        [InlineData("the wait ended")]
+        [InlineData("another menu came")]
+        [InlineData("a dialog came and went")]
+        public void A_Space_that_comes_just_after_the_turn_ended_chooses_nothing(string how)
+        {
+            Siege();
+            Tap(Key.End);
+            FakeGameMenuItemVM parley = _menu.ItemList[1];
+            ShiftTab();
+            switch (how)
+            {
+                case "the wait ended":
+                    Said(() => _menu.MenuContext.GameMenu.IsWaitActive = false);
+                    break;
+                case "another menu came":
+                    Said(() => TurnInto("encounter", "", "The garrison sallies out.", waits: false));
+                    _menu.ItemList.Add(parley);
+                    break;
+                case "a dialog came and went":
+                    Said(() => _screens.OnMovieLoaded("Inquiry", _cover));
+                    Said(() => _screens.OnMovieReleased(_cover));
+                    Assert.Equal(TimeKeysReach.Alone, _screens.TimeKeysReach);
+                    break;
+            }
+
+            Assert.False(_screens.IsTurnedToTheMap);
+            Tap(Key.Space);
+
+            Assert.Equal(new[] { 0, 0 }, _menu.ItemList.Select(option => option.Runs));
+        }
+
+        /// <summary>
+        /// The game writes the new menu's text a frame after the menu itself: the old text is not
+        /// said for it, and the new one is said once, as ever. Both can also come between two
+        /// turns of the mod's.
+        /// </summary>
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void Where_the_menu_turns_into_another_one_that_ones_words_say_so(bool fromThePanel, bool atOnce)
+        {
+            Siege();
+            if (fromThePanel)
+            {
+                IntoThePanel();
+            }
+
+            ShiftTab();
+
+            Assert.Equal(
+                new[] { "The garrison sallies out." },
+                Said(() => TurnInto("encounter", "", "The garrison sallies out.", waits: false, textAtOnce: atOnce)));
+            Assert.Equal(new[] { "Attack! 1 of 1" }, Tap(Key.Down));
+        }
+
+        /// <summary>The rare case: the new menu has the old one's text, and the game reports no change.</summary>
+        [Fact]
+        public void Where_the_new_menu_has_no_words_of_its_own_its_name_is_said()
+        {
+            Siege("Siege Camp");
+            ShiftTab();
+
+            Assert.Equal(
+                new[] { "Vostrum" },
+                Said(() => TurnInto("encounter", "Vostrum", "You are besieging Vostrum.", waits: false)));
+        }
+
+        /// <summary>A screen over the menu says itself, and its close names the menu, as ever. The turn is over then.</summary>
+        [Fact]
+        public void After_a_screen_that_came_over_it_the_player_is_at_the_menu()
+        {
+            Siege();
+            Tap(Key.Down);
+            ShiftTab();
+
+            Assert.Equal(new[] { "Inquiry" }, Said(() => _screens.OnMovieLoaded("Inquiry", _cover)));
+            Assert.Equal(new[] { "You are besieging Vostrum." }, Said(() => _screens.OnMovieReleased(_cover)));
+            Assert.Equal(new[] { Assault }, Tap(Key.Down));
+        }
+
+        /// <summary>Nothing of it is kept for the next menu, which offers it anew.</summary>
+        [Fact]
+        public void The_next_menu_that_waits_begins_with_its_own_keys()
+        {
+            Siege();
+            ShiftTab();
+            Said(() => TurnInto("town_wait_menus", "", "You are waiting in Vostrum.", waits: true));
+
+            Assert.Equal(MapKeysReach.Nothing, _screens.MapKeysReach);
+            Assert.Equal(new[] { "Attack! 1 of 1" }, Tap(Key.Down));
+            Assert.Equal(new[] { TurnedToTheMap }, ShiftTab());
+            Assert.False(_theGameLeft);
+        }
+
+        // ---- a press that comes a moment too late ----
+
+        /// <summary>
+        /// The wait ends on the game's own schedule, as when an army comes to relieve the town. A
+        /// player who presses the key just then means the turn, and the game's Tab would leave
+        /// what has come up instead. So the press stays the mod's until the player's next key
+        /// there, and says where they are.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_press_just_after_the_wait_ended_says_the_menu_and_does_not_leave_it(bool wasTurned)
+        {
+            Siege();
+            Tap(Key.Down);
+            if (wasTurned)
+            {
+                ShiftTab();
+            }
+
+            Said(() => TurnInto("encounter", "Vostrum", "The garrison sallies out.", waits: false));
+
+            Assert.Equal(new[] { "Vostrum. The garrison sallies out." }, ShiftTab());
+            Assert.False(_theGameLeft);
+
+            // That was a key of theirs, and the next one is the game's.
+            Assert.Empty(ShiftTab());
+            Assert.True(_theGameLeft);
+        }
+
+        [Fact]
+        public void Once_the_player_has_pressed_a_key_on_the_new_menu_Tab_is_the_games_with_Shift_as_without()
+        {
+            Siege();
+            ShiftTab();
+            Said(() => TurnInto("encounter", "Vostrum", "The garrison sallies out.", waits: false));
+            Tap(Key.Down);
+
+            Assert.Empty(ShiftTab());
+            Assert.True(_theGameLeft);
+        }
+    }
+}

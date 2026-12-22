@@ -439,6 +439,166 @@ namespace BannerlordAccess.Tests
             Assert.Equal(before, Spoken.Count);
         }
 
+        // ---- from a menu that waits to the map's keys (round 158) ----
+
+        private const string SiegesReason = "You cannot perform this action while you are in a siege.";
+
+        /// <summary>The first option of a siege's menu, after the game has run for a while: whether a key can be kept from it is known by then.</summary>
+        private void OnAnOptionOfASiegeAfterAWhile()
+        {
+            Root.BeforeInitialScreen();
+            for (int frame = 0; frame < 20; frame++)
+            {
+                NextFrame();
+            }
+
+            OnTheFirstOptionOfASiege(isEnabled: false);
+        }
+
+        /// <summary>
+        /// Shift plus Tab as the game has it: it looks for its Tab before the mod's turn comes, and
+        /// would choose the menu's way out, a siege's too. Whether it saw the key.
+        /// </summary>
+        private bool TheGameSeesItsTabAtShiftPlusTab()
+        {
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.Tab);
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            _filter.Frame();
+            bool sees = _filter.Judge?.Tell(Key.Tab, keyboardSays: true) ?? true;
+            Root.Tick(Frame);
+            _input.ReleaseAll();
+            _input.Press();
+            NextFrame();
+            return sees;
+        }
+
+        [Fact]
+        public void In_a_siege_Shift_plus_Tab_turns_to_the_maps_keys_and_back_and_the_game_never_sees_that_Tab()
+        {
+            _travel.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
+            _travel.MapActionRefusalText = SiegesReason;
+            OnAnOptionOfASiegeAfterAWhile();
+            Assert.Contains(Spoken, line => line.Contains("1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map."));
+            Assert.False(TheGameSees(Key.Space));
+
+            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.Equal(
+                "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
+                Spoken.Last());
+
+            Tap(Key.CloseBraces);
+            Assert.Equal("Poros, north, about 2 hours away, 1 of 1.", Spoken.Last());
+            foreach (Key moves in new[] { Key.G, Key.Home })
+            {
+                Tap(Key.M);
+                Tap(moves);
+                Assert.Equal(SiegesReason, Spoken.Last());
+            }
+
+            Tap(Key.Down);
+            Assert.Equal("On the map. Shift plus Tab returns to the menu.", Spoken.Last());
+
+            // Space is the game's time key there, and the mod says what it did.
+            Assert.True(TheGameSees(Key.Space));
+            Assert.Equal(new[] { "Paused." }, SpokenAfterSpaceInTheSiege());
+
+            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.StartsWith("Lead an assault, disabled", Spoken.Last(), StringComparison.Ordinal);
+            NextFrame();
+            Assert.False(TheGameSees(Key.Space));
+            Assert.True(TheGameSees(Key.Tab));
+            Assert.Empty(_travel.TravelRequests);
+        }
+
+        /// <summary>
+        /// The game's Tab chooses the way out whatever Shift does. Where the mod cannot keep a key
+        /// from it, one press would turn to the map and leave the siege: so nothing of the turn is
+        /// there.
+        /// </summary>
+        [Theory]
+        [InlineData("the filter cannot be put in")]
+        [InlineData("the combat mode is switched off")]
+        public void Where_no_key_can_be_kept_from_the_game_the_turn_is_not_named_and_does_nothing(string why)
+        {
+            if (why == "the filter cannot be put in")
+            {
+                _filter.CannotBePutIn = true;
+            }
+            else
+            {
+                _file.Set(ModSettings.CombatModeKey, "false");
+            }
+
+            OnAnOptionOfASiegeAfterAWhile();
+            Assert.Contains(Spoken, line => line.Contains("1 pauses time, 2 and 3 run it."));
+            Assert.DoesNotContain(Spoken, line => line.Contains("turns to the map"));
+            int before = Spoken.Count;
+
+            Assert.True(TheGameSeesItsTabAtShiftPlusTab());
+
+            Assert.Equal(before, Spoken.Count);
+            Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
+        }
+
+        /// <summary>The game stops asking the filter for its keys, as after a fault: the way back could no longer be kept from it, so the menu's own keys are back at once.</summary>
+        [Fact]
+        public void Where_the_keys_can_be_kept_no_longer_the_player_is_back_at_the_menu()
+        {
+            OnAnOptionOfASiegeAfterAWhile();
+            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.Equal(MapKeysReach.TurnedTo, Root.Coordinator.MapKeysReach);
+
+            for (int frame = 0; frame < 40; frame++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                Root.Tick(Frame);
+            }
+
+            Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
+            Assert.Contains("The map's keys are off: their key cannot be kept from the game.", Logged(LogLevel.Info));
+            Assert.StartsWith("You are besieging Vostrum.", Spoken.Last(), StringComparison.Ordinal);
+        }
+
+        /// <summary>At the menu the mod keeps quiet about the parties around. The player who turned to the map hears who is there.</summary>
+        [Fact]
+        public void Who_came_into_sight_is_said_once_the_player_turned_to_the_map()
+        {
+            OnTheCampaignMap();
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
+            Wait(1.5f);
+            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
+
+            TheGameSeesItsTabAtShiftPlusTab();
+            Wait(1.5f);
+            Assert.Equal("Hostile Looters in sight.", Spoken.Last());
+
+            ComesIntoSight("looters_2", "Looters", PartyType.Enemy);
+            TheGameSeesItsTabAtShiftPlusTab();
+            Wait(1.5f);
+            Assert.StartsWith("Lead an assault", Spoken.Last(), StringComparison.Ordinal);
+        }
+
+        /// <summary>As on the open map. The list is a screen of its own, so the player is at the menu once it closes.</summary>
+        [Fact]
+        public void On_the_map_that_the_player_turned_to_Slash_opens_the_notices_and_their_close_names_the_menu()
+        {
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            OnAnOptionOfASiegeAfterAWhile();
+            TheGameSeesItsTabAtShiftPlusTab();
+
+            Tap(Key.Slash);
+            Assert.True(_modalHost.IsHeld);
+            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last(), StringComparison.Ordinal);
+
+            Tap(Key.Escape);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.StartsWith("You are besieging Vostrum.", Spoken.Last(), StringComparison.Ordinal);
+            Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
+        }
+
         // ---- the settings ----
 
         [Fact]

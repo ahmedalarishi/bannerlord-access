@@ -266,6 +266,70 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(keys.IsTheModsAlone(swing));
         }
 
+        /// <summary>
+        /// Round 158: Shift plus Tab turns from a menu that waits to the map, and the game's Tab
+        /// leaves that menu, with Shift as without. So the mod acts on a press that is its own
+        /// alone, or not at all.
+        /// </summary>
+        [Fact]
+        public void A_press_that_must_not_act_twice_is_taken_only_where_the_game_does_not_see_it()
+        {
+            KeyAction turn = An("Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
+            (KeyReader keys, _, KeyClaims claims) = WithModes(turn);
+
+            // The question is the claim, a frame before the press.
+            Assert.False(keys.WentDownAlone(turn));
+            claims.NextFrame();
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.Tab);
+            Assert.False(GameSees(claims, Key.Tab));
+            Assert.True(keys.WentDownAlone(turn));
+            Assert.False(GameSees(claims, Key.Tab));
+
+            // Held on, it does not go down again.
+            _input.Hold(Key.Tab);
+            _input.Press();
+            claims.NextFrame();
+            Assert.False(keys.WentDownAlone(turn));
+        }
+
+        [Fact]
+        public void A_press_that_the_game_saw_first_is_not_taken()
+        {
+            KeyAction turn = An("Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
+            (KeyReader keys, _, KeyClaims claims) = WithModes(turn);
+
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.Tab);
+            Assert.True(GameSees(claims, Key.Tab));
+
+            Assert.False(keys.WentDownAlone(turn));
+            Assert.True(keys.WentDown(turn));
+        }
+
+        /// <summary>The most important one: where no key can be kept from the game, such a press is the game's alone.</summary>
+        [Fact]
+        public void Where_no_key_can_be_kept_from_the_game_a_press_that_must_not_act_twice_is_never_taken()
+        {
+            KeyAction turn = An("Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.Tab);
+
+            foreach (KeyModeUse use in new[] { KeyModeUse.SwitchedOff, KeyModeUse.NotAvailable })
+            {
+                (KeyReader keys, KeyModes modes, KeyClaims claims) = WithModes(turn);
+                modes.Use = use;
+                Assert.False(keys.WentDownAlone(turn));
+                Assert.True(GameSees(claims, Key.Tab));
+            }
+
+            // Nor without a filter, nor on a chord that the mod and the game both see.
+            Assert.False(new KeyReader(_input, new KeyBindings(new[] { turn }), new KeyModes { Use = KeyModeUse.InUse }).WentDownAlone(turn));
+            KeyAction both = An("Both", AnyWay, KeyChord.Shift(Key.Tab));
+            (KeyReader shared, _, _) = WithModes(both);
+            Assert.False(shared.WentDownAlone(both));
+        }
+
         [Fact]
         public void Outside_its_mode_no_key_is_kept_from_the_game()
         {

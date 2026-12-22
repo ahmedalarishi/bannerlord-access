@@ -42,6 +42,8 @@ namespace BannerlordAccess.Narration
         /// a key a player can change names the player's, from <paramref name="keys"/> (round 153).
         /// The siege's menu asks <paramref name="readSiege"/> how far the camp is (round 158).
         /// From a menu Slash goes on to the map's notices, <paramref name="notices"/> (round 158).
+        /// From one that waits the player can turn to the map's keys where
+        /// <paramref name="keepsTheMapTurn"/> says that the key for it is the mod's alone (round 158).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -54,7 +56,8 @@ namespace BannerlordAccess.Narration
             System.Func<AreaEdge?>? readAreaEdge = null,
             Services.KeyBindings? keys = null,
             System.Func<PlayerSiegeState?>? readSiege = null,
-            FurtherList? notices = null)
+            FurtherList? notices = null,
+            System.Func<bool>? keepsTheMapTurn = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
@@ -69,7 +72,7 @@ namespace BannerlordAccess.Narration
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
-            RegisterCampaign(registry, keys, readSiege, notices);
+            RegisterCampaign(registry, keys, readSiege, notices, keepsTheMapTurn);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy, names, keys);
         }

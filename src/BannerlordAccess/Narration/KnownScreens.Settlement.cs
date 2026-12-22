@@ -306,7 +306,7 @@ namespace BannerlordAccess.Narration
             object? openParty = null;
 
             // Where the next rebuild stands: on the popup's first action once it opened, on
-            // the party's row once it closed. The focus leaving the panel lets both go.
+            // the party's row once it closed, also where the focus left the panel.
             bool landOnAction = false;
             object? returnTo = null;
 
@@ -382,7 +382,7 @@ namespace BannerlordAccess.Narration
             void LetGo()
             {
                 landOnAction = false;
-                returnTo = null;
+                returnTo = openParty;
                 if (openParty != null)
                 {
                     openParty = null;

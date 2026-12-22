@@ -27,7 +27,22 @@ namespace BannerlordAccess.Input
         private readonly CaretWatch _caret;
         private readonly LogService? _log;
         private readonly FirstPressed _onTheScreen;
+        private readonly FirstPressed _onTheMap;
         private readonly FirstPressed _inATextField;
+
+        /// <summary>
+        /// The keys of a menu that do nothing while the player is turned to the map from it (round
+        /// 158), and say so: on the map the mod has nothing on them, and the game does nothing with
+        /// them under a menu. Its arrows steer the party, and only where no menu is open
+        /// (MapCameraView, read from the game's code, v1.5.7). A menu's other keys are there the
+        /// map's, or the game's.
+        /// </summary>
+        private static readonly KeyAction[] RestOnTheMap =
+        {
+            ScreenActions.NextRow, ScreenActions.PreviousRow, ScreenActions.StepBack, ScreenActions.StepForward,
+            ScreenActions.BigStepBack, ScreenActions.BigStepForward, ScreenActions.BiggestStepBack, ScreenActions.BiggestStepForward,
+            ScreenActions.LastRow, ScreenActions.NextHeading, ScreenActions.PreviousHeading, ScreenActions.SecondActionByLetter,
+        };
 
         /// <param name="caret">The watch over the game's text field that has the keyboard.</param>
         internal NavigationHotkeys(NarrationCoordinator coordinator, KeyReader keys, SearchTyping typing, CaretWatch caret, LogService? log = null)
@@ -80,6 +95,11 @@ namespace BannerlordAccess.Input
                 // what its close means is told, to speak it once it closes.
                 { ScreenActions.Back, coordinator.NoteEscapePressed },
             };
+            _onTheMap = new FirstPressed(keys);
+            foreach (KeyAction action in RestOnTheMap)
+            {
+                _onTheMap.Add(action, coordinator.SayTheScreenRests);
+            }
         }
 
         /// <param name="dt">How long the frame took, in seconds.</param>
@@ -171,6 +191,21 @@ namespace BannerlordAccess.Input
             if (_coordinator.IsSearchOpen)
             {
                 return TypeIntoTheSearch();
+            }
+
+            // From a menu that waits to the map's keys, and back (round 158). The game's own Tab
+            // is the same key and leaves the menu: so this one is asked, which is its claim, only
+            // where a turn is offered, and acts on a press that the game does not see.
+            if (_coordinator.TakesTheMapTurn && _keys.WentDownAlone(MapActions.TurnToTheMap))
+            {
+                _coordinator.TurnToTheMapOrBack();
+                return true;
+            }
+
+            if (_coordinator.IsTurnedToTheMap)
+            {
+                _onTheMap.Act();
+                return true;
             }
 
             if (_keys.WentDown(ScreenActions.NextPanel))

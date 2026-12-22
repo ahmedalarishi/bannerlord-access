@@ -607,14 +607,17 @@ namespace BannerlordAccess.Tests.Input
         /// and no key of the game's pans it at a menu (MapCameraView, read from the game's code,
         /// v1.5.7). Period and the zoom answer as on the map. Home and Shift plus G, which would
         /// move the camera or the party, say the game's own reason. A camera that moves with the
-        /// captor reads no line of its own.
+        /// captor reads no line of its own. The same where the player turned to the map from a menu
+        /// that waits (round 158).
         /// </summary>
-        [Fact]
-        public void UnderAWaitWithNothingToChoose_PeriodAndTheZoomAnswer_AndWhatWouldMoveSaysTheGamesReason()
+        [Theory]
+        [InlineData(MapKeysReach.TimeAndLook)]
+        [InlineData(MapKeysReach.TurnedTo)]
+        public void UnderAWait_PeriodAndTheZoomAnswer_AndWhatWouldMoveSaysTheGamesReason(MapKeysReach reach)
         {
             const string Reason = "You cannot perform this action while you are imprisoned.";
             MapLookupHotkeys hotkeys = Create();
-            _reach = MapKeysReach.TimeAndLook;
+            _reach = reach;
             _travel.MapActionRefusalText = Reason;
             _lookup.Camera = new MapCameraPoint(6f, 0f, isLockedToParty: false);
             Tick(hotkeys, 0.016f);

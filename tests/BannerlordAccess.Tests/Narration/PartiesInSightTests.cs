@@ -163,9 +163,10 @@ namespace BannerlordAccess.Tests.Narration
         /// said; whoever was there before is not, however long the stay.
         /// </summary>
         [Theory]
-        [InlineData(MapKeysReach.Nothing)]
-        [InlineData(MapKeysReach.TimeAndLook)]
-        public void UnderAMenu_ItWaits_AndSaysOnTheMapWhoIsStillThere(MapKeysReach underTheMenu)
+        [InlineData(MapKeysReach.Nothing, MapKeysReach.Everything)]
+        [InlineData(MapKeysReach.TimeAndLook, MapKeysReach.Everything)]
+        [InlineData(MapKeysReach.Nothing, MapKeysReach.TurnedTo)]
+        public void UnderAMenu_ItWaits_AndSaysOnTheMapWhoIsStillThere(MapKeysReach underTheMenu, MapKeysReach onTheMap)
         {
             OnTheWay();
             ComesIntoSight("looters_1", "Looters");
@@ -180,7 +181,7 @@ namespace BannerlordAccess.Tests.Narration
             Ride(1);
             Assert.Empty(_reader.Announced);
 
-            _reach = MapKeysReach.Everything;
+            _reach = onTheMap;
             Stand(1f);
             Assert.Equal("Hostile Sea Raiders in sight.", Assert.Single(_reader.Announced).Text);
         }
