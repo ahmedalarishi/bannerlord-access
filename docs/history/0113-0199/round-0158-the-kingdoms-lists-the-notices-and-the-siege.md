@@ -21,10 +21,12 @@ The owner also asks for a check of the log against the field tests, and for work
 
 ## Progress
 
-- Both logs were copied aside before anything could start the game.
-- The game's code was decompiled anew into the session's scratch folder, v1.5.7.
-- Five agents research notes 2 and 9, 3, 5 and 6, 7 and 10, and 8. None builds before the owner has answered what is theirs to decide.
-- The log is held against the field tests. What it settled stands below, and the lists are brought up to date.
+- The owner's answers were given in nine dialogs. They stand in `docs/DECISIONS.md` and `docs/DECISIONS-KEYS.md`, each with [158].
+- Built, tested and on `main`: what notes 2, 3, 5, 6, 7, 8, 9 and 10 asked for, the last answers of round 155, and their documents. `git log --grep="^Round 158:"` lists the commits.
+- Still being built: Shift plus Tab, from a menu that waits to the map's keys and back.
+- After it: a look at who acts on each key of the map, the documents on that key, this record and the status.
+- Not done yet: a deploy and the three check starts. The game's folder could not be reached.
+- Two questions wait for the owner: Q99 and Q100.
 
 ## The log, held against the field tests
 
