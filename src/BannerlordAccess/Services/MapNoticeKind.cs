@@ -27,5 +27,27 @@ namespace BannerlordAccess.Services
 
         /// <summary>The game's word for the kind, where its title is no name of the kind but the subject, which its text says as well.</summary>
         internal GameText? Label { get; set; }
+
+        /// <summary>What the game's click on it does.</summary>
+        internal MapNoticeClick Click { get; set; }
+
+        /// <summary>
+        /// What putting it away does beyond taking the picture off the map, as the middle of a
+        /// sentence: "declines the offer". Null where nothing is lost.
+        /// </summary>
+        internal string? PuttingItAway { get; set; }
+    }
+
+    /// <summary>What the game's click on a notice does, read from the game's code, v1.5.7.</summary>
+    internal enum MapNoticeClick
+    {
+        /// <summary>It opens a screen, a dialog or a scene.</summary>
+        Opens,
+
+        /// <summary>It turns the map's camera to a place, and does nothing under a menu, where the camera stays.</summary>
+        TurnsTheCamera,
+
+        /// <summary>Nothing: the text is all there is.</summary>
+        Nothing,
     }
 }

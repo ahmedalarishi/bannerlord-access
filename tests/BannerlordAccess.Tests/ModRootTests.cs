@@ -37,6 +37,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
         private readonly FakePlayerSiege _siege = new FakePlayerSiege();
+        private readonly FakeMapNotices _onTheMap = new FakeMapNotices();
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
         private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
@@ -79,6 +80,7 @@ namespace BannerlordAccess.Tests
             new FakeCampaignStatus(),
             _travel,
             new FakeMapLookupProvider(),
+            _onTheMap,
             new FakeStuckLockSentry(),
             _waitMenu,
             _siege,
@@ -1073,6 +1075,135 @@ namespace BannerlordAccess.Tests
             Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith("The narration of a map notice failed.", StringComparison.Ordinal));
         }
 
+        /// <summary>The player's own key in the line, as the map's first line has it: both come after a load.</summary>
+        [Fact]
+        public void After_a_load_the_maps_first_line_is_followed_by_how_many_notices_stand()
+        {
+            _onTheMap.Add("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived.");
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            Root.Bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
+            Root.BeforeInitialScreen();
+
+            Root.MapScreenPushed();
+            NextFrame();
+
+            Assert.StartsWith("Campaign map. ", Spoken[Spoken.Count - 2]);
+            Assert.Equal("2 notices. N opens them.", Spoken.Last());
+            Assert.False(_speech.Spoken.Last().Interrupt);
+            NextFrame();
+            Assert.Equal(1, Spoken.Count(line => line == "2 notices. N opens them."));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Without_a_notice_the_maps_first_line_stands_alone(bool theyCanBeRead)
+        {
+            _onTheMap.CanBeRead = theyCanBeRead;
+            Root.BeforeInitialScreen();
+
+            Root.MapScreenPushed();
+            NextFrame();
+
+            Assert.StartsWith("Campaign map. ", Spoken.Last());
+        }
+
+        /// <summary>The list of the map's notices, open over two of them.</summary>
+        private void OpenTheNotices()
+        {
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _onTheMap.Add("RansomOfferMapNotification", "Ransom Offer", "A courier waits.");
+            _location.IsOnCampaignMap = true;
+            Root.BeforeInitialScreen();
+            Tap(Key.Slash);
+        }
+
+        [Fact]
+        public void On_the_map_Slash_opens_the_notices_and_Escape_gives_the_game_its_keyboard_back()
+        {
+            OpenTheNotices();
+            Assert.True(_modalHost.IsHeld);
+            Assert.Equal("Notices. 2, the newest first. Up and Down browse. Space opens a notice, U puts it away. Escape closes.", Spoken.Last());
+
+            Tap(Key.Down);
+            Assert.Equal("Ransom Offer. A courier waits. 1 of 2", Spoken.Last());
+
+            Tap(Key.Escape);
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("Notices closed.", Spoken.Last());
+        }
+
+        /// <summary>By the time the game gets its click, it has its keyboard and its time back.</summary>
+        [Fact]
+        public void Space_in_the_list_is_the_games_click_after_the_list_has_closed()
+        {
+            OpenTheNotices();
+            Tap(Key.Down);
+            bool? heldAsItOpened = null;
+            _onTheMap.Then = () => heldAsItOpened = _modalHost.IsHeld;
+
+            Tap(Key.Space);
+
+            Assert.Equal(new[] { "Ransom Offer" }, _onTheMap.Opened);
+            Assert.False(heldAsItOpened);
+        }
+
+        [Fact]
+        public void U_in_the_list_asks_before_an_offer_is_put_away_and_the_answer_does_nothing_else()
+        {
+            OpenTheNotices();
+            Tap(Key.Down);
+
+            Tap(Key.U);
+            Assert.Equal("Putting this away declines the offer. Enter puts it away, Escape keeps it.", Spoken.Last());
+            Tap(Key.Enter);
+            NextFrame();
+
+            Assert.Equal(new[] { "Ransom Offer" }, _onTheMap.PutAwayOnes);
+            Assert.Empty(_onTheMap.Opened);
+            Assert.True(_modalHost.IsHeld);
+            Assert.Equal("Declaration of War. War was declared. 1 of 1", Spoken.Last());
+        }
+
+        [Fact]
+        public void Off_the_map_Slash_opens_no_notices()
+        {
+            OpenTheNotices();
+            Tap(Key.Escape);
+            _location.IsOnCampaignMap = false;
+
+            Tap(Key.Slash);
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("Notices closed.", Spoken.Last());
+        }
+
+        /// <summary>Enter closes a story notice, so the list does not come between.</summary>
+        [Fact]
+        public void The_notices_do_not_open_over_a_story_notice_and_say_so()
+        {
+            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _location.IsOnCampaignMap = true;
+            Root.BeforeInitialScreen();
+            AStoryNoticeComes();
+
+            Tap(Key.Slash);
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal("A story notice is up. Enter closes it.", Spoken.Last());
+        }
+
+        [Fact]
+        public void The_options_do_not_open_over_the_notices_and_say_so()
+        {
+            OpenTheNotices();
+
+            PressTheOptionsKey();
+
+            Assert.Equal("Close the notices first.", Spoken.Last());
+            Assert.Equal(1, _modalHost.Taken);
+        }
+
         // ---- the start and the frame ----
 
         [Fact]
@@ -1816,6 +1947,7 @@ namespace BannerlordAccess.Tests
         [InlineData("the options", "Close the options first.")]
         [InlineData("the quiz", "Close the hearing quiz first.")]
         [InlineData("a story notice", "A story notice is up. Enter closes it.")]
+        [InlineData("the notices", "Close the notices first.")]
         public void Where_something_is_in_the_way_the_console_stays_closed_and_says_what(string inTheWay, string said)
         {
             _location.IsAtMainMenu = true;
@@ -1834,15 +1966,11 @@ namespace BannerlordAccess.Tests
                     _input.Press(Key.F11);
                     NextFrame();
                     break;
+                case "the notices":
+                    OpenTheNotices();
+                    break;
                 default:
-                    Root.Catalog.Register(typeof(FakeStoryNotice).FullName!, new ScreenDescriptor("Notice")
-                    {
-                        IsOverlay = true,
-                        OverlayModalProperty = "IsShown",
-                        OverlayActivateMethod = "ExecuteClose",
-                        OverlayComposer = (viewModel, log) => "Notice.",
-                    });
-                    Root.Coordinator.OnMovieLoaded("SceneNotification", new FakeStoryNotice());
+                    AStoryNoticeComes();
                     break;
             }
 
@@ -1856,6 +1984,18 @@ namespace BannerlordAccess.Tests
 
         private sealed class FakeMenu
         {
+        }
+
+        private void AStoryNoticeComes()
+        {
+            Root.Catalog.Register(typeof(FakeStoryNotice).FullName!, new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "ExecuteClose",
+                OverlayComposer = (viewModel, log) => "Notice.",
+            });
+            Root.Coordinator.OnMovieLoaded("SceneNotification", new FakeStoryNotice());
         }
 
         private sealed class FakeStoryNotice
@@ -2051,6 +2191,22 @@ namespace BannerlordAccess.Tests
             Root.Dispose();
 
             Assert.Equal(1, _device.CloseCalls);
+        }
+
+        /// <summary>The list closes as a screen that is open does, and not only its hold on the keyboard.</summary>
+        [Fact]
+        public void At_the_end_the_open_list_of_notices_closes_and_opens_nothing_more()
+        {
+            OpenTheNotices();
+            Tap(Key.Down);
+            Tap(Key.U);
+
+            Root.CloseScreens();
+            NextFrame();
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.Contains("List of notices closed.", Logged(LogLevel.Info));
+            Assert.Empty(_onTheMap.PutAwayOnes);
         }
 
         /// <summary>A tour's game whose every read fails, as a course that fails does.</summary>

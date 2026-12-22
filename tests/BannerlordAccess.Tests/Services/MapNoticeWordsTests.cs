@@ -81,6 +81,59 @@ namespace BannerlordAccess.Tests.Services
                 MapNoticeWords.Line(new MapNotice(MapNoticeKinds.DecisionMade, "Owner of Vostrum", "The council has decided.")));
         }
 
+        // ---- how many there are ----
+
+        [Theory]
+        [InlineData(0, "")]
+        [InlineData(1, "1 notice. Slash opens it.")]
+        [InlineData(2, "2 notices. Slash opens them.")]
+        [InlineData(5, "5 notices. Slash opens them.")]
+        public void HowManyThereAre_AndTheKeyThatOpensThem(int count, string line)
+        {
+            Assert.Equal(line, MapNoticeWords.HowMany(count, new KeyBindings(KeyActions.All)));
+        }
+
+        /// <summary>The key is the player's: another one is named, and none where they gave it away.</summary>
+        [Fact]
+        public void HowManyThereAre_NamesThePlayersOwnKey()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
+            Assert.Equal("1 notice. N opens it.", MapNoticeWords.HowMany(1, bindings));
+            Assert.Equal("3 notices. N opens them.", MapNoticeWords.HowMany(3, bindings));
+
+            bindings.Choose(KeyChoices.None.WithNoKey(MapActions.Notices.Slots[0]));
+            Assert.Equal("3 notices.", MapNoticeWords.HowMany(3, bindings));
+        }
+
+        // ---- the list ----
+
+        [Theory]
+        [InlineData(0, "No notices.")]
+        [InlineData(1, "1.")]
+        [InlineData(3, "3, the newest first.")]
+        public void TheListSaysHowManyItHas(int count, string words)
+        {
+            Assert.Equal(words, MapNoticeWords.InTheList(count));
+        }
+
+        [Fact]
+        public void TheListsHint_NamesNoKeyForARowThatIsNotThere()
+        {
+            Assert.Equal("Up and Down browse. Space opens a notice, U puts it away. Escape closes.", MapNoticeWords.Hint(2));
+            Assert.Equal("Up and Down browse. Space opens a notice, U puts it away. Escape closes.", MapNoticeWords.Hint(1));
+            Assert.Equal("Escape closes.", MapNoticeWords.Hint(0));
+        }
+
+        /// <summary>One sentence that says what is lost, and the two keys.</summary>
+        [Theory]
+        [InlineData("RansomOfferMapNotification", "Putting this away declines the offer. Enter puts it away, Escape keeps it.")]
+        [InlineData("ProposeCallToWarOfferMapNotification", "Putting this away gives up the call to war. Enter puts it away, Escape keeps it.")]
+        public void BeforeAnOfferIsPutAway_TheQuestionSaysWhatThatDoes(string kind, string question)
+        {
+            Assert.Equal(question, MapNoticeWords.AskFirst(MapNoticeKinds.Of(kind).PuttingItAway!));
+        }
+
         [Theory]
         [InlineData(null, "Something came", "Something came.")]
         [InlineData("Something", null, "Something.")]

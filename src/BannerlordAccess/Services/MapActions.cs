@@ -76,6 +76,15 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction ZoomOut = Here.Mod(
             "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageDown);
 
+        /// <summary>
+        /// The owner's choice in round 158. The game reads Slash nowhere on the map. Under a menu
+        /// the same key is the screens' own, which goes on to the notices behind the menu's panel.
+        /// It gives the keyboard back as it comes up, as every key does that closes a screen of
+        /// the mod's own.
+        /// </summary>
+        internal static readonly KeyAction Notices = Here.Mod(
+            "Notices", "Notices", "Opens the list of the map's notices, and closes it.", KeyReads.WentDown | KeyReads.CameUp, Key.Slash);
+
         /// <summary>Each on the key the game binds to it now (round 153): a player can move one in the game's options.</summary>
         internal static readonly KeyAction Time = Here.Game(
             "Time", "Time", "The game's time keys. The mod says the result.", KeyReads.WentDown,

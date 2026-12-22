@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 
@@ -6,7 +7,7 @@ namespace BannerlordAccess.Input
 {
     /// <summary>
     /// The keys of a screen of the mod's own that has the keyboard to itself, such as the options
-    /// screen. The one that opens the screen closes it too, and so does the back key. Both close
+    /// screen. The one that opens the screen closes it too, and so does the back key. Each closes
     /// it as the key comes UP. While the screen is open the game has no keys. If the screen closed
     /// as a key went down, the game would have the keyboard back before that key came up, and the
     /// game reads Escape on its release: its pause menu would open (round 96 found this for Enter
@@ -14,6 +15,9 @@ namespace BannerlordAccess.Input
     ///
     /// A row of the screen's own that closes it follows the same rule: it asks, and the screen
     /// closes once Space and Enter are up.
+    ///
+    /// The options open anywhere. The map's notices (round 158) open by their key on the open map
+    /// alone, where it is no other key's, and under a menu by the screens' own table.
     ///
     /// While a dialog of the game is over the screen, the keys are the dialog's: neither
     /// key closes the screen underneath it.
@@ -23,37 +27,60 @@ namespace BannerlordAccess.Input
         private readonly KeyReader _keys;
         private readonly OwnScreen _screen;
         private readonly KeyAction _ownKey;
-        private bool _backWentDownHere;
-        private bool _ownKeyWentDownHere;
+        private readonly Func<bool>? _opensHere;
+
+        /// <summary>The keys that close it, each with whether it went down on the open screen.</summary>
+        private readonly KeyAction[] _closers;
+        private readonly bool[] _wentDownHere;
+
+        /// <summary>Whether the table has seen the screen open. What opened it from elsewhere did so with a key that is still down.</summary>
+        private bool _knowsItIsOpen;
 
         /// <param name="ownKey">The action that opens the screen, and closes it.</param>
-        internal OwnScreenHotkeys(KeyReader keys, OwnScreen screen, KeyAction ownKey)
+        /// <param name="opensHere">
+        /// Whether that key opens the screen where the player is: elsewhere it is not even asked.
+        /// Left out, it opens it everywhere.
+        /// </param>
+        /// <param name="alsoCloses">A further key that closes it, for a screen that another table opens with that key.</param>
+        internal OwnScreenHotkeys(KeyReader keys, OwnScreen screen, KeyAction ownKey, Func<bool>? opensHere = null, KeyAction? alsoCloses = null)
         {
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _screen = screen ?? throw new ArgumentNullException(nameof(screen));
             _ownKey = ownKey ?? throw new ArgumentNullException(nameof(ownKey));
+            _opensHere = opensHere;
+            _closers = alsoCloses == null ? new[] { ownKey, ScreenActions.Back } : new[] { ownKey, ScreenActions.Back, alsoCloses };
+            _wentDownHere = new bool[_closers.Length];
         }
+
+        /// <summary>For a key of the map's: it opens its screen on the campaign map, while no other screen is over it.</summary>
+        /// <param name="reach">How far the map's keys reach under the screens on top.</param>
+        internal static Func<bool> OnTheOpenMap(IGameLocation location, Func<MapKeysReach> reach) =>
+            () => location.IsOnCampaignMap && reach() == MapKeysReach.Everything;
 
         public void Tick()
         {
-            bool ownKeyPressed = _keys.WentDown(_ownKey);
             if (!_screen.IsOpen)
             {
-                _backWentDownHere = false;
-                _ownKeyWentDownHere = false;
-                if (ownKeyPressed)
+                Forget();
+                if ((_opensHere == null || _opensHere()) && _keys.WentDown(_ownKey))
                 {
                     _screen.Toggle();
                 }
 
+                _knowsItIsOpen = _screen.IsOpen;
+                return;
+            }
+
+            if (!_knowsItIsOpen)
+            {
+                _knowsItIsOpen = true;
                 return;
             }
 
             if (!_screen.HasKeyboard)
             {
                 // A dialog of the game is over the screen: these presses are the dialog's.
-                _backWentDownHere = false;
-                _ownKeyWentDownHere = false;
+                Forget();
                 return;
             }
 
@@ -61,32 +88,25 @@ namespace BannerlordAccess.Input
             {
                 if (!_keys.IsHeld(ScreenActions.Activate) && !_keys.IsHeld(ScreenActions.Confirm))
                 {
-                    _screen.Close();
+                    _screen.CloseAsAsked();
                 }
 
                 return;
             }
 
-            if (ownKeyPressed)
+            for (int key = 0; key < _closers.Length && _screen.IsOpen; key++)
             {
-                _ownKeyWentDownHere = true;
-            }
-            else if (_keys.CameUp(_ownKey) && _ownKeyWentDownHere)
-            {
-                _ownKeyWentDownHere = false;
-                _screen.Close();
-                return;
-            }
-
-            if (_keys.WentDown(ScreenActions.Back))
-            {
-                _backWentDownHere = true;
-            }
-            else if (_keys.CameUp(ScreenActions.Back) && _backWentDownHere)
-            {
-                _backWentDownHere = false;
-                _screen.Close();
+                if (_keys.WentDown(_closers[key]))
+                {
+                    _wentDownHere[key] = true;
+                }
+                else if (_keys.CameUp(_closers[key]) && _wentDownHere[key])
+                {
+                    _screen.Close();
+                }
             }
         }
+
+        private void Forget() => Array.Clear(_wentDownHere, 0, _wentDownHere.Length);
     }
 }

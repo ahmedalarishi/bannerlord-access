@@ -806,6 +806,27 @@ A notice waits its turn and cuts nothing off. The game tells some news twice, in
 and in the message log or a banner: a declaration of war, a peace, a siege of your town, a
 death, a birth, a marriage. Those you hear once, from the log or the banner.
 
+Slash on the map opens the list of the notices that stand there, those too that the screen
+hides for want of room. The newest is first, each with its title and its text. Time stands
+still while the list is open, and goes on as before when it closes. With nothing there you
+hear "No notices." After you load a game, the mod says how many there are, behind the map's
+first line: "3 notices. Slash opens them."
+
+- Up and Down: browse.
+- Space: opens the notice, as a click on its picture does. The list closes first. For a
+  decision the kingdom screen opens, for an offer the game's question, for a birth or a death
+  its scene. For a siege, a new army or a fief that is yours now, the game moves the camera
+  there, and the mod reads the point under it, as after a pan. Where nothing is behind a
+  notice, you hear "No action here."
+- U: puts the notice away, as a right click does. "Put away." is said, and the notice you are
+  on then. Where that refuses an offer, the mod asks first: "Putting this away declines the
+  offer. Enter puts it away, Escape keeps it." Two kinds stay until they are opened, a
+  child's education and an execution in a blood feud: "This one has to be opened."
+- Slash or Escape: closes the list.
+
+A notice can also end by itself, when a siege is over or a decision is made. It then leaves
+the list, and the one in its place is read.
+
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old
@@ -2359,6 +2380,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
 - Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
+- Slash: the list of the map's notices. The same key closes it.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result. In a menu that waits, Space on an option only chooses it.
 - F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character, and in character creation the panel of your choices.

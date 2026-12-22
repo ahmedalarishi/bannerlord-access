@@ -19,6 +19,19 @@ namespace BannerlordAccess.Services
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
+        /// <summary>
+        /// After a load: how many notices stand on the map, and the key that opens their list, in
+        /// one line behind the map's first. Nothing where there is none.
+        /// </summary>
+        internal void SayHowMany(IMapNotices onTheMap, KeyBindings keys)
+        {
+            string howMany = MapNoticeWords.HowMany(onTheMap.Standing()?.Count ?? 0, keys);
+            if (howMany.Length > 0)
+            {
+                _screenReader.Announce(howMany, AnnouncementPriority.High);
+            }
+        }
+
         /// <param name="notice">The notice that came.</param>
         /// <param name="fromALoad">Whether a load puts it up again: then it is no news.</param>
         internal void Came(MapNotice notice, bool fromALoad)

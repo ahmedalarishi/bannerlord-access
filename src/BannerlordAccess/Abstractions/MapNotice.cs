@@ -22,5 +22,17 @@ namespace BannerlordAccess.Abstractions
         public string Title { get; }
 
         public string Text { get; }
+
+        /// <summary>The game's own picture of it, by which the list knows it again; null for one that has only just come.</summary>
+        public object? Item { get; set; }
+
+        /// <summary>The game does not let it be put away: it has to be opened.</summary>
+        public bool HasToBeOpened { get; set; }
+
+        /// <summary>The game gave this one no click of its own: there is nothing more to show.</summary>
+        public bool HasNoClick { get; set; }
+
+        /// <summary>A menu of the map's is up: the game's camera does not follow a click then.</summary>
+        public bool IsUnderAMenu { get; set; }
     }
 }

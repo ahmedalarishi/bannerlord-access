@@ -70,6 +70,9 @@ namespace BannerlordAccess
         private readonly NavigationHotkeys _hotkeys;
         private readonly MapStatusHotkeys _mapStatusHotkeys;
         private readonly MapNoticeAnnouncer _mapNotices;
+        private readonly IMapNotices _noticesOnTheMap;
+        private readonly MapNoticesScreen _noticesList;
+        private readonly OwnScreenHotkeys _noticesHotkeys;
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTimeHotkeys _mapTimeHotkeys;
         private readonly SiegeWatch _siegeWatch;
@@ -148,6 +151,7 @@ namespace BannerlordAccess
             ICampaignStatusProvider campaignStatus,
             IMapTravelProvider mapTravel,
             IMapLookupProvider mapLookup,
+            IMapNotices mapNotices,
             IStuckLockSentry stuckLockSentry,
             IWaitMenu waitMenu,
             IPlayerSiege playerSiege,
@@ -173,6 +177,7 @@ namespace BannerlordAccess
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _location = location ?? throw new ArgumentNullException(nameof(location));
+            _noticesOnTheMap = mapNotices ?? throw new ArgumentNullException(nameof(mapNotices));
 
             // The keys (rounds 146 and 148): one reader for all the key tables, the modes in
             // which a key is the mod's alone, and the filter that keeps such a key from the
@@ -234,6 +239,7 @@ namespace BannerlordAccess
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
+            registry.Register(typeof(MapNoticesScreen).FullName!, MapNoticesScreen.CreateDescriptor());
             Catalog = registry;
 
             _speechController = new SpeechController(speech, _clock, _log, outputCost);
@@ -411,11 +417,24 @@ namespace BannerlordAccess
                 _soundCheck.EnsureOpen,
                 // A newly chosen sound, once, five meters straight ahead.
                 cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
-                () => _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
-                    : _console!.IsUp ? ScreenRefusals.TheConsoleIsOpen
-                    : null,
+                WhichIsOpen,
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
             _modOptionsHotkeys = new OwnScreenHotkeys(Keys, _modOptions, AnywhereActions.Options);
+
+            // The list of the map's notices (round 158): Slash on the open map. It has the
+            // keyboard and stops the time as the options do.
+            _noticesList = new MapNoticesScreen(
+                mapNotices,
+                new KeyQuestion(input, modes),
+                _screenReader,
+                _log,
+                _modalHost,
+                shown => coordinator.OnMovieLoaded("MapNotices", shown, () => true, () => shown.IsOpen),
+                hidden => coordinator.OnMovieReleased(hidden),
+                () => WhichIsOpen() ?? (coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp : null),
+                () => coordinator.IsOnTop(_noticesList!));
+            _noticesHotkeys = new OwnScreenHotkeys(
+                Keys, _noticesList, MapActions.Notices, OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach), ScreenActions.NextPanel);
 
             // The console (round 149): Alt plus Tilde, the game's own key for it. The engine
             // opens its silent window for that key and hides the keys from the game. The watch
@@ -593,6 +612,7 @@ namespace BannerlordAccess
                     _travelNavigator.Forget();
                     _partiesInSight.Forget();
                     _screenReader.Announce(MapHint.Arrival(Bindings), AnnouncementPriority.High);
+                    _mapNotices.SayHowMany(_noticesOnTheMap, Bindings);
                 }
 
                 long keysStarted = _keyPressTiming.Start();
@@ -655,6 +675,8 @@ namespace BannerlordAccess
                 _modOptionsHotkeys.Tick();
                 _modOptions.Tick();
                 FinishOptionsCheck();
+                _noticesHotkeys.Tick();
+                _noticesList.Tick();
 
                 // The console: the key that the engine hides, then its own keys while it is up.
                 if (_engineConsoleWatch.Tick(_console.IsUp))
@@ -785,6 +807,7 @@ namespace BannerlordAccess
         internal void CloseScreens()
         {
             _modOptions.Close();
+            _noticesList.Close();
             _modalHost.Release();
         }
 
@@ -831,9 +854,17 @@ namespace BannerlordAccess
         /// <summary>Why the console cannot open now, as a sentence, or null. A dialog of the game's it asks about itself.</summary>
         private string? InTheConsolesWay() =>
             _screens.IsLoading ? ScreenRefusals.TheGameIsLoading("The console")
+            : WhichIsOpen() ?? (Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp : null);
+
+        /// <summary>
+        /// Which screen of the mod's own is open, as the sentence that asks to close it first, or
+        /// null: one of them at a time has the keyboard. A screen that asks is not open itself.
+        /// </summary>
+        private string? WhichIsOpen() =>
+            _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
             : _modOptions.IsOpen ? ScreenRefusals.TheOptionsAreOpen
-            : _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
-            : Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp
+            : _noticesList.IsOpen ? ScreenRefusals.TheNoticesAreOpen
+            : _console.IsUp ? ScreenRefusals.TheConsoleIsOpen
             : null;
 
         /// <summary>The path beacon's three sounds, as the settings have them now: at the start, and at a change of one.</summary>

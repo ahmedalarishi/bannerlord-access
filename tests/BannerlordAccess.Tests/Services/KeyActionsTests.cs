@@ -100,7 +100,7 @@ namespace BannerlordAccess.Tests.Services
                     "Smithy.MainRow",
                     "Map.DateAndTime", "Map.Resources", "Map.WhereYouAre", "Map.Character", "Map.NextDestination", "Map.PreviousDestination",
                     "Map.NextCategory", "Map.PreviousCategory", "Map.RepeatDestination", "Map.Travel", "Map.ClickUnderTheCamera",
-                    "Map.BackToParty", "Map.Spot", "Map.EncyclopediaPage", "Map.ZoomIn", "Map.ZoomOut",
+                    "Map.BackToParty", "Map.Spot", "Map.EncyclopediaPage", "Map.ZoomIn", "Map.ZoomOut", "Map.Notices",
                     "Scene.NextTarget", "Scene.PreviousTarget", "Scene.NextCategory", "Scene.PreviousCategory", "Scene.TurnToPath",
                     "Scene.ToggleBeacon", "Scene.TurnToTarget", "Scene.RepeatTarget", "Scene.Track", "Scene.ChooseTracked", "Scene.Sweep",
                     "Scene.SweepEnemies", "Scene.NextInteractable", "Scene.PreviousInteractable", "Scene.PickUp", "Scene.NextWeapon",
@@ -129,7 +129,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(new[] { "Anywhere.SoundCheck: F11" }, SlotsOf(AnywhereActions.SoundCheck));
 
             KeySlot[] all = KeyActions.All.SelectMany(action => action.Slots).ToArray();
-            Assert.Equal(48, all.Length);
+            Assert.Equal(49, all.Length);
             Assert.Equal(all.Length, all.Select(slot => slot.Id).Distinct().Count());
         }
 

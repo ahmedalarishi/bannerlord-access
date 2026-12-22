@@ -71,7 +71,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            string? inTheWay = _refuseToOpen?.Invoke();
+            string? inTheWay = WhyItStaysShut();
             if (inTheWay != null)
             {
                 _speech.Announce(inTheWay, AnnouncementPriority.Interrupt);
@@ -105,6 +105,19 @@ namespace BannerlordAccess.Narration
 
         public void Close() => Close(AnnouncementPriority.Interrupt);
 
+        /// <summary>
+        /// The key that chose the row which asked for the close is up: the screen closes, and what
+        /// the row closed it for is done after that.
+        /// </summary>
+        public void CloseAsAsked()
+        {
+            if (IsOpen && CloseAsked)
+            {
+                Close();
+                AfterItsRowClosedIt();
+            }
+        }
+
         /// <summary>One frame of the game. While open, the keyboard is kept; a keyboard lost for good closes the screen.</summary>
         public void Tick()
         {
@@ -137,6 +150,9 @@ namespace BannerlordAccess.Narration
         /// <summary>A row of the screen's own asks for the close: it closes once the key that chose the row is up.</summary>
         protected void AskToClose() => CloseAsked = true;
 
+        /// <summary>A sentence when the screen is not to open now, said in its place; null when nothing is against it.</summary>
+        protected virtual string? WhyItStaysShut() => _refuseToOpen?.Invoke();
+
         /// <summary>What a screen does once it has the keyboard, before it is shown.</summary>
         protected virtual void OnOpening()
         {
@@ -149,6 +165,15 @@ namespace BannerlordAccess.Narration
 
         /// <summary>What a screen lets go of as it closes, before it says so.</summary>
         protected virtual void OnClosing()
+        {
+        }
+
+        /// <summary>
+        /// What a screen does once a row of its own has closed it (round 158): the game has the
+        /// keyboard and its time back by then, so this can open something of the game's. A screen
+        /// that closed for another reason does not do it.
+        /// </summary>
+        protected virtual void AfterItsRowClosedIt()
         {
         }
 

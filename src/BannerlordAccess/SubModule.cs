@@ -16,8 +16,8 @@ namespace BannerlordAccess
     /// the mod, each part behind a seam, and hands it to <see cref="ModRoot"/>, which builds the
     /// mod's own parts (round 132); then it puts on the patches. Afterwards it hands the game's
     /// events to the root: the first screen, every frame, the screens that come and go, the
-    /// message log, the campaign map's notices. Every lifecycle override is fully guarded: a narration failure must never
-    /// take the game down.
+    /// message log, the campaign map's notices. Every lifecycle override is fully guarded: a
+    /// narration failure must never take the game down.
     /// </summary>
     public sealed class SubModule : MBSubModuleBase
     {
@@ -124,6 +124,7 @@ namespace BannerlordAccess
                 string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
                 string keysPath = Path.Combine(moduleRoot, KeyFile.FileName);
                 var gameKeys = new Abstractions.Adapters.GameKeyBindings(_log);
+                var mapNotices = new Abstractions.Adapters.MapNoticesAdapter(_log);
                 var root = new ModRoot(
                     _log,
                     _clock,
@@ -141,6 +142,7 @@ namespace BannerlordAccess
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),
                     new Abstractions.Adapters.MapLookupAdapter(_log),
+                    mapNotices,
                     new Hooks.PortraitLockSentry(_log),
                     new Abstractions.Adapters.WaitMenuAdapter(_log),
                     new Abstractions.Adapters.PlayerSiegeAdapter(_log),
@@ -199,7 +201,7 @@ namespace BannerlordAccess
                 // The campaign map's notices: a picture at the screen's edge and a short sound,
                 // with no line in the message log. A public static event too. The game empties it
                 // only as it closes (Module.FinalizeModule, read from the game's code, v1.5.7).
-                _mapNotices = new Abstractions.Adapters.MapNoticesAdapter(_log);
+                _mapNotices = mapNotices;
                 TaleWorlds.Core.MBInformationManager.OnAddMapNotice += OnMapNotice;
                 _log.Info("Services wired and Harmony patches applied.");
                 // Which .NET runtime the game runs the mod on (round 98). The game's folder

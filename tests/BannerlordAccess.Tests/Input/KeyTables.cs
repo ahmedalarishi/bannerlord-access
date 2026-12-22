@@ -85,6 +85,12 @@ namespace BannerlordAccess.Tests.Input
         internal static OwnScreenHotkeys ModOptions(IInputSource input, ModOptionsScreen screen, KeyBindings bindings, KeyModes modes) =>
             new OwnScreenHotkeys(Keys(input, modes, bindings: bindings), screen, AnywhereActions.Options);
 
+        /// <summary>The list of the map's notices, on its own key and on the one that goes on from panel to panel.</summary>
+        /// <param name="opensHere">Whether its key opens it now. Left out, it does.</param>
+        internal static OwnScreenHotkeys MapNotices(
+            IInputSource input, OwnScreen screen, Func<bool>? opensHere = null, KeyBindings? bindings = null, KeyModes? modes = null) =>
+            new OwnScreenHotkeys(Keys(input, modes, bindings: bindings), screen, MapActions.Notices, opensHere ?? (() => true), ScreenActions.NextPanel);
+
         internal static HearingQuizHotkeys HearingQuiz(IInputSource input, HearingQuiz quiz) => new HearingQuizHotkeys(Keys(input), quiz);
 
         internal static ConsoleHotkeys Console(IInputSource input, ConsoleWindow console, Func<bool>? isAltHeld = null) =>

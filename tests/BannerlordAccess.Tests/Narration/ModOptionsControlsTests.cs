@@ -190,6 +190,7 @@ namespace BannerlordAccess.Tests.Narration
                 "Encyclopedia page: Ctrl plus Period",
                 "Zoom in: PageUp",
                 "Zoom out: PageDown",
+                "Notices: Slash",
                 "In a scene, heading",
                 "Next target: right bracket",
                 "Previous target: left bracket",

@@ -11,6 +11,7 @@ namespace BannerlordAccess.Services
         internal const string TheQuizIsOpen = "Close the hearing quiz first.";
         internal const string TheOptionsAreOpen = "Close the options first.";
         internal const string TheConsoleIsOpen = "Close the console first.";
+        internal const string TheNoticesAreOpen = "Close the notices first.";
 
         /// <summary>The game did not let it open, and the log says what is known of it.</summary>
         /// <param name="screen">With its article: "The options".</param>

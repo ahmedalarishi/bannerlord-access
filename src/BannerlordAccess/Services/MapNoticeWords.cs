@@ -4,10 +4,32 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// The words for the campaign map's notices (round 158), built from the game's own title and
-    /// text of each. Pure, with tests.
+    /// text of each, and those of the list that holds them. Pure, with tests.
     /// </summary>
     internal static class MapNoticeWords
     {
+        /// <summary>The list's name.</summary>
+        internal const string List = "Notices";
+
+        internal const string None = "No notices.";
+
+        /// <summary>The game's notices could not be read; the log says why.</summary>
+        internal const string NotAvailable = "Notices not available.";
+
+        internal const string Closed = "Notices closed.";
+
+        internal const string PutAway = "Put away.";
+
+        internal const string Kept = "Kept.";
+
+        /// <summary>The two that the game keeps on the map until they are opened: a child's education, and an execution by one of the clan.</summary>
+        internal const string HasToBeOpened = "This one has to be opened.";
+
+        /// <summary>The game did not do it, and the log says what is known of it.</summary>
+        internal const string NotOpened = "The notice could not be opened.";
+
+        internal const string NotPutAway = "The notice could not be put away.";
+
         /// <summary>
         /// A notice in one line, as it is spoken when it comes: "Peace Offer. A courier bearing
         /// ...". Of a kind with a word of the game's in the title's place: "Decision: Owner of
@@ -32,6 +54,28 @@ namespace BannerlordAccess.Services
             string came = fromALoad ? "Map notice, put up again by the load" : "Map notice";
             return $"{came} [{notice.Kind}]: {(words.Length == 0 ? "no text." : words)}{(fromALoad ? string.Empty : Why(MapNoticeKinds.Of(notice.Kind)))}";
         }
+
+        /// <summary>
+        /// The one line after a load: how many notices stand, and the key that opens them, which
+        /// is the player's. Empty where there is none.
+        /// </summary>
+        internal static string HowMany(int count, KeyBindings keys) => count < 1 ? string.Empty : KeySentence.Say(keys, new[]
+        {
+            KeySentence.Plain(count == 1 ? "1 notice." : $"{count} notices."),
+            KeySentence.Of(MapActions.Notices, count == 1 ? "{0} opens it." : "{0} opens them."),
+        });
+
+        /// <summary>What the list says after its name.</summary>
+        internal static string InTheList(int count) =>
+            count < 1 ? None : count == 1 ? "1." : $"{count}, the newest first.";
+
+        /// <summary>The list's keys. Once the last notice is put away, only the way out is left.</summary>
+        internal static string Hint(int count) =>
+            (count < 1 ? string.Empty : "Up and Down browse. Space opens a notice, U puts it away. ") + "Escape closes.";
+
+        /// <summary>The question before a notice is put away with which something is lost.</summary>
+        /// <param name="whatIsLost">What putting it away does (<see cref="MapNoticeKind.PuttingItAway"/>).</param>
+        internal static string AskFirst(string whatIsLost) => $"Putting this away {whatIsLost}. Enter puts it away, Escape keeps it.";
 
         private static string TitleAndText(MapNotice notice) => Sentences.Join(new[]
         {

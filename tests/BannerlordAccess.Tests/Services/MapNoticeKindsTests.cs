@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Narration;
 using BannerlordAccess.Tests.Repository;
@@ -52,6 +53,7 @@ namespace BannerlordAccess.Tests.Services
         [Theory]
         [InlineData("KingdomDecisionMapNotification")]
         [InlineData("PeaceOfferMapNotification")]
+        [InlineData("PeaceOfferMapNotification, to the ruler")]
         [InlineData("RansomOfferMapNotification")]
         [InlineData("MarriageOfferMapNotification")]
         [InlineData("MercenaryOfferMapNotification")]
@@ -101,13 +103,111 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void EveryEntry_IsNamedInOneOfTheTwoListsAbove()
         {
-            IEnumerable<string> named = new[] { nameof(WhatNoOtherLineTells_IsSaid), nameof(WhatAnotherLineTells_StandsInTheListOnly) }
-                .SelectMany(test => typeof(MapNoticeKindsTests).GetMethod(test)!.GetCustomAttributesData())
-                .Where(attribute => attribute.AttributeType == typeof(InlineDataAttribute))
-                .Select(attribute => (string)((IReadOnlyList<System.Reflection.CustomAttributeTypedArgument>)attribute.ConstructorArguments[0].Value)[0].Value);
+            IEnumerable<string> named = NamedBy(nameof(WhatNoOtherLineTells_IsSaid)).Concat(NamedBy(nameof(WhatAnotherLineTells_StandsInTheListOnly)));
 
             Assert.Equal(MapNoticeKinds.All.Select(kind => kind.Name).OrderBy(name => name, StringComparer.Ordinal), named.OrderBy(name => name, StringComparer.Ordinal));
         }
+
+        // ---- what the game's click on a notice does ----
+
+        private static MapNotice ANotice(string kind) => new MapNotice(kind, "A title", "A text.");
+
+        /// <summary>
+        /// The click of these only turns the map's camera to a place, and the game's camera stays
+        /// where it is while a menu is up.
+        /// </summary>
+        [Theory]
+        [InlineData("SettlementOwnerChangedMapNotification")]
+        [InlineData("SettlementOwnerChangedMapNotification, by a siege or an election")]
+        [InlineData("SettlementUnderSiegeMapNotification")]
+        [InlineData("SettlementRebellionMapNotification")]
+        [InlineData("ArmyCreationMapNotification")]
+        [InlineData("AlleyUnderAttackMapNotification")]
+        public void AClickThatMovesTheCamera_DoesNothingUnderAMenu(string kind)
+        {
+            MapNotice notice = ANotice(kind);
+            Assert.True(MapNoticeKinds.HasAnAction(notice));
+
+            notice.IsUnderAMenu = true;
+            Assert.False(MapNoticeKinds.HasAnAction(notice));
+        }
+
+        /// <summary>The text is all there is of these. The vassal's offer is taken up in a talk, as its own text says.</summary>
+        [Theory]
+        [InlineData("VassalOfferMapNotification")]
+        [InlineData("BloodFeudStartedMapNotification")]
+        [InlineData("BloodFeudEndedMapNotification")]
+        [InlineData("BloodFeudClanMemberExecuteCancelledMapNotification")]
+        public void SomeKindsHaveNoClick(string kind)
+        {
+            Assert.False(MapNoticeKinds.HasAnAction(ANotice(kind)));
+        }
+
+        /// <summary>Every other one opens a screen, a dialog or a scene, under a menu too. A kind the table does not know is taken for one of them.</summary>
+        [Fact]
+        public void EveryOtherKind_OpensSomething_UnderAMenuToo()
+        {
+            string[] others = MapNoticeKinds.All.Select(kind => kind.Name)
+                .Except(NamedBy(nameof(AClickThatMovesTheCamera_DoesNothingUnderAMenu)))
+                .Except(NamedBy(nameof(SomeKindsHaveNoClick)))
+                .Append("SomethingNewMapNotification")
+                .ToArray();
+
+            Assert.Contains("PeaceOfferMapNotification", others);
+            Assert.All(others, kind => Assert.True(
+                MapNoticeKinds.HasAnAction(new MapNotice(kind, "A title", "A text.") { IsUnderAMenu = true }), kind));
+        }
+
+        /// <summary>The game gives a single notice no click where there is nothing to show: a birth without its child.</summary>
+        [Fact]
+        public void ANoticeWithoutAClickOfItsOwn_HasNoAction()
+        {
+            Assert.True(MapNoticeKinds.HasAnAction(ANotice("ChildBornMapNotification")));
+            Assert.False(MapNoticeKinds.HasAnAction(new MapNotice("ChildBornMapNotification", "A title", "A text.") { HasNoClick = true }));
+        }
+
+        // ---- what is lost where one is put away ----
+
+        [Theory]
+        [InlineData("PeaceOfferMapNotification, to the ruler", "declines the offer")]
+        [InlineData("RansomOfferMapNotification", "declines the offer")]
+        [InlineData("MarriageOfferMapNotification", "declines the offer")]
+        [InlineData("MercenaryOfferMapNotification", "declines the offer")]
+        [InlineData("AllianceOfferMapNotification", "declines the offer")]
+        [InlineData("AcceptCallToWarOfferMapNotification", "declines the offer")]
+        [InlineData("ProposeCallToWarOfferMapNotification", "gives up the call to war")]
+        public void PuttingAnOfferAway_Refuses(string kind, string whatThatDoes)
+        {
+            Assert.Equal(whatThatDoes, MapNoticeKinds.Of(kind).PuttingItAway);
+        }
+
+        /// <summary>
+        /// With every other one only the picture goes: a decision still waits on the kingdom
+        /// screen, and a realm votes on an offer of peace that its vassal put away.
+        /// </summary>
+        [Fact]
+        public void PuttingAnyOtherOneAway_LosesNothing()
+        {
+            Assert.Null(MapNoticeKinds.Of("SomethingNewMapNotification").PuttingItAway);
+            Assert.Equal(
+                Array.Empty<string>(),
+                MapNoticeKinds.All.Where(kind => kind.PuttingItAway != null).Select(kind => kind.Name)
+                    .Except(NamedBy(nameof(PuttingAnOfferAway_Refuses))));
+        }
+
+        /// <summary>An offer of peace goes to the player's realm: its ruler answers it alone, and a vassal puts it to the vote.</summary>
+        [Fact]
+        public void AnOfferOfPeace_IsTheRulersToDecline()
+        {
+            Assert.Equal("PeaceOfferMapNotification, to the ruler", MapNoticeKinds.ForAPeaceOffer(thePlayerRules: true));
+            Assert.Equal("PeaceOfferMapNotification", MapNoticeKinds.ForAPeaceOffer(thePlayerRules: false));
+        }
+
+        /// <summary>The kinds that a test above names in its lines.</summary>
+        private static IEnumerable<string> NamedBy(string test) =>
+            typeof(MapNoticeKindsTests).GetMethod(test)!.GetCustomAttributesData()
+                .Where(attribute => attribute.AttributeType == typeof(InlineDataAttribute))
+                .Select(attribute => (string)((IReadOnlyList<System.Reflection.CustomAttributeTypedArgument>)attribute.ConstructorArguments[0].Value)[0].Value);
 
         /// <summary>A kind of a later version, or of another mod: better said twice than not at all.</summary>
         [Fact]

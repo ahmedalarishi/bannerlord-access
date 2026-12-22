@@ -109,6 +109,10 @@ namespace BannerlordAccess.Tests.Input
             MapTravelHotkeys mapTravel = KeyTables.MapTravel(travel, () => coordinator.MapKeysReach, input, location, bindings, modes);
             MapLookupHotkeys lookup = KeyTables.MapLookup(
                 reader, new FakeMapLookupProvider(), travel, () => coordinator.MapKeysReach, input, location, log, bindings, modes);
+            var list = new MapNoticesScreen(
+                new FakeMapNotices(), new KeyQuestion(input, modes), reader, log, new FakeModalHost(), _ => { }, _ => { });
+            OwnScreenHotkeys notices = KeyTables.MapNotices(
+                input, list, OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach), bindings, modes);
             SceneHotkeys? scene = where == Where.InAScene
                 ? KeyTables.Scene(input, new FakeSceneKeyActions(), new ArrowTurn(), modes, bindings: bindings)
                 : null;
@@ -121,6 +125,7 @@ namespace BannerlordAccess.Tests.Input
                 status.Tick();
                 mapTravel.Tick();
                 lookup.Tick(1f / 60f);
+                notices.Tick();
                 if (scene != null)
                 {
                     scene.Tick(1f / 60f);

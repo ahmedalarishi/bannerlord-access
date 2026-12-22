@@ -53,6 +53,33 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Map notice, put up again by the load [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
         }
 
+        /// <summary>In its turn behind the map's first line, which comes in the same frame.</summary>
+        [Fact]
+        public void AfterALoad_OneLineSaysHowManyStand()
+        {
+            var onTheMap = new FakeMapNotices();
+            onTheMap.Add("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived.");
+            var keys = new KeyBindings(KeyActions.All);
+
+            _announcer.SayHowMany(onTheMap, keys);
+            onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
+            _announcer.SayHowMany(onTheMap, keys);
+
+            Assert.Equal(
+                new[] { ("1 notice. Slash opens it.", AnnouncementPriority.High), ("2 notices. Slash opens them.", AnnouncementPriority.High) },
+                _speech.Announced);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WithNoneOnTheMap_NothingIsSaid(bool theyCanBeRead)
+        {
+            _announcer.SayHowMany(new FakeMapNotices { CanBeRead = theyCanBeRead }, new KeyBindings(KeyActions.All));
+
+            Assert.Empty(_speech.Announced);
+        }
+
         [Fact]
         public void AKindTheTableDoesNotKnow_IsSaid_AndTheLogSaysSo()
         {

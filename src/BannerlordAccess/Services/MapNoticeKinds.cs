@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
 {
@@ -10,8 +11,9 @@ namespace BannerlordAccess.Services
     /// the game's top line have them in words of their own, which the mod says.
     ///
     /// Each entry was held against the game's code, v1.5.7: who puts up the notice, and which log
-    /// entry or top line comes with it. A test holds the names to the game's types, so a kind
-    /// that a later version brings is seen at the build. Until then it is said.
+    /// entry or top line comes with it; and for the list, what the game does where a player
+    /// clicks its picture, and where they put it away. A test holds the names to the game's types,
+    /// so a kind that a later version brings is seen at the build. Until then it is said.
     /// </summary>
     internal static class MapNoticeKinds
     {
@@ -27,54 +29,69 @@ namespace BannerlordAccess.Services
         /// <summary>The same kind of the game's, for a settlement whose way to the player another line told.</summary>
         internal const string NewOwnerKnown = NewOwner + ", by a siege or an election";
 
+        /// <summary>An offer of peace to the player's realm. Put away by a vassal, it goes to the realm's vote.</summary>
+        internal const string PeaceOffer = "PeaceOfferMapNotification";
+
+        /// <summary>The same kind of the game's, where the player rules the realm: put away, it is declined.</summary>
+        internal const string PeaceOfferToTheRuler = PeaceOffer + ", to the ruler";
+
         /// <summary>The title of the game's own dialogs on a decision.</summary>
         private static readonly GameText DecisionWord = new GameText("ho5EndaV", "Decision");
 
         private const string AnOfferWaits = "no other line says that an offer waits";
         private const string TheFeud = "no other line tells the feud";
+        private const string DeclinesTheOffer = "declines the offer";
 
         internal static IReadOnlyList<MapNoticeKind> All { get; } = new[]
         {
             // ---- what waits for the player ----
             new MapNoticeKind(Decision, true, "no other line says that a decision waits") { Label = DecisionWord },
-            new MapNoticeKind("PeaceOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("RansomOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("MarriageOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("MercenaryOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("VassalOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("AllianceOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("AcceptCallToWarOfferMapNotification", true, AnOfferWaits),
-            new MapNoticeKind("ProposeCallToWarOfferMapNotification", true, "no other line says that an ally can be called"),
+            new MapNoticeKind(PeaceOffer, true, AnOfferWaits),
+            new MapNoticeKind(PeaceOfferToTheRuler, true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            new MapNoticeKind("RansomOfferMapNotification", true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            new MapNoticeKind("MarriageOfferMapNotification", true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            new MapNoticeKind("MercenaryOfferMapNotification", true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            // Its text says to speak with the ruler in person, and the offer stands without the notice.
+            new MapNoticeKind("VassalOfferMapNotification", true, AnOfferWaits) { Click = MapNoticeClick.Nothing },
+            new MapNoticeKind("AllianceOfferMapNotification", true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            new MapNoticeKind("AcceptCallToWarOfferMapNotification", true, AnOfferWaits) { PuttingItAway = DeclinesTheOffer },
+            new MapNoticeKind("ProposeCallToWarOfferMapNotification", true, "no other line says that an ally can be called")
+            {
+                PuttingItAway = "gives up the call to war",
+            },
             new MapNoticeKind("PartyLeaderChangeNotification", true, "no other line says that a party is without a leader"),
-            new MapNoticeKind("AlleyUnderAttackMapNotification", true, "no other line tells the attack"),
+            new MapNoticeKind("AlleyUnderAttackMapNotification", true, "no other line tells the attack") { Click = MapNoticeClick.TurnsTheCamera },
             new MapNoticeKind("AlleyLeaderDiedMapNotification", true, "no other line says that an alley is without a leader"),
             new MapNoticeKind("EducationMapNotification", true, "no other line says that a child waits for a choice"),
             new MapNoticeKind("ConspiracyQuestMapNotification", true, "the game's top line has the quest's name alone"),
             new MapNoticeKind("BloodFeudClanMemberCapturedMapNotification", true, TheFeud),
 
             // ---- news that only the notice brings ----
-            new MapNoticeKind("BloodFeudClanMemberExecuteCancelledMapNotification", true, TheFeud),
+            new MapNoticeKind("BloodFeudClanMemberExecuteCancelledMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
             new MapNoticeKind("BloodFeudClanMemberGotExecutedMapNotification", true, "the message log has the execution, and not that it was for the feud"),
             new MapNoticeKind("BloodFeudClanMemberExecutedLordMapNotification", true, "the message log has the execution, and not that it was for the feud"),
-            new MapNoticeKind("BloodFeudStartedMapNotification", true, TheFeud),
-            new MapNoticeKind("BloodFeudEndedMapNotification", true, TheFeud),
+            new MapNoticeKind("BloodFeudStartedMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
+            new MapNoticeKind("BloodFeudEndedMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
             new MapNoticeKind("TraitChangedMapNotification", true, "no other line tells the trait"),
             new MapNoticeKind("HeirComeOfAgeMapNotification", true, "no other line says that a child is of age"),
             new MapNoticeKind("TributeFinishedMapNotification", true, "no other line says that a tribute has ended"),
             new MapNoticeKind("ArmyDispersionMapNotification", true, "the message log has it only where the player is in the army, and there is no notice then"),
-            new MapNoticeKind(NewOwner, true, "no other line says that the settlement fell to the player"),
+            new MapNoticeKind(NewOwner, true, "no other line says that the settlement fell to the player") { Click = MapNoticeClick.TurnsTheCamera },
 
             // ---- what another line tells ----
-            new MapNoticeKind(NewOwnerKnown, false, "the game's top line, or the election, told how it came"),
+            new MapNoticeKind(NewOwnerKnown, false, "the game's top line, or the election, told how it came") { Click = MapNoticeClick.TurnsTheCamera },
             new MapNoticeKind(DecisionMade, false, "the message log and the game's top line have the outcome"),
             new MapNoticeKind("WarMapNotification", false, "the message log has every declaration of war"),
             new MapNoticeKind("PeaceMapNotification", false, "the message log has every peace"),
-            new MapNoticeKind("SettlementUnderSiegeMapNotification", false, "the message log and the game's top line have the siege"),
-            new MapNoticeKind("SettlementRebellionMapNotification", false, "the game's top line has the rebellion"),
+            new MapNoticeKind("SettlementUnderSiegeMapNotification", false, "the message log and the game's top line have the siege")
+            {
+                Click = MapNoticeClick.TurnsTheCamera,
+            },
+            new MapNoticeKind("SettlementRebellionMapNotification", false, "the game's top line has the rebellion") { Click = MapNoticeClick.TurnsTheCamera },
             new MapNoticeKind("ChildBornMapNotification", false, "the message log and the game's top line have the birth"),
             new MapNoticeKind("DeathMapNotification", false, "the message log has the death"),
             new MapNoticeKind("MarriageMapNotification", false, "the message log has the marriage"),
-            new MapNoticeKind("ArmyCreationMapNotification", false, "the message log says who gathers an army"),
+            new MapNoticeKind("ArmyCreationMapNotification", false, "the message log says who gathers an army") { Click = MapNoticeClick.TurnsTheCamera },
             new MapNoticeKind("KingdomDestroyedMapNotification", false, "the message log has the end of the kingdom"),
         };
 
@@ -94,6 +111,20 @@ namespace BannerlordAccess.Services
         /// </summary>
         internal static string ForADecision(string? text, string? choiceTitle, string? voteTitle) =>
             text == choiceTitle || text == voteTitle ? Decision : DecisionMade;
+
+        /// <summary>Whether the game's click on a notice does something as the map is now: only then does Space open it.</summary>
+        internal static bool HasAnAction(MapNotice notice)
+        {
+            MapNoticeClick click = Of(notice.Kind).Click;
+            return !notice.HasNoClick && click != MapNoticeClick.Nothing && !(click == MapNoticeClick.TurnsTheCamera && notice.IsUnderAMenu);
+        }
+
+        /// <summary>
+        /// Which offer of peace this is. As the game takes its notice away, a ruler's offer is
+        /// gone, and a vassal's becomes a decision of the realm (PeaceOfferNotificationItemVM,
+        /// v1.5.7).
+        /// </summary>
+        internal static string ForAPeaceOffer(bool thePlayerRules) => thePlayerRules ? PeaceOfferToTheRuler : PeaceOffer;
 
         /// <summary>
         /// Which notice of a new owner this is. The game puts one up for each settlement that
