@@ -48,6 +48,21 @@ namespace BannerlordAccess.Services
         public const string SpeakingConsoleKey = "SpeakingConsole";
 
         /// <summary>
+        /// Which types of parties the mod names by itself as they come into sight on the campaign
+        /// map, a switch for each (round 158). Left out, enemies are named and the others are not:
+        /// the owner's word.
+        /// </summary>
+        public const string EnemiesInSightKey = "EnemiesInSight";
+
+        public const string LordsInSightKey = "LordsInSight";
+
+        public const string CaravansInSightKey = "CaravansInSight";
+
+        public const string VillagersInSightKey = "VillagersInSight";
+
+        public const string OtherPartiesInSightKey = "OtherPartiesInSight";
+
+        /// <summary>
         /// Which of the mod's cue sounds the path beacon plays on course, off course and
         /// behind (round 110), by its name (<see cref="CueSoundNames"/>). Left out, the
         /// beacon's own.
@@ -297,6 +312,8 @@ namespace BannerlordAccess.Services
                 + "Read when the game starts. The options screen has no row for it.");
             builder.AppendLine("# SpeakingConsole: false leaves Alt plus Tilde to the game's own console window, which no screen reader can read. "
                 + "Otherwise the mod's console comes up in its place.");
+            builder.AppendLine("# EnemiesInSight, LordsInSight, CaravansInSight, VillagersInSight, OtherPartiesInSight: "
+                + "which parties the mod names as they come into sight on the campaign map. Left out, enemies are said and the others are not.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");
             builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");

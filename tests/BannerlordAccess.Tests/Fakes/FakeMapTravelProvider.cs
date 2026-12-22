@@ -27,6 +27,13 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool ThrowOnLink;
 
+        /// <summary>The parties of the campaign by the game's id for them, and which of them the player's party sees now.</summary>
+        public readonly Dictionary<string, MapParty> Parties = new Dictionary<string, MapParty>();
+        public readonly List<string> InSight = new List<string>();
+        public bool ThrowOnSight;
+
+        public double? CampaignHours { get; set; } = 1000;
+
         /// <summary>
         /// A party at a place, 10 units an hour fast, with time stopped or in normal play. The clock
         /// waits for nobody here: a test of that takes CampaignStatusComposer.PartyStateOf.
@@ -58,6 +65,18 @@ namespace BannerlordAccess.Tests.Fakes
 
             return Tooltips.TryGetValue(destinationId, out string? tooltip) ? tooltip : null;
         }
+
+        public void CollectPartiesInSight(List<string> into)
+        {
+            if (ThrowOnSight)
+            {
+                throw new System.InvalidOperationException("boom");
+            }
+
+            into.AddRange(InSight);
+        }
+
+        public MapParty? DescribeParty(string partyId) => Parties.TryGetValue(partyId, out MapParty party) ? party : (MapParty?)null;
 
         public string? EncyclopediaLinkOf(string destinationId)
         {

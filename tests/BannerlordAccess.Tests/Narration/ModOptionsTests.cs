@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -161,7 +162,8 @@ namespace BannerlordAccess.Tests.Narration
 
             // On the owner's word: the beacon during a sweep (round 122), the three kinds of
             // people once pulses are on (round 143), the combat mode (round 148), and the
-            // console that speaks (round 149). Pulses themselves are off.
+            // console that speaks (round 149). Pulses themselves are off. And enemies who come
+            // into sight on the campaign map (round 158).
             string[] startOn = switches.Where(option => option.DefaultValue == "true").Select(option => option.Key).ToArray();
 
             Assert.NotEmpty(switches);
@@ -171,7 +173,7 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
                 Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
-            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "SpeakingConsole" }, startOn);
+            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "SpeakingConsole", "EnemiesInSight" }, startOn);
         }
 
         /// <summary>
@@ -202,6 +204,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(option.TakesEffect); // the next press of the key
             Assert.Contains("Alt plus Tilde", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("# SpeakingConsole:", new ModSettings().Serialize());
+        }
+
+        /// <summary>Round 158, the owner's word: enemies who come into sight are said from the start, and every other type of party has a row of its own, off.</summary>
+        [Fact]
+        public void EachTypeOfPartyInSightHasItsRow_EnemiesOn_AndTheOthersOff()
+        {
+            // One row for each type, so a new type cannot be left without one.
+            Assert.Equal(Enum.GetValues(typeof(PartyType)).Cast<PartyType>(), ModOptions.PartiesInSight.Select(row => row.Value));
+            Assert.Equal(
+                new[] { "Enemies in sight", "Lords and armies in sight", "Caravans in sight", "Villagers in sight", "Other parties in sight" },
+                ModOptions.PartiesInSight.Select(row => row.Key.Label));
+            Assert.Equal(new[] { "true", "false", "false", "false", "false" }, ModOptions.PartiesInSight.Select(row => row.Key.DefaultValue));
+
+            Assert.All(ModOptions.PartiesInSight, row =>
+            {
+                ModOption option = row.Key;
+                Assert.Equal(ModOptions.Speech, option.Tab);
+                Assert.True(option.IsSwitch);
+                Assert.Null(option.TakesEffect); // the next party that comes
+                Assert.Contains("on the campaign map", option.Explanation, StringComparison.Ordinal);
+                Assert.Contains(option, ModOptions.All);
+                Assert.Same(option, ModOptions.InSight(row.Value));
+            });
+
+            // An enemy's caravan is an enemy: whoever switches caravans on does not hear it twice.
+            Assert.All(ModOptions.PartiesInSight.Skip(1), row => Assert.Contains("not hostile", row.Key.Explanation, StringComparison.Ordinal));
         }
 
         [Fact]
@@ -411,6 +439,13 @@ namespace BannerlordAccess.Tests.Narration
                 ModOptions.PulseKinds.Select(kind => kind.Key.Key));
             Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
             Assert.Equal(ModSettings.SpeakingConsoleKey, ModOptions.SpeakingConsole.Key);
+            Assert.Equal(
+                new[]
+                {
+                    ModSettings.EnemiesInSightKey, ModSettings.LordsInSightKey, ModSettings.CaravansInSightKey, ModSettings.VillagersInSightKey,
+                    ModSettings.OtherPartiesInSightKey,
+                },
+                ModOptions.PartiesInSight.Select(row => row.Key.Key));
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);

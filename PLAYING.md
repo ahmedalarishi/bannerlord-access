@@ -140,6 +140,10 @@ The options, tab by tab:
     game's console" says more.
   - Board game repeats moves: off at first. A change takes hold the next time the game
     starts.
+  - Enemies in sight: on at first. The mod says when an enemy comes into sight on the
+    campaign map. "Parties in sight" says more.
+  - Lords and armies in sight, Caravans in sight, Villagers in sight, Other parties in
+    sight: off at first. The same for parties that are not hostile to you.
 - **Controls**: a row for each key of the mod's that you can change. "Choosing your
   own keys" says how.
 - **Diagnostics**
@@ -715,6 +719,18 @@ Settlement and encounter menus that open on the map are fully readable and navig
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused, so that Space has to start it. When you are already there, at a town's gate for example, G says "Already there." and the game opens the place at once, even while time is paused.
 - Space, 1, 2 and 3: the game's own time keys. Space pauses and starts time, 1 pauses it, 2 plays and 3 is fast forward. The mod says what time does then, in the words of F1: "Paused.", "Playing." or "Fast forward."
 - Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
+
+### Parties in sight
+
+While you are on the campaign map, the mod says by itself when an enemy comes into your party's sight: "Hostile Looters in sight." Several at the same moment are counted: "3 hostile parties in sight." The line has no more than that. How many they are and where, you hear in the brackets' category Parties.
+
+- An enemy's line comes at once. It cuts off a line of the game's message log, but never the answer to a key: then it waits until the answer is over.
+- Each party is said once. When it has been out of sight for six hours of the campaign's time, it counts as new.
+- The other types of parties are silent until you switch them on. Their rows are on the Speech tab of the mod's options screen (Ctrl plus F11), and so is the one for enemies: "Enemies in sight", "Lords and armies in sight", "Caravans in sight", "Villagers in sight" and "Other parties in sight", such as a town's patrol. You hear "Caravan of Zimena the Freedwoman in sight.", and where many pass, "4 parties in sight."
+- An enemy's caravan counts as an enemy, and so do an enemy's villagers.
+- In a settlement, and under a menu, a talk or another screen, nothing is said. Back on the map you hear who has come meanwhile and is still there.
+- Who is in sight when you load a game is not said, since nobody has come. The parties that joined an army and hideouts are not said either.
+- From 10 in the evening to 2 at night your party sees only half as far, so whoever comes then is close.
 
 ### Looking around the map
 

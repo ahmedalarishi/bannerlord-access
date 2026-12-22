@@ -480,10 +480,15 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Speech tab, 3 of 5, 1 of 4",
-                    "Speaking console: on, 2 of 4",
-                    "Board game repeats moves: off, 3 of 4",
-                    "Close, 4 of 4",
+                    "Speech tab, 3 of 5, 1 of 9",
+                    "Speaking console: on, 2 of 9",
+                    "Board game repeats moves: off, 3 of 9",
+                    "Enemies in sight: on, 4 of 9",
+                    "Lords and armies in sight: off, 5 of 9",
+                    "Caravans in sight: off, 6 of 9",
+                    "Villagers in sight: off, 7 of 9",
+                    "Other parties in sight: off, 8 of 9",
+                    "Close, 9 of 9",
                 },
                 RowsOfTheTab());
 

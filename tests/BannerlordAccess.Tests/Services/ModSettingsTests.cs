@@ -181,6 +181,19 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void ThePartiesInSightHaveTheirLineOfExplanationInTheFile()
+        {
+            var settings = new ModSettings();
+            settings.Set(ModSettings.CaravansInSightKey, "true");
+
+            string text = settings.Serialize();
+
+            Assert.Contains("CaravansInSight=true", text);
+            Assert.Contains("# EnemiesInSight, LordsInSight, CaravansInSight, VillagersInSight, OtherPartiesInSight:", text);
+            Assert.Contains("Left out, enemies are said and the others are not.", text);
+        }
+
+        [Fact]
         public void TheFileNamesEveryCueSoundWhereOneIsChosen()
         {
             // The settings are shared with the setup program, which knows no sounds. So the

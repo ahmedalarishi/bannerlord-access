@@ -907,6 +907,91 @@ namespace BannerlordAccess.Tests
             Assert.Empty(_travel.TravelRequests);
         }
 
+        // ---- parties in sight on the campaign map (round 158) ----
+
+        /// <summary>The campaign map is up and has been the player's for a while: whoever comes into sight now is new.</summary>
+        private void OnTheCampaignMap()
+        {
+            Root.BeforeInitialScreen();
+            _location.IsOnCampaignMap = true;
+            Root.MapScreenPushed();
+            for (int frame = 0; frame < 100; frame++)
+            {
+                NextFrame();
+            }
+        }
+
+        private void ComesIntoSight(string id, string name, PartyType type)
+        {
+            _travel.Parties[id] = new MapParty(name, type, isInAnArmy: false);
+            _travel.InSight.Add(id);
+        }
+
+        /// <summary>An enemy cuts off a line of the message log, and waits behind the answer to a key, also to one of the same frame.</summary>
+        [Fact]
+        public void An_enemy_that_comes_into_sight_cuts_off_the_message_log_and_waits_behind_a_keys_answer()
+        {
+            _travel.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
+            OnTheCampaignMap();
+            Root.OnMessage("Vlandia has declared war on Battania, and the lords of both realms call their men to arms.");
+            ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
+            NextFrame();
+            Assert.Equal(("Hostile Looters in sight.", true), _speech.Spoken.Last());
+
+            _input.Press(Key.CloseBraces);
+            ComesIntoSight("looters_2", "Looters", PartyType.Enemy);
+            NextFrame();
+            Assert.Equal(
+                new[] { ("Poros, north, about 2 hours away, 1 of 1.", true), ("Hostile Looters in sight.", false) },
+                _speech.Spoken.Skip(_speech.Spoken.Count - 2));
+        }
+
+        /// <summary>The options hold at once, and what they say is the settings file's.</summary>
+        [Fact]
+        public void Which_parties_are_said_as_they_come_into_sight_is_in_the_settings()
+        {
+            _file.Set(ModSettings.EnemiesInSightKey, "false");
+            OnTheCampaignMap();
+            ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
+            ComesIntoSight("caravan_1", "Caravan of Zimena the Freedwoman", PartyType.Caravan);
+            NextFrame();
+            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
+
+            Root.Settings.Set(ModOptions.InSight(PartyType.Enemy), "true");
+            Root.Settings.Set(ModOptions.InSight(PartyType.Caravan), "true");
+            ComesIntoSight("looters_2", "Looters", PartyType.Enemy);
+            ComesIntoSight("caravan_2", "Caravan of Zimena the Freedwoman", PartyType.Caravan);
+            NextFrame();
+            Assert.Equal(
+                new[] { "Hostile Looters in sight.", "Caravan of Zimena the Freedwoman in sight." },
+                Spoken.Where(line => line.Contains("in sight")));
+        }
+
+        /// <summary>A campaign's map that comes up begins anew: who is in sight there is no news. A story notice or a screen over the map keeps the mod quiet.</summary>
+        [Fact]
+        public void Who_is_in_sight_as_a_map_comes_up_is_no_news_and_under_a_screen_the_mod_is_quiet()
+        {
+            OnTheCampaignMap();
+            ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
+            Root.MapScreenPushed();
+            for (int frame = 0; frame < 100; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
+
+            PressTheOptionsKey();
+            _input.ReleaseAll();
+            ComesIntoSight("looters_2", "Looters", PartyType.Enemy);
+            for (int frame = 0; frame < 100; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.DoesNotContain(Spoken, line => line.Contains("in sight"));
+        }
+
         [Fact]
         public void The_frames_key_work_is_timed_and_named_by_the_screen_on_top_and_the_tour_comes_after()
         {

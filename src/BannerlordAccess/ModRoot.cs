@@ -72,6 +72,7 @@ namespace BannerlordAccess
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTravelHotkeys _mapTravelHotkeys;
         private readonly MapLookupHotkeys _mapLookupHotkeys;
+        private readonly PartiesInSight _partiesInSight;
         private readonly Audio.SoundCheck _soundCheck;
         private readonly SoundCheckHotkeys _soundCheckHotkeys;
         private readonly HearingQuiz _hearingQuiz;
@@ -257,16 +258,20 @@ namespace BannerlordAccess
                 stuckLockSentry);
             // Map lookup (rounds 84-86): the panned camera reads the point under it,
             // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
-            // notice owns the map (it waits for Enter), so the lookup yields to it.
+            // notice owns the map (it waits for Enter), so the lookup yields to it, and so do
+            // the lines about parties that come into sight (round 158).
+            MapKeysReach MapReach() => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach;
             _mapLookupHotkeys = new MapLookupHotkeys(
                 _screenReader,
                 mapLookup,
                 _travelNavigator,
-                () => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach,
+                MapReach,
                 Keys,
                 location,
                 _log,
                 coordinator.OpenEncyclopediaPage);
+            _partiesInSight = new PartiesInSight(
+                _screenReader, mapTravel, MapReach, location, type => store.IsOn(ModOptions.InSight(type)), _log);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is
             // loaded or opened here: the sound library enters the process at the first
@@ -578,6 +583,7 @@ namespace BannerlordAccess
                 {
                     _mapArrivalPending = false;
                     _travelNavigator.Forget();
+                    _partiesInSight.Forget();
                     _screenReader.Announce(MapHint.Arrival(Bindings), AnnouncementPriority.High);
                 }
 
@@ -588,6 +594,9 @@ namespace BannerlordAccess
                 _mapLookupHotkeys.Tick(dt);
                 _repeatingKey.Tick(dt);
                 Coordinator.SayAgainWhatAKeyCutOff(_repeatingKey.HeldFor);
+
+                // After the keys: an enemy's line waits behind the answer to a key of the same frame.
+                _partiesInSight.Tick(dt);
                 _soundCheckHotkeys.Tick();
                 _soundCheck.Tick();
                 OpenSoundOutputAtTheMainMenu();

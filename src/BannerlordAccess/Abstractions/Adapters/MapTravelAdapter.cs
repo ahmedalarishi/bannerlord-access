@@ -20,7 +20,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// by SetMoveGoToSettlement (decompile-verified from SettlementVisual.OnMapClick).
     /// Everything re-queries live and returns safe defaults without a campaign.
     /// </summary>
-    public sealed class MapTravelAdapter : IMapTravelProvider
+    public sealed partial class MapTravelAdapter : IMapTravelProvider
     {
         private readonly LogService _log;
 
@@ -92,7 +92,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             // own spotting state, so this offers exactly what a sighted player sees.
             foreach (MobileParty party in Campaign.Current.MobileParties)
             {
-                if (party == null || party == MobileParty.MainParty || !party.IsActive || !party.IsVisible)
+                if (!IsInSight(party))
                 {
                     continue;
                 }
@@ -449,8 +449,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             string id = Without(QuestIdPrefix, destinationId);
             if (id.StartsWith(PartyIdPrefix, StringComparison.Ordinal))
             {
-                id = Without(PartyIdPrefix, id);
-                return Campaign.Current.MobileParties.FirstOrDefault(party => party != null && party.StringId == id && party.IsActive);
+                return PartyOf(Without(PartyIdPrefix, id));
             }
 
             if (id.StartsWith(HeroIdPrefix, StringComparison.Ordinal))

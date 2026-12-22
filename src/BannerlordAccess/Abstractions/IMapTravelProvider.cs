@@ -129,10 +129,11 @@ namespace BannerlordAccess.Abstractions
 
     /// <summary>
     /// The seam to the campaign for keyboard travel: destination catalog, the game's own
-    /// go-to-settlement command, the map click's go-to-point command, and stopping.
+    /// go-to-settlement command, the map click's go-to-point command, and stopping. The map's
+    /// parties are also what the player sees there (<see cref="IMapSight"/>).
     /// Every read re-queries live state.
     /// </summary>
-    public interface IMapTravelProvider
+    public interface IMapTravelProvider : IMapSight
     {
         MapPartyState? ReadParty();
 

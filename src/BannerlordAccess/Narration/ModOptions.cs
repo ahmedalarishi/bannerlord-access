@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 
@@ -12,8 +13,9 @@ namespace BannerlordAccess.Narration
     /// the player says otherwise: nothing the mod does by itself changes with an update.
     /// A few start switched on, on the owner's word: the path beacon during a sweep
     /// (round 122), the three kinds of people in pulses (round 143), which do nothing
-    /// while pulses themselves are off, and the speaking console (round 149). A row that
-    /// is no switch starts as the mod behaves without it.
+    /// while pulses themselves are off, the speaking console (round 149), and enemies who
+    /// come into sight on the campaign map (round 158). A row that is no switch starts as
+    /// the mod behaves without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made. Nor the
@@ -203,6 +205,29 @@ namespace BannerlordAccess.Narration
             "On, the game's own move messages are read in a board game and your move is said again in the turn line, as it was at first.",
             AtTheNextStart);
 
+        /// <summary>
+        /// Which parties the mod names as they come into sight on the campaign map, a row for each
+        /// type (round 158, the owner's word: enemies from the start, the others off).
+        /// </summary>
+        public static readonly IReadOnlyList<KeyValuePair<ModOption, PartyType>> PartiesInSight = new[]
+        {
+            SightRow(PartyType.Enemy, ModSettings.EnemiesInSightKey, "Enemies in sight",
+                "Says when a party that is hostile to you comes into sight on the campaign map: Hostile Looters in sight. "
+                + "The line comes at once, also over the message log, but never over the answer to a key.",
+                startsOn: true),
+            SightRow(PartyType.LordOrArmy, ModSettings.LordsInSightKey, "Lords and armies in sight",
+                "Says when a lord's party or an army that is not hostile comes into sight on the campaign map."),
+            SightRow(PartyType.Caravan, ModSettings.CaravansInSightKey, "Caravans in sight",
+                "Says when a caravan that is not hostile comes into sight on the campaign map."),
+            SightRow(PartyType.Villagers, ModSettings.VillagersInSightKey, "Villagers in sight",
+                "Says when villagers who are not hostile come into sight on the campaign map."),
+            SightRow(PartyType.Other, ModSettings.OtherPartiesInSightKey, "Other parties in sight",
+                "Says when any other party that is not hostile comes into sight on the campaign map, such as a town's patrol."),
+        };
+
+        /// <summary>The row for a type of party that comes into sight.</summary>
+        public static ModOption InSight(PartyType type) => PartiesInSight.First(row => row.Value == type).Key;
+
         public static readonly ModOption AttackTimingLog = Switch(
             ModSettings.LogAttackTimingKey, Diagnostics, "Attack timing log",
             "Writes the times of every nearby enemy attack into the mod's log, for the work on warning sounds. Nothing is spoken.",
@@ -220,8 +245,9 @@ namespace BannerlordAccess.Narration
                 SoundRendering,
                 StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 SpeakingConsole, BoardGameRepeatsMoves,
-                AttackTimingLog,
             })
+            .Concat(PartiesInSight.Select(row => row.Key))
+            .Concat(new[] { AttackTimingLog })
             .ToArray();
 
         private static ModOption Switch(
@@ -270,6 +296,12 @@ namespace BannerlordAccess.Narration
         {
             return new KeyValuePair<ModOption, SweepKind>(
                 Switch(key, Sound, label, explanation, startsOn: Audio.Pulses.StartsOnFor(kind), heading: PulsesHeading), kind);
+        }
+
+        private static KeyValuePair<ModOption, PartyType> SightRow(
+            PartyType type, string key, string label, string explanation, bool startsOn = false)
+        {
+            return new KeyValuePair<ModOption, PartyType>(Switch(key, Speech, label, explanation, startsOn: startsOn), type);
         }
 
         private static ModOption CueChoice(
