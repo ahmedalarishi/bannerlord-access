@@ -242,5 +242,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { Title }, play.Said(() => play.Keys.OnMovieReleased(question)));
             Assert.Equal("Heir, selector, Aldric, Son of Derthert, 2 of 3", Spoken(Source())[0]);
         }
+
+        /// <summary>
+        /// The news of the death comes over the window two frames after it opened (round 160), so the
+        /// window's own words are long gone as Enter closes the notice. It says its title then (round 161).
+        /// </summary>
+        [Fact]
+        public void BehindTheNoticeOfTheDeath_TheWindowSaysItsTitleAsTheNoticeCloses()
+        {
+            var catalog = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(catalog);
+            var others = new ScreenDescriptorRegistry();
+            others.Register(
+                typeof(FakeSceneNotification).FullName!,
+                catalog.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!);
+            ScreenInPlay play = Open(others);
+            var notice = new FakeSceneNotification();
+            notice.Tell = property => play.Keys.OnViewModelPropertyChanged(notice, property);
+            play.Keys.OnMovieLoaded("SceneNotification", notice);
+            Assert.Equal(
+                new[] { "Notice. Derthert has died. Press Enter to continue." },
+                play.Said(() => notice.ComesUp(new FakeSceneNotification.Words { Title = "Derthert has died." })));
+
+            Assert.Equal(new[] { Title }, play.SaidAtEnter());
+        }
     }
 }

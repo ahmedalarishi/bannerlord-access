@@ -51,7 +51,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Whether the notice has buttons at all, pressed or not.</summary>
-        internal bool HasAny => Shown().Count > 0;
+        private bool HasAny => Shown().Count > 0;
 
         /// <summary>Whether the notice waits for one of them now. Where it does not, Enter closes it.</summary>
         internal bool AreWaiting => !_wasPressed && Shown().Exists(button => _movie?.CanBeClicked(button.Id) ?? true);

@@ -859,7 +859,8 @@ birth or a death in your clan, the day you join a kingdom, a step of the main st
 says "Notice", then the words, and then "Press Enter to continue."
 
 - Enter closes it. The game itself takes only a click of the mouse there, so this key is the
-  mod's.
+  mod's. You then hear the name of the screen that you are back on. Over the open map nothing
+  more is said.
 - Until then nothing behind it can be done, as for a sighted player. The keys of the map, of a
   menu and of a screen rest, and so do the time keys. Each says "A story notice is up. Enter
   closes it.", and nothing else happens.
@@ -881,7 +882,7 @@ presses the one you are on. Escape is Forget It."
 - Period reads all that the mouse shows over the button. On "Execute Him" that is what each
   clan will think of you.
 - After "Execute Him" the notice stays up and says what was done. Enter closes it.
-- When you have answered, the mod says the name of the screen that you are back on.
+- "Forget It" closes the notice at once.
 
 You come to this question from two places: from the button Execute Prisoner on the party
 screen, and from the talk with a lord you have just defeated. After that talk, "Forget It" takes
@@ -1028,8 +1029,8 @@ heir. Enter confirms, and the game asks first."
   row, "Select As Main Character", does the same with Space.
 - Escape does nothing here: the game waits for your choice.
 
-Often a story notice about the death then comes over the window. Enter closes the notice, and
-the window has the keys again.
+Often a story notice about the death then comes over the window. Enter closes the notice. The
+window then says its title again, and has the keys.
 
 If nobody else of your clan is of age, the campaign ends. "The end of a campaign", further down,
 tells of that.

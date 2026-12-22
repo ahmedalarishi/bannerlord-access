@@ -227,34 +227,29 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>Closes the notice. What it asked is settled where it had buttons, and the player hears where they are then.</summary>
+        /// <summary>Closes the notice, and the player hears where they are then, whether it asked something or not (round 161).</summary>
         private bool Close(OverlayEntry notice)
         {
             NarrationContext? behind = Top;
-            StoryNoticeButtons? buttons = notice.Buttons;
-            bool hadButtons = buttons?.HasAny == true; // asked now: its flags go with it
             bool closed = ReflectionAccess.InvokeParameterlessMethod(notice.ViewModel, notice.Descriptor.OverlayActivateMethod, _log);
             if (closed)
             {
                 _log.Info($"Modal overlay '{notice.Descriptor.ScreenName}' dismissed via Enter.");
             }
 
-            if (hadButtons && StillUpWith(buttons) == null)
-            {
-                SayWhatIsBehind(behind);
-            }
-
+            SayWhatIsBehind(behind);
             return closed;
         }
 
         /// <summary>
-        /// The screen behind a notice that was answered has the keys again, and says its name. One
-        /// that came up with the answer says its own. A player who had turned to the map is still
-        /// there, and over the open map there is nothing to name.
+        /// The screen behind a notice that is gone has the keys again, and says its name. While a
+        /// notice is up it has none: the close can fail. A screen that came up with the answer says
+        /// its own name. A player who had turned to the map is still there, and over the open map
+        /// there is nothing to name.
         /// </summary>
         private void SayWhatIsBehind(NarrationContext? behind)
         {
-            if (behind != null && ReferenceEquals(Top, behind) && behind.IsAvailable() && !IsTurnedToTheMap)
+            if (!IsModalOverlayShowing && behind != null && ReferenceEquals(Top, behind) && behind.IsAvailable() && !IsTurnedToTheMap)
             {
                 SayTheWayBackTo(behind);
             }

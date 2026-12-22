@@ -1883,7 +1883,7 @@ namespace BannerlordAccess.Tests
             }
         }
 
-        /// <summary>The press that was refused comes to nothing later either: the player is where they were.</summary>
+        /// <summary>The press that was refused comes to nothing later either: the player is where they were, and hears where that is (round 161).</summary>
         [Fact]
         public void Once_Enter_has_closed_the_story_notice_the_keys_act_again()
         {
@@ -1891,7 +1891,7 @@ namespace BannerlordAccess.Tests
             AStoryNoticeComes();
             Assert.Equal(new[] { AStoryNoticeIsUp }, SaidAt(Key.Space));
 
-            Assert.Empty(SaidAt(Key.Enter));
+            Assert.Equal(new[] { "You are besieging Vostrum." }, SaidAt(Key.Enter));
             Assert.Equal(0, option.Runs);
 
             SaidAt(Key.Space);

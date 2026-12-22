@@ -771,16 +771,47 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { ExecuteHim }, Tap(Key.Down));
         }
 
-        /// <summary>A notice without buttons closes without a word, as before: the screen behind it is not named.</summary>
+        // ---- a notice without buttons ----
+
+        /// <summary>
+        /// Round 161, the owner's answer to Q107: a notice that asks nothing names the screen behind it
+        /// too as it closes. Until then the player had to remember that screen.
+        /// </summary>
         [Fact]
-        public void A_notice_without_buttons_closes_as_it_did()
+        public void A_notice_without_buttons_names_the_screen_behind_it_too()
         {
             ThePartyScreenOpens();
             Assert.Equal(new[] { "Notice. Vostrum has fallen. Press Enter to continue." }, ComesUp(WithoutButtons()));
 
+            Assert.Equal(new[] { "Party" }, Tap(Key.Enter));
+
+            Assert.Equal(new[] { "closed" }, _notice.Did);
+        }
+
+        /// <summary>Over the open map there is no screen to name.</summary>
+        [Fact]
+        public void Over_the_open_map_a_notice_without_buttons_closes_without_a_word()
+        {
+            ComesUp(WithoutButtons());
+
             Assert.Empty(Tap(Key.Enter));
 
             Assert.Equal(new[] { "closed" }, _notice.Did);
+        }
+
+        /// <summary>Where the close breaks off with the notice still up, nothing is said as if it were gone, and the next Enter closes it.</summary>
+        [Fact]
+        public void Where_a_notice_without_buttons_does_not_close_the_screen_behind_is_not_named()
+        {
+            ThePartyScreenOpens();
+            ComesUp(WithoutButtons());
+            _notice.DoesNotClose = true;
+
+            Assert.Empty(Tap(Key.Enter));
+            Assert.True(_screens.IsModalOverlayShowing);
+            Assert.Single(TakeErrors());
+
+            Assert.Equal(new[] { "Party" }, Tap(Key.Enter));
         }
     }
 }
