@@ -4,50 +4,51 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 157 is finished: the answers of round 156. Its record is `docs/history/0113-0199/round-0157-the-answers-of-round-156.md`.
-- Round 155 holds the owner's answers to Q82 to Q96. They are built in a round of their own, and its record, `docs/history/0113-0199/round-0155-the-answers-of-rounds-153-and-154.md`, stays open until then.
-- New for the player in rounds 156 and 157, not heard in the game yet:
-  - The Controls tab lists the game's own keys after the mod's, under the game's headings and in its words. A new key is kept in the game's own key file, a key of the same heading is swapped after a question, and Backspace and "Put all keys back" put back keyboard keys only.
-  - Round 157: a Shift or a Ctrl alone for a key of the game's is asked first. The question names the mod's keys held with it, and the other side's as the way around.
-  - Where the mod names a key of the game's, it names the one bound now: the order panel's keys in a battle, and Space in a wait.
-  - The brackets list everyone the game's name markers name, at any distance: prisoner lords in a dungeon among them.
-  - A menu that comes back after a talk on the map is named again, where a lone "." was said.
-- From rounds 153 and 154, not heard yet: your own keys on the Controls tab and in keys.txt; the combat mode's off switch in settings.txt; the election popup's left panel; the town screen's descriptions, its reserve and its governor's list; a popup the game shuts; a sign typed alone; a battle's opening orders; a refusal on a talk row; a story notice said once; a skill's focus; an arrow that takes a row's last ones.
-- From rounds 150 to 152, not heard yet: the prisoner's map keys; "Denars" in the game's texts; the kingdom's policies and proposals; the review's title; the arrows, Home and End in a text box; F1 and F4 in character creation; the encyclopedia's row Search.
-- Verified on the development machine, in check starts on the build of a67f714: the three passed, with the main menu, no warning, and the game closed by itself each time; the console's check passed. The options check read the Controls tab in the game: 47 keys of the mod's and 91 of the game's, the first of the game's "Move Forward: W".
-- The sound output opened slowly a twelfth time, in round 156's log: 7093 ms, 4504 of them loading the library and 2447 opening the device. The cause is not known. Opening at the main menu is built and switched off, by the owner's word, until it is understood.
+- Round 158 is finished: the owner's ten notes on the kingdom's lists, the map and the siege. Its record is `docs/history/0113-0199/round-0158-the-kingdoms-lists-the-notices-and-the-siege.md`. Round 155, the answers of rounds 153 and 154, is finished with it.
+- New for the player in round 158, not heard in the game yet:
+  - The kingdom screen's five lists are one selector each. The election popup opens with its title and your influence, and has a ruler's own keys.
+  - The party screen's other side goes by the name the screen gives it, "Garrison of Poros" or "Dismiss". The encyclopedia's parts have the page's own titles.
+  - A barter names an item with its quality, and its gold can be typed after Enter. What lies about in a scene has its quality too.
+  - On the map a row of the brackets says whose side a place is on, its kingdom, a village's product, and a party's troops. Period and Ctrl plus Period tell more about the place or party chosen last.
+  - An enemy who comes into sight is said by itself, on the map and in every menu that waits; the other types of parties have rows on the options screen, off at first. A party you follow is said once when it is out of sight.
+  - The map's notices are said as they come, and Slash opens their list. While a story notice is up, the keys behind it rest and say so.
+  - In a menu that waits, Space on an option only chooses, 1, 2 and 3 are answered, and Shift plus Tab turns to the map's keys and back. A siege says when its camp and its engines are ready.
+  - Enter on the settlement panel and the encounter panel no longer opens the event log.
+  - The picture of influence in the game's texts is said: "This action costs 500 Denars and 100 Influence."
+- New from round 155: Ctrl plus O is the mod's alone in a scene; Escape calls a barter off there too; a menu that changes says only the keys that changed; a warehouse row says why it cannot move; a skill, a perk or an attribute that Space cannot raise says why in short; a held arrow in a trade says all it moved.
+- Still not heard, from rounds 150 to 157: the game's own keys on the Controls tab and the question before a Shift or a Ctrl; your own keys in keys.txt; the combat mode's off switch in settings.txt; a sign typed alone; the arrows, Home and End in a text box; the kingdom's proposals; F1 and F4 in character creation.
+- Verified on the development machine, in check starts on the build of b7b490f: the three passed, with the main menu, no warning, and the game closed by itself each time. The options check read the Controls tab in the game: 50 keys of the mod's and 91 of the game's.
+- In the game's folder that the owner tests with: the build of `main` made from b7b490f, with rounds 153 to 158. The settings file there has the attack timing log switched on, since round 103, until the timing work is done.
+- The sound output opened slowly a thirteenth time, in round 158's log: 8524 ms, 5056 of them loading the library and 3065 deleting its old log. The cause is not known. Opening at the main menu is built and switched off, by the owner's word, until it is understood.
 - Every Puluc pawn waits beside the track and enters after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.
-- The translation: six families are on `main`, in all 12 languages; `docs/TRANSLATION-FAMILIES.md` tells them. A native speaker reads their words before a release carries them. The words still English are in the backlog.
-- The sound plan, `docs/SOUND-ENGINE.md`: the beacon and the sweep are confirmed in the field. After pulses: what is in the way (step 4) once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
+- The translation: six families are on `main`, in all 12 languages; `docs/TRANSLATION-FAMILIES.md` tells them. A native speaker reads their words before a release carries them.
+- The sound plan, `docs/SOUND-ENGINE.md`: after pulses come what is in the way (step 4), once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the build of `main` made from a67f714, with rounds 153, 154, 156 and 157. The settings file there has the attack timing log switched on, since round 103, until the timing work is done.
-- The tour of round 131 waits, by the owner's word of round 140. Q71 is asked again when it is taken up.
-- 6393 tests pass.
-- Not verified in the game yet, from rounds 156 and 157: A32 to A38, F28, S39.
-- Not verified in the game yet, from rounds 153 and 154: A23, A25 to A31, T9, T17 to T21, P41, F20, F27, X20, X44.
-- Not verified in the game yet, from rounds 150 to 152: A21, A24, M18, M19, F26, T16, F24, F25, S38, X14, X19, X42, X43.
-- Not verified in the game yet, from round 149: A19's question, A20, P38 in part, P39, S35 to S37, F23, H6, X39, X40.
-- Not verified in the game yet, from rounds 144 to 148: A16 to A18, M14, M15, P30, P32, P33, P37, T11, T12, T14, S28, S29, S31 to S34, F13, F17, X33, X34, X36 to X38.
-- Not verified in the game yet, from earlier rounds: B2, B10; in the smithy W1 to W8 and W10; T8, T10, X28; the translation's X21 to X27 and X29 to X32; S25, S26; the campaign options (A12, P28); and the tour.
+- 7210 tests pass.
+- Not verified in the game yet, by the last round that touched them:
+  - Round 158: A28, A39, M18, M20 to M33, P43 to P48, T23 to T25, X18, X20, X45 to X54.
+  - Rounds 153 to 157: A23, A25, A27, A30 to A38, F20, F27, F28, P41, P42, S37, S39 to S41, T9, T17 to T22, X44.
+  - Rounds 144 to 152: A14, A17 to A21, A24, B2, F13, F17, F23 to F26, M14, M15, M19, P32, P33, P37 to P39, S28, S29, S31 to S36, S38, T11, T12, T14, T16, W3, X5, X19, X24, X33, X34, X36 to X40, X42, X43.
+  - Earlier rounds: what the lists hold besides, such as the smithy's W1 to W8 and W10, the translation's X21 to X32, B10, S25, S26 and the campaign options (A12, P28).
 
 ## What can be tested now
 
-The build in the game's folder carries rounds 153, 154, 156 and 157. The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. Scenes and fights are in `docs/FIELD-TESTS-SCENES.md`, and what needs something special first in `docs/FIELD-TESTS-SPECIAL.md`. First in line:
+The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. The map has its own file, `docs/FIELD-TESTS-MAP.md`, and so have a kingdom and a siege, `docs/FIELD-TESTS-KINGDOM.md`, and scenes and fights, `docs/FIELD-TESTS-SCENES.md`. What needs something special first is in `docs/FIELD-TESTS-SPECIAL.md`. First in line:
 
-1. The keys, at the main menu: the game's own on the Controls tab (A32 to A36), a Shift or a Ctrl alone for one of them (A38), then your own of the mod's (A27 to A31).
-2. After a key of the game's has moved: the order panel's words in a battle (F28), and a wait's Space (A37).
-3. A dungeon with prisoners, from a town's menu (S39).
-4. A town of your own: "Manage town" and its governor (T17 to T20); a warehouse row that cannot move (T21); a trade's last one with an arrow (T9).
-5. At the main menu: the console's text box, a sign typed and deleted (A23), Home and End (A21), and A19's question.
-6. Talks and notices: a refusal on a talk row (A25), a story notice (A26), "Denars" in an amount (A24); the character sheet's focus (P41).
-7. A battle you deploy for: Ready, and the orders heard whole (F27); the cursor after Auto-Deploy (F26); the order panel's first set (F25); your formation's number (F23).
-8. A kingdom: an election (X20), the proposals (X19), army management (X14). A new campaign: the review (X43), F1 and F4 (X42), the tutorial's battles (F24), the weapon rack (S38), the training field (X40).
+1. The map: F1 and the time keys (M20), the brackets, Period and Ctrl plus Period (M21 to M24), an enemy in sight (M25), a party you follow (M27), the notices (M28 to M31).
+2. The election over a conquered town, as its kingdom's ruler (X52), the five tabs' selectors (X49 to X51), and influence said as a word (X54).
+3. A menu that waits: the time keys and Space (M32), Shift plus Tab (M33), Enter and Tab on the panel beside it (T23, T25).
+4. A siege: its menu and the time (X45), the camp and the engines (X46, X47), the encounter panel (X48), who comes into sight and Shift plus Tab (X53).
+5. The party screen's other side (P43, P44), the encyclopedia's parts (P45), a barter's quality and typed gold (P46, P47).
+6. Round 155: Ctrl plus O and Escape in a scene (S40, S41), a keep's menu (T22), a warehouse row (T21), a held arrow in a trade (T9), a skill and a perk (P41, P42).
+7. The keys, at the main menu: the game's own on the Controls tab (A32 to A38), then your own of the mod's (A27, A28, A30, A31).
+8. A battle you deploy for: Ready, and the orders heard whole (F27); the cursor after Auto-Deploy (F26).
 
 ## Next
 
-1. Round 155's answers, built in a round of their own: Ctrl plus O the mod's alone in a scene (stage four of `docs/INPUT-SYSTEM.md`), Escape in a barter, a changed menu's keys, the warehouse's reason, a perk's state; then Q83, Q90 and Q91 one by one, and Q92's slider.
+1. A story notice with buttons, such as the question before a lord is executed: the mod can only close it, so nothing comes of it (the backlog). Then the troop deployment mode, and with it the siege engines: `docs/SIEGE-ENGINES.md`. Until then a player who commands a siege has none.
 2. How Prism speaks a sign alone, when the move to Prism is taken up: the backlog.
-3. The next log with a slow opening (Q75).
+3. The next log with a slow opening (Q75), and the notices it names after a load (note 7 of round 158).
 4. Puluc's waiting pawns, on the owner's word. B10 first says what the mod does there now.
 5. The tour's first full run, when the owner takes it up, with Q71 answered first.
 6. The translation's next family, from the words still English that the backlog keeps.
