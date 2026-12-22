@@ -4,19 +4,24 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Escape on a screen of the game's that has one of the mod's (round 160, ScreenEscape): the question before it, and what is said once the screen has gone with it.
+    /// Escape on a screen of the game's that has one of the mod's (round 160, ScreenEscape), and what is said once the screen has gone with it.
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
         /// <summary>
         /// The screen on which Escape last went down, where that screen has an Escape of the
-        /// mod's; null once the key came up. The key acts as it comes up, as the game's own does,
-        /// and one that went down on another screen is nothing to this one.
+        /// mod's; null once the key came up there. The key acts as it comes up, as the game's own
+        /// does, and one that went down elsewhere is nothing to this screen.
         /// </summary>
         private NarrationContext? _escapeDownOn;
 
-        /// <summary>The screen on which the mod asks before Escape does what it does there; null while it asks nothing.</summary>
-        private NarrationContext? _asksOnEscape;
+        /// <summary>
+        /// The view model for which the release of the last press was kept from the game, until the
+        /// next press. Over a menu of the map the game asks its view twice in one frame
+        /// (MapState.OnTick, read from the game's code, v1.5.7), and what the first time brought,
+        /// such as the game's menu over the screen, changes no answer to the second.
+        /// </summary>
+        private object? _escapeKeptFor;
 
         /// <summary>
         /// The screen on which Escape's method has just run. The game takes a screen away while
@@ -26,22 +31,17 @@ namespace BannerlordAccess.Narration
         private NarrationContext? _escapeRanOn;
 
         /// <summary>
-        /// Whether the mod asks something on the screen in front. Enter and Escape answer, and
-        /// every other key of the screen rests. A <see cref="KeyQuestion"/> is no way to ask here:
-        /// it rests every key table, and with them the claims that keep Enter from the game, whose
-        /// own Enter accepts the offer that the question is about.
-        /// </summary>
-        public bool IsEscapeAsked =>
-            _asksOnEscape != null && !IsModalOverlayShowing && ReferenceEquals(PeekAvailableTop(), _asksOnEscape);
-
-        /// <summary>
         /// Escape came up, and the game is about to act on it on this screen. True where the key
-        /// is the mod's there, which has acted then. The game asks more than once in a frame, and
-        /// the first time counts. Under another screen the key is the game's: it closes what lies
-        /// over this one.
+        /// is the mod's there: it has acted then, or lets a key pass that went down elsewhere.
+        /// Under another screen the key is the game's: it closes what lies over this one.
         /// </summary>
         public bool NoteEscapeReleasedOn(object viewModel)
         {
+            if (ReferenceEquals(viewModel, _escapeKeptFor))
+            {
+                return true;
+            }
+
             PurgeDeadContexts();
             NarrationContext? context = PeekAvailableTop();
             if (context?.Descriptor.Escape == null || !ReferenceEquals(context.ViewModel, viewModel))
@@ -49,86 +49,49 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            bool wentDownHere = ReferenceEquals(_escapeDownOn, context);
+            bool isItsOwn = ReferenceEquals(_escapeDownOn, context);
             _escapeDownOn = null;
-            return !wentDownHere || ActOnEscape(context, context.Descriptor.Escape);
-        }
-
-        /// <summary>False where the mod could not do it: the player is then left the game's own way.</summary>
-        private bool ActOnEscape(NarrationContext context, ScreenEscape escape)
-        {
-            if (_asksOnEscape != null)
-            {
-                _asksOnEscape = null;
-                _screenReader.Announce(QuestionWords.Kept, AnnouncementPriority.Interrupt);
-                return true;
-            }
-
-            if (escape.Question == null)
-            {
-                return Run(context, escape);
-            }
-
-            _asksOnEscape = context;
-            SayTheQuestionAgain();
-            return true;
-        }
-
-        /// <summary>Enter, as it comes up on the screen that it went down on while the mod asked there: it does what was asked about. False where the question is up no longer.</summary>
-        private bool DoWhatWasAsked(NarrationContext context)
-        {
-            PurgeDeadContexts();
-            if (!IsEscapeAsked || !ReferenceEquals(_asksOnEscape, context))
+            if (isItsOwn && !DoWhatEscapeDoes(context, context.Descriptor.Escape))
             {
                 return false;
             }
 
-            _asksOnEscape = null;
-            if (!Run(context, context.Descriptor.Escape!))
-            {
-                _screenReader.Announce(QuestionWords.DidNotWork, AnnouncementPriority.Interrupt);
-            }
-
+            _escapeKeptFor = viewModel;
             return true;
         }
 
-        /// <summary>Runs the method. As with a screen's main row, what was being read is cut off before it, and what it came to waits behind what the game says of it.</summary>
-        private bool Run(NarrationContext context, ScreenEscape escape)
+        /// <summary>
+        /// As with a screen's main row, what was being read is cut off first, and what the key came
+        /// to waits behind what the game says of it. False where the mod could not do it, and the
+        /// player is left the game's own way. The game's menu stands in for that way, so a menu that
+        /// does not open leaves nothing to the game.
+        /// </summary>
+        private bool DoWhatEscapeDoes(NarrationContext context, ScreenEscape escape)
         {
             _screenReader.Stop();
+            _log.Info($"Escape on '{context.Descriptor.ScreenName}': {escape.Method ?? "the game's menu"}.");
+            if (escape.Method == null)
+            {
+                if (_openTheGamesMenu?.Invoke() != true)
+                {
+                    _screenReader.Announce(QuestionWords.DidNotWork, AnnouncementPriority.Interrupt);
+                }
+
+                return true;
+            }
+
             _escapeRanOn = context;
             if (!ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, escape.Method, _log))
             {
                 return false;
             }
 
-            _log.Info($"Escape on '{context.Descriptor.ScreenName}': {escape.Method}.");
             PlayPressSound(null);
             return true;
         }
 
-        /// <summary>A key was pressed that rests while the mod asks something: the player may have missed the question.</summary>
-        public void SayTheQuestionAgain()
-        {
-            if (_asksOnEscape?.Descriptor.Escape?.Question is { } question)
-            {
-                _screenReader.Announce(question, AnnouncementPriority.Interrupt);
-            }
-        }
-
-        /// <summary>
-        /// Every frame, once the screens that have gone are found: what Escape did is over, and a
-        /// question that another screen or a story notice came over is dropped. Back on its screen
-        /// the player hears no question, so there is none.
-        /// </summary>
-        private void LetGoOfEscape()
-        {
-            _escapeRanOn = null;
-            if (!IsEscapeAsked)
-            {
-                _asksOnEscape = null;
-            }
-        }
+        /// <summary>Every frame, once the screens that have gone are found: what Escape's method did is over.</summary>
+        private void LetGoOfEscape() => _escapeRanOn = null;
 
         /// <summary>A screen has gone. Where Escape's method has just run on it, it went with that.</summary>
         private void SayWhatEscapeCameTo(NarrationContext gone)

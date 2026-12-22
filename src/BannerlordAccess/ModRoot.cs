@@ -256,7 +256,8 @@ namespace BannerlordAccess
                 // Ctrl+Period's link route: the game's own encyclopedia jump
                 // (the very call the menu overlay's Encyclopedia action makes).
                 openEncyclopediaLink: game.OpenEncyclopediaLink,
-                playGameSound: game.PlaySound);
+                playGameSound: game.PlaySound,
+                openTheGamesMenu: game.OpenTheMapsMenu);
             Coordinator = coordinator;
             // The key tables ask one reader for their keys, and the seams for where the player
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.

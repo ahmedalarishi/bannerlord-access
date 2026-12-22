@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using Xunit;
 
@@ -361,6 +362,11 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             CheckMethod(host, descriptor.Escape?.Method, "Escape's method", Missing);
+            if (descriptor.Escape is { Method: null })
+            {
+                CheckMethod(FindType(GameScreenTypes.Map)!, ScreenEscape.MapsMenu, "the map's menu", Missing);
+            }
+
             foreach ((string view, string method) in descriptor.Escape?.HeardIn ?? Array.Empty<(string, string)>())
             {
                 CheckWhereAKeyIsHeard(view, method, Missing);

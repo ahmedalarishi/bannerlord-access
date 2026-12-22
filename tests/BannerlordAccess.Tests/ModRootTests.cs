@@ -143,6 +143,27 @@ namespace BannerlordAccess.Tests
             NextFrame();
         }
 
+        private sealed class AViewOfTheMap
+        {
+        }
+
+        /// <summary>Round 160: an Escape that opens the game's menu over a screen ends in the map's own call, once.</summary>
+        [Fact]
+        public void Escape_that_opens_the_games_menu_over_a_screen_reaches_the_game()
+        {
+            var screen = new AViewOfTheMap();
+            Root.Catalog.Register(typeof(AViewOfTheMap).FullName!, new ScreenDescriptor("An offer") { Escape = ScreenEscape.OpensTheGamesMenu(("A.View", "HandleInput")) });
+            Root.Coordinator.OnMovieLoaded("An offer", screen);
+            NextFrame();
+
+            _input.Press(Key.Escape);
+            NextFrame();
+            Assert.Equal(0, _game.MenusOpened);
+
+            Assert.True(Root.Coordinator.NoteEscapeReleasedOn(screen));
+            Assert.Equal(1, _game.MenusOpened);
+        }
+
         /// <summary>Round 149: a line that came by itself under a held key was cut off, and is said again when the key is up.</summary>
         [Fact]
         public void A_line_under_a_held_key_is_said_again_when_the_key_is_up()

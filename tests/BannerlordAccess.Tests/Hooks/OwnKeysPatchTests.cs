@@ -24,7 +24,6 @@ namespace BannerlordAccess.Tests.Hooks
     [Collection(PatchContextCollection.Name)]
     public sealed class OwnKeysPatchTests : IDisposable
     {
-        private const string Asks = "This declines the offer. Enter declines it, Escape keeps it.";
         private const string Declined = "Offer declined.";
         private const float Frame = 1f / 60f;
 
@@ -118,11 +117,20 @@ namespace BannerlordAccess.Tests.Hooks
         private readonly NavigationHotkeys _keys;
         private readonly List<string> _pressed = new List<string>();
 
+        /// <summary>Whether the game's menu opens when it is asked to.</summary>
+        private bool _doesTheMenuOpen = true;
+        private int _menusOpened;
+
         public OwnKeysPatchTests()
         {
             _log = new LogService(_sink);
             _view = new FakeView(_keyboard, _offer);
-            _coordinator = new NarrationCoordinator(_reader, _registry, _log);
+            _coordinator = new NarrationCoordinator(_reader, _registry, _log, openTheGamesMenu: () =>
+            {
+                _menusOpened++;
+                TheMenuComes?.Invoke();
+                return _doesTheMenuOpen;
+            });
             _keys = KeyTables.Navigation(_coordinator, _keyboard);
         }
 
@@ -132,12 +140,17 @@ namespace BannerlordAccess.Tests.Hooks
             _harmony.UnpatchAll(_harmony.Id);
         }
 
-        private static ScreenEscape Declines(string? question = Asks, string? whenGone = Declined) => new ScreenEscape(nameof(FakeOffer.Decline))
+        /// <summary>What else happens as the game's menu opens: its screen comes, for one.</summary>
+        private Action? TheMenuComes { get; set; }
+
+        private static ScreenEscape Declines() => new ScreenEscape(nameof(FakeOffer.Decline))
         {
-            Question = question,
-            WhenGone = whenGone,
+            WhenGone = Declined,
             HeardIn = new[] { (typeof(FakeView).FullName!, "HandleInput"), (typeof(FakeView).FullName!, "IsEscaped") },
         };
+
+        private static ScreenEscape OpensTheMenu() =>
+            ScreenEscape.OpensTheGamesMenu((typeof(FakeView).FullName!, "HandleInput"), (typeof(FakeView).FullName!, "IsEscaped"));
 
         private void TheOfferComes(ScreenEscape? escape, bool enterIsTheGames = false)
         {
@@ -167,15 +180,11 @@ namespace BannerlordAccess.Tests.Hooks
             _reader.Announced.Clear();
         }
 
-        private void SomethingComesOverIt(FakeOverIt what, string? itsQuestion = null, bool isSuspended = false)
+        private void SomethingComesOverIt(FakeOverIt what, bool hasItsOwnEscape = false, bool isSuspended = false)
         {
             _registry.Register(typeof(FakeOverIt).FullName!, new ScreenDescriptor("Over it")
             {
-                Escape = itsQuestion == null ? null : new ScreenEscape(nameof(FakeOverIt.Leave))
-                {
-                    Question = itsQuestion,
-                    HeardIn = new[] { ("Its.Own.View", "HandleInput") },
-                },
+                Escape = hasItsOwnEscape ? new ScreenEscape(nameof(FakeOverIt.Leave)) { HeardIn = new[] { ("Its.Own.View", "HandleInput") } } : null,
             }, overwrite: true);
             _coordinator.OnMovieLoaded("OverIt", what, isNavigationAvailable: () => !isSuspended);
         }
@@ -208,24 +217,16 @@ namespace BannerlordAccess.Tests.Hooks
 
         private string[] Said => _reader.Announced.Select(line => line.Text).ToArray();
 
-        /// <summary>What was said since the last time this was asked.</summary>
-        private string[] SaidNow()
-        {
-            string[] said = Said;
-            _reader.Announced.Clear();
-            return said;
-        }
-
         private void AssertNoWarning() => Assert.DoesNotContain(_sink.Entries, entry => entry.Level >= LogLevel.Warning);
 
-        // ---- without a question ----
+        // ---- a method of the screen's ----
 
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void It_runs_once_for_one_press_and_the_game_does_not_hear_the_key(bool theGameLooksFirst)
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             _offer.Closes = null;
 
             Press(Key.Escape);
@@ -269,7 +270,7 @@ namespace BannerlordAccess.Tests.Hooks
         [InlineData(false)]
         public void A_press_that_began_elsewhere_does_nothing_here(bool theGameLooksFirst)
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             var overIt = new FakeOverIt();
             SomethingComesOverIt(overIt);
             _keys.Tick(Frame);
@@ -285,7 +286,7 @@ namespace BannerlordAccess.Tests.Hooks
         [Fact]
         public void A_press_that_never_came_up_here_is_not_taken_for_a_later_one()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             _offer.Closes = null;
             Press(Key.Escape);
             var overIt = new FakeOverIt();
@@ -304,7 +305,7 @@ namespace BannerlordAccess.Tests.Hooks
         [Fact]
         public void Under_another_screen_the_key_goes_on_to_the_game()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             _offer.Closes = null;
             SomethingComesOverIt(new FakeOverIt());
             _keys.Tick(Frame);
@@ -320,33 +321,114 @@ namespace BannerlordAccess.Tests.Hooks
         [Fact]
         public void Under_a_screen_with_an_Escape_of_the_mods_the_key_is_not_that_ones_here()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             _offer.Closes = null;
             var overIt = new FakeOverIt();
-            SomethingComesOverIt(overIt, itsQuestion: "Leave it?");
+            SomethingComesOverIt(overIt, hasItsOwnEscape: true);
             _keys.Tick(Frame);
-            SaidNow();
 
             Press(Key.Escape);
             ItComesUp(theGameLooksFirst: true, theMapAsks: false);
 
             Assert.Equal(1, _offer.Declined);
-            Assert.DoesNotContain("Leave it?", Said);
+            Assert.Equal(0, overIt.Left);
         }
 
         /// <summary>A talk that waits lies over the screen, for one. The keys go to the screen that is really in front, and so does this one.</summary>
         [Fact]
         public void Under_a_screen_that_is_suspended_the_key_is_the_mods_as_before()
         {
-            TheOfferComes(Declines());
+            TheOfferComes(OpensTheMenu());
             SomethingComesOverIt(new FakeOverIt(), isSuspended: true);
             _keys.Tick(Frame);
-            SaidNow();
 
             Press(Key.Escape);
             ItComesUp(theGameLooksFirst: true);
 
-            Assert.Equal(new[] { Asks }, SaidNow());
+            Assert.Equal(1, _menusOpened);
+        }
+
+        // ---- the game's menu ----
+
+        /// <summary>The owner's word on an offer of marriage, which the game declines at any Escape: the menu opens in place of that, and what is declined is declined on its row.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void It_opens_the_games_menu_once_and_the_view_does_not_hear_the_key(bool theGameLooksFirst)
+        {
+            TheOfferComes(OpensTheMenu());
+
+            Press(Key.Escape);
+            Assert.Equal(0, _menusOpened);
+
+            Assert.True(ItComesUp(theGameLooksFirst), "The map is told that the key was heard, or it opens its menu as well.");
+            Assert.Equal(1, _menusOpened);
+            Assert.Equal(0, _offer.Declined);
+            Assert.Equal(1, _reader.StopCalls);
+            Assert.Empty(Said);
+            AssertNoWarning();
+        }
+
+        /// <summary>
+        /// Over a menu of the map the game asks the view twice in one frame (MapState.OnTick, read
+        /// from the game's code, v1.5.7). The first time brings the game's menu over the screen,
+        /// under which the key would be the game's.
+        /// </summary>
+        [Fact]
+        public void Asked_twice_in_the_frame_in_which_the_menu_comes_the_view_does_not_hear_the_key()
+        {
+            TheOfferComes(OpensTheMenu());
+            var menu = new FakeOverIt();
+            TheMenuComes = () => SomethingComesOverIt(menu);
+            Press(Key.Escape);
+            _keyboard.Press();
+
+            _view.Tick();
+            _view.Tick();
+            Assert.True(_view.IsItEscaped());
+            _keys.Tick(Frame);
+
+            Assert.Equal(1, _menusOpened);
+            Assert.Equal(0, _offer.Declined);
+        }
+
+        /// <summary>The menu closes with an Escape of its own, and the screen is in front again. That key opens it no second time, and the next one does.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_Escape_that_closes_the_menu_is_nothing_to_the_screen(bool theGameLooksFirst)
+        {
+            TheOfferComes(OpensTheMenu());
+            var menu = new FakeOverIt();
+            TheMenuComes = () => SomethingComesOverIt(menu);
+            Press(Key.Escape);
+            ItComesUp(theGameLooksFirst);
+            _keys.Tick(Frame);
+
+            Press(Key.Escape);
+            _coordinator.OnMovieReleased(menu);
+            Assert.True(ItComesUp(theGameLooksFirst));
+            _keys.Tick(Frame);
+            Assert.Equal(1, _menusOpened);
+
+            Press(Key.Escape);
+            ItComesUp(theGameLooksFirst);
+            Assert.Equal(2, _menusOpened);
+            Assert.Equal(0, _offer.Declined);
+        }
+
+        /// <summary>The map's own call is gone after an update, for one. The menu stands in for what the game does with the key, so the game does not get it back.</summary>
+        [Fact]
+        public void Where_the_menu_does_not_open_the_player_is_told_and_nothing_is_declined()
+        {
+            _doesTheMenuOpen = false;
+            TheOfferComes(OpensTheMenu());
+
+            Press(Key.Escape);
+            Assert.True(ItComesUp(theGameLooksFirst: true));
+
+            Assert.Equal(new[] { "That did not work." }, Said);
+            Assert.Equal(0, _offer.Declined);
         }
 
         [Fact]
@@ -381,7 +463,7 @@ namespace BannerlordAccess.Tests.Hooks
         [Fact]
         public void What_it_came_to_is_said_once_the_screen_has_gone()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
 
             Press(Key.Escape);
             ItComesUp(theGameLooksFirst: true);
@@ -390,11 +472,11 @@ namespace BannerlordAccess.Tests.Hooks
             Assert.Equal(new[] { Declined }, Said);
         }
 
-        /// <summary>The question may still be read as Enter comes up, and the game may say something of its own while the screen closes: the first is cut off, and the second is heard before what the key came to.</summary>
+        /// <summary>The screen may still be read as the key comes up, and the game may say something of its own while the screen closes: the first is cut off, and the second is heard before what the key came to.</summary>
         [Fact]
         public void What_was_being_read_is_cut_off_and_what_the_game_says_goes_first()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             Action closes = _offer.Closes!;
             int cutOffBefore = 0;
             _offer.Closes = () =>
@@ -424,7 +506,7 @@ namespace BannerlordAccess.Tests.Hooks
                 isAlive = false;
                 _view.IsGone();
             };
-            _registry.Register(typeof(FakeOffer).FullName!, new ScreenDescriptor("Offer") { Escape = Declines(question: null) });
+            _registry.Register(typeof(FakeOffer).FullName!, new ScreenDescriptor("Offer") { Escape = Declines() });
             _coordinator.OnMovieLoaded("Offer", _offer, isAlive: () => isAlive);
             PatchContext.Open(_log, _coordinator, null, null, KeyTables.ForThePatches(_keyboard));
             OwnKeysPatch.Apply(_harmony, _registry.OwnEscapes, _log);
@@ -440,7 +522,7 @@ namespace BannerlordAccess.Tests.Hooks
         [Fact]
         public void Nothing_is_said_of_it_while_the_screen_stays_nor_when_something_else_closes_it_later()
         {
-            TheOfferComes(Declines(question: null));
+            TheOfferComes(Declines());
             _offer.Closes = null;
 
             Press(Key.Escape);
@@ -451,177 +533,6 @@ namespace BannerlordAccess.Tests.Hooks
 
             Assert.Equal(1, _offer.Declined);
             Assert.Empty(Said);
-        }
-
-        // ---- with a question ----
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void With_a_question_the_mod_asks_and_Enter_does_it(bool theGameLooksFirst)
-        {
-            TheOfferComes(Declines());
-
-            Press(Key.Escape);
-            Assert.True(ItComesUp(theGameLooksFirst));
-            Assert.Equal(new[] { Asks }, SaidNow());
-            Assert.Equal(0, _offer.Declined);
-            Assert.True(_coordinator.IsEscapeAsked);
-
-            Press(Key.Enter);
-            ItComesUp(theGameLooksFirst, theMapAsks: false);
-            _keys.Tick(Frame);
-
-            Assert.Equal(1, _offer.Declined);
-            Assert.Equal(0, _offer.Accepted);
-            Assert.Equal(new[] { Declined }, SaidNow());
-            Assert.False(_coordinator.IsEscapeAsked);
-            AssertNoWarning();
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void With_a_question_a_second_Escape_keeps_things_as_they_are(bool theGameLooksFirst)
-        {
-            TheOfferComes(Declines());
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst);
-            SaidNow();
-
-            Press(Key.Escape);
-            Assert.True(ItComesUp(theGameLooksFirst));
-
-            Assert.Equal(new[] { "Kept." }, SaidNow());
-            Assert.Equal(0, _offer.Declined);
-            Assert.False(_coordinator.IsEscapeAsked);
-
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst);
-            Assert.Equal(new[] { Asks }, SaidNow());
-            Assert.Equal(0, _offer.Declined);
-        }
-
-        /// <summary>Enter on "Accept" would marry the two. While the question is up it is the answer to it, whichever row is read.</summary>
-        [Fact]
-        public void While_it_is_asked_Enter_is_never_the_rows()
-        {
-            TheOfferComes(Declines());
-            Press(Key.End);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-
-            Press(Key.Enter);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-
-            Assert.Empty(_pressed);
-            Assert.Equal(1, _offer.Declined);
-        }
-
-        /// <summary>The list is still, and every key of it says the question again.</summary>
-        [Fact]
-        public void While_it_is_asked_every_other_key_says_it_again()
-        {
-            TheOfferComes(Declines());
-            Press(Key.End);
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-            SaidNow();
-
-            foreach (Key key in new[] { Key.Up, Key.Space, Key.H, Key.U, Key.Slash, Key.Home })
-            {
-                Press(key);
-                ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-                Assert.Equal(new[] { Asks }, SaidNow());
-            }
-
-            Assert.Empty(_pressed);
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-            SaidNow();
-            Press(Key.Space);
-            Assert.Equal(new[] { "Accept" }, _pressed); // the cursor stands where it stood
-        }
-
-        /// <summary>Something of the game's came over the screen. Back on it, the player is told its name and no question, so none is up.</summary>
-        [Fact]
-        public void A_question_that_was_covered_is_asked_no_longer()
-        {
-            TheOfferComes(Declines());
-            Press(Key.End);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-
-            var overIt = new FakeOverIt();
-            SomethingComesOverIt(overIt);
-            _keys.Tick(Frame);
-            Assert.False(_coordinator.IsEscapeAsked);
-            _coordinator.OnMovieReleased(overIt);
-            _keys.Tick(Frame);
-
-            Assert.False(_coordinator.IsEscapeAsked);
-            Press(Key.Enter);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-            Assert.Equal(new[] { "Accept" }, _pressed);
-            Assert.Equal(0, _offer.Declined);
-        }
-
-        /// <summary>It covers the screen between the Enter that goes down and the one that comes up.</summary>
-        [Fact]
-        public void An_answer_that_comes_up_on_another_screen_does_nothing()
-        {
-            TheOfferComes(Declines());
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-            Press(Key.Enter);
-
-            SomethingComesOverIt(new FakeOverIt());
-            _keyboard.Press();
-            _keys.Tick(Frame);
-
-            Assert.Equal(0, _offer.Declined);
-        }
-
-        /// <summary>Enter goes down on this screen's question, and is still held while the screen over it asks its own.</summary>
-        [Fact]
-        public void An_answer_never_does_what_another_screen_asks_about()
-        {
-            TheOfferComes(Declines());
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true);
-            Press(Key.Enter);
-            _keyboard.Hold(Key.Enter);
-            var overIt = new FakeOverIt();
-            SomethingComesOverIt(overIt, itsQuestion: "Leave it?");
-            _keyboard.Press(Key.Escape);
-            _keys.Tick(Frame);
-            _coordinator.NoteEscapeReleasedOn(overIt);
-            Assert.True(_coordinator.IsEscapeAsked, "The screen over it asks now.");
-
-            _keyboard.LetGo(Key.Enter);
-            _keyboard.Press();
-            _keys.Tick(Frame);
-
-            Assert.Equal(0, overIt.Left);
-            Assert.Equal(0, _offer.Declined);
-            Assert.True(_coordinator.IsEscapeAsked);
-        }
-
-        [Fact]
-        public void Where_the_method_fails_after_the_question_the_player_is_told()
-        {
-            TheOfferComes(new ScreenEscape("NoSuchMethod") { Question = Asks, HeardIn = new[] { (typeof(FakeView).FullName!, "HandleInput") } });
-            Press(Key.Escape);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-            SaidNow();
-
-            Press(Key.Enter);
-            ItComesUp(theGameLooksFirst: true, theMapAsks: false);
-
-            Assert.Equal(new[] { "That did not work." }, SaidNow());
-            Assert.Equal(0, _offer.Accepted);
         }
 
         // ---- the game's own Enter there ----

@@ -9,8 +9,9 @@ namespace BannerlordAccess.Hooks
     /// <summary>
     /// What the mod's parts ask of the game besides its screens and keys, behind the
     /// <see cref="IGameActions"/> seam (round 132; the start did each itself before): the
-    /// game's interface sounds, the encyclopedia's search box and its links, the order panel of
-    /// the running scene and the edge of its area, and the game's texts by their ids.
+    /// game's interface sounds, the encyclopedia's search box and its links, the game's menu over
+    /// the map, the order panel of the running scene and the edge of its area, and the game's
+    /// texts by their ids.
     /// </summary>
     internal sealed class GameActions : IGameActions
     {
@@ -111,6 +112,12 @@ namespace BannerlordAccess.Hooks
                 + $"top screen {TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none"}.");
             manager.GoToLink(pageType, stringId);
             return null;
+        }
+
+        public bool OpenTheMapsMenu()
+        {
+            object? map = Abstractions.Adapters.GameLocation.TopMapScreen();
+            return map != null && Narration.ReflectionAccess.InvokeParameterlessMethod(map, Narration.ScreenEscape.MapsMenu, _log);
         }
 
         /// <summary>

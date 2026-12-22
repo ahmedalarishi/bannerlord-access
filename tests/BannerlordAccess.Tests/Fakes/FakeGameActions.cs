@@ -15,6 +15,9 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>Every encyclopedia link asked to open.</summary>
         public readonly List<string> Links = new List<string>();
 
+        /// <summary>How often the game's menu was asked to open over the map.</summary>
+        public int MenusOpened { get; private set; }
+
         /// <summary>The order panel of the scene; null outside one.</summary>
         public OrderPanel? OrderPanel { get; set; }
 
@@ -39,6 +42,12 @@ namespace BannerlordAccess.Tests.Fakes
         {
             Links.Add(link);
             return null;
+        }
+
+        public bool OpenTheMapsMenu()
+        {
+            MenusOpened++;
+            return true;
         }
 
         public OrderPanel? ReadOrderPanel() => OrderPanel;

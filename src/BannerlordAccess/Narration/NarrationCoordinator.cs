@@ -254,6 +254,9 @@ namespace BannerlordAccess.Narration
         /// <summary>Plays one of the game's interface sounds by its name, where a screen names the sound a button of the game has.</summary>
         private readonly Action<string>? _playGameSound;
 
+        /// <summary>Opens the game's menu over the screen in front; false where it did not (ScreenEscape).</summary>
+        private readonly Func<bool>? _openTheGamesMenu;
+
         public NarrationCoordinator(
             IScreenReaderService screenReader,
             ScreenDescriptorRegistry registry,
@@ -262,7 +265,8 @@ namespace BannerlordAccess.Narration
             Func<bool>? tryFocusSearchField = null,
             Action? releaseSearchField = null,
             Func<string, string?>? openEncyclopediaLink = null,
-            Action<string>? playGameSound = null)
+            Action<string>? playGameSound = null,
+            Func<bool>? openTheGamesMenu = null)
         {
             _screenReader = screenReader;
             _registry = registry;
@@ -272,6 +276,7 @@ namespace BannerlordAccess.Narration
             _releaseSearchField = releaseSearchField;
             _openEncyclopediaLink = openEncyclopediaLink;
             _playGameSound = playGameSound;
+            _openTheGamesMenu = openTheGamesMenu;
         }
 
         /// <summary>A press was taken: the game's own sound for it where the screen names one, else the click.</summary>
@@ -755,6 +760,7 @@ namespace BannerlordAccess.Narration
             _gestures++;
             NarrationContext? inFront = PeekAvailableTop();
             _escapeDownOn = inFront?.Descriptor.Escape == null ? null : inFront;
+            _escapeKeptFor = null;
 
             // The focused top only: an open popup always is, and a screen that attached
             // silently beneath another must not introduce itself on the key closing it.

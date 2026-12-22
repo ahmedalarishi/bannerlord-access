@@ -32,7 +32,6 @@ namespace BannerlordAccess.Input
         private readonly FirstPressed _onTheScreen;
         private readonly FirstPressed _onTheMap;
         private readonly FirstPressed _underAStoryNotice;
-        private readonly FirstPressed _underAQuestion;
         private readonly FirstPressed _inATextField;
 
         /// <summary>
@@ -132,24 +131,12 @@ namespace BannerlordAccess.Input
                 { ScreenActions.Activate, coordinator.NoteSpaceOnANotice },
                 { ScreenActions.Back, coordinator.NoteEscapeOnANotice },
             };
-            TheOthersRest(_underAStoryNotice, coordinator.SayAStoryNoticeIsUp);
-
-            _underAQuestion = new FirstPressed(keys) { { ScreenActions.Back, coordinator.NoteEscapePressed } };
-            TheOthersRest(_underAQuestion, coordinator.SayTheQuestionAgain);
-        }
-
-        /// <summary>
-        /// The keys of the screens and of the map that the table does not answer yet, where
-        /// something waits for an answer first: each says what does.
-        /// </summary>
-        private static void TheOthersRest(FirstPressed table, Action sayWhatWaits)
-        {
             foreach (KeyAction action in ScreenActions.All.Concat(MapActions.All).Except(GoesOnUnderAStoryNotice))
             {
                 // The game's own keys are the game's to answer, and it takes none there.
                 if (action.Owner == KeyOwner.Mod)
                 {
-                    table.Add(action, sayWhatWaits);
+                    _underAStoryNotice.Add(action, coordinator.SayAStoryNoticeIsUp);
                 }
             }
         }
@@ -253,13 +240,6 @@ namespace BannerlordAccess.Input
 
             if (!isAScreenUp)
             {
-                return true;
-            }
-
-            // The mod asks something on the screen (round 160). Enter was looked at above.
-            if (_coordinator.IsEscapeAsked)
-            {
-                _underAQuestion.Act();
                 return true;
             }
 

@@ -101,7 +101,7 @@ namespace BannerlordAccess.Tests.Input
         }
 
         /// <summary>Nine rows, and the rows' own answers to every key. Five is under the cursor.</summary>
-        private static NavigationHotkeysEveryKeyTests AList(Action<ScreenDescriptor>? configure = null, AScreen? host = null)
+        private static NavigationHotkeysEveryKeyTests AList(Action<ScreenDescriptor>? configure = null)
         {
             var test = new NavigationHotkeysEveryKeyTests();
             var screen = new ScreenDescriptor("List")
@@ -138,7 +138,7 @@ namespace BannerlordAccess.Tests.Input
                 SidePanelOf = "List",
                 CustomListSource = (vm, log) => new ListSource(() => 1, _ => "A row of the panel", _ => false, _ => false, _ => { }),
             });
-            test._coordinator.OnMovieLoaded("List", host ?? new AScreen());
+            test._coordinator.OnMovieLoaded("List", new AScreen());
             test._coordinator.OnMovieLoaded("Panel", new APanel());
             for (int row = 0; row < 5; row++)
             {
@@ -840,61 +840,6 @@ namespace BannerlordAccess.Tests.Input
             expected.AddRange(AllRest(Key.PageDown));
 
             KeySweep.AssertEveryKey(expected, (key, held) => AList().TappedUnderAQuestion(timesDown, held, key));
-        }
-
-        /// <summary>The list, with an Escape of the mod's that asks first, and it has asked.</summary>
-        private static NavigationHotkeysEveryKeyTests AListThatAsks()
-        {
-            var host = new AScreen();
-            NavigationHotkeysEveryKeyTests test = AList(
-                screen => screen.Escape = new ScreenEscape("NoSuchMethod") { Question = "Leave it?", HeardIn = new[] { ("A.View", "HandleInput") } }, host);
-            test.EscapeOn(host);
-            return test;
-        }
-
-        /// <summary>Escape on a screen that has one of the mod's: it acts as the key comes up, when the game asks for it.</summary>
-        private void EscapeOn(object screen)
-        {
-            Tick(Key.Escape);
-            _coordinator.NoteEscapeReleasedOn(screen);
-            Tick();
-        }
-
-        /// <summary>
-        /// Round 160: while the mod asks something on a screen of the game's, only Enter and
-        /// Escape are answers. Every other key of the screens and of the map says the question
-        /// again, whatever is held with it; Ctrl plus O, which only reads, answers here as it does
-        /// everywhere. Escape's answer comes with the game's own question for it
-        /// (OwnKeysPatchTests), so the table alone does nothing with it.
-        /// </summary>
-        [Fact]
-        public void WhileTheModAsks_EnterAnswers_AndEveryOtherKeySaysTheQuestionAgain()
-        {
-            IEnumerable<string> Again(params Key[] keys) => keys.Select(key => key + ": Leave it?");
-            var expected = new List<string>();
-            expected.AddRange(Again(Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.BackSpace, Key.Tab, Key.U));
-            expected.Add("O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.");
-            expected.AddRange(Again(Key.OpenBraces, Key.CloseBraces));
-            expected.Add("Enter: That did not work.");
-            expected.AddRange(Again(Key.G, Key.H, Key.M, Key.Period, Key.Slash, Key.Space, Key.F1));
-            expected.Add("NumpadEnter: That did not work.");
-            expected.AddRange(Again(Key.Home, Key.Up, Key.PageUp, Key.Left, Key.Right, Key.End, Key.Down, Key.PageDown));
-
-            KeySweep.AssertEveryKey(expected, (key, held) => AListThatAsks().Tapped(held, key));
-        }
-
-        /// <summary>A story notice came over the screen that asks. Once it is closed nobody says the question again, so Enter must not answer it.</summary>
-        [Fact]
-        public void AStoryNoticeOverTheModsQuestionDropsIt()
-        {
-            NavigationHotkeysEveryKeyTests test = AListThatAsks();
-            ANotice notice = test.AStoryNoticeComes();
-            test.Tick();
-            Assert.False(test._coordinator.IsEscapeAsked);
-
-            notice.IsShown = false;
-
-            Assert.Equal("presses Five", test.Tapped(Array.Empty<Key>(), Key.Enter));
         }
 
         /// <summary>Only the keys rest. The upkeep of the screen behind goes on in every frame: what came of an earlier press is said as it comes, not once the notice is gone.</summary>

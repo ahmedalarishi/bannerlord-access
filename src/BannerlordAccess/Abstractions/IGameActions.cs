@@ -2,8 +2,9 @@ namespace BannerlordAccess.Abstractions
 {
     /// <summary>
     /// What the mod's parts ask of the game besides its screens and keys (round 132): an
-    /// interface sound of the game's, the encyclopedia's search box and its links, the order
-    /// panel of the running scene and the edge of its area, and a text of the game's by its id.
+    /// interface sound of the game's, the encyclopedia's search box and its links, the game's menu
+    /// over the map, the order panel of the running scene and the edge of its area, and a text of
+    /// the game's by its id.
     /// The game's side does each through the game's own calls; the tests record them.
     /// </summary>
     public interface IGameActions
@@ -22,6 +23,9 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Opens an encyclopedia page through the game's own jump: the refusal to speak, or null once it opened.</summary>
         string? OpenEncyclopediaLink(string link);
+
+        /// <summary>Opens the game's menu over the map and what lies on it, as Escape does there; false where it did not.</summary>
+        bool OpenTheMapsMenu();
 
         /// <summary>The order panel of the running scene, as the mod's behavior in it reads it; null outside a scene.</summary>
         OrderPanel? ReadOrderPanel();
