@@ -300,6 +300,8 @@ mod's that you can change. This manual names every key as it is at first.
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
+### The game's options
+
 Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on), and so do the game's own E and Q. Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
 Campaign options: on the map, Escape opens the pause menu, and its Campaign Options entry opens the game's difficulty and campaign settings. Each row reads its name, its kind and its value: "Difficulty Presets, selector, Bannerlord, 3 of 4", "Auto Allocate Clan Member Perks, toggle, on", "Reset Tutorial, button".
@@ -312,6 +314,8 @@ Campaign options: on the map, Escape opens the pause menu, and its Campaign Opti
 - Escape closes.
 
 The last stage of character creation shows the same options, with the same keys. There Ironman Mode can still be switched, and Period adds the game's warning that it cannot be changed later. Enter goes on, and Escape goes back to the stage before.
+
+### Dialogs, conversations and menus
 
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok." A popup that the game closes by itself before you have pressed a key says so, such as "Governor closed."
 
