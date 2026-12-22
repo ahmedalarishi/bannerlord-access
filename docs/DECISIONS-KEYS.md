@@ -45,6 +45,7 @@ The part of `docs/DECISIONS.md` for keys: the owner's rulings and the proposals 
 - Slash on the campaign map opens the list of the map's notices. From a menu it goes on to the list behind the menu's panel, while there are notices. The owner's choice. Space is the game's click on a notice, U its right click. Where the right click refuses an offer or gives up a call to war, U asks first: the owner's word. [158]
 - In a menu that waits, Space on an option belongs to the mod alone: it chooses the option or says why it cannot be chosen, and time stays as it is. The owner's word. On the menu's text, and where a menu has no options, Space stays the game's time key and is answered. 1, 2 and 3 stay the game's there and are answered. [158]
 - In such a menu Shift plus Tab turns to the map: the mod says "Map.", every key of the map that reads answers, and Space runs and pauses time. Shift plus Tab again leads back to the option the player was on, and says it. The owner's idea, and their choice over Tab, which chooses the way out: twice Tab would end a siege. [158]
+- By the same rule, and the assistant's choice within it: on the map that the player turned to, the menu's own keys rest and say so; G, Shift plus G and Home say the game's reason, or "Not while a menu is open." where it gives none. The turn ends by itself with the menu, with its wait, or as something comes over it, and the cursor is then on the menu's text, where Space chooses nothing. Where no key can be kept from the game, the turn is neither offered nor named. [158]
 
 ## In a scene
 

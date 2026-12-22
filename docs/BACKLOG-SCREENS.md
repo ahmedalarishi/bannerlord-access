@@ -42,7 +42,7 @@ The number in brackets is the round whose record has the details.
 - The smithy: Ctrl plus V puts a copied design on, and the mod says nothing about it. [122]
 - A game menu that loads while a dialog of the game is up would take the keys from that dialog: on the mod's stack a dialog has no place of its own above a menu. Read in the code, not seen in the game. [122]
 - A screen that lives for one frame still says its name. Escape on the culture stage of character creation opens the game's escape menu and leaves the stage on the same key press (read from the game's code, v1.5.7), and the mod says "Pause menu" on the way to the main menu. Saying a screen's opening line one frame later, and only if the screen still stands, would cure every such case; it touches when every screen speaks. Round 152's log has it three times, on Escape in character creation. [129, 152]
-- Pictures inside the game's texts other than the coin and the keys say nothing, such as influence, which Q99 of the open questions asks about, and morale; nor does a coin drawn beside a number. Three quest texts say "gold" after the coin: "500 Denars gold". [152]
+- Pictures inside the game's texts other than the coin, influence and the keys say nothing, such as morale; nor does a coin drawn beside a number. Three quest texts say "gold" after the coin: "500 Denars gold". [152]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
 - A hand-written table of names for hair and beard styles, which the game does not name. [38]

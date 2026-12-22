@@ -22,11 +22,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Wording that came from an either-or question
 
 - **Q12.** The interaction prompt reads "Chair, Sit". The question was put as "this or that"; the other form was "Chair, F to sit". [92]
-- **Q99.** The game's picture of influence inside its texts says nothing today, so a number stands alone. The owner wants the best way weighed first, since the word may stand in the same text already. What the game's code shows, v1.5.7. [158]
-  - Nine sentences in the game's code have the picture. In eight the number stands alone: "This action costs 500 Denars and 100", when a companion is given a fief; "You will pay 200 Denars, 30"; "I want you to join my army. (40)"; "Your army shared their food with your starving soldiers. You spent 5".
-  - In the ninth the word came before: "You don't have enough influence for this solution. (30)". In none does it stand right beside the picture, as "denars" often does beside the coin.
-  - Not read yet, since they stand in the game's own text files alone: the election's cost line, a party's cost in army management, and a tournament's prize.
-  - The proposal: the game's own word where the picture stands, "100 Influence", and the number alone where the text has said the word already, as in the ninth.
 
 ## Defaults and additions that were not asked for
 
@@ -47,7 +42,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
-- **Q100.** An enemy who comes into sight is said on the open map only. While a menu waits, as in the camp of a siege, nothing is said, though the map behind the menu shows them. The proposal: in a siege too, since an army that comes to relieve the town is seen there. The other ways: in every menu that waits, or on the open map only, as built. [158]
 
 ## The unattended tour
 
