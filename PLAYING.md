@@ -1626,12 +1626,13 @@ browses as one list:
   give, Space says its name and value alone, "Vigor: 4."
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
   focus". Space spends a focus point on the focused skill. Where none can go, Space
-  says the game's reason, as its grey button's hint has it: "You don't have enough
-  points", or "You cannot give anymore focus points to this skill". Right opens the skill's
-  details: its description, governing attribute, learning rate, how the skill is
-  actually learned (the same hover text sighted players get), its effect lines, and
-  every perk with its unlock level, state (locked, ready to choose, active, not chosen,
-  or choose the earlier perk first), and description. Left goes back to the main list.
+  says the skill and the game's reason, as the hint of its grey button has it: "Riding. You
+  don't have enough points.", or "Riding. You cannot give anymore focus points to this
+  skill." Right opens the skill's details: its description, governing attribute, learning
+  rate, how the skill is actually learned (the same hover text sighted players get), its
+  effect lines, and every perk with its unlock level, state (locked, ready to choose,
+  active, not chosen, or choose the earlier perk first), and description. Left goes back
+  to the main list.
 - The Party Role section: the settlement that the hero governs and their role in your
   party, such as "Surgeon", if they have one.
 - Your Traits, each trait read with the hover text sighted players get: its level name,

@@ -56,18 +56,6 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The character sheet (movie 'CharacterDeveloper', C on the map). One list per
-        /// hero (user design): the hero selector row first (Left/Right switch, and the
-        /// game's own Q/E keys do the same), unspent-point rows, then Attributes,
-        /// Skills, Character stats, and Traits sections. Right on a skill drills into
-        /// its description, learning rate, effect lines, and perk rows; Left returns.
-        /// Space spends: a focus point on a skill, an attribute point on an attribute
-        /// (both through the VMs' own gated Execute methods; pending until the native
-        /// Enter commits or Escape cancels) — and on a "ready to choose" perk
-        /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
-        /// probe). All reads live per call.
-        /// </summary>
-        /// <summary>
         /// Why no focus point can go into a skill, as the game says it: the last line of the
         /// hint on the button that adds one, which shows while the button is grey too. Its
         /// lines are "Focus Points", the focus the skill has, and then the reason (SkillVM.
@@ -81,6 +69,18 @@ namespace BannerlordAccess.Narration
             return string.IsNullOrEmpty(reason) ? null : reason;
         }
 
+        /// <summary>
+        /// The character sheet (movie 'CharacterDeveloper', C on the map). One list per
+        /// hero (user design): the hero selector row first (Left/Right switch, and the
+        /// game's own Q/E keys do the same), unspent-point rows, then Attributes,
+        /// Skills, Party Role, and Traits sections. Right on a skill drills into
+        /// its description, learning rate, effect lines, and perk rows; Left returns.
+        /// Space spends: a focus point on a skill, an attribute point on an attribute
+        /// (both through the VMs' own gated Execute methods; pending until the native
+        /// Enter commits or Escape cancels) — and on a "ready to choose" perk
+        /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
+        /// probe). All reads live per call.
+        /// </summary>
         internal static ListSource? CreateCharacterSheetSource(object viewModel, Services.LogService log)
         {
             object? drilledSkill = null;
@@ -116,12 +116,13 @@ namespace BannerlordAccess.Narration
                 return count > 1 ? $"Hero: {name}, {index + 1} of {count}" : $"Hero: {name}";
             }
 
+            string SkillName(object skill) => ReflectionAccess.ReadProperty<string>(skill, "NameText", log) ?? "Skill";
+
             string SkillRowText(object skill)
             {
-                string name = ReflectionAccess.ReadProperty<string>(skill, "NameText", log) ?? "Skill";
                 int level = ReflectionAccess.ReadProperty<int>(skill, "Level", log);
                 int focus = ReflectionAccess.ReadProperty<int>(skill, "CurrentFocusLevel", log);
-                var parts = new List<string> { $"{name} {level}", $"focus {focus}" };
+                var parts = new List<string> { $"{SkillName(skill)} {level}", $"focus {focus}" };
                 int unopened = ReflectionAccess.ReadProperty<int>(skill, "NumOfUnopenedPerks", log);
                 if (unopened > 0)
                 {
@@ -185,27 +186,28 @@ namespace BannerlordAccess.Narration
                 return $"{name}: {ReflectionAccess.ReadProperty<int>(attribute, "AttributeValue", log)}";
             }
 
-            // Why Space does nothing on a row. A skill whose focus cannot rise says the game's
-            // reason (round 154). For a perk that cannot be chosen and an attribute with no
-            // point to give the game has none, so they say the short name and the state
-            // (round 155, the owner's answer). Null where Space does something.
+            // Why Space does nothing on a row: the short name of the thing, and why, by the
+            // owner's answers of round 155. For a skill whose focus cannot rise the game has a
+            // reason (round 154). For a perk that cannot be chosen and an attribute with no point
+            // to give it has none, so the state stands there, or the value. Null where Space does
+            // something, and where a skill's reason cannot be read.
             string? WhySpaceDoesNothing(string kind, object item)
             {
                 switch (kind)
                 {
                     case "skill":
                     case "skillRow":
-                        return ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log)
-                            ? null
-                            : WhyNoFocus(item, log);
+                        return !ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log) && WhyNoFocus(item, log) is string reason
+                            ? Services.Sentences.Join(new[] { SkillName(item), reason })
+                            : null;
                     case "attribute":
                         return ReflectionAccess.ReadProperty<bool>(item, "CanAddPoint", log)
                             ? null
-                            : AttributeWithValue(item) + ".";
+                            : AttributeWithValue(item);
                     case "perk":
                         return PerkState(item) == PerkReadyToChoose
                             ? null
-                            : $"{PerkName(item)}, {DescribePerkState(PerkState(item))}.";
+                            : $"{PerkName(item)}, {DescribePerkState(PerkState(item))}";
                     default:
                         return null;
                 }
@@ -445,7 +447,7 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    // A perk or an attribute that takes nothing has answered already: its refusal below.
+                    // What takes nothing has answered already: its refusal below.
                     (_, object? item, string kind) = flat[index];
                     switch (kind)
                     {
@@ -478,7 +480,8 @@ namespace BannerlordAccess.Narration
                     }
 
                     (_, object? item, string kind) = flat[index];
-                    return item == null ? null : WhySpaceDoesNothing(kind, item);
+                    string? why = item == null ? null : WhySpaceDoesNothing(kind, item);
+                    return why == null ? null : Services.Sentences.Finish(why);
                 },
                 itemAt: index =>
                 {
@@ -520,9 +523,8 @@ namespace BannerlordAccess.Narration
                     {
                         drilledSkill = item;
                         int perkCount = ItemsOf(item, "Perks").Count;
-                        string name = ReflectionAccess.ReadProperty<string>(item, "NameText", log) ?? "Skill";
                         string noun = perkCount == 1 ? "perk" : "perks";
-                        return $"{name}. {perkCount} {noun}. Left goes back.";
+                        return $"{SkillName(item)}. {perkCount} {noun}. Left goes back.";
                     }
 
                     return null;
@@ -574,7 +576,7 @@ namespace BannerlordAccess.Narration
         private static void RegisterCharacterSheet(ScreenDescriptorRegistry registry)
         {
             // The character sheet (movie 'CharacterDeveloper', C on the map): hero
-            // selector row + points + Attributes/Skills/Character/Traits sections;
+            // selector row + points + Attributes/Skills/Party Role/Traits sections;
             // Right drills into a skill (description, learning rate, effects, perks),
             // Space spends points and opens perk choices. Native keys
             // (GauntletCharacterDeveloperScreen, read from the game's code, v1.5.7):

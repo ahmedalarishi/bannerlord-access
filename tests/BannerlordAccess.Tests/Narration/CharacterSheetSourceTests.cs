@@ -562,6 +562,8 @@ namespace BannerlordAccess.Tests.Narration
         public void Space_spends_a_point_only_where_the_game_allows_one()
         {
             (FakeSheet sheet, FakeAttribute vigor, FakeSkill oneHanded, FakeSkill riding) = Polmarc();
+            // Where a point can go, the hint's last line is what it costs, and no reason against it.
+            oneHanded.AddFocusHint.HintText = "Focus Points\nCurrent focus amount: 2\nCost: 1";
             ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
             new ListNavigator(source).Activate(5);
@@ -578,19 +580,25 @@ namespace BannerlordAccess.Tests.Narration
         /// row again, and nothing said why. The game says it in the hint of the grey button that
         /// adds focus, on its last line: "Focus Points", "Current focus amount: 0", then the
         /// reason (SkillVM.RefreshCanAddFocus and CampaignUIHelper.GetAddFocusHintString, read
-        /// from the game's code, v1.5.7). Space says that reason, and adds nothing.
+        /// from the game's code, v1.5.7). Space says the skill and that reason, by the owner's
+        /// answer of round 155, and adds nothing.
         /// </summary>
-        [Fact]
-        public void Space_on_a_skill_whose_focus_cannot_rise_says_the_games_reason()
+        [Theory]
+        [InlineData("You don't have enough points", "Riding. You don't have enough points.")]
+        [InlineData("You don't have enough points.", "Riding. You don't have enough points.")]
+        [InlineData("You cannot give anymore focus points to this skill", "Riding. You cannot give anymore focus points to this skill.")]
+        public void Space_on_a_skill_whose_focus_cannot_rise_says_the_skill_and_the_games_reason(string reason, string said)
         {
             (FakeSheet sheet, _, _, FakeSkill riding) = Polmarc();
-            riding.AddFocusHint.HintText = "Focus Points\nCurrent focus amount: 0\nYou don't have enough points";
+            riding.AddFocusHint.HintText = "Focus Points\nCurrent focus amount: 0\n" + reason;
             ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+            var navigator = new ListNavigator(source);
 
-            ActivationResult result = new ListNavigator(source).Activate(8);
+            Assert.Equal(said, Refused(navigator, 8));
 
-            Assert.False(result.Activated);
-            Assert.Equal("You don't have enough points", result.Announcement);
+            // The first row of the skill's details is the skill as well.
+            source.AdjustAt!(8, 1);
+            Assert.Equal(said, Refused(navigator, 0));
             Assert.Equal(0, riding.FocusAdded);
         }
 
