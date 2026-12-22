@@ -545,6 +545,11 @@ third page has only one option, and the game has chosen it already: you hear its
 what it gives, and Enter goes on. The summary has a row for each page with what it gave.
 Enter is "Done" there, and only then does the child get it all.
 
+Escape goes back a page, where your answer is still chosen. On the first page it leaves the
+education for later: the child gets nothing yet, and the notice stays in the list. Do not
+leave it too long. When the child reaches the next age, the game makes the choices that are
+still open by chance.
+
 F1 reads the panel beside the page: the child's attributes, then the skills with points,
 then the focus points. What the choice on the page has raised says "increased", where the
 screen shows an arrow: "Social: 3 increased. Skill points: Leadership 15 increased. Focus

@@ -291,14 +291,18 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NarrationCoordinator _coordinator;
         private readonly string _opening;
 
-        /// <summary>How the game closed the screen: true for the way out on the first page, which leaves everything as it was.</summary>
+        /// <summary>How the game closed the screen: true for the way out on the first page, which leaves everything as it was. Null while it is open.</summary>
         private bool? _leftWithoutAChoice;
 
         public EducationTests()
         {
             _education = new FakeEducation(
                 "Early Childhood",
-                isCancel => _leftWithoutAChoice = isCancel,
+                isCancel =>
+                {
+                    _leftWithoutAChoice = isCancel;
+                    _coordinator!.OnMovieReleased(_education!);
+                },
                 new Page(
                     "Ira is now old enough to play with the other children. You are struck by how she...",
                     "Choose a Talent",
@@ -339,6 +343,13 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>Enter as it goes down, which is the mod's to answer while the game would do nothing.</summary>
         private string EnterGoesDown() => Said(() => _coordinator.NoteEnterPressed());
 
+        /// <summary>Escape, down and up again on the page: as the game is about to open its menu with it, the mod acts in its place (OwnKeysPatchTests).</summary>
+        private string Escape() => Said(() =>
+        {
+            _coordinator.NoteEscapeWentDown();
+            Assert.True(_coordinator.NoteEscapeReleasedOn(_education), "The key is the game's, which opens its menu.");
+        });
+
         /// <summary>Enter as it comes up in the game: its screen goes on where its button is not grey (GauntletEducationScreen.OnFrameTick).</summary>
         private string TheGameGoesOn()
         {
@@ -358,7 +369,8 @@ namespace BannerlordAccess.Tests.Narration
         public void The_page_opens_with_its_title_its_text_and_what_it_asks_for()
         {
             Assert.Equal(
-                FirstPage + " Choose a Talent. Up and down browse, Space selects, Enter continues. F1 reads what the child has.",
+                FirstPage + " Choose a Talent. Up and down browse, Space selects, Enter continues. "
+                + "Escape leaves it for later. F1 reads what the child has.",
                 _opening);
         }
 
@@ -405,10 +417,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(string.Empty, EnterGoesDown());
         }
 
+        /// <summary>Of the keys only the one that does something else from here on.</summary>
         [Fact]
-        public void The_next_page_is_said_once_and_whole_and_the_keys_are_not_said_again()
+        public void The_next_page_is_said_once_and_whole_with_the_key_that_is_new_on_it()
         {
-            Assert.Equal(SecondPage + " Choose a Task", ChooseTheFirstAndGoOn());
+            Assert.Equal(SecondPage + " Choose a Task. Escape goes back a page.", ChooseTheFirstAndGoOn());
         }
 
         /// <summary>In the options of the page before the cursor stood somewhere. That is no place in these.</summary>
@@ -431,7 +444,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Early Childhood. Her tutors speak well of Ira. Ira has a strong voice. Social is increased by 1. Enter continues.", page);
-            Assert.Equal(page + " F1 reads what the child has.", Down());
+            Assert.Equal(page + " Escape goes back a page. F1 reads what the child has.", Down());
             Assert.Equal(string.Empty, EnterGoesDown());
         }
 
@@ -452,19 +465,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_leftWithoutAChoice);
         }
 
-        /// <summary>The game chooses the answer again that the page had.</summary>
+        /// <summary>The owner's word: Escape does what the screen's own button for the way back does. The game chooses the answer again that the page had.</summary>
         [Fact]
-        public void Back_on_a_page_the_answer_it_has_is_said()
+        public void Escape_goes_back_a_page_and_the_answer_it_has_is_said()
         {
             ChooseTheFirstAndGoOn();
 
-            Assert.Equal(FirstPage + " takes charge, selected", Said(_education.ExecutePreviousStage));
+            Assert.Equal(FirstPage + " takes charge, selected. Escape leaves it for later.", Escape());
+            Assert.Null(_leftWithoutAChoice);
             Assert.Equal("takes charge, selected, 1 of 3. Ira decides what the others play. " + TheGainOfTheFirst, Down());
         }
 
         /// <summary>From the summary, whose keys are others, the page before says its own again.</summary>
         [Fact]
-        public void Back_from_the_summary_the_page_says_its_key()
+        public void Escape_on_the_summary_goes_back_to_the_last_page()
         {
             ChooseTheFirstAndGoOn();
             ChooseTheFirstAndGoOn();
@@ -472,7 +486,18 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Early Childhood. Her tutors speak well of Ira. Ira has a strong voice. Social is increased by 1. Enter continues.",
-                Said(_education.ExecutePreviousStage));
+                Escape());
+        }
+
+        /// <summary>On the first page there is no page before. The game leaves the screen, gives the child nothing and keeps the notice.</summary>
+        [Fact]
+        public void Escape_on_the_first_page_leaves_it_for_later()
+        {
+            Down();
+            Space();
+
+            Assert.Equal("Left for later. Its notice stays on the map.", Escape());
+            Assert.True(_leftWithoutAChoice);
         }
 
         /// <summary>The screen shows a panel that adds up what the child has, and marks with an arrow what the page's choice has raised.</summary>

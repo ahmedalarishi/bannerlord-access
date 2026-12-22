@@ -25,6 +25,9 @@ namespace BannerlordAccess.Narration
 
         private bool HasOneOption => Is(_education, "OnlyHasOneOption");
 
+        /// <summary>By the number that the game keeps of its page. The word of the button for the way back tells it too, but in the game's language.</summary>
+        private bool IsTheFirst => Number(_education, "_currentPageIndex") == 0;
+
         /// <summary>
         /// What the page shows behind its title and its text: that the stage is complete, what the
         /// page asks for, or the answer it has. A lone option goes by its texts, for its name is on
@@ -52,7 +55,12 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The page's keys in parts, so that the next page says no more than what is new on it.</summary>
-        internal IReadOnlyList<string> Keys() => new[] { WayOn(), "F1 reads what the child has." };
+        internal IReadOnlyList<string> Keys() => new[]
+        {
+            WayOn(),
+            IsTheFirst ? "Escape leaves it for later." : "Escape goes back a page.",
+            "F1 reads what the child has.",
+        };
 
         private string WayOn()
         {

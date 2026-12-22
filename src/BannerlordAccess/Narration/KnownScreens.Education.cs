@@ -11,7 +11,10 @@ namespace BannerlordAccess.Narration
         /// (EducationVM.InitWithStageIndex, GauntletEducationScreen.OnFrameTick): at the next page
         /// the game clears the texts and sets them anew, all in one call, so the page is said once,
         /// as the frame ends. Every page of a stage has the same title. Enter is the game's, and
-        /// goes on once an option is chosen.
+        /// goes on once an option is chosen. Escape goes back a page, the owner's word, as the
+        /// screen's button without a word does, which no key of the keyboard reaches: the game
+        /// opens its menu with Escape there. From the first page that button leaves the screen,
+        /// gives the child nothing and keeps the notice.
         /// </summary>
         private static void RegisterEducation(ScreenDescriptorRegistry registry)
         {
@@ -32,6 +35,11 @@ namespace BannerlordAccess.Narration
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                     DoneButton = new DoneButton { EnabledProperty = "CanAdvance", TextProperty = "NextText", ReasonProperty = "ChooseText" },
+                    Escape = new ScreenEscape("ExecutePreviousStage")
+                    {
+                        WhenGone = "Left for later. Its notice stays on the map.",
+                        HeardIn = new[] { ("SandBox.GauntletUI.GauntletEducationScreen", "ToggleEscapeMenu") },
+                    },
                     ScreenSummary = ChoicesPanel.OfTheChild,
                 });
         }
