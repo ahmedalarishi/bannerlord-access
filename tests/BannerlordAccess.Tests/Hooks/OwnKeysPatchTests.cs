@@ -189,6 +189,29 @@ namespace BannerlordAccess.Tests.Hooks
             _coordinator.OnMovieLoaded("OverIt", what, isNavigationAvailable: () => !isSuspended);
         }
 
+        private sealed class FakeNotice
+        {
+            public bool IsShown { get; set; } = true;
+
+            public void Close()
+            {
+            }
+        }
+
+        private FakeNotice AStoryNoticeComes()
+        {
+            _registry.Register(typeof(FakeNotice).FullName!, new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                OverlayModalProperty = nameof(FakeNotice.IsShown),
+                OverlayActivateMethod = nameof(FakeNotice.Close),
+                OverlayComposer = (_, __) => "The notice.",
+            });
+            var notice = new FakeNotice();
+            _coordinator.OnMovieLoaded("Notice", notice);
+            return notice;
+        }
+
         private void Press(Key key)
         {
             _keyboard.Press(key);
@@ -346,6 +369,111 @@ namespace BannerlordAccess.Tests.Hooks
             ItComesUp(theGameLooksFirst: true);
 
             Assert.Equal(1, _menusOpened);
+        }
+
+        /// <summary>
+        /// One line of the key table acts in a frame, and this key is its last. Whatever else the
+        /// frame is spent on, the press is noted, or its release would do nothing: the game does not
+        /// hear it, and the mod knows of no press.
+        /// </summary>
+        [Theory]
+        [InlineData("an arrow", Key.Down)]
+        [InlineData("the screen's text", Key.Home)]
+        [InlineData("a row's Space", Key.Space)]
+        public void A_press_counts_whatever_else_its_frame_is_spent_on(string what, Key key)
+        {
+            Assert.NotEmpty(what);
+            TheOfferComes(Declines());
+            _offer.Closes = null;
+
+            _keyboard.Press(Key.Escape, key);
+            _view.Tick();
+            _keys.Tick(Frame);
+            ItComesUp(theGameLooksFirst: true);
+
+            Assert.Equal(1, _offer.Declined);
+        }
+
+        [Fact]
+        public void A_press_counts_in_the_frame_in_which_the_objectives_are_read()
+        {
+            TheOfferComes(Declines());
+            _offer.Closes = null;
+            _keyboard.Hold(Key.LeftControl);
+
+            _keyboard.Press(Key.Escape, Key.O);
+            _view.Tick();
+            _keys.Tick(Frame);
+            ItComesUp(theGameLooksFirst: true);
+
+            Assert.Equal(1, _offer.Declined);
+        }
+
+        /// <summary>Enter comes up on a row, and Escape goes down in the same frame: the row acts, and Escape does as it comes up.</summary>
+        [Fact]
+        public void A_press_counts_in_the_frame_in_which_a_rows_Enter_acts()
+        {
+            TheOfferComes(Declines());
+            _offer.Closes = null;
+            Press(Key.End);
+            Press(Key.Enter);
+
+            Press(Key.Escape);
+            Assert.Equal(new[] { "Accept" }, _pressed);
+            ItComesUp(theGameLooksFirst: true);
+
+            Assert.Equal(1, _offer.Declined);
+        }
+
+        /// <summary>Both come up in one frame: neither press is lost.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void It_counts_beside_an_Enter_that_comes_up_with_it(bool theGameLooksFirst)
+        {
+            TheOfferComes(Declines());
+            _offer.Closes = null;
+            Press(Key.End);
+            _keyboard.Press(Key.Enter, Key.Escape);
+            _view.Tick();
+            _keys.Tick(Frame);
+
+            ItComesUp(theGameLooksFirst);
+
+            Assert.Equal(new[] { "Accept" }, _pressed);
+            Assert.Equal(1, _offer.Declined);
+            Assert.Equal(0, _offer.Accepted);
+        }
+
+        /// <summary>A story notice comes over the screen while the key is down, and has the keyboard as it comes up.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Under_a_story_notice_it_does_nothing_here(bool theGameLooksFirst)
+        {
+            TheOfferComes(Declines());
+            Press(Key.Escape);
+            AStoryNoticeComes();
+
+            Assert.True(ItComesUp(theGameLooksFirst), "The view does not hear it either: the key is the notice's.");
+
+            Assert.Equal(0, _offer.Declined);
+        }
+
+        /// <summary>It went down on a story notice, which is gone as it comes up: that very key may have closed it.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void What_went_down_on_a_story_notice_is_nothing_to_the_screen_behind_it(bool theGameLooksFirst)
+        {
+            TheOfferComes(Declines());
+            FakeNotice notice = AStoryNoticeComes();
+            Press(Key.Escape);
+            notice.IsShown = false;
+
+            Assert.True(ItComesUp(theGameLooksFirst));
+
+            Assert.Equal(0, _offer.Declined);
         }
 
         // ---- the game's menu ----

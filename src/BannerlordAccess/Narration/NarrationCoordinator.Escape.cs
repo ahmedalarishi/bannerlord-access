@@ -31,9 +31,23 @@ namespace BannerlordAccess.Narration
         private NarrationContext? _escapeRanOn;
 
         /// <summary>
+        /// Escape went down. The key table asks this apart from its lines, of which one acts in a
+        /// frame: a press that nobody noted would do nothing at all as it comes up. Under a story
+        /// notice the key is the notice's.
+        /// </summary>
+        public void NoteEscapeWentDown()
+        {
+            PurgeDeadContexts();
+            _escapeKeptFor = null;
+            NarrationContext? inFront = PeekAvailableTop();
+            _escapeDownOn = inFront?.Descriptor.Escape == null || IsModalOverlayShowing ? null : inFront;
+        }
+
+        /// <summary>
         /// Escape came up, and the game is about to act on it on this screen. True where the key
-        /// is the mod's there: it has acted then, or lets a key pass that went down elsewhere.
-        /// Under another screen the key is the game's: it closes what lies over this one.
+        /// is the mod's there: it has acted then, or lets a key pass that went down elsewhere or
+        /// belongs to a story notice. Under another screen the key is the game's: it closes what
+        /// lies over this one.
         /// </summary>
         public bool NoteEscapeReleasedOn(object viewModel)
         {
@@ -49,9 +63,13 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            bool isItsOwn = ReferenceEquals(_escapeDownOn, context);
+            bool isItsOwn = ReferenceEquals(_escapeDownOn, context) && !IsModalOverlayShowing;
             _escapeDownOn = null;
-            if (isItsOwn && !DoWhatEscapeDoes(context, context.Descriptor.Escape))
+            if (!isItsOwn)
+            {
+                _log.Debug($"Escape came up on '{context.Descriptor.ScreenName}' and did nothing: no press on it was noted, or a story notice is up.");
+            }
+            else if (!DoWhatEscapeDoes(context, context.Descriptor.Escape))
             {
                 return false;
             }

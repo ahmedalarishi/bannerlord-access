@@ -77,8 +77,14 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 }
 
                 object? screen = ReflectionAccess.ReadProperty<object>(view, ScreenEscape.ScreenOfAView, PatchContext.Log);
-                return screen == null
-                    || (ModsEnter.GoesOnToTheGame(screen) && !(isEscape && PatchContext.Coordinator.NoteEscapeReleasedOn(screen)));
+                if (screen == null)
+                {
+                    return true;
+                }
+
+                // Escape first, and always asked: both keys may come up in one frame, and neither press is lost.
+                bool isTheModsEscape = isEscape && PatchContext.Coordinator.NoteEscapeReleasedOn(screen);
+                return !isTheModsEscape && ModsEnter.GoesOnToTheGame(screen);
             }
             catch (Exception exception)
             {

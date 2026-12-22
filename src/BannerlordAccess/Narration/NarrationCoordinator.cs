@@ -751,16 +751,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Escape: the game's own key, but on the few screens that have one of the mod's
-        /// (ScreenEscape), where it acts as it comes up. A popup that says what its close means
+        /// (ScreenEscape, NoteEscapeWentDown). A popup that says what its close means
         /// (PopupCanceledAnnouncement) arms it, to be spoken once the game closes it.
         /// </summary>
         public void NoteEscapePressed()
         {
             PurgeDeadContexts();
             _gestures++;
-            NarrationContext? inFront = PeekAvailableTop();
-            _escapeDownOn = inFront?.Descriptor.Escape == null ? null : inFront;
-            _escapeKeptFor = null;
 
             // The focused top only: an open popup always is, and a screen that attached
             // silently beneath another must not introduce itself on the key closing it.

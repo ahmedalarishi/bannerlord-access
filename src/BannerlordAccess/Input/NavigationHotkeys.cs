@@ -150,6 +150,13 @@ namespace BannerlordAccess.Input
 
             LogModifierDiagnostics();
 
+            // On a few screens Escape is the mod's and acts as it comes up, on what it went down on
+            // (round 160): so the press is noted before anything this frame may be spent on.
+            if (_keys.WentDown(ScreenActions.Back))
+            {
+                _coordinator.NoteEscapeWentDown();
+            }
+
             // A key of the text field is the field's, and the rows behind give way to it. The
             // frame's upkeep still runs. Behind a story notice no field has the keyboard.
             bool theFieldsKey = _caret.IsInATextBox && !_coordinator.IsModalOverlayShowing && _inATextField.Act();
