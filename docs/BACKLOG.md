@@ -75,6 +75,10 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 ## The campaign map
 
+- **To be mended before a release:** a story notice with buttons. There are three: the question before a lord is executed, and the two executions at the end of the search for the family. By the game's code the deed is done as the notice closes, and only where its button was pressed before (`HeroExecutionSceneNotificationData`). The mod's Enter only closes. So nobody is executed, and nothing says why. [158]
+  - In the search for the family the talk with the brother opens from that deed (`RescueFamilyQuestBehavior.OnGalterExecutionIsDone`), so the quest may stand still there. Read from the game's code, v1.5.7, not seen in the game.
+  - What it needs: the buttons read with their words and their hint, Enter pressing the one that goes on, and Escape the one that calls it off, where the screen has it.
+- Behind a story notice Escape, a game's time key that a player moved to another key, and a scene's own keys are silent. The game reads none of them there. [158]
 - A "Your parties" travel category from the game's tracker list: the clan's parties, caravans and the kingdom's armies anywhere on the map. The owner ranked it above the rest of this list. [90, 91]
 - Battle sites and wreckages as a travel category. [88]
 - A menu that turns into captivity in place, as at a surrender, is read before the game starts its wait, so its hint may lack Space and the map (M18). [152]
