@@ -456,6 +456,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Defenders, 2 of 2" }, Tap(Key.Down));
         }
 
+        /// <summary>Tab alone on the panel beside a menu: the game takes the way out, and the mod does nothing with the same press.</summary>
+        [Fact]
+        public void On_the_panel_beside_a_menu_Tab_alone_is_the_games_and_nothing_else()
+        {
+            Siege();
+            IntoThePanel();
+
+            Assert.Empty(Tap(Key.Tab));
+            Assert.True(_theGameLeft);
+        }
+
         /// <summary>A fault in the filter: from that press on every key is the game's.</summary>
         [Fact]
         public void A_filter_that_fails_as_the_key_goes_down_turns_nothing()

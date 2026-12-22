@@ -46,9 +46,10 @@ namespace BannerlordAccess.Narration
                 }
 
                 // Game menus bind Tab as the universal LEAVE key (pressing it departs
-                // the settlement) — such screens yield Tab to the game entirely and
-                // panel focus rides its own key via CyclePanelFocus.
-                if (context.Descriptor.SuppressTabFocusCycle)
+                // the settlement) — such screens yield Tab to the game entirely, on the
+                // panels beside them too, and panel focus rides its own key via
+                // CyclePanelFocus.
+                if (ScreenInCharge()?.Descriptor.SuppressTabFocusCycle == true)
                 {
                     return;
                 }

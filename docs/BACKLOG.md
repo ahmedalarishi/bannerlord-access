@@ -95,7 +95,6 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A sound of the mod's own for a notice of the map, beside the game's. Left out of round 158. [158]
 - The notice of a clan member held in a blood feud: its click marks the settlement on the map and moves the camera there. Under a menu only the mark is left, and nothing says it. [158]
 - A settlement that comes to the player by a barter is told by its notice too, though the player has just made that barter: what the game gives with the notice does not tell it from one that falls to the player without a word. [158]
-- Tab in the panel beside a menu: the game leaves the menu with it, and the mod moves its focus to the menu and says its name as well. The panels' declarations lack the menu's `SuppressTabFocusCycle`. The same for Shift plus Tab in a menu that does not wait. [158]
 - A game menu's cursor is a place, not an option: where the game turns one menu into another in place, it stands on the row with the same number. A Space meant for the old menu's option then chooses the new one's. The turn to the map puts the cursor on the text when it ends by itself; the menu does not. [158]
 
 ## Scenes

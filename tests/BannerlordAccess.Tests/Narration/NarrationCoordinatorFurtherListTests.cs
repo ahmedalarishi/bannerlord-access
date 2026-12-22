@@ -45,13 +45,14 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeLogSink _sink = new FakeLogSink();
         private readonly FakePanel _panel = new FakePanel();
         private readonly NarrationCoordinator _coordinator;
+        private readonly ScreenDescriptor _menusDeclaration;
         private Func<bool> _hasRows = () => true;
         private int _opened;
 
         public NarrationCoordinatorFurtherListTests()
         {
             var registry = new ScreenDescriptorRegistry();
-            registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Menu")
+            registry.Register(typeof(FakeMenu).FullName!, _menusDeclaration = new ScreenDescriptor("Menu")
             {
                 ListPropertyName = "Options",
                 ItemTextProperty = "Name",
@@ -135,6 +136,43 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(("Settlement panel.", 0), Press(-1));
             Assert.Equal(("Menu.", 0), Press(-1));
+        }
+
+        /// <summary>
+        /// A menu's Tab is the game's, on the panel beside it too (round 158): there the same
+        /// press left the menu and opened the list, or moved to a menu that was going.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhereTabIsTheGames_ItDoesNothingOnThePanelEither(bool isSomethingInTheList)
+        {
+            _menusDeclaration.SuppressTabFocusCycle = true;
+            _hasRows = () => isSomethingInTheList;
+            _coordinator.OnMovieLoaded("SettlementOverlay", _panel);
+            Press();
+            int said = _reader.Announced.Count;
+
+            _coordinator.NextTab();
+            _coordinator.PreviousTab();
+
+            Assert.Equal(said, _reader.Announced.Count);
+            Assert.Equal(0, _opened);
+            _coordinator.MoveNext();
+            Assert.Equal("Loyalty 54, 1 of 1", _reader.Announced.Last().Text); // still on the panel
+        }
+
+        /// <summary>Beside a screen that leaves Tab to nobody, Tab goes on from the panel as it did.</summary>
+        [Fact]
+        public void WhereTabIsNotTheGames_ItGoesOnFromThePanel()
+        {
+            _coordinator.OnMovieLoaded("SettlementOverlay", _panel);
+            _coordinator.NextTab();
+            Assert.Equal("Settlement panel.", _reader.Announced.Last().Text);
+
+            _coordinator.NextTab();
+
+            Assert.Equal(1, _opened);
         }
 
         /// <summary>What lies over the menu keeps the keys (round 122), and the menu's list with it.</summary>

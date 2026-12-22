@@ -1020,9 +1020,10 @@ A note on Tab there: Tab is the game's own shortcut for the option it marks as t
 out, and the game shows the key beside that option. In a town it is Leave; in its keep,
 its backstreet and its arena it is Back to town center. The menu's hint names it, for
 example "Tab chooses Leave." Where a menu has no such option, as when bandits block your
-way, Tab does nothing, and the hint leaves it out. The hint names Slash only where a
-panel stands beside the menu, the settlement panel or in an encounter the encounter
-panel, and where the map has notices (see "Notices on the map").
+way, Tab does nothing, and the hint leaves it out. While the panel has the keys, Tab
+chooses the menu's way out just the same; Slash is the key back to the menu. The hint
+names Slash only where a panel stands beside the menu, the settlement panel or in an
+encounter the encounter panel, and where the map has notices (see "Notices on the map").
 When one menu turns into another, as when you go from the town into its keep, you
 hear the new text and then only the keys that changed: "Tab chooses Back to town center."
 The panel starts with the settlement's name, as the top of the screen shows it. A

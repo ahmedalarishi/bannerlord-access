@@ -587,7 +587,7 @@ namespace BannerlordAccess.Narration
             // The settlement menu's people panel (movie 'SettlementOverlay'): the
             // notables and parties at this location — the tutorial's "click the
             // headman's portrait" surface, and the only talk path while scene entry is
-            // locked. Auxiliary: the menu keeps the arrows; Tab switches focus to the
+            // locked. Auxiliary: the menu keeps the arrows; Slash switches focus to the
             // panel; Space talks to the focused person, or opens a party's popup in the
             // panel's place, which Left closes (round 118).
             registry.Register(

@@ -476,8 +476,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Leave Tab entirely to the game on this screen (game menus bind Tab as the
         /// universal Leave key — Generic game key 4, decompile-verified — and pressing
-        /// it departs the settlement). Panel focus then rides its own key, which calls
-        /// CyclePanelFocus directly.
+        /// it departs the settlement). That holds on the screen's side panels too: the
+        /// game asks nobody where the mod's focus is (round 158). Panel focus then rides
+        /// its own key, which calls CyclePanelFocus directly.
         /// </summary>
         public bool SuppressTabFocusCycle { get; set; }
 
