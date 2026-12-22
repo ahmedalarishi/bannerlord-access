@@ -299,9 +299,9 @@ mod's that you can change. This manual names every key as it is at first.
   game's fleet key, and the game answers it with "Can't access fleet menu right
   now!".
 - On the party screen, in the inventory and in a trade the alternate action is on U
-  alone: it upgrades or recruits, and it equips or unequips. Space moves things there,
-  and the game's own modifiers count for it: Shift plus Space moves five, and Ctrl plus
-  Space the whole stack.
+  alone: it upgrades, recruits, or does what a hero's card offers, and it equips or
+  unequips. Space moves things there, and the game's own modifiers count for it: Shift
+  plus Space moves five, and Ctrl plus Space the whole stack.
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
@@ -1650,6 +1650,27 @@ one into your party right away, while "none recruitable yet" means they need mor
 time in your keeping first. Prisoners become recruitable gradually as days pass and
 battles are won, a game rule called conformity; check back after traveling. Note:
 the loot screen after battles is the same screen as trading and reads the same way.
+
+Heroes have no upgrade paths. On the row of a companion of yours, or of a lord you hold
+captive, Left, Right and U are the buttons of their card instead:
+
+- Left and Right go through the buttons and press nothing: "Talk, 1 of 2", "Execute
+  Prisoner, 2 of 2". A companion has only Talk. A button that is greyed out says the
+  game's reason: "Talk, disabled: You can't talk to your companions while managing the
+  garrison, 1 of 1".
+- U does the one you heard last. On a companion it talks at once. On a captured lord you
+  choose first, and the choice holds while you stay on the row. When you come back to it
+  later, choose again.
+- Talk begins the talk. If you have changed something on the screen, the game first asks
+  whether to apply your changes. When it cannot apply them, as when your upgrades cost
+  more gold than you have, it asks whether to reset them. Yes does only that, so go to
+  Talk once more. After the talk the party screen opens anew, and you start at its top.
+- Execute Prisoner executes nobody yet. The game asks once more, in a story notice, and
+  Escape there is its "Forget It". The button works on the screen that you open with P
+  while you travel. In a town, a castle or a village, and right after a battle, it is
+  greyed out.
+- Period reads what the mouse shows over each button of the card. On a captured lord that
+  is one more: "Cannot recruit prisoner heroes". Ctrl plus Period opens the hero's page.
 
 ## The character sheet
 

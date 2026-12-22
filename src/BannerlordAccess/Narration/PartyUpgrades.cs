@@ -70,10 +70,7 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
-            int current = PreviewOf(row);
-            int next = current < 0
-                ? (direction > 0 ? 0 : targets.Count - 1)
-                : ((current + direction) % targets.Count + targets.Count) % targets.Count;
+            int next = Beside(PreviewOf(row), direction, targets.Count);
             Previews.Remove(row);
             Previews.Add(row, new[] { next });
 
@@ -84,6 +81,15 @@ namespace BannerlordAccess.Narration
                 : ", not available";
             return $"Path {next + 1} of {targets.Count}: {name}{availability}";
         }
+
+        /// <summary>
+        /// The place that a press of Left or Right comes to: round again at both ends, and from
+        /// no place, which is below nought, to the first one or the last. A hero's card goes the
+        /// same way.
+        /// </summary>
+        internal static int Beside(int place, int direction, int count) => place < 0
+            ? (direction > 0 ? 0 : count - 1)
+            : ((place + direction) % count + count) % count;
 
         /// <summary>
         /// U on a party row: recruit from a prisoner stack, or upgrade along a single path;

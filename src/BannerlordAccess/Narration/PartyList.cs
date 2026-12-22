@@ -11,7 +11,9 @@ namespace BannerlordAccess.Narration
     /// the name that the screen writes over it (round 158). Space moves one member of the focused
     /// stack to the other side via the row's own ExecuteTransferSingle — the post-battle
     /// "take prisoners and rescued troops" flow — where the row shows its transfer arrow, and
-    /// says "No action here." where it does not. It says what was moved (round 147). Rows carry
+    /// says "No action here." where it does not. It says what was moved (round 147). Left, Right
+    /// and U are a troop's upgrade paths (<see cref="PartyUpgrades"/>), and on a hero's row what
+    /// the card offers there (<see cref="PartyHeroCard"/>, round 159). Rows carry
     /// their upgrade targets by name and prisoners their real readiness counter (field round 59):
     /// the game's IsRecruitablePrisoner only means "is a prisoner stack" — actual readiness is
     /// IsTroopRecruitable + NumOfRecruitablePrisoners (decompile-verified v1.4.8).
@@ -54,10 +56,13 @@ namespace BannerlordAccess.Narration
 
         private readonly object _viewModel;
 
+        private readonly PartyHeroCard _card;
+
         internal PartyList(object viewModel, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
+            _card = new PartyHeroCard(viewModel, log);
         }
 
         /// <summary>The rows, made anew from the screen at each read: the rosters that it shows now.</summary>
@@ -179,13 +184,15 @@ namespace BannerlordAccess.Narration
                 // Left/Right PREVIEW the troop's upgrade paths without committing
                 // (round 63, user design — the old immediate upgrade made
                 // comparing paths impossible). U commits to the previewed path.
-                adjust: direction => PartyUpgrades.Preview(troop, direction, Log),
+                // A hero has no such paths: there it is what the card offers (round 159).
+                adjust: direction => _card.HasButtons(troop) ? _card.Step(troop, direction) : PartyUpgrades.Preview(troop, direction, Log),
                 activateForResult: () =>
                 {
                     int moved = Gone(StillThere, () => Run(troop, "ExecuteTransferSingle"));
                     return MoveWords.Did("Moved", moved, Text(troop, "Name"), onlyOne: Is(troop, "IsHero"));
                 },
-                alternate: () => PartyUpgrades.UpgradeOrRecruit(troop, StillThere, Log),
+                alternate: () => _card.HasButtons(troop) ? _card.Press(troop) : PartyUpgrades.UpgradeOrRecruit(troop, StillThere, Log),
+                focus: _card.StartOver,
                 item: () => troop,
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main

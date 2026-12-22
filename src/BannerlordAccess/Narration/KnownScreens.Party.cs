@@ -3,7 +3,8 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The party screen: four rosters, transfers, upgrade previews, and prisoner recruitment.
+    /// The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, and
+    /// what a hero's card offers.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -11,7 +12,7 @@ namespace BannerlordAccess.Narration
         internal static ListSource CreatePartyRosterSource(object viewModel, LogService log) =>
             PanelRow.ToSource(new PartyList(viewModel, log).BuildRows);
 
-        /// <summary>The party screen: four rosters, transfers, upgrade previews, and prisoner recruitment.</summary>
+        /// <summary>The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, and what a hero's card offers.</summary>
         private static void RegisterParty(ScreenDescriptorRegistry registry)
         {
             // The party screen (movie 'PartyScreen'): troop and prisoner management,
@@ -20,7 +21,9 @@ namespace BannerlordAccess.Narration
             // writes over it (round 158); Space moves one of the focused stack across,
             // five with Shift and all of it with Ctrl. U upgrades one of the focused
             // troop (or recruits a recruitable prisoner), with the same two modifiers;
-            // Period reads the upgrade paths.
+            // Period reads the upgrade paths. On a hero's row Left, Right and U are the
+            // card's buttons, Talk and Execute Prisoner, and Period reads their tooltips
+            // (round 159).
             // Enter (Done) and Escape (Cancel) stay native — the leave-behind
             // confirmation dialog already narrates.
             registry.Register(
@@ -31,14 +34,14 @@ namespace BannerlordAccess.Narration
                     DynamicAttachHint = (viewModel, log) =>
                         (new PartyList(viewModel, log).OtherSide() is { Length: > 0 } side ? $"{side}. " : string.Empty)
                         + "Up and down browse all rosters. Space moves one to the other side. "
-                        + "Left and Right preview a troop's upgrade paths, U upgrades along the "
-                        + "previewed path, or recruits one prisoner when the row says "
-                        + "recruitable now. Period reads upgrade costs, "
-                        + "Ctrl and Period opens the previewed troop's encyclopedia page. "
+                        + "Left and Right go through a troop's upgrade paths or what you can do "
+                        + "with a hero, U does the one you heard, or recruits one prisoner when "
+                        + "the row says recruitable now. Period reads details, "
+                        + "Ctrl and Period opens the encyclopedia page. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
                     ItemEncyclopediaLink = PartyUpgrades.EncyclopediaLink,
-                    ItemInspect = PartyUpgrades.Costs,
+                    ItemInspect = (row, log) => PartyHeroCard.Hints(row, log) ?? PartyUpgrades.Costs(row, log),
                     SuppressEnterActivation = true,
                     CtrlSpaceMovesTheStack = true,
                     BulkMoves = PartyList.BulkMoves,

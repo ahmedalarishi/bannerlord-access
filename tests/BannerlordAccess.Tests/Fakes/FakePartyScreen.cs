@@ -1,0 +1,472 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BannerlordAccess.Tests.Fakes
+{
+    /// <summary>
+    /// The party screen as the game keeps it (PartyVM and its parts, read from the game's code,
+    /// v1.5.7): four lists, what moves, upgrades and recruits between them, and the one card
+    /// that a hero's buttons act on. Shared by the tests of the list and of a hero's card.
+    /// </summary>
+    [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM")]
+    internal sealed class FakePartyScreen
+    {
+        private FakePartyRow? _currentCharacter;
+
+        public FakePartyLogic PartyScreenLogic { get; } = new FakePartyLogic();
+
+        /// <summary>
+        /// What the screen writes over the other side: the party's name, or else what the
+        /// opener calls it, or else "Dismiss" (PartyVM.InitializeStaticInformation, read
+        /// from the game's code, v1.5.7).
+        /// </summary>
+        public string OtherPartyNameLbl { get; set; } = "Dismiss";
+
+        public string TroopsLabel { get; set; } = "Troops";
+
+        public string PrisonersLabel { get; set; } = "Prisoners";
+
+        /// <summary>Whether the screen shows the lists of troops now: not where only prisoners are handled.</summary>
+        public bool AreMembersRelevantOnCurrentMode { get; set; } = true;
+
+        /// <summary>Whether the screen shows the lists of prisoners now: not where only troops are handled.</summary>
+        public bool ArePrisonersRelevantOnCurrentMode { get; set; } = true;
+
+        public List<FakePartyRow> OtherPartyTroops { get; } = new List<FakePartyRow>();
+
+        public List<FakePartyRow> OtherPartyPrisoners { get; } = new List<FakePartyRow>();
+
+        public List<FakePartyRow> MainPartyTroops { get; } = new List<FakePartyRow>();
+
+        public List<FakePartyRow> MainPartyPrisoners { get; } = new List<FakePartyRow>();
+
+        public bool IsDoneDisabled { get; set; }
+
+        public string DoneLbl => "Done";
+
+        public FakeHint DoneHint { get; } = new FakeHint();
+
+        /// <summary>The screen's own two popups, for upgrading and for recruiting prisoners, close on Enter themselves.</summary>
+        public bool IsAnyPopUpOpen { get; set; }
+
+        /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
+        [OnlyInTheFake]
+        public int AtOnce { get; set; } = 1;
+
+        /// <summary>
+        /// As the game upgrades or recruits some of a troop: the row has fewer then, and the
+        /// last ones take it out of its list, with its old number still on it
+        /// (PartyVM.UpgradeTroop and RecruitTroop, read from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public void TakeOut(FakePartyRow row, int ready)
+        {
+            int going = Math.Min(AtOnce, ready);
+            if (going < row.Number)
+            {
+                row.Number -= going;
+                return;
+            }
+
+            MainPartyTroops.Remove(row);
+            MainPartyPrisoners.Remove(row);
+        }
+
+        /// <summary>
+        /// As the game moves some of a troop: the other side's row gets as many more, or a new
+        /// row opens at the end of that list, and a row left with none goes at once (TransferTroop
+        /// and ExecuteRemoveZeroCounts of PartyVM, read from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public void Move(FakePartyRow row) => Move(row, AtOnce);
+
+        private void Move(FakePartyRow row, int most)
+        {
+            (List<FakePartyRow> from, List<FakePartyRow> to) = new[]
+            {
+                (OtherPartyTroops, MainPartyTroops),
+                (MainPartyTroops, OtherPartyTroops),
+                (OtherPartyPrisoners, MainPartyPrisoners),
+                (MainPartyPrisoners, OtherPartyPrisoners),
+            }.Single(way => way.Item1.Contains(row));
+            FakePartyRow? there = to.Find(other => other.StringId == row.StringId);
+            if (there == null)
+            {
+                there = new FakePartyRow(row.Name, 0) { Screen = this };
+                to.Add(there);
+            }
+
+            int going = Math.Min(most, row.Number);
+            there.Number += going;
+            row.Number -= going;
+            from.RemoveAll(left => left.Number == 0);
+        }
+
+        // The screen's four buttons that move everybody, and Q, E, A and D.
+        public void ExecuteTransferAllOtherTroops() =>
+            MoveAll(OtherPartyTroops, MainPartyTroops, PartyScreenLogic.RightPartyMembersSizeLimit);
+
+        public void ExecuteTransferAllMainTroops() =>
+            MoveAll(MainPartyTroops, OtherPartyTroops, PartyScreenLogic.LeftPartyMembersSizeLimit);
+
+        public void ExecuteTransferAllOtherPrisoners() =>
+            MoveAll(OtherPartyPrisoners, MainPartyPrisoners, PartyScreenLogic.RightPartyPrisonersSizeLimit);
+
+        public void ExecuteTransferAllMainPrisoners() =>
+            MoveAll(MainPartyPrisoners, OtherPartyPrisoners, PartyScreenLogic.LeftPartyPrisonersSizeLimit);
+
+        /// <summary>
+        /// As the game moves everybody: those that may go and are not locked, as many as the
+        /// other side has room for, and all of them where it has no room left or no limit
+        /// (PartyScreenLogic.TransferAllTroops, read from the game's code, v1.5.7).
+        /// </summary>
+        private void MoveAll(List<FakePartyRow> from, List<FakePartyRow> to, int limit)
+        {
+            int room = limit - to.Sum(row => row.Number);
+            if (room <= 0)
+            {
+                room = from.Sum(row => row.Number);
+            }
+
+            foreach (FakePartyRow row in from.Where(row => row.IsTroopTransferrable && !row.IsLocked).ToList())
+            {
+                int going = Math.Min(room, row.Number);
+                Move(row, going);
+                room -= going;
+            }
+        }
+
+        // ---- a hero's card ----
+
+        /// <summary>What the game calls its Talk button. No part of the screen shows the word but the button's tooltip.</summary>
+        public string TalkLbl { get; set; } = "Talk";
+
+        /// <summary>
+        /// Whose card was clicked last. Both buttons of a hero's card act on this one, whichever
+        /// row they stand on. The game looks anew whether you may talk to them as it changes
+        /// (its setter and RefreshCurrentCharacterInformation, read from the game's code, v1.5.7).
+        /// </summary>
+        public FakePartyRow? CurrentCharacter
+        {
+            get => _currentCharacter;
+            set
+            {
+                if (value != null && _currentCharacter != value)
+                {
+                    _currentCharacter = value;
+                    value.UpdateTalkable();
+                }
+            }
+        }
+
+        /// <summary>A click on a card: it opens, and the open one closes. Either way it is the current one.</summary>
+        public void ExecuteSelectCharacterTuple(FakePartyRow troop)
+        {
+            bool closes = troop.IsSelected;
+            foreach (FakePartyRow row in OtherPartyTroops.Concat(OtherPartyPrisoners).Concat(MainPartyTroops).Concat(MainPartyPrisoners))
+            {
+                row.IsSelected = !closes && row == troop;
+            }
+
+            CurrentCharacter = troop;
+        }
+
+        /// <summary>
+        /// False where a click on one of these cards goes to another screen: the game keeps one
+        /// answer to it for all of them, and the party screen made last has it
+        /// (PartyCharacterVM.SetSelected, read from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public bool AnswersItsCards { get; set; } = true;
+
+        /// <summary>Whom the game opened a talk with, in order.</summary>
+        [OnlyInTheFake]
+        public List<FakePartyRow> TalkedTo { get; } = new List<FakePartyRow>();
+
+        /// <summary>The game breaks a talk off with an error.</summary>
+        [OnlyInTheFake]
+        public bool TalksFail { get; set; }
+
+        /// <summary>As the game's: the talk is with the current one, and nobody asks here whether the button was grey.</summary>
+        public void ExecuteTalk()
+        {
+            if (TalksFail)
+            {
+                throw new InvalidOperationException("The talk could not be opened.");
+            }
+
+            TalkedTo.Add(CurrentCharacter!);
+        }
+
+        /// <summary>Whom the question before an execution names, while it is up.</summary>
+        [OnlyInTheFake]
+        public FakePartyRow? AskedAbout { get; set; }
+
+        /// <summary>Who was executed, in order.</summary>
+        [OnlyInTheFake]
+        public List<FakePartyRow> Executed { get; } = new List<FakePartyRow>();
+
+        /// <summary>The player says "Execute Him": the question goes, and the deed follows.</summary>
+        [OnlyInTheFake]
+        public void AnswerTheQuestionWithYes()
+        {
+            AskedAbout = null;
+            ExecuteExecution();
+        }
+
+        /// <summary>
+        /// As the game's: whoever is the current one is executed, whomever the question named.
+        /// Their row leaves the list, and the first prisoner left is the current one then
+        /// (PartyVM.ExecuteExecution and ExecuteTroop, read from the game's code, v1.5.7).
+        /// </summary>
+        public void ExecuteExecution()
+        {
+            FakePartyRow current = CurrentCharacter!;
+            if (current.IsExecutable)
+            {
+                Executed.Add(current);
+                MainPartyPrisoners.Remove(current);
+                CurrentCharacter = MainPartyPrisoners.FirstOrDefault() ?? MainPartyTroops.FirstOrDefault();
+            }
+        }
+
+        /// <summary>A companion of yours, in your party.</summary>
+        [OnlyInTheFake]
+        public FakePartyRow AddCompanion(string name) => AddHero(name, MainPartyTroops, isPrisoner: false);
+
+        /// <summary>A lord you hold captive, on the screen opened from the map: there the game lets you execute one.</summary>
+        [OnlyInTheFake]
+        public FakePartyRow AddCapturedLord(string name) => AddHero(name, MainPartyPrisoners, isPrisoner: true);
+
+        private FakePartyRow AddHero(string name, List<FakePartyRow> list, bool isPrisoner)
+        {
+            var hero = new FakePartyRow(name, 1)
+            {
+                IsHero = true,
+                IsPrisoner = isPrisoner,
+                IsPrisonerOfPlayer = isPrisoner,
+                IsHeroPrisonerOfPlayer = isPrisoner,
+                IsExecutable = isPrisoner,
+                IsTalkableCharacter = true,
+                Screen = this,
+            };
+            hero.UpdateTalkable();
+            list.Add(hero);
+            return hero;
+        }
+    }
+
+    /// <summary>The room in each list; none said where it is zero. And whose the other side is.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Party.PartyScreenLogic")]
+    internal sealed class FakePartyLogic
+    {
+        /// <summary>The party on the other side; none where the screen was opened without one.</summary>
+        public object? LeftOwnerParty { get; set; }
+
+        /// <summary>What the opener of the screen calls the other side; empty or none where it says nothing.</summary>
+        public FakeTextObject? LeftPartyName { get; set; }
+
+        public int LeftPartyMembersSizeLimit { get; set; }
+
+        public int LeftPartyPrisonersSizeLimit { get; set; }
+
+        public int RightPartyMembersSizeLimit { get; set; }
+
+        public int RightPartyPrisonersSizeLimit { get; set; }
+
+        /// <summary>The game's word for its execute button, in the language of its texts.</summary>
+        [OnlyInTheFake]
+        public string ExecuteWords { get; set; } = "Execute Prisoner";
+
+        /// <summary>The words over the execute button: what it does, or that it cannot be done now.</summary>
+        public string GetExecutableReasonString(FakeCharacter character, bool isExecutable) =>
+            isExecutable ? ExecuteWords : "Cannot execute hero right now";
+    }
+
+    /// <summary>
+    /// A row of the party screen, as the game's PartyCharacterVM. Its transfer arrow shows
+    /// only while IsTroopTransferrable is set (the PartyTroopTuple prefab, game version
+    /// 1.5.7): not on the main hero's row.
+    /// </summary>
+    [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyCharacterVM")]
+    internal sealed class FakePartyRow
+    {
+        public FakePartyRow(string name, int number)
+        {
+            Name = name;
+            Number = number;
+            StringId = name.ToLowerInvariant().Replace(' ', '_');
+            Character = new FakeCharacter(name);
+            ExecutePrisonerHint = new FakeBasicTooltip(
+                () => Screen!.PartyScreenLogic.GetExecutableReasonString(Character, IsExecutable));
+        }
+
+        public string Name { get; }
+
+        public FakeCharacter Character { get; }
+
+        /// <summary>The game's own id of the troop, of which a list has one row (PartyCharacterVM.StringId).</summary>
+        public string StringId { get; }
+
+        public int Number { get; set; }
+
+        public int WoundedCount { get; set; }
+
+        /// <summary>The lock the player has put on the row: the keys that move everybody leave it where it is.</summary>
+        public bool IsLocked { get; set; }
+
+        public bool IsHero { get; set; }
+
+        public bool IsHeroWounded { get; set; }
+
+        public bool IsPrisoner { get; set; }
+
+        public int NumOfReadyToUpgradeTroops { get; set; }
+
+        public bool IsRecruitablePrisoner { get; set; }
+
+        public bool IsTroopRecruitable { get; set; }
+
+        public int NumOfRecruitablePrisoners { get; set; }
+
+        public List<FakeUpgradeTarget> Upgrades { get; } = new List<FakeUpgradeTarget>();
+
+        public bool IsTroopTransferrable { get; set; } = true;
+
+        [OnlyInTheFake]
+        public int Recruited { get; private set; }
+
+        [OnlyInTheFake]
+        public int Transferred { get; private set; }
+
+        /// <summary>The screen between whose lists the troop moves; without it a transfer is only counted.</summary>
+        [OnlyInTheFake]
+        public FakePartyScreen? Screen { get; set; }
+
+        public void ExecuteRecruitTroop()
+        {
+            // Mirrors the real VM: self-guarded on the game's readiness flag.
+            if (IsTroopRecruitable)
+            {
+                Recruited++;
+                Screen?.TakeOut(this, NumOfRecruitablePrisoners);
+            }
+        }
+
+        public void ExecuteTransferSingle()
+        {
+            Transferred++;
+            Screen?.Move(this);
+        }
+
+        // ---- the card, which a click on the row opens ----
+
+        /// <summary>The card is open.</summary>
+        public bool IsSelected { get; set; }
+
+        /// <summary>The card has a Talk button: a hero of yours or a captured one, and not you.</summary>
+        public bool IsTalkableCharacter { get; set; }
+
+        public bool CanTalk { get; set; }
+
+        /// <summary>The word "Talk", or why not.</summary>
+        public FakeHint TalkHint { get; } = new FakeHint();
+
+        /// <summary>The card has a button that recruits a prisoner, for a hero as well: grey there, always.</summary>
+        public bool IsPrisonerOfPlayer { get; set; }
+
+        public FakeBasicTooltip RecruitPrisonerHint { get; } = new FakeBasicTooltip(() => "Cannot recruit prisoner heroes");
+
+        /// <summary>The card has a button that executes a lord.</summary>
+        public bool IsHeroPrisonerOfPlayer { get; set; }
+
+        public bool IsExecutable { get; set; }
+
+        public FakeBasicTooltip ExecutePrisonerHint { get; }
+
+        /// <summary>Why the game lets you talk to nobody here now; none where it does.</summary>
+        [OnlyInTheFake]
+        public string? NoTalkBecause { get; set; }
+
+        /// <summary>As the game's: looked up as the row is made, and anew as its card comes up.</summary>
+        public void UpdateTalkable()
+        {
+            CanTalk = IsTalkableCharacter && NoTalkBecause == null;
+            TalkHint.HintText = IsTalkableCharacter ? NoTalkBecause ?? Screen!.TalkLbl : string.Empty;
+        }
+
+        /// <summary>A click on the row.</summary>
+        public void ExecuteSetSelected()
+        {
+            if (Screen!.AnswersItsCards)
+            {
+                Screen.ExecuteSelectCharacterTuple(this);
+            }
+        }
+
+        /// <summary>As the game's: the row hands the press on, and does not say whose it is.</summary>
+        public void ExecuteTalk() => Screen!.ExecuteTalk();
+
+        /// <summary>As the game's: it executes nobody. It asks, and names this row's hero.</summary>
+        public void ExecuteExecuteTroop()
+        {
+            if (IsExecutable)
+            {
+                Screen!.AskedAbout = this;
+            }
+        }
+    }
+
+    [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.UpgradeTargetVM")]
+    internal sealed class FakeUpgradeTarget
+    {
+#pragma warning disable IDE0052 // read via the reflection field fallback, like the game's private field
+        private readonly FakeCharacter _upgradeTarget;
+#pragma warning restore IDE0052
+
+        public FakeUpgradeTarget(string targetName)
+        {
+            _upgradeTarget = new FakeCharacter(targetName);
+        }
+
+        public bool IsAvailable { get; set; } = true;
+
+        /// <summary>The gold or the horse for it is missing, though the troop has the experience.</summary>
+        public bool IsInsufficient { get; set; }
+
+        public object? Hint { get; set; }
+
+        /// <summary>The row the path belongs to, which loses those that go along it.</summary>
+        [OnlyInTheFake]
+        public FakePartyRow? Of { get; set; }
+
+        [OnlyInTheFake]
+        public int Upgraded { get; private set; }
+
+        /// <summary>As the game's: without the experience, the gold or the horse a press does nothing, and says nothing.</summary>
+        public void ExecuteUpgrade()
+        {
+            if (IsAvailable && !IsInsufficient)
+            {
+                Upgraded++;
+                Of?.Screen?.TakeOut(Of, Of.NumOfReadyToUpgradeTroops);
+            }
+        }
+    }
+
+    /// <summary>A troop as the game's CharacterObject: its name is the game's own kind of text.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.CharacterObject")]
+    internal sealed class FakeCharacter
+    {
+        public FakeCharacter(string name)
+        {
+            Name = new FakeTextObject(name);
+            EncyclopediaLink = "Page of " + name;
+        }
+
+        public FakeTextObject Name { get; }
+
+        public string EncyclopediaLink { get; }
+    }
+}
