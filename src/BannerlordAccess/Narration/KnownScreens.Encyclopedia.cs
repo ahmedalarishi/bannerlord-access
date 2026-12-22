@@ -13,27 +13,30 @@ namespace BannerlordAccess.Narration
         /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
         /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
         /// StatText), "skill" (SkillId camel-split + SkillValue), "trait" (TraitId +
-        /// Value), "text" (a plain Text row). Scalar sections hold one nested VM (a
-        /// hero's faction, a settlement's owner) and read as "Label: text". Everything
+        /// Value), "text" (a plain Text row), "sentence" (a link that the page names in a whole
+        /// sentence of its own, which is the title then). Scalar sections hold one nested VM (a
+        /// hero's faction, a settlement's owner) and read as "Title: text". The title is the one
+        /// that the screen writes over the section, read from the page (round 158); the label is
+        /// the mod's, for a section without a title and for a title that is missing. Everything
         /// re-reads live.
         /// </summary>
         internal static ListSource CreateEncyclopediaPageSource(
             object viewModel,
             Services.LogService log,
-            (string Label, string Path, string Shape, bool Scalar)[] sections)
+            (string Label, string? Title, string Path, string Shape, bool Scalar)[] sections)
         {
             // Section: the first row of a LIST section (family, members, fiefs), where
             // the heading key stops; a single labelled fact (Leader: X) is not one.
-            List<(object Item, string Label, string Shape, bool First, bool Section)> Flatten()
+            List<(object Item, string Label, string? Title, string Shape, bool First, bool Section)> Flatten()
             {
-                var flat = new List<(object, string, string, bool, bool)>
+                var flat = new List<(object, string, string?, string, bool, bool)>
                 {
                     // The bar's bookmark toggle as a page row (round 68): every page VM
                     // carries IsBookmarked/BookmarkHint/ExecuteSwitchBookmarkedState
                     // (EncyclopediaPageVM, decompile-verified; the game persists it).
-                    (viewModel, "Bookmark", "bookmark", false, false),
+                    (viewModel, "Bookmark", null, "bookmark", false, false),
                 };
-                foreach ((string label, string path, string shape, bool scalar) in sections)
+                foreach ((string label, string? title, string path, string shape, bool scalar) in sections)
                 {
                     if (shape == "upgrade" || shape == "upgradefrom")
                     {
@@ -42,7 +45,7 @@ namespace BannerlordAccess.Narration
                         bool firstTree = true;
                         foreach (object node in TroopTreeNeighbours(viewModel, path, shape == "upgrade", log))
                         {
-                            flat.Add((node, label, shape, firstTree, firstTree));
+                            flat.Add((node, label, title, shape, firstTree, firstTree));
                             firstTree = false;
                         }
 
@@ -57,7 +60,7 @@ namespace BannerlordAccess.Narration
 
                     if (scalar)
                     {
-                        flat.Add((value, label, shape, true, false));
+                        flat.Add((value, label, title, shape, true, false));
                         continue;
                     }
 
@@ -74,7 +77,7 @@ namespace BannerlordAccess.Narration
                             continue;
                         }
 
-                        flat.Add((item, label, shape, first, first));
+                        flat.Add((item, label, title, shape, first, first));
                         first = false;
                     }
                 }
@@ -82,8 +85,17 @@ namespace BannerlordAccess.Narration
                 return flat;
             }
 
-            string TextFor((object Item, string Label, string Shape, bool First, bool Section) entry)
+            string TextFor((object Item, string Label, string? Title, string Shape, bool First, bool Section) entry)
             {
+                string? title = entry.First && entry.Title != null
+                    ? ReflectionAccess.ReadProperty<string>(viewModel, entry.Title, log)
+                    : null;
+                bool hasTitle = !string.IsNullOrWhiteSpace(title);
+                if (hasTitle && entry.Shape == "sentence")
+                {
+                    return title!;
+                }
+
                 string text;
                 switch (entry.Shape)
                 {
@@ -191,7 +203,7 @@ namespace BannerlordAccess.Narration
                         break;
                 }
 
-                return entry.First ? $"{entry.Label}: {text}" : text;
+                return entry.First ? Services.LabelValue.Join(hasTitle ? title : entry.Label, text) : text;
             }
 
             return new ListSource(
@@ -219,7 +231,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     var entry = flat[index];
-                    if (entry.Shape == "link" || entry.Shape == "familylink")
+                    if (entry.Shape == "link" || entry.Shape == "familylink" || entry.Shape == "sentence")
                     {
                         // Opens that entity's page; the movie swap announces it.
                         ReflectionAccess.InvokeParameterlessMethod(entry.Item, "ExecuteLink", log);
@@ -363,67 +375,72 @@ namespace BannerlordAccess.Narration
             RereadWithoutHint = true,
         };
 
-        private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
+        // The parts of each page: the mod's own label, the property of the page with the title
+        // that the screen writes over the part, null where it writes none; the part's property,
+        // how its rows read, and whether it is one thing or a list. The pages' view models and
+        // their prefabs, read from the game's code, v1.5.7.
+        private static readonly (string, string?, string, string, bool)[] EncyclopediaHeroSections =
         {
-            ("Stats", "Stats", "pair", false),
+            ("Stats", "InfoText", "Stats", "pair", false),
             // Both lists exist on the page VM (verified v1.4.8) and stay empty for
             // unmet heroes — the game itself withholds them (round 31).
-            ("Traits", "Traits", "trait", false),
-            ("Skills", "Skills", "skill", false),
-            ("Faction", "Faction", "link", true),
-            ("Mentor", "Master", "link", true),
-            ("Family", "Family", "familylink", false),
-            ("Companions", "Companions", "link", false),
-            ("Allies", "Allies", "link", false),
-            ("More allies", "AdditionalAllies", "link", false),
-            ("Enemies", "Enemies", "link", false),
-            ("More enemies", "AdditionalEnemies", "link", false),
-            ("Settlements", "Settlements", "link", false),
-            ("History", "History", "history", false),
+            ("Traits", "TraitsText", "Traits", "trait", false),
+            ("Skills", "SkillsText", "Skills", "skill", false),
+            ("Faction", "ClanText", "Faction", "link", true),
+            ("Mentor", null, "Master", "link", true),
+            ("Family", "FamilyText", "Family", "familylink", false),
+            ("Companions", "CompanionsText", "Companions", "link", false),
+            ("Allies", "AlliesText", "Allies", "link", false),
+            // Those past the thirteenth: the screen counts them, "+4", and names them on hover.
+            ("More friends", null, "AdditionalAllies", "link", false),
+            ("Enemies", "EnemiesText", "Enemies", "link", false),
+            ("More enemies", null, "AdditionalEnemies", "link", false),
+            ("Settlements", "SettlementsText", "Settlements", "link", false),
+            ("History", null, "History", "history", false),
         };
 
-        private static readonly (string, string, string, bool)[] EncyclopediaClanSections =
+        private static readonly (string, string?, string, string, bool)[] EncyclopediaClanSections =
         {
-            ("Clan facts", "ClanInfo", "pair", false),
-            ("Leader", "Leader", "link", true),
-            ("Kingdom", "ParentKingdom", "link", true),
-            ("Members", "Members", "link", false),
-            ("Fiefs", "Settlements", "link", false),
-            ("At war with", "Enemies", "link", false),
-            ("History", "History", "history", false),
+            ("Clan facts", "InfoText", "ClanInfo", "pair", false),
+            ("Leader", "LeaderText", "Leader", "link", true),
+            ("Kingdom", "PartOfText", "ParentKingdom", "link", true),
+            ("Members", "MembersText", "Members", "link", false),
+            ("Fiefs", "SettlementsText", "Settlements", "link", false),
+            ("At war with", "EnemiesText", "Enemies", "link", false),
+            ("History", null, "History", "history", false),
         };
 
-        private static readonly (string, string, string, bool)[] EncyclopediaKingdomSections =
+        private static readonly (string, string?, string, string, bool)[] EncyclopediaKingdomSections =
         {
-            ("Leader", "Leader", "link", true),
-            ("Clans", "Clans", "link", false),
-            ("At war with", "Enemies", "link", false),
-            ("Alliances", "Alliances", "link", false),
-            ("Trade agreements", "TradeAgreements", "link", false),
-            ("Settlements", "Settlements", "link", false),
-            ("History", "History", "history", false),
+            ("Leader", "LeaderText", "Leader", "link", true),
+            ("Clans", "ClansText", "Clans", "link", false),
+            ("At war with", "EnemiesText", "Enemies", "link", false),
+            ("Alliances", "AlliancesText", "Alliances", "link", false),
+            ("Trade agreements", "TradeAgreementsText", "TradeAgreements", "link", false),
+            ("Settlements", "SettlementsText", "Settlements", "link", false),
+            ("History", null, "History", "history", false),
         };
 
-        private static readonly (string, string, string, bool)[] EncyclopediaUnitSections =
+        private static readonly (string, string?, string, string, bool)[] EncyclopediaUnitSections =
         {
             // PropertiesList rows arrive pre-formatted (tier, formation class...);
             // Skills is the troop's skill grid (both verified v1.4.8); the troop tree's
             // neighbours since round 87. The equipment-set selector remains future work.
-            ("Facts", "PropertiesList", "text", false),
-            ("Skills", "Skills", "skill", false),
-            ("Upgrades to", "Tree", "upgrade", false),
-            ("Upgrades from", "Tree", "upgradefrom", false),
+            ("Facts", null, "PropertiesList", "text", false),
+            ("Skills", null, "Skills", "skill", false),
+            ("Upgrades to", null, "Tree", "upgrade", false),
+            ("Upgrades from", null, "Tree", "upgradefrom", false),
         };
 
-        private static readonly (string, string, string, bool)[] EncyclopediaSettlementSections =
+        private static readonly (string, string?, string, string, bool)[] EncyclopediaSettlementSections =
         {
-            ("Owner", "Owner", "link", true),
-            ("Bound to", "BoundSettlement", "link", true),
-            ("Facts", "LeftSideProperties", "stat", false),
-            ("More facts", "RightSideProperties", "stat", false),
-            ("Notables", "NotableCharacters", "link", false),
-            ("Villages", "Settlements", "link", false),
-            ("History", "History", "history", false),
+            ("Owner", "OwnerText", "Owner", "link", true),
+            ("Bound to", "BoundSettlementText", "BoundSettlement", "sentence", true),
+            ("Facts", null, "LeftSideProperties", "stat", false),
+            ("More facts", null, "RightSideProperties", "stat", false),
+            ("Notables", "NotableCharactersText", "NotableCharacters", "link", false),
+            ("Villages", "SettlementsText", "Settlements", "link", false),
+            ("History", null, "History", "history", false),
         };
 
         /// <summary>The encyclopedia: home, lists, detail pages as walkable lists, bookmarks, Left-goes-back, and search.</summary>

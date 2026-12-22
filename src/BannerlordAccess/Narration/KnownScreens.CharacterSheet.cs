@@ -211,6 +211,13 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            // A part's title as the screen writes it; the mod's own word where the screen gives none.
+            string Title(string property, string modsWord)
+            {
+                string? title = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
+                return string.IsNullOrWhiteSpace(title) ? modsWord : title!;
+            }
+
             List<(string? FixedText, object? Item, string Kind)> Flatten()
             {
                 var flat = new List<(string?, object?, string)>();
@@ -317,15 +324,14 @@ namespace BannerlordAccess.Narration
                     flat.Add((null, attribute, "attribute"));
                 }
 
-                string skillsHeader = ReflectionAccess.ReadProperty<string>(viewModel, "SkillsText", log)
-                    ?? "Skills";
-                flat.Add((string.IsNullOrWhiteSpace(skillsHeader) ? "Skills" : skillsHeader, null, "heading"));
+                flat.Add((Title("SkillsText", "Skills"), null, "heading"));
                 foreach (object skill in ItemsOf(hero, "Skills"))
                 {
                     flat.Add((null, skill, "skillRow"));
                 }
 
-                flat.Add(("Character", null, "heading"));
+                // Over the fief the hero governs and their role in the party (round 158).
+                flat.Add((Title("PartyRoleText", "Character"), null, "heading"));
                 foreach (object stat in ItemsOf(hero, "CharacterStats"))
                 {
                     string definition = ReflectionAccess.ReadProperty<string>(stat, "Definition", log)

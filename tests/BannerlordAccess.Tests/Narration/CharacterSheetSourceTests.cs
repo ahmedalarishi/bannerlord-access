@@ -30,6 +30,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public string SkillsText { get; set; } = "Skills";
 
+            /// <summary>The title over what the hero does in the party, and over the fief they govern.</summary>
+            public string? PartyRoleText { get; set; } = "Party Role";
+
             public FakeHint LevelHint { get; } = new FakeHint("Level");
         }
 
@@ -325,7 +328,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Skills",
                     "One Handed 45, focus 2, 1 perk to choose, can add focus",
                     "Riding 10, focus 0",
-                    "Character",
+                    "Party Role",
 
                     // A whole text in the definition, and no colon after it, confirmed by round 141's log: "Engineer".
                     "Surgeon",
@@ -334,6 +337,33 @@ namespace BannerlordAccess.Tests.Narration
                     "Mercy 1",
                 },
                 Rows(source));
+        }
+
+        /// <summary>
+        /// Round 158: the heading over the hero's role is the screen's, read as it stands, like the
+        /// one over the skills. The mod said "Character", which the screen has nowhere, and which
+        /// stands in where the game has no word.
+        /// </summary>
+        [Fact]
+        public void The_headings_over_the_skills_and_the_role_are_the_screens()
+        {
+            FakeSheet sheet = Polmarc().Sheet;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+            int skills = Array.IndexOf(Rows(source), "Skills");
+            int role = Array.IndexOf(Rows(source), "Party Role");
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(skills));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(role));
+
+            sheet.SkillsText = "Fertigkeiten";
+            sheet.PartyRoleText = "Rolle";
+            Assert.Equal("Fertigkeiten", source.TextAt(skills));
+            Assert.Equal("Rolle", source.TextAt(role));
+
+            foreach (string? missing in new[] { null, string.Empty })
+            {
+                sheet.PartyRoleText = missing;
+                Assert.Equal("Character", source.TextAt(role));
+            }
         }
 
         /// <summary>
