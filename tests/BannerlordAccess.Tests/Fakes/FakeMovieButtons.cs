@@ -19,7 +19,7 @@ namespace BannerlordAccess.Tests.Fakes
             return true;
         }
 
-        public bool CanBeClicked(string buttonId) => false;
+        public bool? CanBeClicked(string buttonId) => null;
 
         public bool Press(string buttonId) => false;
     }

@@ -59,6 +59,12 @@ namespace BannerlordAccess.Tests.Narration
                 ItemKindWord = ("NoSuchKind", kind => null),
                 EscapeClearsWhileProperty = "NoSuchEscapeFlag",
                 OverlayShownProperty = "NoSuchPanelFlag",
+                OverlayQuestion = new StoryNoticeQuestion(
+                    "NoSuchTitle",
+                    "NoSuchDescription",
+                    "NoSuchAnswer",
+                    "NoSuchPicture",
+                    new StoryNoticeQuestion.Button("AnId", "NoSuchButton", "NoSuchLabel", "NoSuchNote", "NoSuchPress", "NoSuchTooltip")),
                 DoneButton = new DoneButton
                 {
                     EnabledProperty = "NoSuchFlag",
@@ -92,7 +98,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchPanelFlag"));
             Assert.Contains(problems, p => p.Contains("NoSuchKind"));
             Assert.Contains(problems, p => p.Contains("NoSuchEscapeFlag"));
-            Assert.Equal(14, problems.Count);
+            foreach (string name in new[] { "Title", "Description", "Answer", "Picture", "Button", "Label", "Note", "Press", "Tooltip" })
+            {
+                Assert.Contains(problems, p => p.Contains($"'NoSuch{name}'"));
+            }
+
+            Assert.Equal(23, problems.Count);
         }
 
         /// <summary>
@@ -308,6 +319,22 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.DoneButton?.CoveredProperty, "Done button's popup", Missing);
             CheckPath(host, descriptor.DoneButton?.HintProperty, "Done button's hint", Missing);
             CheckPath(host, descriptor.DoneButton?.TextProperty, "Done button's text", Missing);
+            if (descriptor.OverlayQuestion is { } question)
+            {
+                CheckPath(host, question.TitleProperty, "question's title", Missing);
+                CheckPath(host, question.DescriptionProperty, "question's description", Missing);
+                CheckPath(host, question.AnsweredTitleProperty, "title after the answer", Missing);
+                CheckPath(host, question.PictureProperty, "question's picture", Missing);
+                foreach (StoryNoticeQuestion.Button button in question.Buttons)
+                {
+                    CheckPath(host, button.ShownProperty, "button's flag", Missing);
+                    CheckPath(host, button.LabelProperty, "button's text", Missing);
+                    CheckPath(host, button.NoteProperty, "button's note", Missing);
+                    CheckPath(host, button.TooltipProperty, "button's tooltip", Missing);
+                    CheckMethod(host, button.Method, "button's method", Missing);
+                }
+            }
+
             CheckMethod(host, descriptor.ActivateMethod, "activate method", Missing);
             CheckMethod(host, descriptor.OverlayActivateMethod, "overlay method", Missing);
             CheckMethod(host, descriptor.TabNextMethod, "tab method", Missing);

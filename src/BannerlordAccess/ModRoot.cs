@@ -864,8 +864,7 @@ namespace BannerlordAccess
             : _modOptions.IsOpen ? ScreenRefusals.TheOptionsAreOpen
             : _noticesList.IsOpen ? ScreenRefusals.TheNoticesAreOpen
             : _console.IsUp ? ScreenRefusals.TheConsoleIsOpen
-            : Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp
-            : null;
+            : Coordinator.StoryNoticeRefusal;
 
         /// <summary>The path beacon's three sounds, as the settings have them now: at the start, and at a change of one.</summary>
         private void UseBeaconSounds() => PathBeacon.UseSounds(

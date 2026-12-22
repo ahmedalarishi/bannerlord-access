@@ -18,6 +18,9 @@ namespace BannerlordAccess.Narration
         /// <summary>What Space says on a row whose value Left and Right change, where it does nothing itself.</summary>
         internal const string ArrowsChangeIt = "Left and Right change it.";
 
+        /// <summary>What Period says on a row of which there is no more to say.</summary>
+        internal const string NoDetails = "No details.";
+
         /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
         private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 

@@ -13,7 +13,8 @@ namespace BannerlordAccess.Input
     /// the game does with that key in docs/KEYS.md. Keys come through the reader, so every
     /// rule of this table runs under the offline tests. Where a text field of the game's has
     /// the keyboard, its own keys go first (round 150, TextBoxActions). While a story notice is
-    /// up it has the keyboard, and all of them rest but Enter and what only reads (round 158).
+    /// up it has the keyboard, and all of them rest but Enter, what only reads (round 158), and
+    /// where the notice has buttons the keys to those (round 159).
     /// </summary>
     internal sealed class NavigationHotkeys
     {
@@ -48,14 +49,14 @@ namespace BannerlordAccess.Input
         };
 
         /// <summary>
-        /// What goes on while a story notice is up (round 158): Enter, which closes it, and the
-        /// keys that only read. Every other key of the screens and of the map rests behind it,
-        /// whatever is there, and says so here for all of them: the map's own tables are told that
-        /// nothing of them reaches (<see cref="NarrationCoordinator.MapKeysReach"/>).
+        /// What goes on elsewhere while a story notice is up (round 158): Enter, which closes it,
+        /// and the map's keys that only read. Every other key of the screens and of the map rests
+        /// behind it, whatever is there, and says so here for all of them: the map's own tables are
+        /// told that nothing of them reaches (<see cref="NarrationCoordinator.MapKeysReach"/>).
         /// </summary>
         private static readonly KeyAction[] GoesOnUnderAStoryNotice =
         {
-            ScreenActions.Confirm, ScreenActions.Summary,
+            ScreenActions.Confirm,
             MapActions.DateAndTime, MapActions.Resources, MapActions.WhereYouAre, MapActions.Character,
         };
 
@@ -116,9 +117,19 @@ namespace BannerlordAccess.Input
                 _onTheMap.Add(action, coordinator.SayTheScreenRests);
             }
 
+            // The first line of a key answers it: these stand before the lines below, by which
+            // every key rests. On a notice that waits for no button these rest too, and the
+            // coordinator says so.
             _underAStoryNotice = new FirstPressed(keys)
             {
                 { ScreenActions.Summary, coordinator.ReadSummary },
+                { ScreenActions.NextRow, coordinator.NextButton },
+                { ScreenActions.PreviousRow, coordinator.PreviousButton },
+                { ScreenActions.ScreenText, coordinator.ReadTheNotice },
+                { ScreenActions.LastRow, coordinator.LastButton },
+                { ScreenActions.Details, coordinator.ReadTheButtonsDetails },
+                { ScreenActions.Activate, coordinator.NoteSpaceOnANotice },
+                { ScreenActions.Back, coordinator.NoteEscapeOnANotice },
             };
             foreach (KeyAction action in ScreenActions.All.Concat(MapActions.All).Except(GoesOnUnderAStoryNotice))
             {
@@ -219,7 +230,11 @@ namespace BannerlordAccess.Input
             // key below, the turn to the map's too.
             if (_coordinator.IsModalOverlayShowing)
             {
-                _underAStoryNotice.Act();
+                if (!ANoticesButtonIsPressed())
+                {
+                    _underAStoryNotice.Act();
+                }
+
                 return true;
             }
 
@@ -256,6 +271,11 @@ namespace BannerlordAccess.Input
 
             return false;
         }
+
+        /// <summary>Space and Escape press a story notice's button as they come up, on what they went down on. True where one of them did, or said why not.</summary>
+        private bool ANoticesButtonIsPressed() =>
+            (_keys.CameUp(ScreenActions.Activate) && _coordinator.NoteSpaceReleasedOnANotice())
+            || (_keys.CameUp(ScreenActions.Back) && _coordinator.NoteEscapeReleasedOnANotice());
 
         /// <summary>
         /// On a page of the encyclopedia the panel key opens its search, and elsewhere it goes

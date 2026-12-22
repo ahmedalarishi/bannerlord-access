@@ -795,6 +795,44 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(screen));
         }
 
+        /// <summary>
+        /// Round 159: the buttons of a story notice belong to an overlay that Enter closes, and
+        /// begin anew with each notice, which only the change of its flag tells. Escape has one of
+        /// them, and no two are found by the same Id.
+        /// </summary>
+        [Fact]
+        public void AQuestionWithButtonsNeedsAnOverlayThatEnterCloses_AndOneButtonForEscape()
+        {
+            StoryNoticeQuestion.Button Button(string id, bool isEscapes = false) =>
+                new StoryNoticeQuestion.Button(id, "IsButtonShown", "Label", "Note", "ExecuteProcess", isEscapes: isEscapes);
+            StoryNoticeQuestion Question(params StoryNoticeQuestion.Button[] buttons) =>
+                new StoryNoticeQuestion("Title", "Description", "AnsweredTitle", "Scene", buttons);
+            ScreenDescriptor Notice(StoryNoticeQuestion question, params string[] changes) => new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = changes,
+                OverlayComposer = (vm, log) => null,
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "ExecuteClose",
+                OverlayQuestion = question,
+            };
+            StoryNoticeQuestion sound = Question(Button("No", isEscapes: true), Button("Yes"));
+            Assert.Empty(Problems(Notice(sound, "IsShown")));
+
+            ScreenDescriptor screen = ListScreen();
+            screen.OverlayQuestion = sound;
+            var notModal = new ScreenDescriptor("Hint") { IsOverlay = true, OverlayComposer = (vm, log) => null, OverlayQuestion = sound };
+            Assert.Contains(Problems(screen), p => p.Contains("OverlayQuestion needs an overlay"));
+            Assert.Contains(Problems(notModal), p => p.Contains("OverlayQuestion needs an overlay"));
+            Assert.Contains(Problems(Notice(sound, "TitleText")), p => p.Contains("OverlayQuestion") && p.Contains("ReannounceOnPropertyChange"));
+            Assert.Contains(Problems(Notice(Question(), "IsShown")), p => p.Contains("OverlayQuestion needs a button"));
+            Assert.Contains(
+                Problems(Notice(Question(Button("No", isEscapes: true), Button("Yes", isEscapes: true)), "IsShown")), p => p.Contains("Escape"));
+            Assert.Contains(Problems(Notice(Question(Button("Yes"), Button("Yes")), "IsShown")), p => p.Contains("'Yes' twice"));
+            Assert.Contains(
+                Problems(new ScreenDescriptor("Bar") { CompanionName = "Bar", OverlayQuestion = sound }), p => p.Contains("CompanionName"));
+        }
+
         [Fact]
         public void QuietOnRepeatIsAnOverlayOption()
         {

@@ -7,7 +7,7 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Overlays and companions: floating narration that never enters the stack (hints, objectives, notices, news), the modal Enter, Ctrl+O review, and the silent companion ViewModels.
+    /// Overlays and companions: floating narration that never enters the stack (hints, objectives, notices, news), Ctrl+O review, and the silent companion ViewModels.
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
@@ -182,74 +182,16 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
-        /// <summary>
-        /// Enter pressed with no navigable context: a modal overlay (a full-screen story
-        /// notification demanding a click) that declares a modal flag and a dismiss method
-        /// gets activated. Returns true when one was.
-        /// </summary>
-        public bool TryActivateModalOverlay()
-        {
-            PurgeDeadContexts();
-            OverlayEntry? overlay = FindShowingModalOverlay();
-            if (overlay == null)
-            {
-                return false;
-            }
-
-            ScreenDescriptor descriptor = overlay.Descriptor;
-            if (ReflectionAccess.InvokeParameterlessMethod(overlay.ViewModel, descriptor.OverlayActivateMethod, _log))
-            {
-                _log.Info($"Modal overlay '{descriptor.ScreenName}' dismissed via Enter.");
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Is a modal overlay (a story notification waiting for its click) showing right now?
-        /// While it is, it has the keyboard (round 158), as in the game: the notice's layer takes
-        /// the focus, no other layer is given a key, and the state behind it stands still but for
-        /// one notice (GauntletSceneNotification.OnTick, ScreenManager.EarlyUpdate and
-        /// GameStateManager.OnTick, read from the game's code, v1.5.7). It is no screen, so what
-        /// asks who has the keyboard is told of it: <see cref="MapKeysReach"/>,
-        /// <see cref="TimeKeysReach"/> and <see cref="HasFocusedNavigation"/>, and the screens'
-        /// own key table (NavigationHotkeys), which says why the keys rest.
-        /// </summary>
-        public bool IsModalOverlayShowing
-        {
-            get
-            {
-                PurgeDeadContexts();
-                return FindShowingModalOverlay() != null;
-            }
-        }
-
-        /// <summary>A key was pressed that rests behind a story notice (round 158): the player may have missed that one is up, and Enter is the only way out of it.</summary>
-        public void SayAStoryNoticeIsUp() => _screenReader.Announce(ScreenRefusals.AStoryNoticeIsUp, AnnouncementPriority.Interrupt);
-
-        /// <summary>The one that is showing among the overlays as they stand: who asks has cleared the dead ones away.</summary>
-        private OverlayEntry? FindShowingModalOverlay()
-        {
-            foreach (OverlayEntry overlay in _overlays)
-            {
-                ScreenDescriptor descriptor = overlay.Descriptor;
-                if (descriptor.OverlayModalProperty == null || descriptor.OverlayActivateMethod == null)
-                {
-                    continue;
-                }
-
-                if (ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, descriptor.OverlayModalProperty, _log))
-                {
-                    return overlay;
-                }
-            }
-
-            return null;
-        }
+        /// <summary>What an overlay says as its movie comes, in place of a change.</summary>
+        private const string Attached = "attach";
 
         private void AnnounceOverlay(OverlayEntry overlay, string changedProperty)
         {
+            if (changedProperty == Attached || changedProperty == overlay.Descriptor.OverlayModalProperty)
+            {
+                BeginWithItsButtons(overlay);
+            }
+
             string? text = NewsOf(overlay, out AnnouncementPriority priority);
             if (!string.IsNullOrEmpty(text))
             {
@@ -260,19 +202,25 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                overlay.LastSpokenText = text;
-                overlay.SpokeAs = ++_overlayLines;
-                if (!overlay.Descriptor.OverlayNotSaidAgain)
-                {
-                    overlay.Line.Said();
-                }
-
-                _screenReader.Announce(text!, priority);
+                SayOf(overlay, text!, priority);
             }
             else
             {
                 _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
             }
+        }
+
+        /// <summary>The overlay speaks: Ctrl plus O reads it first from now on, and where a held key cuts the line off it is said once more.</summary>
+        private void SayOf(OverlayEntry overlay, string text, AnnouncementPriority priority)
+        {
+            overlay.LastSpokenText = text;
+            overlay.SpokeAs = ++_overlayLines;
+            if (!overlay.Descriptor.OverlayNotSaidAgain)
+            {
+                overlay.Line.Said();
+            }
+
+            _screenReader.Announce(text, priority);
         }
 
         /// <summary>
@@ -284,7 +232,7 @@ namespace BannerlordAccess.Narration
             priority = AnnouncementPriority.Normal;
             if (overlay.Panel == null)
             {
-                return Compose(overlay, overlay.Descriptor.OverlayComposer);
+                return LineOf(overlay, overlay.Descriptor.OverlayComposer);
             }
 
             bool wasUp = overlay.Panel.IsUp;
@@ -314,8 +262,12 @@ namespace BannerlordAccess.Narration
             ReflectionAccess.Guard<IReadOnlyList<PanelLine>?>(
                 _log, "overlay lines", null, () => overlay.Descriptor.OverlayLines!(overlay.ViewModel, _log));
 
+        /// <summary>What an overlay without a panel of lines has to say now: a story notice with buttons what those make of it (round 159), any other what its composer says.</summary>
+        private string? LineOf(OverlayEntry overlay, Func<object, LogService, string?>? composer) =>
+            ReflectionAccess.Guard<string?>(_log, "a story notice's buttons", null, () => overlay.Buttons?.Now) ?? Compose(overlay, composer);
+
         private string? WholeOf(OverlayEntry overlay) => overlay.Panel == null
-            ? Compose(overlay, overlay.Descriptor.OverlayReview ?? overlay.Descriptor.OverlayComposer)
+            ? LineOf(overlay, overlay.Descriptor.OverlayReview ?? overlay.Descriptor.OverlayComposer)
             : PanelLinesWatch.Whole(LinesOf(overlay));
 
         /// <summary>
@@ -326,7 +278,7 @@ namespace BannerlordAccess.Narration
         {
             if (overlay.Panel == null)
             {
-                return Compose(overlay, overlay.Descriptor.OverlayComposer);
+                return LineOf(overlay, overlay.Descriptor.OverlayComposer);
             }
 
             return overlay.Panel.IsUp

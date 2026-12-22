@@ -12,24 +12,6 @@ namespace BannerlordAccess.Tests.Narration
     {
         private const string Founded = "On the first day of Autumn, 1084, Furenhard declared the creation of a new realm.";
 
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")]
-        private sealed class FakeSceneNotification
-        {
-            public bool IsShown { get; set; }
-
-            public bool IsReady { get; set; }
-
-            public string TitleText { get; set; } = string.Empty;
-
-            public string AffirmativeDescription { get; set; } = string.Empty;
-
-            public string CancelDescription { get; set; } = string.Empty;
-
-            public void ExecuteClose()
-            {
-            }
-        }
-
         /// <summary>
         /// Round 154, from the owner's log: a new realm's notice was said twice, the second time
         /// a second and a half after the first. The game shows the notice with its words
@@ -47,11 +29,11 @@ namespace BannerlordAccess.Tests.Narration
             var play = new ScreenInPlay(
                 registry.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!, notice, Log);
             Assert.Empty(play.Opening);
+            notice.Tell = property => play.Report(property);
 
-            notice.TitleText = Founded;
-            Assert.Empty(play.Said(() => play.Report("TitleText")));
-            notice.IsShown = true;
-            Assert.Equal(new[] { $"Notice. {Founded} Press Enter to continue." }, play.Said(() => play.Report("IsShown")));
+            Assert.Equal(
+                new[] { $"Notice. {Founded} Press Enter to continue." },
+                play.Said(() => notice.ComesUp(new FakeSceneNotification.Words { Title = Founded })));
 
             notice.IsReady = true;
             Assert.Empty(play.Said(() => play.Report("IsReady")));

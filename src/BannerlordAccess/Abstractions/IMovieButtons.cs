@@ -12,8 +12,8 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Leaves the game's record of a click on the button, as a real click does, and only the record. False where it was not left.</summary>
         bool LeaveClickOn(string buttonId);
 
-        /// <summary>Whether a click of the mouse would reach the button now.</summary>
-        bool CanBeClicked(string buttonId);
+        /// <summary>Whether a click of the mouse would reach the button now; null where the movie has no button of that name.</summary>
+        bool? CanBeClicked(string buttonId);
 
         /// <summary>
         /// Presses the button as a click of the mouse does: what its movie does at the click, and

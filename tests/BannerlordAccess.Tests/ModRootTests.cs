@@ -2481,6 +2481,7 @@ namespace BannerlordAccess.Tests
         [InlineData("the options", "Close the options first.")]
         [InlineData("the quiz", "Close the hearing quiz first.")]
         [InlineData("a story notice", AStoryNoticeIsUp)]
+        [InlineData("a question of the story's", "A story notice is up. Down goes to Forget It, then to Execute Him.")]
         [InlineData("the notices", "Close the notices first.")]
         public void Where_something_is_in_the_way_the_console_stays_closed_and_says_what(string inTheWay, string said)
         {
@@ -2502,6 +2503,9 @@ namespace BannerlordAccess.Tests
                     break;
                 case "the notices":
                     OpenTheNotices();
+                    break;
+                case "a question of the story's":
+                    AQuestionOfTheStorysComes();
                     break;
                 default:
                     AStoryNoticeComes();
@@ -2530,6 +2534,20 @@ namespace BannerlordAccess.Tests
                 OverlayComposer = (viewModel, log) => "Notice.",
             });
             Root.Coordinator.OnMovieLoaded("SceneNotification", new FakeStoryNotice());
+        }
+
+        /// <summary>One with buttons, by the declaration of the game's own.</summary>
+        private void AQuestionOfTheStorysComes()
+        {
+            var question = new FakeSceneNotification();
+            Root.Catalog.Register(
+                typeof(FakeSceneNotification).FullName!, Root.Catalog.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!);
+            Root.Coordinator.OnMovieLoaded("SceneNotification", question);
+            question.Tell = property => Root.Coordinator.OnViewModelPropertyChanged(question, property);
+            question.ComesUp(new FakeSceneNotification.Words
+            {
+                Title = "Do you want to execute dey Tervagne?", Negative = "Forget It", Affirmative = "Execute Him",
+            });
         }
 
         private sealed class FakeStoryNotice

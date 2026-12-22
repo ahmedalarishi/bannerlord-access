@@ -40,6 +40,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly Panel _panel = new Panel();
         private readonly Cover _cover = new Cover();
         private readonly StoryNotice _story = new StoryNotice();
+        private readonly FakeSceneNotification _question = new FakeSceneNotification();
         private readonly KeyClaims _claims;
         private readonly NarrationCoordinator _screens;
         private readonly NavigationHotkeys _table;
@@ -118,8 +119,11 @@ namespace BannerlordAccess.Tests.Narration
                 OverlayActivateMethod = "ExecuteClose",
                 OverlayComposer = (viewModel, _) => ((StoryNotice)viewModel).IsShown ? ((StoryNotice)viewModel).Text : null,
             });
+            registry.Register(
+                typeof(FakeSceneNotification).FullName!, catalog.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!);
             _screens = new NarrationCoordinator(_reader, registry, Log);
             _table = KeyTables.Navigation(_screens, _keyboard, _bindings, _modes, _claims);
+            _question.Tell = property => _screens.OnViewModelPropertyChanged(_question, property);
         }
 
         // ---- the game's frames, and what is said in them ----
@@ -757,6 +761,30 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(_story.IsShown);
             Assert.True(_screens.IsTurnedToTheMap);
+        }
+
+        /// <summary>A notice with buttons names the screen behind it as it goes (round 159). A player who turned to the map is there still, and hears no menu's name.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_question_of_the_storys_is_answered_and_ends_nothing(bool isTurnedToTheMap)
+        {
+            Siege("Siege Camp");
+            if (isTurnedToTheMap)
+            {
+                ShiftTab();
+            }
+
+            _screens.OnMovieLoaded("SceneNotification", _question);
+            _question.ComesUp(new FakeSceneNotification.Words
+            {
+                Title = "Do you want to execute dey Tervagne?", Negative = "Forget It", Affirmative = "Execute Him",
+            });
+
+            Assert.Equal(isTurnedToTheMap ? Array.Empty<string>() : new[] { "Siege Camp" }, Tap(Key.Escape));
+
+            Assert.Equal(new[] { "forgotten" }, _question.Did);
+            Assert.Equal(isTurnedToTheMap, _screens.IsTurnedToTheMap);
         }
 
         /// <summary>

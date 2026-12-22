@@ -84,7 +84,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     object? hint = hintProperty == null ? null : ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
-                    return TooltipReader.ReadBasicTooltip(hint, log) ?? "No details.";
+                    return TooltipReader.ReadBasicTooltip(hint, log) ?? ListNavigator.NoDetails;
                 },
                 refusal: () => NoActionHere,
                 marks: marks);

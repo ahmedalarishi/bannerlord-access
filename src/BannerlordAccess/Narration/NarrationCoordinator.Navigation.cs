@@ -632,7 +632,7 @@ namespace BannerlordAccess.Narration
 
             string? inspection = ReflectionAccess.Guard<string?>(_log, "item inspection", null,
                 () => context.Descriptor.ItemInspect(item, _log));
-            _screenReader.Announce(inspection ?? "No details.", AnnouncementPriority.Interrupt);
+            _screenReader.Announce(inspection ?? ListNavigator.NoDetails, AnnouncementPriority.Interrupt);
         }
 
         /// <summary>

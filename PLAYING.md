@@ -826,14 +826,35 @@ says "Notice", then the words, and then "Press Enter to continue."
 
 - Enter closes it. The game itself takes only a click of the mouse there, so this key is the
   mod's.
-- A few have buttons too, such as the question before a lord is executed. The mod cannot
-  press them yet. Enter only closes such a notice, and nothing comes of it: nobody is
-  executed.
 - Until then nothing behind it can be done, as for a sighted player. The keys of the map, of a
   menu and of a screen rest, and so do the time keys. Each says "A story notice is up. Enter
   closes it.", and nothing else happens.
 - Ctrl plus O reads the notice again. F1 to F4 still read what they always read.
 - The mod's options and its console do not open meanwhile, and say the same line.
+
+### A notice with buttons
+
+Before you execute a lord, the game asks once more, on such a notice. You hear the question,
+what the deed costs you, and the keys: "Notice. Do you want to execute dey Tervagne? Hurts your
+reputation. Starts a blood feud. Down goes to Forget It, then to Execute Him. Enter or Space
+presses the one you are on. Escape is Forget It."
+
+- Down and Up go through the buttons, and End to the last one. Up from the first button, or
+  Home, reads the question again.
+- Enter or Space presses the button you are on. Before you go to one, they press none and say
+  so. An Enter out of habit executes nobody.
+- Escape is "Forget It", wherever you are on the notice.
+- Period reads all that the mouse shows over the button. On "Execute Him" that is what each
+  clan will think of you.
+- After "Execute Him" the notice stays up and says what was done. Enter closes it.
+- When you have answered, the mod says the name of the screen that you are back on.
+
+You come to this question from two places: from the button Execute Prisoner on the party
+screen, and from the talk with a lord you have just defeated. After that talk, "Forget It" takes
+the lord prisoner.
+
+A few notices of the story have only one button, such as "Proceed". They end in "Enter presses
+Proceed." Enter then presses it from anywhere, and a second Enter closes the notice.
 
 ## Notices on the map
 
@@ -2431,7 +2452,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
 - F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices.
-- Enter: activates the row, and closes a story notice. Where a section says so, it is the game's own confirm.
+- Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave", and in every menu over the map Shift plus Tab turns to the map.
@@ -2440,7 +2461,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Slash: moves between a screen's panels, and from a menu on to the map's notices. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Backspace: on the Controls tab of the mod's options, puts the key on the row back to its default.
-- Escape: the game's own "back" or "cancel".
+- Escape: the game's own "back" or "cancel". On a story notice that asks, its "Forget It".
 - A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: the game's own keys for everything at once. The mod says what they moved.
 
 ### In the smithy

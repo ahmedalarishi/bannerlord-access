@@ -772,6 +772,76 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(expected, (key, held) => Behind().TappedUnderANotice(held, key));
         }
 
+        private static readonly ScreenDescriptor TheGamesStoryNotice = FindTheGamesStoryNotice();
+
+        private static ScreenDescriptor FindTheGamesStoryNotice()
+        {
+            var catalog = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(catalog);
+            return catalog.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!;
+        }
+
+        /// <summary>The keys are tapped after a story notice that asks something has come up over what this table has, and Down was pressed this often.</summary>
+        private string TappedUnderAQuestion(int timesDown, Key[] held, params Key[] keys)
+        {
+            var question = new FakeSceneNotification();
+            var picture = new FakeSceneWidget(question);
+            _registry.Register(typeof(FakeSceneNotification).FullName!, TheGamesStoryNotice);
+            _coordinator.OnMovieLoaded("SceneNotification", question, buttons: picture);
+            question.Tell = property => _coordinator.OnViewModelPropertyChanged(question, property);
+            question.ComesUp(new FakeSceneNotification.Words
+            {
+                Title = "Do you want to execute dey Tervagne?", Negative = "Forget It", Affirmative = "Execute Him",
+            });
+            for (int time = 0; time < timesDown; time++)
+            {
+                Tapped(Array.Empty<Key>(), Key.Down);
+            }
+
+            string did = Tapped(held, keys);
+            return picture.Pressed.Count == 0 ? did : "presses " + string.Join(" and ", picture.Pressed);
+        }
+
+        /// <summary>
+        /// Round 159: on a notice that asks, the arrows, Home and End go to its buttons, Enter and
+        /// Space press the one under the cursor, and Escape the one that calls it off. Every other
+        /// key rests as behind any notice, and names the way to the buttons.
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(2)]
+        public void UnderAQuestion_TheArrowsGoToItsButtons_AndEveryOtherKeyRests(int timesDown)
+        {
+            const string Asked = "Notice. Do you want to execute dey Tervagne? Down goes to Forget It, then to Execute Him. "
+                + "Enter or Space presses the one you are on. Escape is Forget It.";
+            const string Rests = "A story notice is up. Down goes to Forget It, then to Execute Him.";
+            const string ForgetIt = "Forget It, 1 of 2";
+            const string ExecuteHim = "Execute Him, 2 of 2";
+            IEnumerable<string> AllRest(params Key[] keys) => keys.Select(key => $"{key}: {Rests}");
+            bool isOnExecuteHim = timesDown == 2;
+            string enter = isOnExecuteHim ? "presses AffirmativeButton" : "No button chosen yet. Down goes to Forget It, then to Execute Him.";
+
+            var expected = new List<string> { "Escape: presses CancelButton" };
+            expected.AddRange(AllRest(Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.BackSpace, Key.Tab, Key.U));
+            expected.Add($"O: nothing; Ctrl: {Asked}; Ctrl+Shift: {Asked}");
+            expected.AddRange(AllRest(Key.OpenBraces, Key.CloseBraces));
+            expected.Add($"Enter: {enter}");
+            expected.AddRange(AllRest(Key.G, Key.H, Key.M));
+            expected.Add(isOnExecuteHim ? $"Period: No details.; Ctrl: {Rests}; Ctrl+Shift: {Rests}" : $"Period: {Rests}");
+            expected.AddRange(AllRest(Key.Slash));
+            expected.Add($"Space: {enter}; Ctrl: {Rests}; Ctrl+Shift: {Rests}");
+            expected.Add("F1: The numbers");
+            expected.Add($"NumpadEnter: {enter}");
+            expected.Add($"Home: {Asked}");
+            expected.Add($"Up: {(isOnExecuteHim ? ForgetIt : Asked)}");
+            expected.AddRange(AllRest(Key.PageUp, Key.Left, Key.Right));
+            expected.Add($"End: {ExecuteHim}");
+            expected.Add($"Down: {(isOnExecuteHim ? ExecuteHim : ForgetIt)}");
+            expected.AddRange(AllRest(Key.PageDown));
+
+            KeySweep.AssertEveryKey(expected, (key, held) => AList().TappedUnderAQuestion(timesDown, held, key));
+        }
+
         /// <summary>Only the keys rest. The upkeep of the screen behind goes on in every frame: what came of an earlier press is said as it comes, not once the notice is gone.</summary>
         [Fact]
         public void UnderAStoryNotice_WhatCameOfAnEarlierPressIsStillSaid()

@@ -63,7 +63,7 @@ namespace BannerlordAccess.Narration
             ForgetEnter();
             if (IsModalOverlayShowing)
             {
-                _enterUp = TryActivateModalOverlay;
+                _enterUp = EnterOnTheNotice();
                 return;
             }
 

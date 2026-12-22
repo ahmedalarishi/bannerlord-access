@@ -172,11 +172,12 @@ namespace BannerlordAccess.Narration
 
         private sealed class OverlayEntry
         {
-            public OverlayEntry(object viewModel, ScreenDescriptor descriptor, Func<bool> isAlive)
+            public OverlayEntry(object viewModel, ScreenDescriptor descriptor, Func<bool> isAlive, IMovieButtons? movieButtons = null)
             {
                 ViewModel = viewModel;
                 Descriptor = descriptor;
                 IsAlive = isAlive;
+                MovieButtons = movieButtons;
                 Panel = descriptor.OverlayLines == null ? null : new PanelLinesWatch(descriptor.OverlayLinesSaidAtFirst);
             }
 
@@ -185,6 +186,12 @@ namespace BannerlordAccess.Narration
             public ScreenDescriptor Descriptor { get; }
 
             public Func<bool> IsAlive { get; }
+
+            /// <summary>The way to the buttons of its movie; null where it came without one.</summary>
+            public IMovieButtons? MovieButtons { get; }
+
+            /// <summary>The buttons of the story notice that is up now (OverlayQuestion); null for any other overlay.</summary>
+            public StoryNoticeButtons? Buttons { get; set; }
 
             /// <summary>The watch over a panel of lines (OverlayLines); null for an overlay with composers.</summary>
             public PanelLinesWatch? Panel { get; }
@@ -801,12 +808,12 @@ namespace BannerlordAccess.Narration
             if (descriptor.IsOverlay)
             {
                 _overlays.RemoveAll(o => ReferenceEquals(o.ViewModel, dataSource));
-                var entry = new OverlayEntry(dataSource, descriptor, isAlive ?? AlwaysAvailable);
+                var entry = new OverlayEntry(dataSource, descriptor, isAlive ?? AlwaysAvailable, buttons);
                 _overlays.Add(entry);
                 _log.Info($"Overlay narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}').");
                 // Describe the initial state when the panel arrives with content (empty
                 // composers keep boot-time hosts silent).
-                AnnounceOverlay(entry, "attach");
+                AnnounceOverlay(entry, Attached);
                 TryOpenOverlaySession(entry); // its flag may already be up
                 return; // Overlays never own the stack; afterwards they speak only on changes.
             }
@@ -1111,15 +1118,21 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    restored.InCharge = true;
-                    string? name = RestoredName(restored, inside);
-                    if (!string.IsNullOrWhiteSpace(name))
-                    {
-                        _screenReader.Announce(name!, AnnouncementPriority.High);
-                    }
+                    SayTheWayBackTo(restored, inside);
                 }
 
                 return;
+            }
+        }
+
+        /// <summary>The player is on this screen again: it is in charge, and says the name it goes by then.</summary>
+        private void SayTheWayBackTo(NarrationContext screen, bool inside = false)
+        {
+            screen.InCharge = true;
+            string? name = RestoredName(screen, inside);
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                _screenReader.Announce(name!, AnnouncementPriority.High);
             }
         }
 

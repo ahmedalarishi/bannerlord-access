@@ -48,15 +48,20 @@ namespace BannerlordAccess.Hooks
             return true;
         }
 
-        public bool CanBeClicked(string buttonId)
+        public bool? CanBeClicked(string buttonId)
         {
             Widget? button = Find(buttonId);
-            return button != null && ClickReach.Reaches(GatesFrom(button));
+            if (button == null)
+            {
+                return null;
+            }
+
+            return ClickReach.Reaches(GatesFrom(button));
         }
 
         public bool Press(string buttonId)
         {
-            if (!CanBeClicked(buttonId))
+            if (CanBeClicked(buttonId) != true)
             {
                 _log.Debug($"'{buttonId}' in the movie '{_movie.MovieName}' cannot be clicked now, and was not pressed.");
                 return false;

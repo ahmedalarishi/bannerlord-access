@@ -485,9 +485,8 @@ namespace BannerlordAccess.Narration
 
             // Full-screen story notifications ("You found the artifact... Click to
             // continue"): the host loads once at boot and swaps content in place;
-            // IsShown gates visibility, and the game wants a mouse click to proceed —
-            // the modal-overlay mechanic routes Enter to the VM's own affirmative
-            // process instead. Movie 'SceneNotification'.
+            // IsShown gates visibility, and the game wants a mouse click to proceed, for
+            // which the mod's Enter stands. Movie 'SceneNotification'.
             registry.Register(
                 "TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM",
                 new ScreenDescriptor("Notice")
@@ -504,6 +503,21 @@ namespace BannerlordAccess.Narration
                     // presses doing nothing visible).
                     OverlayActivateMethod = "ExecuteClose",
                     OverlayComposer = ComposeSceneNotification,
+                    // Four notices of v1.5.7 have buttons (round 159): the question before the
+                    // player executes a lord has both, and the executions of the family quest and
+                    // the banner's third piece the right one alone. What that one means is done
+                    // as the notice closes, and only where it was pressed. The Ids are the
+                    // prefab's.
+                    OverlayQuestion = new StoryNoticeQuestion(
+                        "TitleText",
+                        "DescriptionText",
+                        answeredTitle: "AffirmativeTitleText",
+                        picture: "Scene",
+                        new StoryNoticeQuestion.Button(
+                            "CancelButton", "IsButtonCancelShown", "ButtonCancelLabel", "CancelDescription", "ExecuteNegativeProcess", isEscapes: true),
+                        new StoryNoticeQuestion.Button(
+                            "AffirmativeButton", "IsButtonOkShown", "ButtonOkLabel", "AffirmativeDescription", "ExecuteAffirmativeProcess",
+                            tooltip: "AffirmativeHint")),
                 });
 
             // Random map incidents (movie 'MapIncident', one LoadMovie per event): the

@@ -8,11 +8,13 @@ namespace BannerlordAccess.Services
     internal static class ScreenRefusals
     {
         internal const string ADialogIsUp = "A dialog of the game has the keyboard. Close it first.";
-        internal const string AStoryNoticeIsUp = "A story notice is up. Enter closes it.";
         internal const string TheQuizIsOpen = "Close the hearing quiz first.";
         internal const string TheOptionsAreOpen = "Close the options first.";
         internal const string TheConsoleIsOpen = "Close the console first.";
         internal const string TheNoticesAreOpen = "Close the notices first.";
+
+        /// <param name="wayOn">What takes the player on from the notice, as a sentence (StoryNoticeWords).</param>
+        internal static string AStoryNoticeIsUp(string wayOn) => $"A story notice is up. {wayOn}";
 
         /// <summary>The game did not let it open, and the log says what is known of it.</summary>
         /// <param name="screen">With its article: "The options".</param>

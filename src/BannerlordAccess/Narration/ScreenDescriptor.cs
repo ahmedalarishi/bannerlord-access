@@ -722,6 +722,14 @@ namespace BannerlordAccess.Narration
         public string? OverlayActivateMethod { get; set; }
 
         /// <summary>
+        /// The buttons that the modal overlay can have, and the words that belong to them (round
+        /// 159): the game asks on a story notice before a lord is executed. While it waits for one,
+        /// the arrows go to them, Enter and Space press the one under the cursor, and what the
+        /// overlay says comes from here and not from its composer.
+        /// </summary>
+        internal StoryNoticeQuestion? OverlayQuestion { get; set; }
+
+        /// <summary>
         /// The flag under which the game shows the overlay's panel, where the overlay speaks of
         /// something else too while the panel is hidden (the scoreboard, at a battle's end). Its
         /// fall is passed over: that the panel goes away is no news.
@@ -911,7 +919,7 @@ namespace BannerlordAccess.Narration
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
-                    || KeepsEscapeFromTheScene || MapTurn != null)
+                    || KeepsEscapeFromTheScene || MapTurn != null || OverlayQuestion != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -1005,6 +1013,33 @@ namespace BannerlordAccess.Narration
                     || OverlayModalProperty != null || OverlayActivateMethod != null))
             {
                 Problem("Overlay options need IsOverlay.");
+            }
+
+            if (OverlayQuestion != null)
+            {
+                if (!IsOverlay || OverlayModalProperty == null || OverlayActivateMethod == null)
+                {
+                    Problem("OverlayQuestion needs an overlay that Enter closes: IsOverlay, OverlayModalProperty and OverlayActivateMethod.");
+                }
+                else if (!ReannounceOnPropertyChange.Contains(OverlayModalProperty))
+                {
+                    Problem("OverlayQuestion begins anew as the overlay comes up: OverlayModalProperty stands in ReannounceOnPropertyChange too.");
+                }
+
+                if (OverlayQuestion.Buttons.Count == 0)
+                {
+                    Problem("OverlayQuestion needs a button.");
+                }
+
+                if (OverlayQuestion.Buttons.Count(button => button.IsEscapes) > 1)
+                {
+                    Problem("Escape can press only one button of OverlayQuestion.");
+                }
+
+                foreach (string id in OverlayQuestion.Buttons.GroupBy(button => button.Id).Where(same => same.Count() > 1).Select(same => same.Key))
+                {
+                    Problem($"OverlayQuestion has the button '{id}' twice.");
+                }
             }
 
             if (!IsOverlay && OverlaySession != null)

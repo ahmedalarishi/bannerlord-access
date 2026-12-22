@@ -329,6 +329,13 @@ namespace BannerlordAccess.Tests.Narration
                 });
         }
 
+        /// <summary>Whether Enter, pressed and let go, was something to a story notice.</summary>
+        private static bool EnterActsOnANotice(NarrationCoordinator coordinator)
+        {
+            coordinator.NoteEnterPressed();
+            return coordinator.NoteEnterReleased();
+        }
+
         [Fact]
         public void ModalOverlay_EnterDismissesWhileShown()
         {
@@ -337,7 +344,7 @@ namespace BannerlordAccess.Tests.Narration
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("SceneNotification", modal);
 
-            Assert.True(coordinator.TryActivateModalOverlay());
+            Assert.True(EnterActsOnANotice(coordinator));
             Assert.Equal(1, modal.AffirmativeCalls);
         }
 
@@ -349,7 +356,7 @@ namespace BannerlordAccess.Tests.Narration
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("SceneNotification", modal);
 
-            Assert.False(coordinator.TryActivateModalOverlay());
+            Assert.False(EnterActsOnANotice(coordinator));
             Assert.Equal(0, modal.AffirmativeCalls);
         }
 
@@ -397,7 +404,8 @@ namespace BannerlordAccess.Tests.Narration
                 { "a scene's keys", coordinator => coordinator.HasFocusedNavigation },
                 { "the map's keys", coordinator => coordinator.MapKeysReach == MapKeysReach.Nothing },
                 { "the time keys", coordinator => coordinator.TimeKeysReach == TimeKeysReach.Nothing },
-                { "Enter", coordinator => coordinator.TryActivateModalOverlay() },
+                { "Enter", EnterActsOnANotice },
+                { "why a key rests", coordinator => coordinator.StoryNoticeRefusal != null },
             };
 
             foreach (KeyValuePair<string, Func<NarrationCoordinator, bool>> asked in asks)
@@ -421,7 +429,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieLoaded(
                 "TrainingFieldObjectives", new FakeNoticeViewModel { NoticeContentText = "Objective." });
 
-            Assert.False(coordinator.TryActivateModalOverlay());
+            Assert.False(EnterActsOnANotice(coordinator));
         }
 
         /// <summary>
