@@ -177,7 +177,8 @@ namespace BannerlordAccess.Narration
         {
         }
 
-        private void Close(AnnouncementPriority priority)
+        /// <param name="priority">Interrupt where the player closes it. Lower where something else does, so that what is being said is heard to its end.</param>
+        protected void Close(AnnouncementPriority priority)
         {
             if (!IsOpen)
             {

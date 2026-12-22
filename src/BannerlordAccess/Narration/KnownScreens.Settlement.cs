@@ -69,11 +69,13 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// One number of a panel beside a menu. Right reads its hover tooltip, the same breakdown
-        /// sighted players get on the picture (parity rule: they see it, the mod reads it).
+        /// One number of a panel beside a menu, or beside the map. Right reads its hover tooltip,
+        /// the same breakdown sighted players get on the picture (parity rule: they see it, the mod reads it).
         /// </summary>
-        private static PanelRow NumberRow(
-            object viewModel, string? hintProperty, Services.LogService log, Func<string> text, RowMarks marks = RowMarks.None) =>
+        /// <param name="inWords">What puts the breakdown's cells into words, where the game writes them in signs (TooltipReader.ComposeRows).</param>
+        internal static PanelRow NumberRow(
+            object viewModel, string? hintProperty, Services.LogService log, Func<string> text, RowMarks marks = RowMarks.None,
+            Func<string, string, string>? inWords = null) =>
             new PanelRow(
                 text: text,
                 adjust: direction =>
@@ -84,7 +86,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     object? hint = hintProperty == null ? null : ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
-                    return TooltipReader.ReadBasicTooltip(hint, log) ?? ListNavigator.NoDetails;
+                    return TooltipReader.ReadBasicTooltip(hint, log, inWords: inWords) ?? ListNavigator.NoDetails;
                 },
                 refusal: () => NoActionHere,
                 marks: marks);
@@ -124,14 +126,16 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// A party's portrait (GameMenuPartyItem.xml, v1.5.7), in the settlement panel and in the
-        /// encounter panel: its name, its healthy members ("?" where the party hides them) and its
-        /// ships where it has any, which only the naval expansion gives. Its description, food,
-        /// speed and view distance, is shown in its popup only.
+        /// A party's portrait (GameMenuPartyItem.xml, v1.5.7), in the settlement panel, in the
+        /// encounter panel and in the army's: its name, its healthy members ("?" where the party
+        /// hides them) and its ships where it has any, which only the naval expansion gives. Its
+        /// description, food, speed and view distance, is shown in its popup only.
         /// </summary>
-        private static string PartyText(object party, Services.LogService log)
+        /// <param name="marks">What one panel's portraits show besides, in words, said behind the name.</param>
+        internal static string PartyText(object party, Services.LogService log, IEnumerable<string>? marks = null)
         {
             var parts = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
+            parts.AddRange(marks ?? Array.Empty<string>());
             string size = ReflectionAccess.ReadProperty<string>(party, "PartySizeLbl", log) ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(size))
             {

@@ -347,8 +347,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Activates a row, the cursor's or another; the cursor stays. A press on the screen's
         /// main row cannot be taken back, and the game may say something because of it (the
-        /// smithy's "New Smithing Part Unlocked"). So what was still being read is cut off
-        /// before that press, and the outcome waits behind what the game said.
+        /// smithy's "New Smithing Part Unlocked"), as it does on a row that is marked for it. So
+        /// what was still being read is cut off before that press, and the outcome waits behind
+        /// what the game said.
         /// </summary>
         /// <param name="row">Where the row stands, asked again after the press: it may have moved.</param>
         private void ActivateItemOn(NarrationContext context, Func<int> row)
@@ -358,7 +359,7 @@ namespace BannerlordAccess.Narration
             int index = row();
             string? sound = navigator.SoundAt(index);
             AnnouncementPriority outcomePriority = AnnouncementPriority.Interrupt;
-            if (navigator.IsMainRow(index))
+            if (navigator.GameMayAnswer(index))
             {
                 outcomePriority = AnnouncementPriority.High;
                 _screenReader.Stop();

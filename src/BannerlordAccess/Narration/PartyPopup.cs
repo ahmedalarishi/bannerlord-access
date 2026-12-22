@@ -12,14 +12,28 @@ namespace BannerlordAccess.Narration
     /// Space on a party opens the game's own popup, reads its name and its lines, and stands on its
     /// first action. Left, its Close row, one of its actions, or the focus leaving the panel closes
     /// it again: the game holds its time still while a portrait's popup is open.
+    ///
+    /// A panel that is a screen of the mod's own has to be gone before an action can open something
+    /// of the game's (round 160). It passes what runs the action once it has closed.
     /// </summary>
     internal sealed class PartyPopup
     {
+        /// <summary>
+        /// The one action that opens nothing, as the game tells its actions apart
+        /// (MenuOverlayContextList, v1.5.7). Only the army's panel offers it, to the army's leader,
+        /// and the game says in its message log that the party has left.
+        /// </summary>
+        private const string Dismissal = "ArmyDismiss";
+
         private readonly object _panel;
         private readonly LogService _log;
+        private readonly Action<Func<bool>>? _later;
 
         /// <summary>The party whose popup is open; null while none is.</summary>
         private object? _party;
+
+        /// <summary>Where that party's row stood in the panel: a dismissed one leaves its place to the next.</summary>
+        private int _place;
 
         // Where the next rebuild stands: on the popup's first action once it opened, on
         // the party's row once it closed, also where the focus left the panel.
@@ -27,10 +41,15 @@ namespace BannerlordAccess.Narration
         private object? _returnTo;
 
         /// <param name="panel">The panel's view model, which holds the popup's actions.</param>
-        internal PartyPopup(object panel, LogService log)
+        /// <param name="later">
+        /// Keeps an action that opens something until the panel has closed, and runs it then; the
+        /// action says whether the game did it. Left out, each runs at once.
+        /// </param>
+        internal PartyPopup(object panel, LogService log, Action<Func<bool>>? later = null)
         {
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _later = later;
         }
 
         /// <summary>The panel's list, with the popup in its place while one is open.</summary>
@@ -54,19 +73,23 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
-        /// the description's lines. A party's description starts with what it is doing,
-        /// blank while it stays in a settlement; its power and location are blank there.
-        /// The game joins each label to its value as "Food : 0", tidied to "Food: 0".
+        /// the description's lines, then how far the party is. A party's description starts with
+        /// what it is doing, blank while it stays in a settlement; its power and location are
+        /// blank there. The location has words only for a party on its way to the army or to a
+        /// battle. The game joins each label to its value as "Food : 0", tidied to "Food: 0".
         /// </summary>
         private List<string> Lines(object party)
         {
             var lines = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", _log) ?? "Party" };
-            string description = ReflectionAccess.ReadProperty<string>(party, "DescriptionText", _log) ?? string.Empty;
-            foreach (string line in description.Split('\n'))
+            foreach (string property in new[] { "DescriptionText", "LocationText" })
             {
-                if (line.Trim().Length > 0)
+                string text = ReflectionAccess.ReadProperty<string>(party, property, _log) ?? string.Empty;
+                foreach (string line in text.Split('\n'))
                 {
-                    lines.Add(LabelValue.Tidy(line));
+                    if (line.Trim().Length > 0)
+                    {
+                        lines.Add(LabelValue.Tidy(line));
+                    }
                 }
             }
 
@@ -80,12 +103,20 @@ namespace BannerlordAccess.Narration
             return ReflectionAccess.ReadList(_panel, "ContextList", _log).Count > 0 ? lines : lines - 1;
         }
 
-        private string Open(object party)
+        /// <summary>
+        /// The game's click on a party's portrait. Choosing it holds the game's time, and only the
+        /// game's own open call makes every close let it go again
+        /// (KnownScreens.CreateSettlementPeopleSource, TalkTo).
+        /// </summary>
+        private void Click(object party)
         {
-            // Choosing the portrait holds the game's time, and only the game's own open call
-            // makes every close let it go again (KnownScreens.CreateSettlementPeopleSource, TalkTo).
             ReflectionAccess.InvokeParameterlessMethod(party, "ExecuteSetAsContextMenuItem", _log);
             ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayOpened", _log);
+        }
+
+        private string Open(object party)
+        {
+            Click(party);
             _party = party;
             _landOnAction = true;
 
@@ -112,16 +143,48 @@ namespace BannerlordAccess.Narration
 
         private string? CloseOnLeft(int direction) => direction < 0 ? Close() : null;
 
-        private void Take(object action)
+        /// <summary>
+        /// Space on an action, and what to say: nothing of its own where the game did it, so that
+        /// the row the cursor comes back to reads itself. Null where the action waits for the panel
+        /// to close: the popup stays as it is until then, and what the action opens speaks for itself.
+        /// </summary>
+        private string? Take(object party, object action)
         {
-            // The game's own action closes the popup and lets its time go
-            // (GameMenuOverlay.ExecuteTroopAction's last step, v1.5.7).
+            if (_later != null && !IsDismissal(action))
+            {
+                _later(() =>
+                {
+                    // The popup closed with the panel. The game's action asks whose popup is open.
+                    Click(party);
+                    return Run(action);
+                });
+                return null;
+            }
+
             _returnTo = _party;
             _party = null;
-            string actionText = ReflectionAccess.ReadProperty<string>(action, "ActionText", _log) ?? "action";
-            ReflectionAccess.InvokeParameterlessMethod(action, "ExecuteAction", _log);
-            _log.Debug($"A party's popup: took '{actionText}'.");
+            return Run(action) ? string.Empty : QuestionWords.DidNotWork;
         }
+
+        /// <summary>
+        /// The game's own action, which closes the popup and lets its time go as its last step
+        /// (GameMenuOverlay.ExecuteTroopAction, v1.5.7). One that failed did not come so far. False
+        /// for that; the log says why.
+        /// </summary>
+        private bool Run(object action)
+        {
+            string actionText = ReflectionAccess.ReadProperty<string>(action, "ActionText", _log) ?? "action";
+            bool ran = ReflectionAccess.InvokeParameterlessMethod(action, "ExecuteAction", _log);
+            if (!ran)
+            {
+                ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
+            }
+
+            _log.Debug($"A party's popup: took '{actionText}'.");
+            return ran;
+        }
+
+        private bool IsDismissal(object action) => ReflectionAccess.ReadPropertyAsText(action, "Identifier", _log) == Dismissal;
 
         /// <summary>The focus left the panel, or the panel closes: an open popup goes with it.</summary>
         internal void LetGo()
@@ -157,9 +220,10 @@ namespace BannerlordAccess.Narration
                 rows.Add(new PanelRow(
                     text: () => ReflectionAccess.ReadProperty<string>(entry, "ActionText", _log) ?? "Action",
                     adjust: CloseOnLeft,
-                    activate: () => Take(entry),
+                    activateForResult: () => Take(party, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log)));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log),
+                    marks: IsDismissal(entry) ? RowMarks.AnsweredByTheGame : RowMarks.None));
             }
 
             // The popup's X button (Q54).
@@ -167,7 +231,7 @@ namespace BannerlordAccess.Narration
             return rows;
         }
 
-        private int FocusAfterRebuild(int previous, Func<List<PanelRow>> rows)
+        private int FocusAfterRebuild(int previous, Func<List<PanelRow>> buildRows)
         {
             bool opened = _landOnAction;
             object? party = _returnTo;
@@ -175,12 +239,18 @@ namespace BannerlordAccess.Narration
             _returnTo = null;
             if (opened && _party != null)
             {
+                _place = previous;
                 return LandingRow(_party);
             }
 
-            return party == null
-                ? previous
-                : rows().FindIndex(row => ReferenceEquals(row.Item?.Invoke(), party));
+            if (party == null)
+            {
+                return previous;
+            }
+
+            List<PanelRow> rows = buildRows();
+            int row = rows.FindIndex(candidate => ReferenceEquals(candidate.Item?.Invoke(), party));
+            return row >= 0 ? row : Math.Min(_place, rows.Count - 1);
         }
     }
 }

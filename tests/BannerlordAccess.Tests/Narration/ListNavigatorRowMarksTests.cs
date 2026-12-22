@@ -222,6 +222,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("SectionStart")]
         [InlineData("Submenu")]
         [InlineData("MainAction")]
+        [InlineData("AnsweredByTheGame")]
         public void SpaceOnARowOfAnyOtherKindGoesThrough(string marks)
         {
             var row = new Row { Text = "Your troops: Polmarc, 1", Marks = (RowMarks)System.Enum.Parse(typeof(RowMarks), marks) };

@@ -23,7 +23,7 @@ namespace BannerlordAccess.Tests.Narration
         private const string Overlay = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.";
 
         [StandsFor(Overlay + "SettlementMenuOverlayVM")]
-        private sealed class FakePanel
+        private sealed class FakePanel : FakeMenuOverlay
         {
             public bool IsFortification { get; set; } = true;
 
@@ -83,167 +83,16 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeBasicTooltip? ShipyardHint { get; set; }
 
-            public List<object> IssueList { get; } = new List<object>();
-
             public List<object> CharacterList { get; } = new List<object>();
 
             public List<object> PartyList { get; } = new List<object>();
 
-            public List<object> ContextList { get; } = new List<object>();
-
-            [OnlyInTheFake]
-            public int Openings { get; private set; }
-
-            [OnlyInTheFake]
-            public int Closings { get; private set; }
-
-            /// <summary>
-            /// Whether the game holds its time still for a portrait's popup (v1.5.7): choosing
-            /// the portrait holds it, and a close lets it go only through the gate that
-            /// ExecuteOnOverlayOpened opens. Every way out of a popup must let it go.
-            /// </summary>
-            [OnlyInTheFake]
-            public bool TimeHeld { get; private set; }
-
-            /// <summary>The game's gate on every close, shut until ExecuteOnOverlayOpened opens it.</summary>
-            private bool _closedHandled = true;
-
-            public void ExecuteOnOverlayOpened()
+            /// <summary>The settlement panel's own close (v1.5.7) empties the actions as well.</summary>
+            public override void ExecuteOnOverlayClosed()
             {
-                Openings++;
-                _closedHandled = false;
-            }
-
-            /// <summary>The game's close (v1.5.7): time goes through the gate, then the actions are emptied.</summary>
-            public void ExecuteOnOverlayClosed()
-            {
-                Closings++;
-                LetTimeGoThroughTheGate();
+                base.ExecuteOnOverlayClosed();
                 ContextList.Clear();
             }
-
-            /// <summary>
-            /// The game's own protected step when a portrait is chosen (v1.5.7): it empties both
-            /// lists, then fills them with that portrait's actions and quests, and holds the time.
-            /// Only the popup shows them, and closing the popup leaves the quests in their list.
-            /// </summary>
-            internal void ExecuteOnSetAsActiveContextMenuItem(FakePerson person)
-            {
-                ContextList.Clear();
-                IssueList.Clear();
-                foreach (FakeAction action in person.Actions)
-                {
-                    action.OfferedBy(ExecuteTroopAction);
-                }
-
-                ContextList.AddRange(person.Actions);
-                IssueList.AddRange(person.Issues);
-                TimeHeld = true;
-            }
-
-            /// <summary>What every action of the popup calls (v1.5.7): the action, then a close through the gate.</summary>
-            internal void ExecuteTroopAction(object identifier) => LetTimeGoThroughTheGate();
-
-            [OnlyInTheFake]
-            private void LetTimeGoThroughTheGate()
-            {
-                if (!_closedHandled)
-                {
-                    TimeHeld = false;
-                    _closedHandled = true;
-                }
-            }
-        }
-
-        [StandsFor(Overlay + "GameMenuPartyItemVM")]
-        private sealed class FakePerson
-        {
-            private readonly Action<FakePerson> _onSetAsContextMenuActiveItem;
-
-            public FakePerson(FakePanel panel, string name, string description, params (int Flag, string Title)[] markers)
-            {
-                _onSetAsContextMenuActiveItem = panel.ExecuteOnSetAsActiveContextMenuItem;
-                NameText = name;
-                DescriptionText = description;
-                Quests.AddRange(markers.Select(marker => new FakeMarker(marker.Flag, marker.Title)));
-            }
-
-            public string NameText { get; }
-
-            public string DescriptionText { get; }
-
-            /// <summary>A party's healthy members as its portrait shows them, "?" where the party hides them; empty for a person.</summary>
-            public string PartySizeLbl { get; set; } = string.Empty;
-
-            /// <summary>A party's ships; the portrait shows the count only above 0, and only the naval expansion gives a party any.</summary>
-            public int ShipCount { get; set; }
-
-            public List<object> Quests { get; } = new List<object>();
-
-            [OnlyInTheFake]
-            public List<object> Actions { get; } = new List<object>();
-
-            [OnlyInTheFake]
-            public List<object> Issues { get; } = new List<object>();
-
-            public void ExecuteSetAsContextMenuItem() => _onSetAsContextMenuActiveItem(this);
-        }
-
-        /// <summary>One marker on a portrait: the game keeps one for each kind of quest, with the first such quest's title.</summary>
-        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestMarkerVM")]
-        private sealed class FakeMarker
-        {
-            public FakeMarker(int flag, string title)
-            {
-                QuestMarkerType = flag;
-                QuestTitle = new FakeTextObject(title);
-            }
-
-            public int QuestMarkerType { get; }
-
-            public FakeTextObject QuestTitle { get; }
-        }
-
-        /// <summary>
-        /// One action of a popup. The popup's list holds the game's base type: a person's
-        /// actions and a party's Manage or Donate are its subtype, and Talk to Party Leader is
-        /// the base type itself (v1.5.7).
-        /// </summary>
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringItemWithEnabledAndHintVM")]
-        private sealed class FakeAction
-        {
-            /// <summary>The popup's own call behind the action, set when the popup offers it.</summary>
-            private Action<object> _onExecute = _ => { };
-
-            public FakeAction(string text, bool enabled = true, string? hint = null)
-            {
-                ActionText = text;
-                IsEnabled = enabled;
-                Hint = new FakeHint(hint ?? string.Empty);
-            }
-
-            public string ActionText { get; }
-
-            public bool IsEnabled { get; }
-
-            /// <summary>The game's reason for a greyed-out action, empty for one that is enabled.</summary>
-            public FakeHint Hint { get; }
-
-            [OnlyInTheFake]
-            public int Runs { get; private set; }
-
-            /// <summary>As the game's (v1.5.7): the popup's call runs only while the action is enabled.</summary>
-            public void ExecuteAction()
-            {
-                Runs++;
-                if (IsEnabled)
-                {
-                    _onExecute(ActionText);
-                }
-            }
-
-            [OnlyInTheFake]
-            internal void OfferedBy(Action<object> onExecute) => _onExecute = onExecute;
         }
 
         /// <summary>What a person's popup lists for a quest they hold: the game puts its marker's picture before the title.</summary>
@@ -258,7 +107,7 @@ namespace BannerlordAccess.Tests.Narration
         private const string PartyDescription = "\nFood : 12\nSpeed : 4.50\nView Distance : 9";
 
         /// <summary>A town with its numbers, three people of whom one offers a quest, and a party.</summary>
-        private static (FakePanel Panel, FakePerson Merchant) Town()
+        private static (FakePanel Panel, FakePortrait Merchant) Town()
         {
             var panel = new FakePanel
             {
@@ -295,23 +144,23 @@ namespace BannerlordAccess.Tests.Narration
                 CrimeHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Criminal Rating", "12") }),
             };
 
-            var merchant = new FakePerson(panel, "Ector", "Merchant in Pravend", (1, "Army of Poachers"));
-            merchant.Actions.Add(new FakeAction("Conversation"));
-            merchant.Actions.Add(new FakeAction("Quick Conversation"));
+            var merchant = new FakePortrait(panel, "Ector", "Merchant in Pravend", (1, "Army of Poachers"));
+            merchant.Actions.Add(new FakePopupAction("Conversation"));
+            merchant.Actions.Add(new FakePopupAction("Quick Conversation"));
             merchant.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_available_square", "Army of Poachers")));
             panel.CharacterList.Add(merchant);
 
-            var gangLeader = new FakePerson(
+            var gangLeader = new FakePortrait(
                 panel, "Gunter", "Gang Leader in Pravend", (2, "Rival Gang Moving In"), (8, "Escort the Caravan"));
-            gangLeader.Actions.Add(new FakeAction("Conversation"));
+            gangLeader.Actions.Add(new FakePopupAction("Conversation"));
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_active_square", "Rival Gang Moving In")));
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("issue_target_icon", "Escort the Caravan")));
             panel.CharacterList.Add(gangLeader);
 
             // The game leaves a special hero's description empty.
-            panel.CharacterList.Add(new FakePerson(panel, "Bryna", string.Empty));
+            panel.CharacterList.Add(new FakePortrait(panel, "Bryna", string.Empty));
 
-            panel.PartyList.Add(new FakePerson(panel, "Caravan of Ector", PartyDescription) { PartySizeLbl = "23" });
+            panel.PartyList.Add(new FakePortrait(panel, "Caravan of Ector", PartyDescription) { PartySizeLbl = "23" });
             return (panel, merchant);
         }
 
@@ -323,14 +172,14 @@ namespace BannerlordAccess.Tests.Narration
         /// list. The game's popup offers the party (v1.5.7) Donate Troops, then Talk to Party
         /// Leader, greyed out while the leader is not among the people here.
         /// </summary>
-        private (FakePanel Panel, FakePerson Party, ListSource Source) TownWithALordsParty(bool leaderHere = true)
+        private (FakePanel Panel, FakePortrait Party, ListSource Source) TownWithALordsParty(bool leaderHere = true)
         {
             (FakePanel panel, _) = Town();
-            var party = new FakePerson(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84" };
-            party.Actions.Add(new FakeAction("Donate Troops"));
+            var party = new FakePortrait(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84" };
+            party.Actions.Add(new FakePopupAction("Donate Troops"));
             party.Actions.Add(leaderHere
-                ? new FakeAction("Talk to Party Leader")
-                : new FakeAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere));
+                ? new FakePopupAction("Talk to Party Leader")
+                : new FakePopupAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere));
             panel.PartyList.Add(party);
             return (panel, party, KnownScreens.CreateSettlementPeopleSource(panel, Log)!);
         }
@@ -392,8 +241,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             (FakePanel panel, _) = Town();
             panel.PartyList.Add(
-                new FakePerson(panel, "Polmarc's Party", PartyDescription, (8, "Escort the Caravan")) { PartySizeLbl = "?", ShipCount = 2 });
-            panel.PartyList.Add(new FakePerson(panel, "Sea Raiders", PartyDescription) { PartySizeLbl = "12", ShipCount = 1 });
+                new FakePortrait(panel, "Polmarc's Party", PartyDescription, (8, "Escort the Caravan")) { PartySizeLbl = "?", ShipCount = 2 });
+            panel.PartyList.Add(new FakePortrait(panel, "Sea Raiders", PartyDescription) { PartySizeLbl = "12", ShipCount = 1 });
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
             // A party that hides its numbers shows "?". Its description, its food, speed and view
@@ -492,8 +341,8 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, _) = Town();
             string description = DefendingSargot + FullStop + "\n" + Food + Colon + "12\n" + Speed + Colon + "4.50\n"
                 + ViewDistance + Colon + "9";
-            var party = new FakePerson(panel, CaladogsParty, description) { PartySizeLbl = "84" };
-            party.Actions.Add(new FakeAction("Donate Troops"));
+            var party = new FakePortrait(panel, CaladogsParty, description) { PartySizeLbl = "84" };
+            party.Actions.Add(new FakePopupAction("Donate Troops"));
             panel.PartyList.Add(party);
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
@@ -507,7 +356,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_popups_lines_have_no_action_and_a_greyed_out_action_says_the_games_reason()
         {
-            (FakePanel panel, FakePerson party, ListSource source) = TownWithALordsParty(leaderHere: false);
+            (FakePanel panel, FakePortrait party, ListSource source) = TownWithALordsParty(leaderHere: false);
             Space(source, 13);
 
             Assert.All(Enumerable.Range(0, 4), index => Assert.Equal("No action here.", source.ActivationRefusalAt!(index)));
@@ -518,20 +367,20 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal($"Talk to Party Leader, disabled: {LeaderNotHere}", said);
             Assert.Equal(5, landsOn);
-            Assert.Equal(0, ((FakeAction)party.Actions[1]).Runs);
+            Assert.Equal(0, ((FakePopupAction)party.Actions[1]).Runs);
             Assert.True(panel.TimeHeld);
         }
 
         [Fact]
         public void Space_on_an_action_takes_it_and_the_game_closes_the_popup_back_on_the_partys_row()
         {
-            (FakePanel panel, FakePerson party, ListSource source) = TownWithALordsParty();
+            (FakePanel panel, FakePortrait party, ListSource source) = TownWithALordsParty();
             Space(source, 13);
 
             (_, int landsOn) = Space(source, 5);
 
-            Assert.Equal(1, ((FakeAction)party.Actions[1]).Runs);
-            Assert.Equal(0, ((FakeAction)party.Actions[0]).Runs);
+            Assert.Equal(1, ((FakePopupAction)party.Actions[1]).Runs);
+            Assert.Equal(0, ((FakePopupAction)party.Actions[0]).Runs);
             Assert.False(panel.TimeHeld);
             Assert.Equal(0, panel.Closings);
             Assert.Equal(14, source.Count());
@@ -770,7 +619,7 @@ namespace BannerlordAccess.Tests.Narration
                 ProsperityChangeAmount = 1,
                 MilitasLbl = "25",
             };
-            village.CharacterList.Add(new FakePerson(village, "Rhodos", "Headman in Ulbas"));
+            village.CharacterList.Add(new FakePortrait(village, "Rhodos", "Headman in Ulbas"));
             ListSource source = KnownScreens.CreateSettlementPeopleSource(village, Log)!;
 
             // A village's prosperity is its hearths: the game's word is "Hearth".
@@ -849,7 +698,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Every_person_is_the_item_behind_their_row()
         {
-            (FakePanel panel, FakePerson merchant) = Town();
+            (FakePanel panel, FakePortrait merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
             Assert.Same(merchant, source.ItemAt!(8));
@@ -861,14 +710,14 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Space_on_a_person_opens_their_popup_and_takes_its_first_action()
         {
-            (FakePanel panel, FakePerson merchant) = Town();
+            (FakePanel panel, FakePortrait merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
             new ListNavigator(source).Activate(8);
 
             Assert.Equal(1, panel.Openings);
-            Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
-            Assert.Equal(0, ((FakeAction)merchant.Actions[1]).Runs);
+            Assert.Equal(1, ((FakePopupAction)merchant.Actions[0]).Runs);
+            Assert.Equal(0, ((FakePopupAction)merchant.Actions[1]).Runs);
             Assert.Equal(0, panel.Closings);
             Assert.False(panel.TimeHeld);
         }
@@ -877,16 +726,16 @@ namespace BannerlordAccess.Tests.Narration
         public void Space_closes_the_popup_again_where_the_talk_is_refused_or_there_is_no_action()
         {
             (FakePanel panel, _) = Town();
-            var refused = new FakePerson(panel, "Erwyna", "Artisan in Pravend");
-            refused.Actions.Add(new FakeAction("Conversation", enabled: false));
+            var refused = new FakePortrait(panel, "Erwyna", "Artisan in Pravend");
+            refused.Actions.Add(new FakePopupAction("Conversation", enabled: false));
             panel.CharacterList.Add(refused);
 
             // The game offers a prisoner no action.
-            panel.CharacterList.Add(new FakePerson(panel, "Derthert", "Prisoner"));
+            panel.CharacterList.Add(new FakePortrait(panel, "Derthert", "Prisoner"));
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
             new ListNavigator(source).Activate(11);
-            Assert.Equal(0, ((FakeAction)refused.Actions[0]).Runs);
+            Assert.Equal(0, ((FakePopupAction)refused.Actions[0]).Runs);
             Assert.Equal((1, 1), (panel.Openings, panel.Closings));
 
             new ListNavigator(source).Activate(12);
@@ -898,7 +747,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Each_person_names_their_quests_and_the_popups_list_is_never_read()
         {
-            (FakePanel panel, FakePerson merchant) = Town();
+            (FakePanel panel, FakePortrait merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
             string[] before = Spoken(source);
             Assert.Equal("Ector, Merchant in Pravend, quest available: Army of Poachers", before[8]);
@@ -911,7 +760,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(before, Spoken(source));
 
             new ListNavigator(source).Activate(8);
-            Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
+            Assert.Equal(1, ((FakePopupAction)merchant.Actions[0]).Runs);
             Assert.Equal(before, Spoken(source));
         }
 

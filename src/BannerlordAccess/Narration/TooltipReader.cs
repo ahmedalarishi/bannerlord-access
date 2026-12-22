@@ -15,7 +15,9 @@ namespace BannerlordAccess.Narration
     internal static class TooltipReader
     {
         /// <param name="longerView">The tooltip as it is while the game's key for more is held, for one whose first view leaves out what matters.</param>
-        internal static string? ReadBasicTooltip(object? hintViewModel, LogService log, bool longerView = false)
+        /// <param name="inWords">What puts a cell into words that the screen writes in signs (<see cref="ComposeRows"/>).</param>
+        internal static string? ReadBasicTooltip(
+            object? hintViewModel, LogService log, bool longerView = false, Func<string, string, string>? inWords = null)
         {
             if (hintViewModel == null)
             {
@@ -36,7 +38,7 @@ namespace BannerlordAccess.Narration
                     return null;
                 }
 
-                return ComposeRows(rows, log, longerView: longerView);
+                return ComposeRows(rows, log, inWords: inWords, longerView: longerView);
             });
         }
 
