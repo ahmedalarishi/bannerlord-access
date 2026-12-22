@@ -954,6 +954,28 @@ accept."
 After you accept, the game shows the wedding as a story notice. If the two cannot marry yet,
 it says that the ceremony is being prepared.
 
+## Choosing an heir
+
+When your character dies, the campaign goes on with someone of your clan who is of age, and you
+choose who. Companions cannot be chosen. A window opens with the game's title and the keys:
+"Assign As Clan & Faction Leader. Up and down browse; Left and Right on the first row change the
+heir. Enter confirms, and the game asks first."
+
+- The first row is the heirs: "Heir, selector, Ira, Daughter of Derthert, 1 of 3". Left and
+  Right go from one to the next.
+- The rows below tell of the heir you chose there: the age, the culture, the occupation, the
+  traits, and each attribute with its skills. Period on a trait or a skill reads what the mouse
+  shows over it.
+- Enter has the game ask, wherever you are: "You will play on as Ira. Are you sure?" The last
+  row, "Select As Main Character", does the same with Space.
+- Escape does nothing here: the game waits for your choice.
+
+Often a story notice about the death then comes over the window. Enter closes the notice, and
+the window has the keys again.
+
+If nobody else of your clan is of age, the campaign ends. "The end of a campaign", further down,
+tells of that.
+
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old

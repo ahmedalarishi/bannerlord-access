@@ -2,7 +2,7 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The windows over the map about the player's own family (round 160): an offer of marriage for
-    /// someone of the clan.
+    /// someone of the clan, and the choice of an heir once the player's character has died.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -30,6 +30,23 @@ namespace BannerlordAccess.Narration
                     ItemEncyclopediaLink = ScreenRows.ReadPage,
                     TakesScreenKeys = true,
                     Escape = ScreenEscape.OpensTheGamesMenu((MarriageOfferView, "HandleInput"), (MarriageOfferView, "IsEscaped")),
+                });
+
+            // The choice of an heir (movie 'HeirSelectionPopup'), once the player's character has
+            // died and someone else of the clan is of age. Enter is the game's here, on every row:
+            // it asks about the heir chosen, and "Yes" is for good. Escape does nothing there
+            // (GauntletHeirSelectionPopupView, read from the game's code, v1.5.7).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Map.HeirSelectionPopup.HeirSelectionPopupVM",
+                new ScreenDescriptor("Choice of an heir")
+                {
+                    ScreenNameSpeech = ScreenNameSpeech.Never,
+                    AnnounceProperties = new[] { "TitleText" },
+                    AttachHint = "Up and down browse; Left and Right on the first row change the heir. "
+                        + "Enter confirms, and the game asks first.",
+                    CustomListSource = (window, log) => PanelRow.ToSource(new HeirList(window, log).BuildRows),
+                    ItemInspect = ScreenRows.ReadDetails,
+                    SuppressEnterActivation = true,
                 });
         }
     }
