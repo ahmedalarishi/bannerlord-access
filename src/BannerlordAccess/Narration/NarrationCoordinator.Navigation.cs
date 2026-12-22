@@ -349,7 +349,7 @@ namespace BannerlordAccess.Narration
             // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
             // exactly as they were.
             int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
-            string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, step);
+            string? newValueText = StepOfTheRow(context, step, out int gone);
             if (newValueText == null)
             {
                 return false;
@@ -360,7 +360,7 @@ namespace BannerlordAccess.Narration
                 newValueText = RestartBrowsing(context, context.Navigator.CurrentIndex, newValueText) ?? newValueText;
             }
 
-            _arrowStep = onAScale ? new ArrowStep(context, newValueText) : null;
+            _arrowStep = onAScale ? new ArrowStep(context, newValueText, gone) : null;
             if (newValueText == saidBefore)
             {
                 return false;

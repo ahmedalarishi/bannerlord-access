@@ -217,7 +217,8 @@ namespace BannerlordAccess.Narration
                 // no-ops), so claiming "Equipped" was a lie. A null result falls
                 // through to the descriptor's equip handling.
                 alternate: theirSide ? null : () => RefuseTheWrongSet(item),
-                marks: RowMarks.Scale);
+                marks: RowMarks.Scale,
+                stock: new RowStock(() => Number(item, "ItemCount"), went => Moved(item, theirSide, went)));
         }
 
         /// <summary>
@@ -236,15 +237,16 @@ namespace BannerlordAccess.Narration
             MoveWords.Did("Moved", moved, Text(item, "ItemDescription"), to: GoesToThePile(theirSide) ? InventoryPurpose.DiscardPile : null);
 
         /// <summary>
-        /// An arrow's press on a row, and its answer: the row again, with its new number. Where the
-        /// press took the row's last ones, the row is gone from the screen, and the game wrote a
-        /// price of its own into it as it went (SPInventoryVM.AfterTransfer, read from the game's
-        /// code, v1.5.7): what moved is said then, as Space says it (round 154).
+        /// An arrow's step on a row, and its answer: the row again, with its new number. Where the
+        /// step took the last ones, the row is gone from the screen, and the game wrote a price of
+        /// its own into it as it went (SPInventoryVM.AfterTransfer, read from the game's code,
+        /// v1.5.7). What moved is said then, as Space says it (round 154), and with an arrow that
+        /// was held all that did (round 155): the row's stock has the words.
         /// </summary>
         private string Step(object item, bool theirSide, string method)
         {
-            int moved = Gone(() => Number(item, "ItemCount"), () => Run(item, method));
-            return moved > 0 && Number(item, "ItemCount") == 0 ? Moved(item, theirSide, moved) : ItemText(item, theirSide);
+            Run(item, method);
+            return ItemText(item, theirSide);
         }
 
         /// <summary>Whether what leaves this side lands on the pile that is destroyed.</summary>

@@ -32,7 +32,8 @@ namespace BannerlordAccess.Narration
             Func<string?>? whatHappened = null,
             Func<IReadOnlyList<RowMarks>>? allMarks = null,
             Func<int, string?>? putBackAt = null,
-            Func<int, Func<string?>?>? enterAt = null)
+            Func<int, Func<string?>?>? enterAt = null,
+            Func<int, RowStock?>? stockAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -57,6 +58,7 @@ namespace BannerlordAccess.Narration
             AllMarks = allMarks;
             PutBackAt = putBackAt;
             EnterAt = enterAt;
+            StockAt = stockAt;
         }
 
         public Func<int> Count { get; }
@@ -205,5 +207,13 @@ namespace BannerlordAccess.Narration
         /// is. Null, the delegate or its answer: Enter is the screen's, as ever.
         /// </summary>
         public Func<int, Func<string?>?>? EnterAt { get; }
+
+        /// <summary>
+        /// How many a row holds, where Left and Right take them away and the last one takes the
+        /// row with it (round 155): a stack of goods in a trade. The step that takes the last one
+        /// then says all that went since its key was pressed. Null, the delegate or its answer:
+        /// each step has the words that AdjustAt gives it.
+        /// </summary>
+        public Func<int, RowStock?>? StockAt { get; }
     }
 }

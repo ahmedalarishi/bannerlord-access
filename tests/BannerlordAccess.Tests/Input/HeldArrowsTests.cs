@@ -327,6 +327,122 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { "Grain, 0" }, LetGo());
         }
 
+        /// <summary>
+        /// Round 155, the owner's answer: the arrow that takes the last of a stack says all that
+        /// went since it was pressed, and not only what its last step took. The steps before it
+        /// read the row, as ever.
+        /// </summary>
+        [Fact]
+        public void AHoldThatEmptiesARow_SaysAllThatWent()
+        {
+            _rows.Add(Stack("Grain", new[] { 4 }));
+            _rows.Add(Stack("Clay", new[] { 9 }));
+            Open();
+            _coordinator.MoveNext();
+
+            Assert.Equal(new[] { "Grain, 3", "Grain, 2", "Grain, 1", "4 Grain went." }, Hold(Key.Right, 3));
+            Assert.Equal(new[] { "4 Grain went." }, LetGo());
+        }
+
+        [Fact]
+        public void EachPressBeginsAtNothing()
+        {
+            _rows.Add(Stack("Grain", new[] { 6 }));
+            Open();
+            _coordinator.MoveNext();
+
+            Assert.Equal(new[] { "Grain, 5", "Grain, 4" }, Hold(Key.Right, 0.55));
+            LetGo();
+            Assert.Equal(new[] { "Grain, 3" }, Hold(Key.Right, 0.1));
+            LetGo();
+            Assert.Equal(new[] { "Grain, 2", "Grain, 1", "3 Grain went." }, Hold(Key.Right, 3));
+        }
+
+        /// <summary>One arrow goes down while the other is still held: what that one did is not counted into this one.</summary>
+        [Fact]
+        public void TheOtherArrowBeginsAtNothingToo()
+        {
+            _rows.Add(Stack("Grain", new[] { 3 }));
+            Open();
+            _coordinator.MoveNext();
+
+            Assert.Equal(new[] { "Grain, 2", "Grain, 1" }, Hold(Key.Right, 0.55));
+            Assert.Equal(new[] { "Grain, 2", "Grain, 3" }, Hold(Key.Left, 0.55));
+            Assert.Equal(new[] { "Grain, 2", "Grain, 1", "3 Grain went." }, Hold(Key.Right, 3));
+        }
+
+        /// <summary>With Shift more go at a step. What went is counted, and not the steps.</summary>
+        [Fact]
+        public void TheSumIsWhatWent_AndNotHowManyStepsItTook()
+        {
+            _rows.Add(Stack("Grain", new[] { 250 }));
+            Open(screen => screen.AdjustMagnitudes = true);
+            _coordinator.MoveNext();
+
+            _input.Hold(Key.LeftShift);
+
+            Assert.Equal(new[] { "Grain, 150", "Grain, 50", "250 Grain went." }, Hold(Key.Right, 3));
+        }
+
+        /// <summary>Nothing of the game is kept from one step to the next: what it adds to the row while the arrow is down goes with the rest, and is counted as it goes.</summary>
+        [Fact]
+        public void WhatTheGameAddsMeanwhile_IsCountedAsItGoes()
+        {
+            var left = new[] { 3 };
+            _rows.Add(Stack("Grain", left));
+            Open();
+            _coordinator.MoveNext();
+            Assert.Equal(new[] { "Grain, 2", "Grain, 1" }, Hold(Key.Right, 0.55));
+
+            left[0] += 2;
+
+            string[] said = Said(() =>
+            {
+                for (int frame = 0; frame < FramesASecond; frame++)
+                {
+                    Frame();
+                }
+            });
+            Assert.Equal(new[] { "Grain, 2", "Grain, 1", "5 Grain went." }, said);
+        }
+
+        /// <summary>A number that could not be read comes back as none. Nothing went that is known of, so the step has its own words.</summary>
+        [Fact]
+        public void AStepThatIsNotSeenToTakeAnything_ReadsTheRow()
+        {
+            _rows.Add(new PanelRow(
+                () => "Grain, 3",
+                adjust: _ => "Grain, 2",
+                marks: RowMarks.Scale,
+                stock: new RowStock(() => 0, went => $"{went} Grain went.")));
+            Open();
+            _coordinator.MoveNext();
+
+            Assert.Equal(new[] { "Grain, 2" }, Hold(Key.Right, 0.1));
+        }
+
+        /// <summary>A stack that Right empties, a few at a step, as the goods of a trade. Left puts as many back. With the last of them the row goes.</summary>
+        private PanelRow Stack(string name, int[] left)
+        {
+            PanelRow? row = null;
+            row = new PanelRow(
+                () => $"{name}, {left[0]}",
+                adjust: step =>
+                {
+                    left[0] = Math.Max(0, left[0] - step);
+                    if (left[0] == 0)
+                    {
+                        _rows.Remove(row!);
+                    }
+
+                    return $"{name}, {left[0]}";
+                },
+                marks: RowMarks.Scale,
+                identity: name,
+                stock: new RowStock(() => left[0], went => $"{went} {name} went."));
+            return row;
+        }
+
         /// <summary>What is read when the key is let go is the game's state then, and not what the last step left.</summary>
         [Fact]
         public void TheRowIsReadAsItIsWhenTheKeyIsLetGo()

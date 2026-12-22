@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Narration;
 using Xunit;
 
@@ -19,6 +21,55 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Recruit", source.TextAt(0));
             Assert.Equal("Unnamed item", source.TextAt(1));
             Assert.Equal("Unnamed item", source.TextAt(-1));
+        }
+
+        /// <summary>A step on a row that is gone by then has no stock to count on (round 155).</summary>
+        [Fact]
+        public void A_row_past_the_end_has_no_stock()
+        {
+            var grain = new RowStock(() => 3, went => $"{went} went.");
+            ListSource source = PanelRow.ToSource(() => new List<PanelRow> { new PanelRow(() => "Grain", stock: grain) });
+
+            Assert.Same(grain, source.StockAt!(0));
+            Assert.Null(source.StockAt(1));
+            Assert.Null(source.StockAt(-1));
+        }
+
+        /// <summary>
+        /// A list marks some of its rows once they are made, as the first of a section
+        /// (PanelRow.Marked), and the marked row is a copy. A part that the copy leaves out is lost
+        /// without a word, so each part is compared (round 155). A new part of a row is given here
+        /// as well.
+        /// </summary>
+        [Fact]
+        public void A_marked_row_keeps_every_part_it_has()
+        {
+            var row = new PanelRow(
+                text: () => "Grain",
+                adjust: _ => null,
+                activate: () => { },
+                disabled: () => false,
+                disabledReason: () => null,
+                item: () => null,
+                alternate: () => null,
+                activateForResult: () => null,
+                refusal: () => null,
+                focus: () => { },
+                popupOutcome: () => null,
+                marks: RowMarks.Scale,
+                identity: "grain",
+                sound: "a sound",
+                details: () => null,
+                putBack: () => null,
+                enter: () => null,
+                stock: new RowStock(() => 3, went => $"{went} went."));
+
+            PanelRow marked = row.Marked(RowMarks.SectionStart);
+
+            Assert.Equal(RowMarks.Scale | RowMarks.SectionStart, marked.Marks);
+            PropertyInfo[] others = typeof(PanelRow).GetProperties().Where(part => part.Name != nameof(PanelRow.Marks)).ToArray();
+            Assert.All(others, part => Assert.NotNull(part.GetValue(row)));
+            Assert.All(others, part => Assert.Same(part.GetValue(row), part.GetValue(marked)));
         }
     }
 }

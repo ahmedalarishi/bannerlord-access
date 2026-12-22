@@ -896,8 +896,8 @@ colour and nothing extra is spoken.
   discarded". The screen shows no count and no price on it. Space, Left and Right say the
   row like that, and nothing moves.
 - Hold Left or Right, and one item after the other goes, ten a second, until you let go or
-  there are no more. Then the row is read again, or, where none are left, what the last
-  step moved.
+  there are no more. Then the row is read again. Where none are left, you hear all that went
+  since you pressed the key: "Moved 12 Grain."
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
   held they move the whole stack: "Moved 40 Grain." These are the game's own modifiers.
 - A and D are the game's own keys for everything at once. A takes all of the other side's

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Input;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Narration
@@ -336,16 +338,55 @@ namespace BannerlordAccess.Tests.Narration
         public void AnArrowThatTakesARowsLastOnes_SaysWhatMoved_AsSpaceDoes(string usage, string fromYou)
         {
             FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty: false);
-            ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
+            ScreenInPlay yours = OnTheRow(trade, 6);
 
-            Assert.Equal("Grain, price 12, you have 2", source.AdjustAt!(6, -1));
+            Assert.Equal(new[] { "Grain, price 12, you have 2" }, yours.SaidAt(Key.Left));
             trade.AtOnce = 2;
-            Assert.Equal(fromYou, source.AdjustAt!(6, -1));
+            Assert.Equal(new[] { fromYou }, yours.SaidAt(Key.Left));
             Assert.DoesNotContain(trade.RightItemListVM, row => row.ItemDescription == "Grain");
 
             trade.LeftItemListVM[0].ItemCount = 1;
             trade.AtOnce = 1;
-            Assert.Equal("Moved one Grain.", source.AdjustAt!(4, +1));
+            Assert.Equal(new[] { "Moved one Grain." }, OnTheRow(trade, 4).SaidAt(Key.Right));
+            Assert.Empty(trade.LeftItemListVM);
+        }
+
+        /// <summary>
+        /// Round 155, the owner's answer: a held arrow that empties a row says all that went since
+        /// it was pressed, on each screen of this kind. It said its last step alone until then,
+        /// "Moved one Grain.", however many had gone. The line comes once more as the key is let
+        /// go, since a held key breaks off what is said (round 149).
+        /// </summary>
+        [Theory]
+        [InlineData("Trade", true, "Moved 3 Grain.")]
+        [InlineData("Loot", false, "Moved 3 Grain.")]
+        [InlineData("Stash", false, "Moved 3 Grain.")]
+        [InlineData("Warehouse", false, "Moved 3 Grain.")]
+        [InlineData("Default", false, "Moved 3 Grain to the discard pile.")]
+        [InlineData("Default", true, "Moved 3 Grain.")]
+        public void AHeldArrowThatEmptiesARow_SaysAllThatWent(string usage, bool withAnotherParty, string all)
+        {
+            FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+
+            Assert.Equal(
+                new[] { "Grain, price 12, you have 2", "Grain, price 12, you have 1", all, all },
+                SaidWhileHeld(OnTheRow(trade, 6), Key.Left));
+
+            Assert.Empty(trade.RightItemListVM);
+        }
+
+        /// <summary>The game moves five at a press while Shift is held, and the whole stack with Ctrl. What really went is counted, and not the presses.</summary>
+        [Theory]
+        [InlineData(Key.LeftShift, 5, new[] { "Grain, cost 12, stock 7", "Grain, cost 12, stock 2", "Moved 12 Grain.", "Moved 12 Grain." })]
+        [InlineData(Key.LeftControl, int.MaxValue, new[] { "Moved 12 Grain." })]
+        public void WithShiftOrCtrl_AllThatWentIsCountedToo(Key with, int atOnce, string[] said)
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            trade.LeftItemListVM[0].ItemCount = 12;
+            trade.AtOnce = atOnce;
+
+            Assert.Equal(said, SaidWhileHeld(OnTheRow(trade, 4), Key.Right, with));
+
             Assert.Empty(trade.LeftItemListVM);
         }
 
@@ -548,6 +589,38 @@ namespace BannerlordAccess.Tests.Narration
             trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3) { Screen = trade });
             return trade;
         }
+
+        /// <summary>The screen as a player has it, with the cursor on a row.</summary>
+        private ScreenInPlay OnTheRow(FakeTrade trade, int row)
+        {
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+            for (int index = 0; index <= row; index++)
+            {
+                Assert.Single(play.SaidAt(Key.Down));
+            }
+
+            return play;
+        }
+
+        /// <summary>Everything said while an arrow is held for three seconds, through the mod's own key table, and as it is let go.</summary>
+        private static string[] SaidWhileHeld(ScreenInPlay play, Key arrow, params Key[] with) => play.Said(() =>
+        {
+            const float Tenth = 0.1f;
+            var keyboard = new FakeInputSource();
+            NavigationHotkeys keys = KeyTables.Navigation(play.Keys, keyboard);
+            keyboard.Hold(with);
+            keyboard.Press(arrow);
+            keys.Tick(Tenth);
+            keyboard.Hold(arrow);
+            for (int tenth = 0; tenth < 30; tenth++)
+            {
+                keyboard.Press();
+                keys.Tick(Tenth);
+            }
+
+            keyboard.ReleaseAll();
+            keys.Tick(Tenth);
+        });
 
         /// <summary>What a press of Space on a row says.</summary>
         private static string Space(ListSource source, int row)

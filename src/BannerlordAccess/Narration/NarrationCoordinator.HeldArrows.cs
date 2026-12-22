@@ -11,14 +11,18 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
-        /// <summary>What the last step of an arrow left: the screen and the list it was on, and the words of a step of a value.</summary>
+        /// <summary>
+        /// What the last step of an arrow left: the screen and the list it was on, the words of a
+        /// step of a value, and how many have gone from the row since the arrow was pressed.
+        /// </summary>
         private sealed class ArrowStep
         {
-            public ArrowStep(NarrationContext context, string? said)
+            public ArrowStep(NarrationContext context, string? said, int gone = 0)
             {
                 Context = context;
                 Navigator = context.Navigator;
                 Said = said;
+                Gone = gone;
             }
 
             public NarrationContext Context { get; }
@@ -26,6 +30,9 @@ namespace BannerlordAccess.Narration
             public ListNavigator? Navigator { get; }
 
             public string? Said { get; }
+
+            /// <summary>Counted where the row says how many it holds (RowStock).</summary>
+            public int Gone { get; }
         }
 
         /// <summary>Null where a held arrow goes nowhere: it opened or switched something, or no arrow is down.</summary>
@@ -57,6 +64,29 @@ namespace BannerlordAccess.Narration
         {
             NarrationContext? context = ScreenOfTheArrow();
             return context != null && StepValue(context, direction, magnitude, saidBefore: _arrowStep!.Said);
+        }
+
+        /// <summary>
+        /// The words for one step of the row's value. A row that says how many it holds
+        /// (RowStock) has left the list with its last one, and all that went since the arrow was
+        /// pressed is said in its place. What a step took is counted on the row, before it and
+        /// after it: with Shift or Ctrl the game moves more than one.
+        /// </summary>
+        /// <param name="gone">How many have gone since the arrow was pressed, this step's among them.</param>
+        private string? StepOfTheRow(NarrationContext context, int step, out int gone)
+        {
+            int row = context.Navigator!.CurrentIndex;
+            gone = _arrowStep?.Gone ?? 0;
+            RowStock? stock = context.Source?.StockAt?.Invoke(row);
+            if (stock == null)
+            {
+                return context.AdjustAt!(row, step);
+            }
+
+            string? said = null;
+            int went = ScreenRows.Gone(stock.Left, () => said = context.AdjustAt!(row, step));
+            gone += went;
+            return went > 0 && stock.Left() == 0 ? stock.AllGone(gone) : said;
         }
 
         /// <summary>

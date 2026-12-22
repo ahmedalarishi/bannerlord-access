@@ -26,7 +26,8 @@ namespace BannerlordAccess.Narration
             string? sound = null,
             Func<string?>? details = null,
             Func<string?>? putBack = null,
-            Func<string?>? enter = null)
+            Func<string?>? enter = null,
+            RowStock? stock = null)
         {
             Text = text;
             Adjust = adjust;
@@ -45,12 +46,13 @@ namespace BannerlordAccess.Narration
             Details = details;
             PutBack = putBack;
             Enter = enter;
+            Stock = stock;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack, Enter);
+            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack, Enter, Stock);
 
         /// <summary>
         /// A heading over the rows that follow: read with "heading", a stop for the heading key
@@ -110,6 +112,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>What Enter does on this row, whatever it does on the screen's others (ListSource.EnterAt).</summary>
         public Func<string?>? Enter { get; }
+
+        /// <summary>How many the row holds, where the arrows take them away and the last one takes the row with it (ListSource.StockAt).</summary>
+        public RowStock? Stock { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -210,6 +215,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Enter : null;
+                },
+                stockAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Stock : null;
                 },
                 marksAt: index =>
                 {
