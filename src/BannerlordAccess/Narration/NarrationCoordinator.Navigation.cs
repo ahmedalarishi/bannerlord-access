@@ -810,7 +810,31 @@ namespace BannerlordAccess.Narration
             AnnounceMoveResult(context, navigatorAction);
         }
 
-        private void AnnounceMoveResult(NarrationContext context, Func<ListNavigator, string> navigatorAction)
+        /// <summary>
+        /// The row under the cursor has left the list of a screen that declares it
+        /// (ScreenDescriptor.GoesOnWhenItsRowGoes): the cursor goes on to the row that took its
+        /// place, and that one is said, behind what was said of the row that went. With no row
+        /// left it is the screen's own text.
+        /// </summary>
+        private void GoOnFromARowThatWent()
+        {
+            NarrationContext? context = Top;
+            if (context?.Navigator == null || !context.Descriptor.GoesOnWhenItsRowGoes || !context.IsAvailable()
+                || !ReflectionAccess.Guard(_log, "row under the cursor", false, () => context.Navigator.RowIsGone))
+            {
+                return;
+            }
+
+            if (!IsListUsable(context))
+            {
+                context.Navigator.MoveToHeader();
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MoveNext(), AnnouncementPriority.High);
+        }
+
+        private void AnnounceMoveResult(
+            NarrationContext context, Func<ListNavigator, string> navigatorAction, AnnouncementPriority priority = AnnouncementPriority.Interrupt)
         {
             // A list-less screen, or one whose list is currently empty (a conversation line
             // with no choices), re-reads its live content instead of saying "Menu is empty".
@@ -828,7 +852,7 @@ namespace BannerlordAccess.Narration
                 announcement = Sentences.Join(BuildAttachParts(context, includeHint: !context.Descriptor.RereadWithoutHint, includeScreenName: RereadSpeaksName(context)));
             }
 
-            _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+            _screenReader.Announce(announcement, priority);
         }
 
         /// <summary>

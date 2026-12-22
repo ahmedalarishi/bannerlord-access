@@ -537,6 +537,7 @@ namespace BannerlordAccess.Narration
             SayWhatChanged();
             SayTurnedTab();
             SayWhatHappened();
+            GoOnFromARowThatWent();
             FinishTextEcho();
         }
 

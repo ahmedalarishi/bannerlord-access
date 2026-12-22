@@ -166,6 +166,15 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, ListSource?>? CustomListSource { get; set; }
 
         /// <summary>
+        /// Where the row under the cursor leaves the list, the cursor goes on to the row that took
+        /// its place, and that row is said (round 158): the map's notices, which a key puts away
+        /// and which can end by themselves. Without it the cursor waits in the gap for the next
+        /// arrow, so that no key acts on a row nobody chose. The rows need identities
+        /// (ListSource.Identities).
+        /// </summary>
+        public bool GoesOnWhenItsRowGoes { get; set; }
+
+        /// <summary>
         /// The list of an embedded popup, built with the popup's view model and that of the
         /// screen under it (round 122: a choice in one of the smithy's popups changes the
         /// weapon of that screen, and the choice says how). In place of CustomListSource.

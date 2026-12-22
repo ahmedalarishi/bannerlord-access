@@ -68,6 +68,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Nothing focused", navigator.ReadCurrent());
         }
 
+        /// <summary>Round 158: a list can ask, and take the cursor on by itself.</summary>
+        [Fact]
+        public void The_row_is_gone_from_when_it_leaves_until_the_cursor_moves()
+        {
+            List<Weapon> bag = Bag();
+            ListNavigator navigator = Over(bag);
+            Assert.False(navigator.RowIsGone); // above the first row there is none to lose
+
+            navigator.MoveNext();
+            Assert.False(navigator.RowIsGone);
+
+            TakeOut(bag, 0);
+            Assert.True(navigator.RowIsGone);
+
+            navigator.MoveNext();
+            Assert.False(navigator.RowIsGone);
+
+            bag.Clear();
+            Assert.True(navigator.RowIsGone);
+            navigator.MoveToHeader();
+            Assert.False(navigator.RowIsGone);
+        }
+
         [Fact]
         public void From_the_gap_down_reads_what_stands_there_now_and_up_the_row_before_it()
         {

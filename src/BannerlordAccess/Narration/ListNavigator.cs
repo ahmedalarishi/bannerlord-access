@@ -50,6 +50,12 @@ namespace BannerlordAccess.Narration
         public int CurrentIndex => FindCurrent();
 
         /// <summary>
+        /// Whether the row the cursor stood on has left the list (round 158): the cursor is in the
+        /// gap it left, until an arrow takes it on, or its screen does (ScreenDescriptor.GoesOnWhenItsRowGoes).
+        /// </summary>
+        public bool RowIsGone => _place >= 0 && !GetVisibleIndices().Contains(FindCurrent());
+
+        /// <summary>
         /// True when no row stands above the cursor: at the header, on the first visible
         /// item, or in the gap that the first one left (computed live).
         /// </summary>
