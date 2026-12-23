@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 164: other keyboards, and what menus, trades and pages kept to themselves](round-0164-other-keyboards-and-silent-pictures.md)
 - [Round 163: siege engines on the map](round-0163-siege-engines-on-the-map.md)
 - [Round 162: the notices, the camera and the key to the map](round-0162-the-notices-the-camera-and-the-key-to-the-map.md)
 - [Round 161: the answers of round 160](round-0161-the-answers-of-round-160.md)
