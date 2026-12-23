@@ -32,6 +32,13 @@ namespace BannerlordAccess.Services
         internal MapNoticeClick Click { get; set; }
 
         /// <summary>
+        /// The heading of what it is about on the screen that the click opens, where the cursor
+        /// begins (round 162, the owner's wish). Null where it begins at the top, as when the player
+        /// opens that screen.
+        /// </summary>
+        internal string? BeginsAt { get; set; }
+
+        /// <summary>
         /// What putting it away does beyond taking the picture off the map, as the middle of a
         /// sentence: "declines the offer". Null where nothing is lost.
         /// </summary>

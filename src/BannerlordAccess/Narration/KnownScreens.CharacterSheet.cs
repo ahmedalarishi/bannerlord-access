@@ -345,7 +345,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 var traits = ItemsOf(hero, "Traits");
-                flat.Add((traits.Count == 0 ? "Traits, none" : "Traits", null, "heading"));
+                flat.Add((traits.Count == 0 ? Services.SheetHeadings.Traits + ", none" : Services.SheetHeadings.Traits, null, "heading"));
                 foreach (object trait in traits)
                 {
                     flat.Add((SkillsAndTraits.TraitInFull(trait, log), null, "info"));

@@ -167,6 +167,33 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Focus the heading of that name, wherever the cursor stands, and compose its announcement
+        /// (round 162). Null when no heading has it; the cursor stays. A heading over a part that is
+        /// empty goes on after its name, as in "Traits, none", and is found by the name alone.
+        /// </summary>
+        public string? MoveToHeading(string name)
+        {
+            if (_source.MarksAt == null)
+            {
+                return null;
+            }
+
+            List<int> visible = GetVisibleIndices();
+            Predicate<int> isHeadingStop = FindHeadingStops();
+            int position = visible.FindIndex(index => isHeadingStop(index) && IsNamed(_source.TextAt(index), name));
+            if (position < 0)
+            {
+                return null;
+            }
+
+            StandOn(visible[position]);
+            return ComposeAnnouncement(visible, position);
+        }
+
+        private static bool IsNamed(string heading, string name) =>
+            heading == name || heading.StartsWith(name + ", ", StringComparison.Ordinal);
+
+        /// <summary>
         /// Tells the rows the heading key stops at, for one walk over the list. A hand-built
         /// list is made anew at every read, so its marks are read in one go.
         /// </summary>

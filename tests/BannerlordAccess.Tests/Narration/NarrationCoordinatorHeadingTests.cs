@@ -30,6 +30,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         private readonly FakeScreenReader _reader = new FakeScreenReader();
+        private readonly FakeLogSink _log = new FakeLogSink();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly List<int> _focused = new List<int>();
 
@@ -44,7 +45,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource Source(bool withMarks) => new ListSource(
             count: () => Rows.Length,
-            textAt: i => Rows[i].Text,
+            textAt: i => _noParties && i == 3 ? "Parties, none" : Rows[i].Text,
             isDisabledAt: _ => false,
             isHiddenAt: _ => false,
             activateAt: _ => { },
@@ -57,9 +58,65 @@ namespace BannerlordAccess.Tests.Narration
             {
                 CustomListSource = (vm, log) => Source(withMarks),
             });
-            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
-            coordinator.OnMovieLoaded("Clan", new FakeClanScreen());
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(_log));
+            coordinator.OnMovieLoaded("Clan", new FakeClanScreen(), () => _isInFront);
             return coordinator;
+        }
+
+        private bool _isInFront = true;
+        private bool _noParties;
+
+        /// <summary>
+        /// Round 162: a screen that was opened for one of its parts begins at that part's heading. The
+        /// heading comes behind the screen's name and keys, and the arrows go on from it. The game
+        /// may give the screen its keyboard only in the frame after.
+        /// </summary>
+        [Theory]
+        [InlineData("Finances", "Finances, heading, 2 of 5", 1)]
+        [InlineData("Parties", "Parties, none, heading, 4 of 5", 3)]
+        public void AScreenOpenedForOneOfItsParts_BeginsAtItsHeading(string heading, string said, int focused)
+        {
+            _isInFront = false;
+            _noParties = true;
+            NarrationCoordinator coordinator = Open();
+
+            coordinator.BeginAtTheHeading(heading);
+
+            Assert.Equal((said, AnnouncementPriority.High), _reader.Announced.Last());
+            Assert.Equal(2, _reader.Announced.Count);
+            Assert.Equal(new[] { focused }, _focused);
+
+            _isInFront = true;
+            coordinator.MovePrevious();
+            Assert.StartsWith(Rows[focused - 1].Text, _reader.Announced.Last().Text);
+        }
+
+        /// <summary>No part of that name, only a row or a longer heading that begins like it: the screen stays at its top, nothing more is said, and the log has it.</summary>
+        [Theory]
+        [InlineData("Current Gold: 4021", true)]
+        [InlineData("Fin", true)]
+        [InlineData("Finances", false)]
+        public void AScreenWithoutThatHeading_BeginsAtItsTop(string heading, bool withMarks)
+        {
+            NarrationCoordinator coordinator = Open(withMarks);
+
+            coordinator.BeginAtTheHeading(heading);
+
+            Assert.Single(_reader.Announced);
+            Assert.Empty(_focused);
+            Assert.Contains(_log.Entries, entry => entry.Message.Contains($"no heading '{heading}'"));
+            coordinator.MoveNext();
+            Assert.StartsWith("Leader: Polmarc", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void WithNoScreenUp_NothingBegins()
+        {
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(_log));
+
+            coordinator.BeginAtTheHeading("Finances");
+
+            Assert.Empty(_reader.Announced);
         }
 
         [Fact]

@@ -96,7 +96,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private void OpenEncyclopediaPage(string link, string from)
         {
-            NarrationContext? topBefore = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+            NarrationContext? topBefore = NewestContext;
             string? refusal = ReflectionAccess.Guard<string?>(
                 _log, "encyclopedia link", null, () => _openEncyclopediaLink!(link));
             if (refusal != null)
@@ -107,7 +107,7 @@ namespace BannerlordAccess.Narration
             }
 
             PurgeDeadContexts();
-            NarrationContext? topAfter = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+            NarrationContext? topAfter = NewestContext;
             if (ReferenceEquals(topBefore, topAfter))
             {
                 _log.Warn($"Encyclopedia link taken by the game but no page attached: {link}.");
@@ -247,6 +247,34 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce(
                 ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, line), AnnouncementPriority.Interrupt);
         }
+
+        /// <summary>
+        /// The screen that has just come up was opened for one of its parts, as the character sheet
+        /// is by the notice of a trait (round 162, the owner's wish): the cursor begins at that
+        /// part's heading, which is said behind the screen's name and keys. It is the newest screen,
+        /// whether the game has given it its keyboard yet or not: that comes a frame later. A screen
+        /// without such a heading stays at its top, and the log says so.
+        /// </summary>
+        public void BeginAtTheHeading(string heading)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = NewestContext;
+            string? line = context?.Navigator == null
+                ? null
+                : ReflectionAccess.Guard<string?>(_log, "move to a heading by its name", null, () => context.Navigator.MoveToHeading(heading));
+            if (line == null)
+            {
+                _log.Warn($"The screen '{context?.Descriptor.ScreenName ?? "none"}' has no heading '{heading}': it begins at its top.");
+                return;
+            }
+
+            line = ReadAfterTheGamesChoice(context!, line);
+            _screenReader.Announce(
+                ComposeItemAnnouncement(context!, context!.Navigator!.CurrentIndex, line), AnnouncementPriority.High);
+        }
+
+        /// <summary>The screen on top, whether it has the keyboard or not.</summary>
+        private NarrationContext? NewestContext => _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
 
         private bool IsListUsable(NarrationContext context)
         {

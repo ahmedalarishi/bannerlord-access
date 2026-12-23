@@ -435,7 +435,8 @@ namespace BannerlordAccess
             // (round 158), and in an army a short list of these and the army's panel (round 160).
             // Each has the keyboard and stops the time as the options do, one at a time.
             _noticesList = new MapNoticesScreen(
-                mapNotices, new KeyQuestion(input, modes), _mapLookupHotkeys.TheGameTurnsTheCameraTo, _screenReader, _log, _modalHost,
+                mapNotices, new KeyQuestion(input, modes), _mapLookupHotkeys.TheGameTurnsTheCameraTo, Coordinator.BeginAtTheHeading,
+                _screenReader, _log, _modalHost,
                 OntoTheStackAs("MapNotices"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_noticesList!));
             _armyPanel = new ArmyPanelScreen(
                 army, _screenReader, _log, _modalHost,

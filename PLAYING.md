@@ -965,7 +965,8 @@ first line: "3 notices. Slash opens them."
 - Up and Down: browse.
 - Space: opens the notice, as a click on its picture does. The list closes first. For a
   decision, a war or a peace the kingdom screen opens, for an offer the game's question, for a
-  birth or a death its scene. Where nothing is behind a notice, as behind a war while you
+  birth or a death its scene. For a trait you have gained or lost the character sheet opens, and
+  you begin at its heading "Traits". Where nothing is behind a notice, as behind a war while you
   belong to no kingdom, you hear "No action here."
 - For a siege, a rebellion or a fief that is yours now, the game turns its camera to the
   place. Once it is there, you hear the place and then the ground under the camera:

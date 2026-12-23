@@ -73,7 +73,7 @@ namespace BannerlordAccess.Services
             new MapNoticeKind("BloodFeudClanMemberExecutedLordMapNotification", true, "the message log has the execution, and not that it was for the feud"),
             new MapNoticeKind("BloodFeudStartedMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
             new MapNoticeKind("BloodFeudEndedMapNotification", true, TheFeud) { Click = MapNoticeClick.Nothing },
-            new MapNoticeKind("TraitChangedMapNotification", true, "no other line tells the trait"),
+            new MapNoticeKind("TraitChangedMapNotification", true, "no other line tells the trait") { BeginsAt = SheetHeadings.Traits },
             new MapNoticeKind("HeirComeOfAgeMapNotification", true, "no other line says that a child is of age"),
             new MapNoticeKind("TributeFinishedMapNotification", true, "no other line says that a tribute has ended") { Click = MapNoticeClick.OpensTheKingdom },
             new MapNoticeKind("ArmyDispersionMapNotification", true, "the message log has it only where the player is in the army, and there is no notice then")

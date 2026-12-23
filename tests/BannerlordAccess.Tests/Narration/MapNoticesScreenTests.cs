@@ -33,6 +33,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly OwnScreenHotkeys _ownKeys;
         private readonly MapNoticesScreen _screen;
         private readonly List<string> _theCameraTurnsTo = new List<string>();
+        private readonly List<string> _theScreenBeginsAt = new List<string>();
         private string? _inTheWay;
 
         public MapNoticesScreenTests()
@@ -46,6 +47,7 @@ namespace BannerlordAccess.Tests.Narration
                 _notices,
                 new KeyQuestion(_input, _modes),
                 _theCameraTurnsTo.Add,
+                _theScreenBeginsAt.Add,
                 _speech,
                 log,
                 _host,
@@ -294,6 +296,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_screen.IsOpen);
             Assert.Equal(underAMenu ? 1 : 0, _notices.Opened.Count);
             Assert.Empty(_theCameraTurnsTo);
+        }
+
+        /// <summary>Round 162, the owner's wish: the notice of a trait opens the character sheet at its traits. Any other notice opens its screen at the top.</summary>
+        [Theory]
+        [InlineData("TraitChangedMapNotification", true, new[] { "Traits" })]
+        [InlineData("TraitChangedMapNotification", false, new string[0])]
+        [InlineData("WarMapNotification", true, new string[0])]
+        public void WhatANoticeIsAbout_IsWhereItsScreenBegins(string kind, bool theGameOpensIt, string[] headings)
+        {
+            _notices.Add(kind, "The notice", "It tells something.");
+            _notices.TheGameActs = theGameOpensIt;
+            _notices.Then = () => Assert.Empty(_theScreenBeginsAt);
+            Press(Key.Slash);
+            Press(Key.Down);
+
+            Press(Key.Space);
+
+            Assert.False(_screen.IsOpen);
+            Assert.Equal(headings, _theScreenBeginsAt);
         }
 
         [Fact]

@@ -1405,6 +1405,30 @@ namespace BannerlordAccess.Tests
             Assert.Equal("Sestadaim Castle. Steppe, north, about 3 hours away.", Spoken.Last());
         }
 
+        private sealed class ASheet
+        {
+        }
+
+        /// <summary>Round 162: the character sheet that a trait's notice opens begins at its traits.</summary>
+        [Fact]
+        public void The_notice_of_a_trait_opens_the_sheet_at_its_traits()
+        {
+            Root.Catalog.Register(typeof(ASheet).FullName!, new ScreenDescriptor("Character sheet")
+            {
+                CustomListSource = (sheet, log) => new ListSource(
+                    () => 2, row => new[] { "Hero: Ira", "Traits" }[row], _ => false, _ => false, _ => { }, marksAt: row => row == 1 ? RowMarks.Heading : RowMarks.None),
+            });
+            OpenTheNotices();
+            _onTheMap.Add("TraitChangedMapNotification", "Trait Gained", "Ira has gained a trait.");
+            _onTheMap.Then = () => Root.Coordinator.OnMovieLoaded("CharacterDeveloper", new ASheet());
+            Tap(Key.Home);
+            Tap(Key.Down);
+
+            Tap(Key.Space);
+
+            Assert.Equal("Traits, heading, 2 of 2", Spoken.Last());
+        }
+
         [Fact]
         public void On_the_map_Slash_opens_the_notices_and_Escape_gives_the_game_its_keyboard_back()
         {
