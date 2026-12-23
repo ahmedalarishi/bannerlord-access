@@ -33,7 +33,9 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 // The container stands for the side. It holds the engines and nothing else of the
                 // siege, so whoever keeps it to compare does not keep a campaign alive.
-                return engines == null ? null : new PlayerSiegeState(engines, Camp(engines), Ready(engines));
+                return engines == null
+                    ? null
+                    : new PlayerSiegeState(engines, Camp(engines), Ready(engines), PlayerCommands(siege!), engines.DeployedSiegeEngines.Count > 0);
             }
             catch (Exception exception)
             {
@@ -42,6 +44,11 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return null;
             }
         }
+
+        /// <summary>Whether the view on the map takes a choice from the player (MapSiegeVM.IsPlayerLeaderOfSiegeEvent, v1.5.7).</summary>
+        private static bool PlayerCommands(SiegeEvent siege) =>
+            siege.IsPlayerSiegeEvent
+            && Campaign.Current.Models.EncounterModel.GetLeaderOfSiegeEvent(siege, PlayerSiege.PlayerSide) == Hero.MainHero;
 
         /// <summary>
         /// The camp, which the game keeps beside the engines of the besiegers. The besieged have

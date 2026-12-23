@@ -42,6 +42,38 @@ namespace BannerlordAccess.Tests.Services
             Assert.Empty(SaidAtTheNextLook());
         }
 
+        /// <summary>
+        /// Round 163, the owner's word: the map shows pulsing circles to the one who commands, and
+        /// nothing builds an engine for them. They hear once, with the camp, that none is chosen.
+        /// </summary>
+        [Fact]
+        public void TheCommanderWithoutAnEngine_HearsThatNoneIsChosen_OnceAndWithTheCamp()
+        {
+            _siege.PlayerCommands = true;
+            _siege.CampIsAt(0.4f);
+            Assert.Empty(SaidAtTheNextLook());
+
+            _siege.CampIsAt(1f);
+            Assert.Equal(new[] { "Siege camp ready. No siege engine chosen." }, SaidAtTheNextLook());
+            Assert.Empty(SaidAtTheNextLook());
+        }
+
+        /// <summary>Another lord chooses for the siege they lead, and one engine on its place is a choice.</summary>
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public void WhereAnotherCommands_OrAnEngineIsChosen_TheCampIsAllThatIsSaid(bool playerCommands, bool hasAnEngine)
+        {
+            _siege.PlayerCommands = playerCommands;
+            _siege.HasAnEngineOnAPlace = hasAnEngine;
+            _siege.CampIsAt(0.4f);
+            SaidAtTheNextLook();
+
+            _siege.CampIsAt(1f);
+            Assert.Equal(new[] { "Siege camp ready." }, SaidAtTheNextLook());
+        }
+
         /// <summary>The troops sent in without a decision cost the camp (SiegeAssaultEventComponent, v1.5.7): it is built again, and ready again.</summary>
         [Fact]
         public void ACampThatWasLost_IsSaidAgain_AsItIsReadyAgain()

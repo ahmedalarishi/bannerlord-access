@@ -13,8 +13,32 @@ namespace BannerlordAccess.Tests.Fakes
         private readonly List<SiegeEngineState> _readyEngines = new List<SiegeEngineState>();
         private object _side = new object();
         private SiegeCampState? _camp;
+        private bool _playerCommands;
+        private bool _hasAnEngineOnAPlace;
 
         public PlayerSiegeState? Now { get; set; }
+
+        /// <summary>The player chooses what is built. Another lord leads the siege until a test says otherwise.</summary>
+        public bool PlayerCommands
+        {
+            get => _playerCommands;
+            set
+            {
+                _playerCommands = value;
+                StandAsBefore();
+            }
+        }
+
+        /// <summary>An engine of the player's side stands on a place, also while it is being built.</summary>
+        public bool HasAnEngineOnAPlace
+        {
+            get => _hasAnEngineOnAPlace;
+            set
+            {
+                _hasAnEngineOnAPlace = value;
+                StandAsBefore();
+            }
+        }
 
         /// <summary>The read fails, as no adapter's may.</summary>
         public bool Fails { get; set; }
@@ -67,7 +91,15 @@ namespace BannerlordAccess.Tests.Fakes
         private void Stand(SiegeCampState? camp)
         {
             _camp = camp;
-            Now = new PlayerSiegeState(_side, camp, _readyEngines.ToArray());
+            Now = new PlayerSiegeState(_side, camp, _readyEngines.ToArray(), PlayerCommands, HasAnEngineOnAPlace);
+        }
+
+        private void StandAsBefore()
+        {
+            if (Now != null)
+            {
+                Stand(_camp);
+            }
         }
     }
 }

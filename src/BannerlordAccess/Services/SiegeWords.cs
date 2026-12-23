@@ -8,6 +8,9 @@ namespace BannerlordAccess.Services
         /// <summary>By itself, once the camp is built.</summary>
         internal const string CampReady = "Siege camp ready.";
 
+        /// <summary>The same where the player commands and has put no engine on a place (round 163).</summary>
+        internal const string CampReadyWithoutAnEngine = CampReady + " No siege engine chosen.";
+
         /// <summary>By itself, once an engine of the player's side is built, by the game's name of its kind: "Battering Ram ready.".</summary>
         internal static string EngineReady(string name) => $"{name} ready.";
 
