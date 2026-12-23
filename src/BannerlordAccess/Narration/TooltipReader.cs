@@ -124,11 +124,12 @@ namespace BannerlordAccess.Narration
         /// The rows that show while the game's key for more is held (round 159), some of which
         /// stand in the place of others (TooltipProperty.OnlyShowWhenNotExtended, v1.5.7).
         /// </param>
+        /// <param name="withoutTitle">Leaves the tooltip's title row out, for a row that has said the name itself.</param>
         internal static string? ComposeRows(
             System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null,
-            bool longerView = false)
+            bool longerView = false, bool withoutTitle = false)
         {
-            List<string> lines = Lines(rows, log, title, inWords, longerView);
+            List<string> lines = Lines(rows, log, title, inWords, longerView, withoutTitle);
             return lines.Count == 0 ? null : Sentences.Join(lines);
         }
 
@@ -137,7 +138,6 @@ namespace BannerlordAccess.Narration
         /// a siege's engine stands). Empty where nothing is read. The parameters are those of
         /// <see cref="ComposeRows"/>.
         /// </summary>
-        /// <param name="withoutTitle">Leaves the tooltip's title row out, for a row that has a name of its own.</param>
         internal static List<string> Lines(
             System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null,
             bool longerView = false, bool withoutTitle = false)

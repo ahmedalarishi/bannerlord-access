@@ -82,6 +82,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "Wall", "Hit Points: 85% (425 / 500)", "Breached" }, TooltipReader.Lines(rows, _log));
             Assert.Equal(new[] { "Hit Points: 85% (425 / 500)", "Breached" }, TooltipReader.Lines(rows, _log, withoutTitle: true));
+            Assert.Equal("Hit Points: 85% (425 / 500). Breached", TooltipReader.ComposeRows(rows, _log, withoutTitle: true));
             Assert.Empty(TooltipReader.Lines(new List<object>(), _log));
         }
 

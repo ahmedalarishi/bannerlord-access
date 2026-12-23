@@ -47,7 +47,14 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <param name="parley">The party the tooltip may offer a parley with; null for a tooltip that offers none.</param>
         /// <param name="kind">The type the game has registered the tooltip under.</param>
         /// <param name="arguments">What the game hands its refresher at a hover.</param>
-        internal static string? Read(LogService log, PartyBase? parley, Type kind, params object[] arguments)
+        internal static string? Read(LogService log, PartyBase? parley, Type kind, params object[] arguments) =>
+            Compose(log, parley, kind, arguments, withoutTitle: false);
+
+        /// <summary>The same without its title, for a row that has said the thing's name already.</summary>
+        internal static string? ReadUnderTheTitle(LogService log, Type kind, params object[] arguments) =>
+            Compose(log, null, kind, arguments, withoutTitle: true);
+
+        private static string? Compose(LogService log, PartyBase? parley, Type kind, object[] arguments, bool withoutTitle)
         {
             HashSet<string> aboutKeys = RowsAboutKeys(parley);
             var tooltip = new PropertyBasedTooltipVM(kind, arguments);
@@ -58,7 +65,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                 GameTexts.FindText("str_map_tooltip_troops").ToString(),
                 GameTexts.FindText("str_map_tooltip_prisoners").ToString());
             return TooltipReader.ComposeRows(
-                tooltip.TooltipPropertyList.Where(row => !aboutKeys.Contains(row.ValueLabel)), log, inWords: numbers.InWords);
+                tooltip.TooltipPropertyList.Where(row => !aboutKeys.Contains(row.ValueLabel)), log,
+                inWords: numbers.InWords, withoutTitle: withoutTitle);
         }
 
         /// <summary>
