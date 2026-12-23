@@ -1,6 +1,6 @@
 # Round 162: the notices, the camera and the key to the map
 
-Started 2026-12-23. State: open. The notes and the findings are written down, and nothing is built: the owner says when it goes on.
+Started 2026-12-23, finished 2026-12-23. State: finished.
 
 ## The owner's notes
 
@@ -19,83 +19,144 @@ Started 2026-12-23. State: open. The notes and the findings are written down, an
 
 At the end: look through the log for oddities, hold it against the field tests, write down the notes and what was found, and build nothing until they say so.
 
-## What the log and the code show
+After a second, short session they said so. A party's details work, and the building starts. While it ran: independent work may go to as many as five helpers.
 
-The log is of the build from 10dea56f, which holds all of round 161. It has no warning, no error and nothing private. What the game does is read from its code, v1.5.7.
+## What the logs and the code show
+
+Two sessions of the build from 10dea56f, which holds all of round 161. Neither log has a warning, an error or anything private. What the game does is read from its code, v1.5.7.
 
 ### Notes 1, 2, 4, 9 and 10
 
-The log agrees with each. One thing was checked besides: a hideout three days away was read with "part of your quest", though quests are said only within view. That is right. The game shows a hideout's pictures at any distance, as long as the hideout is found.
+The logs agree with each. One thing was checked besides: a hideout three days away was read with "part of your quest", though quests are said only within view. That is right. The game shows a hideout's pictures at any distance, as long as the hideout is found.
 
 ### Note 3.1, the trait
 
 - Six such notices were opened. Each time the sheet began at its top and said its whole hint. The traits are its last rows, up to 35 of 35.
 - The notice is always about the player's own character, and the sheet opens on them. The heading Traits is there even when no trait is left.
-- No screen of the mod can be told yet to open at a heading. To build: the notice's kind names the heading, and the screen opens there.
 
 ### Note 5, the new owner
 
 - Seven such notices were opened. Between 0.7 and 1 second after each, the mod said the ground and its way from the party, such as "No open ground, northwest, about 5 days away." It never named the place.
 - The game turns the camera to the middle of the place. The mod counts to its gate. Of the 493 settlements in the game's file 120 have a gate of their own: 2.5 map units from the middle in the median, 5.9 at most. For a slow party that is "about 2 hours away", and Period said just that of the castle under the camera.
-- At a village, gate and middle are one point. There Period still said "Sagora, northwest, less than an hour away." The camera stood on it, and the direction was what was left of its flight. The sentence knows "here" only for the party.
-- The brackets' choice stays where it was. After such a notice M and G mean the place that was chosen before, if there was one, and Ctrl plus Period has no page.
-- So the owner's impression is right, and the camera is not at fault. The mod does not name the place, and its words sound as if the camera had missed it.
+- The brackets' choice stayed where it was. After such a notice M and G meant the place that was chosen before, if there was one, and Ctrl plus Period had no page.
+- So the owner's impression was right, and the camera was not at fault. The mod did not name the place, and its words sounded as if the camera had missed it.
 
 ### Note 6, the ground under the camera
 
-- The mod waits 0.35 seconds after the camera has come to rest, by its own choice, in `src/BannerlordAccess/Services/CameraPan.cs`. The game's pan has no run-out: the camera stands in the very frame in which the key comes up. So the whole wait is the mod's.
-- While the key is held, nothing is said.
-- A fault sleeps there: rest is measured per frame and not per second. At the closest view, above about 164 frames a second, a slow pan counts as rest. A shorter wait would wake it, so both are changed together.
+- The mod waited 0.35 seconds after the camera had come to rest, by its own choice. The game's pan has no run-out: the camera stands in the very frame in which the key comes up. So the whole wait was the mod's.
+- A fault slept there: rest was measured per frame and not per second. At the closest view, above about 164 frames a second, a slow pan counted as rest.
 
 ### Note 7, the support
 
 - It was carried out both times, for 50 influence each.
 - The game did answer, at the top of the screen, for about three seconds and with a sound: "Your relation is increased by 3 to 100 with Leonipardes."
 - The mod gave that line to the screen reader. 9 milliseconds later, and 3 the second time, it read the button's row again, and that cut the line off. The game's event log does not keep lines of this kind, so there was nowhere to look it up.
-- The cause is general. Sixteen of the mod's screens read the row again after a press, over whatever is being said. Only a row that is marked for it waits for the game's answer, and this one has no mark.
-- The log of round 158 has it too: 13 times "You paid 10000 Denars." was cut off by the row of a town's reserve. In the new log "Decision: Decide on Marshals." went the same way, 35 milliseconds after it began, at the press that proposed it.
-- To build: old speech stops at the press. Where the game says something during the press, the row waits behind it. That holds on every screen, and no row needs a mark.
+- The cause was general. Sixteen of the mod's screens read the row again after a press, over whatever was being said. Only a row that was marked for it waited for the game's answer, and this one had no mark.
+- The log of round 158 has it too: 13 times "You paid 10000 Denars." was cut off by the row of a town's reserve.
 
 ### Note 7.1, Enter
 
-On the kingdom screen and the clan screen Enter is the game's Done: it closes, as Escape does, and does nothing else. Over one of their popups Enter is the popup's own. On the character sheet Enter commits the points. So on the first two Enter could press the row, as Space does, and nothing would be lost.
+On the kingdom screen and the clan screen Enter is the game's Done: it closes, as Escape does, and does nothing else. Over one of their popups Enter is the popup's own.
 
 ### Note 8, the key to the map
 
-- The turn was used twice in a town, with the right words for G, Space and the arrows. Both times the menu was then left with the game's own Tab. The way back with the key is not in the log.
-- The game reads M neither on the map nor in a scene. The beacon has Ctrl plus M in a scene only, and the turn would have it in a menu only. The two never meet, so both could have it.
-- An action without any default key is not possible yet: its row on the Controls tab comes from its defaults. That is a small addition.
-- Two more reasons for the change. Steam has Shift plus Tab for its overlay. And where Shift comes a moment after Tab, the press is the game's own Tab, which leaves the menu.
+- The turn was used twice in a town, with the right words for G, Space and the arrows. Both times the menu was then left with the game's own Tab.
+- The game reads M neither on the map nor in a scene. The beacon has Ctrl plus M in a scene only, and the turn has it in a menu only. The two never meet.
+- Two more reasons for the change. Steam has Shift plus Tab for its overlay. And where Shift came a moment after Tab, the press was the game's own Tab, which leaves the menu.
 
-## What else was found
+### What else was found
 
-- With one notice the list opens with a bare "1." It will say "1 notice."
-- G at the gate says "Already there.", and a blink later the town's menu opens. The words sound like a refusal. They will say that the party goes in.
-- The notice that a member of the clan was captured is down in the mod's table as one that opens something. The game's click marks the place and turns the camera to it. This was found by reading; no such notice was in the log.
-- The list of notices was opened once while the game wrote a save. The keyboard went back as it should.
-- The slowest keys: 171 milliseconds for a page by Ctrl plus Period, 140 for Space on the saved games, 126 for Space from the keep to the town's center. In an inventory of 1340 rows a step took about 20, and 54 at most. Loading a campaign, 1361, was the game's own.
-- The closing count says that Tab was kept from the game four times, and the log shows two such presses. It does no harm, and why is left open.
+- With one notice the list opened with a bare "1."
+- G at the gate said "Already there.", and a blink later the town's menu opened. The words sounded like a refusal.
+- On the kingdom screen the category row, where the cursor begins, and the leader's row had no answer to Space. They read themselves again, as if they had been pressed. With Enter pressing rows there, it would have been met more often.
+- The slowest keys: 232 and 171 milliseconds for a page by Ctrl plus Period, 142 for Space on the saved games. In an inventory of 1340 rows a step took about 20.
 - No sound output was opened, since no scene was visited. Q75 waits for another log.
 
-## What is asked before the building
+## What was decided
 
-In one dialog, once the owner says that it goes on:
+The owner's answers, asked in one dialog before the building. They stand in `docs/DECISIONS.md` and `docs/DECISIONS-KEYS.md` with [162].
 
-1. The ground under the camera. The proposal: said in the moment the key comes up, and while it is held again whenever the ground changes or a place comes under the camera.
-2. After a notice on a place. The proposal: the place's own row, as the brackets say it, and the brackets' choice put on it. M, G, Period and Ctrl plus Period then mean that place.
-3. Enter on the kingdom screen and the clan screen. The proposal: it presses the row, as Space does, and Escape closes.
-4. The beacon. The proposal: it keeps Ctrl plus M in a scene, since the two never meet. The owner's first word was: no key.
-5. Shift plus Tab in a menu, once Ctrl plus M has the turn. The proposal: it goes back to the game, for which it is Tab and leaves the menu.
+1. The ground under the camera: at once, on letting go, and nothing while the key is held.
+2. After a notice on a place: its name with the ground there, and the place is what the brackets have chosen.
+3. Enter on the two screens presses the row, as Space does.
+4. The beacon keeps Ctrl plus M in a scene.
+5. Shift plus Tab in a menu goes back to the game.
+
+The assistant's choices within them, all easy to undo:
+
+- Every notice whose click turns the camera to a place names and chooses it: also a siege, a rebellion, an attack on an alley and the capture of one of the clan. It is said at the click, and not at the end of the camera's way. A new army is no place, so there the ground comes alone, and so it does after "Show on map".
+- What moves the camera without the pan's keys, as a zoom does, is read once the camera has stood still for 0.35 seconds, as before.
+- F1 or another key pressed less than a quarter second before the camera's key comes up is heard first, and the ground follows. After Period, Home, M, G or a bracket the ground is left out, as before.
+- What the game says of a press is heard first on every screen, and no row needs a mark for it. Its notices on the map count as its words. A key that presses nothing cuts nothing off.
+- Where no key can be kept from the game, Enter stays the game's on the two screens: one press would press the row and close the screen as well.
+- "1 notice." in place of "1.", and "Arriving." in place of "Already there."
+- On the kingdom screen's category row Enter and Space say "Left and Right change it.", as on every selector, and on the leader's row "No action here."
+- Nine kinds of rows on other screens were silent at Space in the same way; the backlog had them since round 147. A row with nothing to press now says "No action here." by itself. As a clan is chosen for a fief, Space says "selected", since browsing has chosen it.
+- That rule did not reach five lists that are built by hand: a quest's log, the saved games, the encyclopedia's pages, the game's options and the campaign start. They answer now as well. A slider and a selector say "Left and Right change it.", and a campaign of the saved games says "Right opens its saves."
+- The turn to the map is offered wherever its key would act for the mod alone. The game reads M nowhere in a menu, so Ctrl plus M works even where no key can be kept from the game. A key that the player chose and the game reads too, as F5, turns only where it can be kept from it. On the open map Ctrl plus M does nothing.
+- Shift plus Tab cannot be chosen for the turn on the Controls tab: it is the fixed key of the tab before. A way back needs the owner's word.
+
+## What was done
+
+- What the game says of a press comes before the mod's words: 7569c0cb.
+- The ground is said as the camera's key comes up: c98aa2a2.
+- A notice that turns the camera to a place names it and chooses it: 202c76c4.
+- The notice of a trait opens the sheet at its traits: 46db03d8.
+- Enter presses the row on the kingdom screen and the clan screen: 0e994454.
+- The two small words: 182eeefb.
+- The kingdom screen's first two rows answer Enter and Space: ab20653f. Then the rule for every screen, that a row with nothing to press says so: 3a7f4825, and for the five lists built by hand: 842ec7e9.
+- Ctrl plus M turns between the menu and the map: e4373f37.
+- After the fresh review: its tests, c5d78b8e; a key that presses nothing cuts nothing off, 5ce2f448; a notice of the map is heard before the mod's answer too, e70194e0; the ground goes by the pan's keys, and a place is said at the click, 77ee91d3; the manual says where Enter still closes the two screens, 6e823000.
+- After its second reading: a point that the camera is sent to again is said again, aa5fb3fa; the ground waits for another key's answer that has just begun, dc5eaeb1.
+- The documents: d2c831e6.
+- Beside the round, a helper read what the game has for the troop deployment mode. `docs/DEPLOYMENT.md` is new, and `docs/SIEGE-ENGINES.md` was held against the code once more: 0c358315. Nothing of it is built.
+- That reading found the manual wrong. It said that no deployment screen comes in a battle that someone else leads; in an army it comes. It did not say where the order "Move to Position" sends the troops, nor that an assault which the player leads has no siege engines, since the mod has no way yet to choose them. All three are put right: 249d4831.
+
+## What the fresh review found
+
+A helper that had not seen the work read the first five commits, held them against the game's code and both logs, and broke their rules on purpose. All of it was held against the code again before it was mended.
+
+- **The ground at the map's edge.** The camera trembles there while the key is held, and the mod went by the camera. "Off the map." could come over and over with the key down, and as it came up only by chance. Both were against the owner's word. The mod goes by the game's own keys for the pan now, on whatever key they are.
+- **The wrong name.** After a notice on a place, the next way of the camera was said with that place's name: a new army's notice, or "Show on map". Gone.
+- **The place came late.** It was said at the end of the camera's way, for a far place 1.4 seconds after the click and longer on a slow computer, and cut off what was being said by then. It is said at the click now.
+- **A key that pressed nothing silenced the reader.** Space with nothing in focus cut off a screen that had just begun to read itself, a fault that round 89 had mended once. U did so on every row without a second action.
+- **A notice was cut off by the mod's answer.** The second log has it: "Decision: ..." was cut off after 35 milliseconds. A notice had its own way to the screen reader, past the new rule. So had the word of a popup that closes, and the answer to a move of many.
+- **A line that was due came late.** It came as a menu or a list over the map closed, or in the middle of a pan while the game saved.
+- **A false reason.** The commit on the pan says that the game moves the camera in a call of its own. It moves it in the same frame, before the mod looks. The comment is gone; the commit's message stays as it is.
+- **The manual** said that the ground is read after Q and E too, and did not say where Enter still closes the two screens.
+
+Of its 96 breaks 72 were caught by a test. 17 of the others have a test now. Of the seven that are left four sit in the reads of the game, which no test here can run, two changed nothing that could be heard, and one broke nothing.
+
+The same helper then read the mends. Each of them holds, the pan at the map's edge also in 57,600 pans that it reckoned with the game's own arithmetic. Three small faults were left, and are mended:
+
+- "Show on map" for somebody in the town that the last one was in, or for an army that had not moved, closed the screen without a word.
+- Space a second time on a new army's notice left out the ground.
+- The ground, said as the camera's key came up, cut off what F1 to F4, a key of the time or the zoom had begun to say a moment before.
+
+## What was verified, and how
+
+Verified on the development machine:
+
+- The whole suite, 7736 tests, none failed. The round began with 7587. Each of the round's commits was built and tested by itself, and passed.
+- Each change was seen failing first. Then the new rules were broken on purpose: 17 times on the words, the silent rows and the lists built by hand, 25 on the turn to the map, 96 in the fresh review, 42 on what was mended after it, and 16 on what its second reading found. A test catches each of them now, but for the seven named above.
+- The three check starts of the build from dc5eaeb1 passed: the main menu, no warning, and the game closed by itself each time.
+- The commits compared with each other: 43 files were changed by more than one of them, as the work grew. 9 runs of lines stand twice, all of them in the set-ups of tests.
+- The privacy scan found nothing in what is pushed.
+
+Not verified: none of it has been heard in the game. M33 to M35, M44 to M48, X53, X57, X58 and B11 ask for it.
 
 ## What the field tests gained
 
-- By the owner's word, and the log agrees: a place's kingdom and a village's product (M21), a party's row (M22), a place's details (M23) and its page (M24), an enemy in sight on the open map (M25), the list of notices (M30), the turn to the map in a town (M34).
-- By the log alone, these leave the list: M15, no open ground and what Period adds; M29, the count of the notices after a load, twice; X49, the lists of clans and fiefs. The list of armies, which was the rest of X49, stands in X18.
-- By the log alone, parts of these: M20, M21, M28, M30, M31, M43, P33, T22, T24, X50 and X52. Each item now names what is still unheard.
+- New: M44 to M48, X57, X58 and B11, for the changes of this round. Ctrl plus M is asked in the items that asked for Shift plus Tab.
+- By the owner's word, and the logs agree: a place's kingdom and a village's product (M21), a party's row (M22), a place's and a party's details (M23), their pages (M24), an enemy in sight on the open map (M25), the list of notices (M30), the turn to the map in a town (M34).
+- By the first log alone, these left the list: M15, no open ground and what Period adds; M29, the count of the notices after a load, twice; X49, the lists of clans and fiefs. The list of armies, which was the rest of X49, stands in X18.
+- By the first log alone, parts of these: M20, M21, M28, M30, M31, M43, P33, T22, T24, X50 and X52. Each item names what is still unheard.
 - What was not used stays as it was.
 
-## Progress
+## What is left open
 
-- Done: the log was read and held against the notes and the field tests, and each cause was read in the mod's code or in the game's.
-- Nothing of the mod was changed. No build was made or deployed, and the game was not started. Its folder holds the build from 10dea56f.
-- Next, on the owner's word: the five questions, then the building, tests first.
+- The owner plays, and their notes open round 163.
+- What rounds 158 to 161 brought is still mostly unheard; the status names it.
+- The troop deployment mode and the siege engines wait for the owner's word: Q109 to Q115.
+- Enter on the quests screen and on the town's management screen only closes them, as it did on the two screens of this round: Q108.
+- One small gap is known. Where a player gave a key of the pan to the mod while no key can be kept from the game, the ground is read as the camera rests.
