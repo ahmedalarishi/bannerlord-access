@@ -184,6 +184,32 @@ namespace BannerlordAccess.Tests.Input
             Assert.False(_host.IsHeld);
         }
 
+        /// <summary>
+        /// Round 163: Left closes a screen that a row of a menu opened. It is a row's press like
+        /// Space, so the screen waits until the key is up, whatever is held with it.
+        /// </summary>
+        [Theory]
+        [InlineData(Key.Left)]
+        [InlineData(Key.Left, Key.LeftShift)]
+        [InlineData(Key.Left, Key.LeftControl)]
+        [InlineData(Key.Enter)]
+        [InlineData(Key.Space)]
+        public void ARowThatClosesIt_WaitsForTheKeyThatChoseIt(Key key, params Key[] held)
+        {
+            OwnScreenHotkeys hotkeys = Create();
+            Press(hotkeys, Key.Slash);
+            _input.Hold(held);
+            _input.Press(key);
+            _screen.PressTheRow();
+            hotkeys.Tick();
+            hotkeys.Tick();
+            Assert.True(_screen.IsOpen);
+
+            _input.Press();
+            hotkeys.Tick();
+            Assert.False(_screen.IsOpen);
+        }
+
         /// <summary>What a row asked for ends with the close: the screen opens again, and stays.</summary>
         [Fact]
         public void AfterARowHasClosedIt_ItOpensAgain_AndStays()
@@ -245,21 +271,49 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(new[] { "Escape: closes", "Slash: closes" }, (key, held) => Pressed(isOpen: true, onTheMap: true, key, held));
         }
 
+        // ---- a screen that a row of a menu opens (round 163) ----
+
+        /// <summary>No key opens it, so none is asked while it is shut: each stays what it is for the menu.</summary>
+        [Fact]
+        public void WithoutAKeyOfItsOwn_NoKeyOpensIt_AndNoneIsAsked()
+        {
+            KeySweep.AssertEveryKey(Array.Empty<string>(), (key, held) => PressedWithoutAKey(isOpen: false, key, held));
+
+            KeyTables.FromAMenu(_input, _screen).Tick();
+            Assert.Empty(_input.AskedFor);
+        }
+
+        [Fact]
+        public void WithoutAKeyOfItsOwn_EscapeAloneClosesIt()
+        {
+            KeySweep.AssertEveryKey(new[] { "Escape: closes" }, (key, held) => PressedWithoutAKey(isOpen: true, key, held));
+        }
+
+        private static string PressedWithoutAKey(bool isOpen, Key key, Key[] held)
+        {
+            var test = new OwnScreenHotkeysTests();
+            return test.Pressed(KeyTables.FromAMenu(test._input, test._screen), isOpen, key, held);
+        }
+
         /// <summary>One press at a table of its own, with the given keys held: what it did.</summary>
         private static string Pressed(bool isOpen, bool onTheMap, Key key, Key[] held)
         {
             var test = new OwnScreenHotkeysTests { _onTheMap = onTheMap };
-            OwnScreenHotkeys hotkeys = test.Create();
+            return test.Pressed(test.Create(), isOpen, key, held);
+        }
+
+        private string Pressed(OwnScreenHotkeys hotkeys, bool isOpen, Key key, Key[] held)
+        {
             if (isOpen)
             {
-                test._screen.Toggle();
+                _screen.Toggle();
                 hotkeys.Tick();
-                test._did.Clear();
+                _did.Clear();
             }
 
-            test._input.Hold(held);
-            test.Press(hotkeys, key);
-            return string.Join(", ", test._did);
+            _input.Hold(held);
+            Press(hotkeys, key);
+            return string.Join(", ", _did);
         }
     }
 }

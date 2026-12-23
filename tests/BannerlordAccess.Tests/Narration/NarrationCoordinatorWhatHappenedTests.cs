@@ -70,6 +70,72 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Single(_screenReader.Announced, said => said.Text == "Smelted, 1 left.");
         }
 
+        /// <summary>
+        /// Round 163: a row that turned the list into another asks first, and the answer comes later.
+        /// The list is the first one again by then, and the cursor stands where the source says, as
+        /// after a press that needed no question: on the row that was opened, which is read.
+        /// </summary>
+        [Theory]
+        [InlineData("", "Tower's place: Empty, 2 of 2")]
+        [InlineData("Thrown away.", "Thrown away. Tower's place: Empty, 2 of 2")]
+        public void OnAListThatAKeyTurnsIntoAnother_TheCursorGoesWhereItBelongs_AndTheRowIsRead(string outcome, string said)
+        {
+            bool theChoiceIsOpen = true;
+            string[] Rows() => theChoiceIsOpen ? new[] { "Cancel" } : new[] { "Ram's place: Empty", "Tower's place: Empty" };
+            NarrationCoordinator coordinator = OpenWith(rebuilds: true, Rows, focusIndexAfterRebuild: _ => 1);
+            coordinator.MoveNext();
+            Assert.Equal("Cancel, 1 of 1", _screenReader.Announced.Last().Text);
+
+            theChoiceIsOpen = false;
+            _outcome = outcome;
+            int before = _screenReader.Announced.Count;
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal((said, AnnouncementPriority.High), Assert.Single(_screenReader.Announced.Skip(before)));
+            coordinator.MovePrevious();
+            Assert.Equal("Ram's place: Empty, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>Every other list stays as it is: an outcome without words says nothing there, and the cursor stays.</summary>
+        [Fact]
+        public void OnAListThatStays_AnOutcomeWithoutWordsIsNothing()
+        {
+            NarrationCoordinator coordinator = OpenWith(rebuilds: false, () => new[] { "First", "Second" }, focusIndexAfterRebuild: _ => 1);
+            coordinator.MoveNext();
+            int before = _screenReader.Announced.Count;
+
+            _outcome = string.Empty;
+            coordinator.Tick();
+            Assert.Equal(before, _screenReader.Announced.Count);
+            coordinator.ReadCurrent();
+            Assert.Equal("First, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The smithy with other rows, whose list a key can turn into another where it <paramref name="rebuilds"/>.</summary>
+        private NarrationCoordinator OpenWith(bool rebuilds, System.Func<string[]> rows, System.Func<int, int> focusIndexAfterRebuild)
+        {
+            NarrationCoordinator coordinator = Open();
+            ScreenDescriptor screen = _registry.Resolve(typeof(FakeSmithy))!;
+            screen.ActivateRebuildsList = rebuilds;
+            screen.CustomListSource = (_, __) => new ListSource(
+                count: () => rows().Length,
+                textAt: row => rows()[row],
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: _ => { },
+                focusIndexAfterRebuild: focusIndexAfterRebuild,
+                whatHappened: () =>
+                {
+                    string? outcome = _outcome;
+                    _outcome = null;
+                    return outcome;
+                });
+            coordinator.OnMovieLoaded("Crafting", new FakeSmithy(), () => _available);
+            coordinator.Tick();
+            return coordinator;
+        }
+
         [Fact]
         public void ACoveredScreenIsNotAsked()
         {

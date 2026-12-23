@@ -614,7 +614,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// A press that the game answered with a question of its own came to something while
         /// that question was up (ListSource.WhatHappened): the screen in front tells it now,
-        /// behind its own name and what the game said.
+        /// behind its own name and what the game said. Where a press turns the list into another,
+        /// the answer did that as well (round 163, a siege's engine thrown away): the cursor goes
+        /// where the source says, and an outcome without words reads the row it landed on.
         /// </summary>
         private void SayWhatHappened()
         {
@@ -626,6 +628,11 @@ namespace BannerlordAccess.Narration
             }
 
             string? outcome = ReflectionAccess.Guard<string?>(_log, "what happened", null, whatHappened);
+            if (outcome != null && top.Descriptor.ActivateRebuildsList)
+            {
+                outcome = RestartBrowsing(top, top.Navigator?.CurrentIndex ?? -1, outcome);
+            }
+
             if (!string.IsNullOrWhiteSpace(outcome))
             {
                 _screenReader.Announce(outcome!, AnnouncementPriority.High);

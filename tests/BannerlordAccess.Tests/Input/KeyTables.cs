@@ -91,6 +91,10 @@ namespace BannerlordAccess.Tests.Input
             IInputSource input, OwnScreen screen, Func<bool>? opensHere = null, KeyBindings? bindings = null, KeyModes? modes = null) =>
             new OwnScreenHotkeys(Keys(input, modes, bindings: bindings), screen, MapActions.Notices, opensHere ?? (() => true), ScreenActions.NextPanel);
 
+        /// <summary>A screen that a row of a menu opens, and no key of its own.</summary>
+        internal static OwnScreenHotkeys FromAMenu(IInputSource input, OwnScreen screen, KeyBindings? bindings = null, KeyModes? modes = null) =>
+            new OwnScreenHotkeys(Keys(input, modes, bindings: bindings), screen);
+
         internal static HearingQuizHotkeys HearingQuiz(IInputSource input, HearingQuiz quiz) => new HearingQuizHotkeys(Keys(input), quiz);
 
         internal static ConsoleHotkeys Console(IInputSource input, ConsoleWindow console, Func<bool>? isAltHeld = null) =>

@@ -1000,11 +1000,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_screen.IsOpen);
         }
 
+        /// <summary>The keys that press a row, Left among them since a siege's engines close with it (round 163).</summary>
         [Fact]
-        public void EveryKeyHeldAfterTheCloseRow_SpaceAndBothEntersKeepTheScreenOpen()
+        public void EveryKeyHeldAfterTheCloseRow_TheKeysThatPressARowKeepTheScreenOpen()
         {
             KeySweep.AssertEveryKey(
-                new[] { "Enter: keeps it open", "Space: keeps it open", "NumpadEnter: keeps it open" },
+                new[] { "Enter: keeps it open", "Space: keeps it open", "NumpadEnter: keeps it open", "Left: keeps it open" },
                 (key, held) =>
                 {
                     var options = new ModOptionsScreenTests();
