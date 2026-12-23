@@ -1407,9 +1407,11 @@ and sometimes fiefs or promises. The screen announces itself as "Barter" with th
 other person's name.
 
 The list starts with the offer appeal: how favorably the other side values what
-they would get against what they would give, recalculated on every change. At 100
-percent and more they accept. Then come both sides' offerable things, grouped by owner
-and category, and finally what each side has already put on the table ("Offered by...").
+they would get against what they would give, recalculated on every change. The row also
+says whether they would accept: "Offer appeal: 94 percent, they would not accept, higher
+pleases them". They do from about 100 percent on; the number is rounded, so go by the
+words. Then come both sides' offerable things, grouped by owner and category, and finally
+what each side has already put on the table ("Offered by...").
 Press Space on anything to move it in or out of the offer. It says what it did: "Offered
 Sumpter Horse.", "Took back 500 Denars."
 An item goes by its name with its quality, as in a trade: "Masterwork Spatha". Period

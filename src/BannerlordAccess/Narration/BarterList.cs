@@ -109,9 +109,21 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text: () => "Offer appeal: "
                     + $"{Number(_viewModel, "ResultBarOtherPercentage")} "
-                    + "percent, higher pleases them",
+                    + $"percent, {TheirAnswer(TheyWouldAccept())}, higher pleases them",
                 identity: "appeal");
         }
+
+        /// <summary>
+        /// Whether the other side would take the offer as it lies. The screen shows it the whole
+        /// time, by the colour of its bar and by the picture in the middle, and both follow this
+        /// flag (BarterScreen.xml, read from the game's files, v1.5.7; round 164). The percentage is
+        /// no answer to it: it is rounded, and reads 100 where a little is missing
+        /// (BarterVM.RefreshResultBar and BarterManager.IsOfferAcceptable, v1.5.7).
+        /// </summary>
+        private bool TheyWouldAccept() => !Is(_viewModel, "IsOfferDisabled");
+
+        /// <summary>The picture in words. "Would", since nothing is agreed before Enter.</summary>
+        private static string TheirAnswer(bool accept) => accept ? "they would accept" : "they would not accept";
 
         private void AddPool(List<PanelRow> rows, string label, string listProperty)
         {

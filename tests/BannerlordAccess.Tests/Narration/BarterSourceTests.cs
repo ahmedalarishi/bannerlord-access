@@ -149,7 +149,8 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The button that proposes the deal, by the game's word for it.</summary>
             public string OfferLbl { get; set; } = "Confirm";
 
-            public bool IsOfferDisabled { get; set; }
+            /// <summary>Up while the other side would not accept, and while nothing is on the table.</summary>
+            public bool IsOfferDisabled { get; set; } = true;
 
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
@@ -270,7 +271,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Offer appeal: 40 percent, higher pleases them",
+                    "Offer appeal: 40 percent, they would not accept, higher pleases them",
                     "Minarvina, gold",
                     "Denars, 1 of 1500 to offer",
                     "Polmarc, items",
@@ -483,6 +484,7 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightGoldList.Add(Gold(9550, barter.RightOfferList));
             barter.RightGoldList[0].ExecuteAction();
             barter.RightPrisonerList.Add(new FakeBarterItem("Caladog") { Barterable = new FakePrisoner() });
+            barter.IsOfferDisabled = false;
             var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
             var gold = new List<string>();
             foreach (string row in Rows(Table(barter)))
@@ -516,7 +518,6 @@ namespace BannerlordAccess.Tests.Narration
         public void WhileTheyWouldNotAccept_EnterSaysThatTheButtonIsGrey()
         {
             FakeBarter barter = SimpleDeal();
-            barter.IsOfferDisabled = true;
             var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
 
             foreach (string row in Rows(Table(barter)))
@@ -641,12 +642,31 @@ namespace BannerlordAccess.Tests.Narration
             var source = Table(SimpleDeal());
 
             Assert.Equal(5, source.Count());
-            Assert.Equal("Offer appeal: 40 percent, higher pleases them", source.TextAt(0));
+            Assert.Equal("Offer appeal: 40 percent, they would not accept, higher pleases them", source.TextAt(0));
             Assert.Equal("Minarvina, gold", source.TextAt(1));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
             Assert.Equal("Denars, 1 of 1500 to offer", source.TextAt(2));
             Assert.Equal("Polmarc, items", source.TextAt(3));
             Assert.Equal("Sumpter Horse", source.TextAt(4));
+        }
+
+        /// <summary>
+        /// Round 164: the screen shows the whole time whether the other side would accept, by the
+        /// colour of its bar and by the picture in the middle. Both follow the game's flag and not
+        /// the number: that is rounded, and reads 100 where a little is missing (BarterVM.SendOffer
+        /// and RefreshResultBar, BarterScreen.xml, read from the game's code, v1.5.7).
+        /// </summary>
+        [Theory]
+        [InlineData(true, "Offer appeal: 100 percent, they would not accept, higher pleases them")]
+        [InlineData(false, "Offer appeal: 100 percent, they would accept, higher pleases them")]
+        public void TheAppealSaysWhetherTheyWouldAccept(bool buttonIsGrey, string row)
+        {
+            FakeBarter barter = SimpleDeal();
+            ListSource source = Table(barter);
+            barter.ResultBarOtherPercentage = 100;
+            barter.IsOfferDisabled = buttonIsGrey;
+
+            Assert.Equal(row, source.TextAt(0));
         }
 
         [Fact]
