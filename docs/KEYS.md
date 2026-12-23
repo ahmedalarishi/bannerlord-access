@@ -77,7 +77,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 
 ## Panels and screens
 
-- Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the arena leaderboard. [1.4.8]
+- Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the arena leaderboard. The mod keeps Enter from the first two for the row in focus. [1.4.8]
 - The options screen: Enter saves and closes, Escape discards and closes. [1.4.7]
 - Q and E are the tab keys of panels. They switch the tabs of the options screen, the clan screen, the kingdom screen, the appearance screen and the smithy, and the hero on the inventory and the character sheet. [1.5.7]
 - The inventory has no keyboard keys for its filters. [1.4.8]

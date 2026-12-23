@@ -616,8 +616,9 @@ namespace BannerlordAccess.Narration
             // game's own tab keys need no mirroring. Browsing selects a row in the game;
             // Right opens its right-hand panel and Left returns to the row (round 90, user
             // design). Space acts on a row's main button; actions that open the embedded
-            // card selection push its context automatically. Enter stays native (Confirm
-            // closes the screen — or confirms the popup while it is up), Escape closes too.
+            // card selection push its context automatically. The game closes the screen with
+            // Enter as with Escape; Enter is taken from it for the row, by the owner's word
+            // (round 162), and over the popup it stays the game's Done.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM",
                 new ScreenDescriptor("Clan")
@@ -630,10 +631,11 @@ namespace BannerlordAccess.Narration
                         + "Right opens the focused entry's details and buttons, Left comes back. "
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
-                        + "Enter or Escape closes.",
+                        + "Escape closes.",
                     CustomListSource = CreateClanSource,
                     AdjustRebuildsList = true,
                     SuppressEnterActivation = true,
+                    TakesScreenKeys = true,
                     // Ctrl+Period on a family member or companion, or anywhere in their
                     // panel, opens their hero page (ClanLordItemVM's private _hero; other
                     // rows read nothing and refuse honestly).

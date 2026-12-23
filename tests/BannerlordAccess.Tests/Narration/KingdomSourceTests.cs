@@ -156,8 +156,9 @@ namespace BannerlordAccess.Tests.Narration
         /// The screen names itself and its keys. What is chosen is chosen on the tab's selector, so
         /// no row asks the game for more as the cursor lands on it (ListSelector). The
         /// game's own Enter and Escape close the screen, and its tab keys switch the tabs
-        /// (GauntletKingdomScreen, read from the game's code, v1.5.7). The election and gift
-        /// popups open on the game's schedule, inside the screen.
+        /// (GauntletKingdomScreen, read from the game's code, v1.5.7). Enter is taken from it for
+        /// the row (round 162), and not over the election and gift popups, which open on the
+        /// game's schedule, inside the screen: there it is the game's Done.
         /// </summary>
         [Fact]
         public void TheScreenNamesItself_ItsKeys_ItsTabs_AndItsTwoPopups()
@@ -170,10 +171,12 @@ namespace BannerlordAccess.Tests.Narration
                 "The top row switches tabs with Left and Right; Tab works anywhere. "
                     + "Up and down browse; Left and Right on a selector choose another entry. "
                     + "Space acts on the focused row. "
-                    + "Enter or Escape closes the screen.",
+                    + "Escape closes the screen.",
                 descriptor.AttachHint);
             Assert.Null(descriptor.ItemFocusMethod);
             Assert.True(descriptor.SuppressEnterActivation);
+            Assert.True(descriptor.TakesScreenKeys);
+            Assert.All(descriptor.AutoPopups!, popup => Assert.Equal((true, false), (popup.Descriptor.SuppressEnterActivation, popup.Descriptor.TakesScreenKeys)));
             Assert.True(descriptor.AnnounceCurrentAfterActivate);
             Assert.Equal("SelectNextCategory", descriptor.TabNextMethod);
             Assert.Equal("SelectPreviousCategory", descriptor.TabPreviousMethod);
@@ -185,6 +188,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { ("Decision", "IsActive", "Decision"), ("GiftFief", "IsOpen", "Give settlement") },
                 descriptor.AutoPopups!.Select(popup => (popup.PopupProperty, popup.VisibleProperty, popup.Descriptor.ScreenName)));
+        }
+
+        /// <summary>
+        /// Round 162, the owner's choice: Enter presses the row in focus, as Space does. Until then
+        /// it was the game's and closed the screen, with the button under the cursor unpressed.
+        /// </summary>
+        [Fact]
+        public void EnterPressesTheRow_AsSpaceDoes()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+            int support = Array.FindIndex(Spoken(Source()), row => row.StartsWith("Support dey Meroc", StringComparison.Ordinal));
+            for (int row = 0; row <= support; row++)
+            {
+                play.Said(play.Keys.MoveNext);
+            }
+
+            Assert.StartsWith("Support dey Meroc", Assert.Single(play.SaidAtEnter()));
+
+            Assert.Equal(new[] { "Support dey Meroc" }, _kingdom.Clan.Pressed);
         }
 
         /// <summary>

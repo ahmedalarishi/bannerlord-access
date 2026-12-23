@@ -26,8 +26,17 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Whether Enter is left to the game here: the screen says so, and the row it is for has none of its own.</summary>
         private bool EnterBelongsToTheGame(NarrationContext context, bool mainRow = false) =>
-            (context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            LeavesEnterToTheGame(context.Descriptor)
             && (IsGridActive(context) || context.Navigator?.EnterAt(RowOfEnter(context, context.Navigator, mainRow)) == null);
+
+        /// <summary>
+        /// Whether the screen leaves Enter to the game. One that takes the keys of every screen from
+        /// the game as well leaves it only while no key can be kept from it: one press would press
+        /// the row and close the screen (round 162).
+        /// </summary>
+        private bool LeavesEnterToTheGame(ScreenDescriptor screen) =>
+            screen.TabbedOptions != null
+            || (screen.SuppressEnterActivation && !(screen.TakesScreenKeys && _keepsKeysFromTheGame?.Invoke() == true));
 
         /// <summary>The row that Enter is for: the screen's main row, where the press or the screen asks for it and there is one, else the row in focus.</summary>
         private static int RowOfEnter(NarrationContext context, ListNavigator navigator, bool mainRow) =>

@@ -1149,7 +1149,9 @@ namespace BannerlordAccess.Narration
             // The kingdom screen (movie 'KingdomManagement', K on the map). Native keys
             // (GauntletKingdomScreen, read from the game's code, v1.5.7): Enter AND
             // Escape both close the screen, the game's own Q/E switch tabs, and while
-            // the election popup is active Enter finalizes the decision instead. Row
+            // the election popup is active Enter finalizes the decision instead. Enter is
+            // taken from the game for the row, by the owner's word (round 162); over the
+            // two popups it stays the game's. Row
             // one is the category row (Left/Right or Tab switch the five categories);
             // each tab's list is a selector over the game's own choice (ListSelector), so
             // the action rows (support/expel, annex, propose policy, create/manage/disband
@@ -1168,9 +1170,10 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "Name" },
                     AttachHint = "The top row switches tabs with Left and Right; Tab works anywhere. "
                         + "Up and down browse; Left and Right on a selector choose another entry. "
-                        + "Space acts on the focused row. Enter or Escape closes the screen.",
+                        + "Space acts on the focused row. Escape closes the screen.",
                     CustomListSource = CreateKingdomSource,
                     SuppressEnterActivation = true,
+                    TakesScreenKeys = true,
                     AnnounceCurrentAfterActivate = true,
                     TabNextMethod = "SelectNextCategory",
                     TabPreviousMethod = "SelectPreviousCategory",

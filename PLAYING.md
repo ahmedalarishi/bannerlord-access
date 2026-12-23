@@ -1990,7 +1990,8 @@ says the game's reason: "You must choose an item". When the popup closes you
 hear what happened: "Done." after Enter (a role says who now holds it) and
 "Canceled." after Escape. A disabled candidate says why right after its name.
 
-Enter or Escape closes the clan screen itself.
+Enter does the same as Space on a row. In the selection popup it stays the game's Done.
+Escape closes the clan screen itself.
 
 ## The kingdom screen
 
@@ -2085,8 +2086,8 @@ What each category holds:
     the line above the button first, then the button, then the cost, such as
     "Consider making peace (Low support), Propose, costs 150 influence".
 
-Space acts on the focused row. A line of a panel has nothing to press, and Space
-there says "No action here." Enter or Escape closes the kingdom screen.
+Space or Enter acts on the focused row. A line of a panel has nothing to press, and
+the key says "No action here." there. Escape closes the kingdom screen.
 
 ### Kingdom decisions and elections
 

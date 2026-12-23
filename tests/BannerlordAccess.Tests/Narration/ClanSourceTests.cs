@@ -616,6 +616,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             public string Name { get; set; } = "dey Polmarc";
 
+            public FakeCardPopup CardSelectionPopup { get; } = new FakeCardPopup();
+
             public FakeHeroVM Leader { get; } = new FakeHeroVM { NameText = "Polmarc" };
 
             public string CurrentRenownText { get; set; } = "Clan Tier: 2 ";
@@ -711,6 +713,8 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor(Clan + "ClanCardSelectionPopupVM")]
         private sealed class FakeCardPopup
         {
+            public bool IsVisible { get; set; }
+
             public string Title { get; set; } = "Assign as Surgeon";
 
             public List<FakeCard> Items { get; } = new List<FakeCard>();
@@ -1382,6 +1386,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(brother, brother.SelectedAtTalk);
         }
 
+        /// <summary>Round 162, the owner's choice: Enter presses the row, as Space does, where it closed the screen before.</summary>
+        [Fact]
+        public void EnterOnAMember_TalksToThem_AsSpaceDoes()
+        {
+            var clan = new FakeClan();
+            var aunt = new FakeLord(clan.ClanMembers, "Aunt Ira");
+            clan.ClanMembers.Family.Add(aunt);
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            var play = new ScreenInPlay(registry.Find(Clan + "ClanManagementVM")!, clan, Log);
+            int row = IndexOf(KnownScreens.CreateClanSource(clan, Log)!, "Aunt Ira");
+            for (int below = 0; below <= row; below++)
+            {
+                play.Said(play.Keys.MoveNext);
+            }
+
+            play.SaidAtEnter();
+
+            Assert.Equal(1, aunt.TalkCalls);
+        }
+
         /// <summary>
         /// Round 89, from the field log: Space on the player's own party said nothing
         /// ("Clan action 'ExecuteChangeLeader' not offered here." in the log only) — the
@@ -1977,9 +2002,9 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The registration: the screen's name and hint, Enter left to the game, Ctrl plus
-        /// Period on a member's hero page, and the card popup the actions open, with its own
-        /// name, hint and closing words.
+        /// The registration: the screen's name and hint, Enter taken from the game for the row
+        /// (round 162), Ctrl plus Period on a member's hero page, and the card popup the actions
+        /// open, with its own name, hint and closing words, and the game's Enter as its Done.
         /// </summary>
         [Fact]
         public void TheScreenAndItsCardPopupNameThemselvesAndTheirKeys()
@@ -1996,10 +2021,11 @@ namespace BannerlordAccess.Tests.Narration
                     + "Right opens the focused entry's details and buttons, Left comes back. "
                     + "Space acts on the focused entry where an action exists: talk to a member, "
                     + "change a party's leader, send members to a fief, manage a workshop. "
-                    + "Enter or Escape closes.",
+                    + "Escape closes.",
                 screen.AttachHint);
             Assert.True(screen.AdjustRebuildsList);
             Assert.True(screen.SuppressEnterActivation);
+            Assert.True(screen.TakesScreenKeys);
             Assert.Equal("_hero.EncyclopediaLink", screen.ItemEncyclopediaLinkProperty);
             Assert.Equal("CardSelectionPopup", screen.ActivationPopupProperty);
             Assert.Equal(
@@ -2013,6 +2039,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "ActionResult" }, popup.ActivateAnnounceScreenProperties);
             Assert.True(popup.AnnounceCurrentAfterActivate);
             Assert.True(popup.SuppressEnterActivation);
+            Assert.False(popup.TakesScreenKeys);
             Assert.Equal("Done.", popup.PopupConfirmedAnnouncement);
             Assert.Equal("Canceled.", popup.PopupCanceledAnnouncement);
         }

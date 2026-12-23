@@ -84,9 +84,11 @@ namespace BannerlordAccess.Tests.Narration
                 registry.Register(viewModel.GetType().FullName!, screen);
                 _viewModel = viewModel;
                 // The game's jump to a page is refused with the link itself, so Ctrl plus Period
-                // says which page it would have been.
+                // says which page it would have been. The filter in front of the game's keys is in
+                // place, as it is in the game.
                 Keys = new NarrationCoordinator(
-                    _screenReader, registry, log, openEncyclopediaLink: link => link, openTheGamesMenu: () => ++MenusOpened > 0);
+                    _screenReader, registry, log, openEncyclopediaLink: link => link, openTheGamesMenu: () => ++MenusOpened > 0,
+                    keepsKeysFromTheGame: () => true);
                 Keys.OnMovieLoaded("the screen", viewModel, buttons: buttons ?? _buttons);
                 Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }

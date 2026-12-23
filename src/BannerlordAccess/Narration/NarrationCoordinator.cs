@@ -257,6 +257,9 @@ namespace BannerlordAccess.Narration
         /// <summary>Opens the game's menu over the screen in front; false where it did not (ScreenEscape).</summary>
         private readonly Func<bool>? _openTheGamesMenu;
 
+        /// <summary>Whether a key the mod takes is kept from the game now: the filter in front of its keys is in place, and the player did not switch it off.</summary>
+        private readonly Func<bool>? _keepsKeysFromTheGame;
+
         public NarrationCoordinator(
             IScreenReaderService screenReader,
             ScreenDescriptorRegistry registry,
@@ -266,7 +269,8 @@ namespace BannerlordAccess.Narration
             Action? releaseSearchField = null,
             Func<string, string?>? openEncyclopediaLink = null,
             Action<string>? playGameSound = null,
-            Func<bool>? openTheGamesMenu = null)
+            Func<bool>? openTheGamesMenu = null,
+            Func<bool>? keepsKeysFromTheGame = null)
         {
             _screenReader = screenReader;
             _registry = registry;
@@ -277,6 +281,7 @@ namespace BannerlordAccess.Narration
             _openEncyclopediaLink = openEncyclopediaLink;
             _playGameSound = playGameSound;
             _openTheGamesMenu = openTheGamesMenu;
+            _keepsKeysFromTheGame = keepsKeysFromTheGame;
         }
 
         /// <summary>A press was taken: the game's own sound for it where the screen names one, else the click.</summary>

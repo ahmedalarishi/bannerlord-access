@@ -2536,6 +2536,49 @@ namespace BannerlordAccess.Tests
             Assert.True(TheGameSees(Key.Enter));
         }
 
+        /// <summary>A screen that the game closes with Enter, as it does the kingdom's and the clan's.</summary>
+        private sealed class AScreenThatEnterCloses
+        {
+            public int Pressed { get; set; }
+        }
+
+        /// <summary>
+        /// Round 162, the owner's choice for the kingdom and the clan screen: Enter presses the row
+        /// in focus, and the game, which would close the screen with it, never hears the key. Where
+        /// no key can be kept from the game, or the player switched that off, Enter stays the
+        /// game's, and the row is left alone.
+        /// </summary>
+        [Theory]
+        [InlineData("the filter is in place", 1)]
+        [InlineData("the filter cannot be put in", 0)]
+        [InlineData("it is switched off", 0)]
+        public void On_a_screen_that_the_game_closes_with_Enter_the_row_has_the_key_where_it_can_be_kept(string filter, int pressed)
+        {
+            _filter.CannotBePutIn = filter == "the filter cannot be put in";
+            if (filter == "it is switched off")
+            {
+                _file.Set(ModSettings.CombatModeKey, "false");
+            }
+
+            var screen = new AScreenThatEnterCloses();
+            Root.Catalog.Register(typeof(AScreenThatEnterCloses).FullName!, new ScreenDescriptor("Clan")
+            {
+                CustomListSource = (_, _) => new ListSource(() => 1, _ => "Talk", _ => false, _ => false, _ => screen.Pressed++),
+                SuppressEnterActivation = true,
+                TakesScreenKeys = true,
+            });
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("ClanScreen", screen);
+            NextFrame();
+            NextFrame();
+            Tap(Key.Down);
+
+            Tap(Key.Enter);
+
+            Assert.Equal(pressed, screen.Pressed);
+            Assert.Equal(pressed == 0, _filter.Judge?.Tell(Key.Enter, keyboardSays: true) ?? true);
+        }
+
         // ---- what an overlay asks the scene ----
 
         [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM")]

@@ -267,7 +267,8 @@ namespace BannerlordAccess
                 // (the very call the menu overlay's Encyclopedia action makes).
                 openEncyclopediaLink: game.OpenEncyclopediaLink,
                 playGameSound: game.PlaySound,
-                openTheGamesMenu: game.OpenTheMapsMenu);
+                openTheGamesMenu: game.OpenTheMapsMenu,
+                keepsKeysFromTheGame: () => modes.Use == KeyModeUse.InUse);
             Coordinator = coordinator;
             // The key tables ask one reader for their keys, and the seams for where the player
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.

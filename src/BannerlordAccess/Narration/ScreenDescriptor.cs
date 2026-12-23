@@ -43,6 +43,10 @@ namespace BannerlordAccess.Narration
         /// event log on the release of the Enter that began the battle; round 158, for the panels
         /// beside a menu). On a side panel it holds while the panel has the keys. Where the filter
         /// is not in place, or the player switched the modes off, the game sees the keys as before.
+        /// Together with <see cref="SuppressEnterActivation"/>, for a screen that the game closes
+        /// with Enter: the row in focus has the key where it can be kept from the game, and
+        /// everywhere else Enter is the game's as before (round 162, the owner's choice for the
+        /// kingdom and the clan screen).
         /// </summary>
         public bool TakesScreenKeys { get; set; }
 
@@ -391,7 +395,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
-        /// something like stage-advance); item activation then lives on Space only.
+        /// something like stage-advance); item activation then lives on Space only. With
+        /// <see cref="TakesScreenKeys"/> it is left only where it cannot be kept from the game.
         /// </summary>
         public bool SuppressEnterActivation { get; set; }
 
