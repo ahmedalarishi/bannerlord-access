@@ -206,8 +206,10 @@ namespace BannerlordAccess.Narration
                     _screenReader.Announce(SightWords.OutOfSight(destination.Name), AnnouncementPriority.Interrupt);
                     return;
                 case TravelVerdict.AlreadyThere:
-                    // Nothing about Space: the game does not wait for it, and its own screen speaks next.
-                    _screenReader.Announce("Already there.", AnnouncementPriority.Interrupt);
+                    // Nothing about Space: the game does not wait for it, and its own screen speaks
+                    // next. And no word that sounds like a refusal (round 162): the order was given,
+                    // and at a hostile town's gate as at one's own, or before a party, it ends here.
+                    _screenReader.Announce("Arriving.", AnnouncementPriority.Interrupt);
                     return;
             }
 

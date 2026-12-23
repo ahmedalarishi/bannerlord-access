@@ -669,7 +669,7 @@ namespace BannerlordAccess.Tests
 
             Tap(Key.Slash);
             Assert.True(_modalHost.IsHeld);
-            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last(), StringComparison.Ordinal);
+            Assert.StartsWith("Notices. 1 notice. Up and Down browse.", Spoken.Last(), StringComparison.Ordinal);
 
             Tap(Key.Escape);
             NextFrame();
@@ -1499,7 +1499,7 @@ namespace BannerlordAccess.Tests
 
             Tap(Key.Slash);
             Assert.True(_modalHost.IsHeld);
-            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last());
+            Assert.StartsWith("Notices. 1 notice. Up and Down browse.", Spoken.Last());
 
             Tap(Key.Slash);
             NextFrame();
@@ -1548,7 +1548,7 @@ namespace BannerlordAccess.Tests
             Tap(Key.Slash);
 
             Assert.True(_modalHost.IsHeld);
-            Assert.StartsWith("Notices. 1. Up and Down browse.", Spoken.Last());
+            Assert.StartsWith("Notices. 1 notice. Up and Down browse.", Spoken.Last());
         }
 
         [Theory]

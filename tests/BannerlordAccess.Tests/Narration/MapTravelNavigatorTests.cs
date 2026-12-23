@@ -271,12 +271,13 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// Round 121, from the field: at a town's gate with time paused, G said "press Space to
         /// start", the town's menu opened by itself, and the Space then landed on that menu.
+        /// Round 162: the line was "Already there.", which sounds as if nothing followed.
         /// </summary>
         [Theory]
         [InlineData(true, false)]
         [InlineData(true, true)]
         [InlineData(false, false)]
-        public void WhereTheGameStartsTheEncounterAtOnceTheLineIsAlreadyThere(bool timePaused, bool timeLocked)
+        public void WhereTheGameStartsTheEncounterAtOnceTheLineIsArriving(bool timePaused, bool timeLocked)
         {
             AddTowns();
             _provider.Party = FakeMapTravelProvider.PartyAt(0f, 20f, timePaused, timeLocked);
@@ -289,7 +290,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("poros", Assert.Single(_provider.TravelRequests));
             var announcement = Assert.Single(_reader.Announced);
-            Assert.Equal("Already there.", announcement.Text);
+            Assert.Equal("Arriving.", announcement.Text);
             Assert.Equal(AnnouncementPriority.Interrupt, announcement.Priority);
         }
 

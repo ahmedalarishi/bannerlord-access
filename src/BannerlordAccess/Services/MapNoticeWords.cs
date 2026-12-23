@@ -13,6 +13,8 @@ namespace BannerlordAccess.Services
 
         internal const string None = "No notices.";
 
+        private const string One = "1 notice.";
+
         /// <summary>The game's notices could not be read; the log says why.</summary>
         internal const string NotAvailable = "Notices not available.";
 
@@ -60,14 +62,14 @@ namespace BannerlordAccess.Services
         /// <param name="isInAnArmy">The key opens the short list of the two then (<see cref="NoticesOrArmyWords"/>), so the line names the army too.</param>
         internal static string HowMany(int count, KeyBindings keys, bool isInAnArmy) => count < 1 ? string.Empty : KeySentence.Say(keys, new[]
         {
-            KeySentence.Plain(count == 1 ? "1 notice." : $"{count} notices."),
+            KeySentence.Plain(count == 1 ? One : $"{count} notices."),
             KeySentence.Of(MapActions.Notices, (count == 1 ? "{0} opens it" : "{0} opens them") + (isInAnArmy ? " or the army." : ".")),
         });
 
-        /// <summary>What the list says after its name.</summary>
+        /// <summary>What the list says after its name. A bare "1." is no sentence to the ear (round 162).</summary>
         /// <param name="count">Null where the game's notices could not be read.</param>
         internal static string InTheList(int? count) =>
-            count == null ? NotAvailable : count < 1 ? None : count == 1 ? "1." : $"{count}, the newest first.";
+            count == null ? NotAvailable : count < 1 ? None : count == 1 ? One : $"{count}, the newest first.";
 
         /// <summary>The list's keys. Once the last notice is put away, only the way out is left.</summary>
         internal static string Hint(int count) =>

@@ -130,7 +130,7 @@ namespace BannerlordAccess.Tests.Services
         [Theory]
         [InlineData(null, "Notices not available.")]
         [InlineData(0, "No notices.")]
-        [InlineData(1, "1.")]
+        [InlineData(1, "1 notice.")]
         [InlineData(3, "3, the newest first.")]
         public void TheListSaysHowManyItHas(int? count, string words)
         {
