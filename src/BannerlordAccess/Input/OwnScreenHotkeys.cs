@@ -32,11 +32,8 @@ namespace BannerlordAccess.Input
         private readonly KeyAction? _ownKey;
         private readonly Func<bool>? _opensHere;
 
-        /// <summary>The keys that press a row, with Shift and Ctrl beside them as they come: a row that asks for the close waits for each.</summary>
-        private static readonly KeyAction[] PressARow =
-        {
-            ScreenActions.Activate, ScreenActions.Confirm, ScreenActions.StepBack, ScreenActions.BigStepBack, ScreenActions.BiggestStepBack,
-        };
+        /// <summary>The keys that press a row: a row that asks for the close waits for each, also where Shift or Ctrl is held with it.</summary>
+        private static readonly KeyAction[] PressARow = { ScreenActions.Activate, ScreenActions.Confirm, ScreenActions.StepBack };
 
         /// <summary>The keys that close it, each with whether it went down on the open screen.</summary>
         private readonly KeyAction[] _closers;
