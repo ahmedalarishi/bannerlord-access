@@ -127,6 +127,10 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   screen that the game's decompiled libraries load, first the ones that the mod's source
   does not name. Those are gone through by hand: many are marks that no player misses. Round
   159 found four silent screens of the campaign with it.
+- `game-texts.py <the mod's source folder> <the game's Modules folder> <language>` looks up
+  every text of the game's that the mod names by its id, in the files of one language of the
+  game's, such as DE. Those that are not there come first. No test can do it: the texts are
+  in the game's folder alone.
 - `game-api-diff/` is for a game update. A small C# program writes every type and member
   of a set of the game's reference assemblies into text files, one line a member.
   `analyze.py` compares two such dumps and looks every removed or changed name up among the
@@ -502,6 +506,8 @@ The game updates itself through Steam. What to do then, in this order:
    - Run `tools/dev/unknown-screens.py` over the old and the new decompiled libraries and
      compare the two lists. What is new among the unknown ones is a screen that the mod
      does not know.
+   - Run `tools/dev/game-texts.py` over the new files. Where the game has an id no longer, it
+     gives back the mod's English in every language and says nothing of it.
    - Search every hotkey category of the new version for the mod's keys, and bring
      `docs/KEYS.md` up to date. To find who reads a newly bound key, search the game's
      libraries as two-byte text: compiled text literals are UTF-16, and a plain search

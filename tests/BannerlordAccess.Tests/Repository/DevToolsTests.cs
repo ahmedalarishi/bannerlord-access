@@ -162,6 +162,38 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("8 screens and marks, 4 of them unknown", output);
         }
 
+        /// <summary>
+        /// The game gives a text in the player's language by its id. Where it has no such id any more
+        /// it gives back the English that the mod wrote beside it, and nothing tells of that.
+        /// </summary>
+        [Fact]
+        public void The_game_texts_that_the_mod_names_are_looked_up_in_one_language_of_the_games()
+        {
+            Write(
+                "mod/Services/Words.cs",
+                "class Words\n{\n    GameText Wall = new GameText(\"wall1\", \"Wall\");\n    GameText Empty = new GameText(\n        \"empty1\", \"Empty\");\n}\n");
+            Write("Modules/Native/ModuleData/Languages/DE/strings.xml", "<base><strings>\n<string id=\"wall1\" text=\"Mauer\" />\n</strings></base>");
+            Write("Modules/SandBox/ModuleData/Languages/FR/strings.xml", "<base><strings>\n<string id=\"empty1\" text=\"Vide\" />\n</strings></base>");
+            (int ExitCode, string Output) In(string language) => Python(
+                Root, "tools/dev/game-texts.py", Path.Combine(_scratch, "mod"), Path.Combine(_scratch, "Modules"), language);
+
+            (int exitCode, string output) = In("DE");
+            Assert.Equal(1, exitCode);
+            Assert.Equal(
+                new[] { "NOT FOUND\tempty1\tEmpty\tServices/Words.cs:4", "found\twall1\tWall\tMauer", "2 texts, 1 of them not found in DE." },
+                output.Replace("\r\n", "\n").Trim().Split('\n'));
+
+            // A sign that the console's own code page may not have stops nothing.
+            Write("Modules/SandBox/ModuleData/Languages/DE/strings.xml", "<base><strings>\n<string id=\"empty1\" text=\"\u7a7a\" />\n</strings></base>");
+            (exitCode, output) = In("DE");
+            Assert.Equal(0, exitCode);
+            Assert.Contains("2 texts, 0 of them not found in DE.", output);
+
+            (exitCode, output) = In("PL");
+            Assert.Equal(1, exitCode);
+            Assert.Contains("no language file", output);
+        }
+
         [Fact]
         public void The_test_times_name_the_slowest_class_first()
         {
