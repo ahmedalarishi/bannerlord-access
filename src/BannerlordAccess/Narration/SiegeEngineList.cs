@@ -192,10 +192,13 @@ namespace BannerlordAccess.Narration
 
         private void CloseInTheGame() => Run(Read(_view, GamesChoice), "ExecuteDisable");
 
-        /// <summary>Space on a place of the player's. The row landed on says the first button; there is nothing to add to it.</summary>
+        /// <summary>
+        /// Space on a place of the player's. The row landed on says the first button; there is nothing
+        /// to add to it. The game's click goes by its last look at the place, and the row's own words
+        /// have just made it look (<see cref="EngineOn"/>): a list reads a row before it presses it.
+        /// </summary>
         private string OpenTheChoice(Place place)
         {
-            EngineOn(place.Game);
             Run(place.Game, "ExecuteSelection");
             if (!IsOpenInTheGame(place.Game))
             {

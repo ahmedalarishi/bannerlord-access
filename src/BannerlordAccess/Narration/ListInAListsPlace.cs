@@ -67,7 +67,6 @@ namespace BannerlordAccess.Narration
         internal void LetGo()
         {
             bool wasOpen = _opener != null;
-            _hasJustOpened = false;
             GoBack();
             if (wasOpen)
             {

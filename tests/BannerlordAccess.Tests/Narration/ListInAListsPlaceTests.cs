@@ -84,6 +84,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, CursorAfter(1));
         }
 
+        /// <summary>
+        /// A row of the other list is another row, also where it has the same place. So the list says
+        /// at both turns that it is another, until the cursor has found its row there.
+        /// </summary>
+        [Fact]
+        public void AtBothTurns_TheListSaysThatItIsAnother()
+        {
+            Assert.False(_source.HasTurnedIntoAnother!());
+
+            foreach (Action turn in new Action[] { () => _list.Open("second"), () => _list.Close() })
+            {
+                turn();
+                Assert.True(_source.HasTurnedIntoAnother!());
+                Assert.Equal(1, CursorAfter(1));
+                Assert.False(_source.HasTurnedIntoAnother!());
+            }
+        }
+
         /// <summary>At the header Left is the screen's own while its list is there, and closes this one while it is open.</summary>
         [Fact]
         public void LeftAtTheHeader_IsTheScreensOwn_UntilTheListIsOpen()

@@ -521,9 +521,10 @@ namespace BannerlordAccess.Tests.Narration
             opens.ActivationPopupProperty = "Popup";
             opens.ActivationPopupDescriptor = With(ListScreen());
             var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null };
-            var tabs = new ScreenDescriptor("X") { TabbedOptions = new TabbedOptionsDescriptor() };
+            ScreenDescriptor tabs = With(ListScreen());
+            tabs.TabbedOptions = new TabbedOptionsDescriptor();
 
-            foreach (ScreenDescriptor descriptor in new[] { drills, turns, opens, With(overlay), With(tabs), With(new ScreenDescriptor("X")) })
+            foreach (ScreenDescriptor descriptor in new[] { drills, turns, opens, tabs, With(overlay), With(new ScreenDescriptor("X")) })
             {
                 Assert.Contains(Problems(descriptor), p => p.Contains("AddedRow"));
             }

@@ -91,6 +91,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, _presses);
         }
 
+        /// <summary>A screen whose own list is not there keeps the row: what it leads to does not hang on the game's rows.</summary>
+        [Fact]
+        public void WhereTheScreenHasNoList_ItStandsAlone()
+        {
+            var play = new ScreenInPlay(
+                new ScreenDescriptor("Menu") { CustomListSource = (menu, log) => null, AddedRow = new AddedRow((menu, log) => _text, () => _presses++) },
+                _menu,
+                Log);
+
+            Assert.Equal(new[] { "Siege engines, 1 of 1" }, play.SaidAt(Key.Down));
+            play.SaidAt(Key.Space);
+            Assert.Equal(1, _presses);
+        }
+
         /// <summary>The game fills its menu anew while time runs. The cursor stays on the row it stands on, and is never taken from one to the other.</summary>
         [Fact]
         public void WhenTheGamesRowsChange_TheCursorKeepsItsRow()

@@ -226,11 +226,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_host.IsHeld);
         }
 
-        /// <summary>The key that closes it is up before the game has its keyboard back.</summary>
-        [Fact]
-        public void LeftClosesIt_OnlyAsItComesUp()
+        /// <summary>The key that closes it is up before the game has its keyboard back, also where Shift or Ctrl is held with it.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.LeftControl)]
+        public void LeftClosesIt_OnlyAsItComesUp(Key? held)
         {
             StandOn("Ram's place");
+            if (held != null)
+            {
+                _input.Hold(held.Value);
+            }
 
             _input.Press(Key.Left);
             Frame();
@@ -305,6 +312,16 @@ namespace BannerlordAccess.Tests.Narration
                     "Place 4: Empty, 16 of 16",
                 },
                 rows);
+        }
+
+        /// <summary>A heading over nothing would send H to a place where there is nothing.</summary>
+        [Fact]
+        public void APartWithNothingInIt_HasNoHeading()
+        {
+            _view!.PointsOfInterest.RemoveAll(place => place.Type == FakeSiegePlaceType.WallSection);
+            StandOn("Ranged place 4");
+
+            Assert.Equal(new[] { "Enemy siege engines, heading, 9 of 13" }, SaidBy(Key.Down));
         }
 
         [Fact]
@@ -505,7 +522,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { AskedFirst }, SaidBy(Key.Space));
             Assert.NotNull(_siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0));
 
+            int stops = _speech.StopCalls;
             Assert.Equal(new[] { "Ram's place: Empty, 2 of 16" }, SaidBy(Key.Enter));
+            Assert.Equal(stops + 1, _speech.StopCalls); // the question is said no further once it is answered
             Assert.Null(_siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0));
             Assert.Empty(_siege.Reserve);
             Assert.False(TheGamesChoiceIsOpen);
@@ -526,6 +545,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_screen.IsOpen);
             Assert.Equal(new[] { "Ram's place, heading, 1 of 2" }, SaidBy(Key.Up));
             Assert.Equal(new[] { "Cancel, 2 of 2" }, SaidBy(Key.Down));
+        }
+
+        /// <summary>The list closes with the question unanswered, as when the siege ends: every key of the mod works again, and nothing is thrown away.</summary>
+        [Fact]
+        public void WhereTheListClosesWhileAsked_TheQuestionIsGone()
+        {
+            FakeSiegeEngine ram = PutTheRam(progress: 0.4f);
+            StandOn("Ram's place");
+            Press(Key.Space);
+            Press(Key.Space);
+            Assert.True(_modes.IsChoosingAKey);
+
+            _view = new FakeMapSiege(_siege);
+            Frame();
+
+            Assert.False(_screen.IsOpen);
+            Assert.False(_modes.IsChoosingAKey);
+            Assert.Empty(SaidBy(Key.Enter));
+            Assert.Same(ram, _siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0));
         }
 
         /// <summary>A finished engine goes to the reserve whole, so nothing is asked. One on its way there is the same.</summary>
@@ -580,6 +618,45 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("That did not work.", said[0]);
             Assert.Contains("is not pressed", Assert.Single(TakeWarnings()));
             Assert.Same(another, _siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0));
+            Assert.Equal(new[] { "Ram's place: Battering Ram, In Progress: 90%, Currently Building, 2 of 16" }, said.Skip(1));
+            Assert.False(TheGamesChoiceIsOpen);
+        }
+
+        /// <summary>
+        /// What stands on the place turned between the choice and the press, before the game has looked:
+        /// the button that takes an engine away finds none, or one that builds finds an engine there.
+        /// Neither is pressed. The game would fail at the first, and at the second it would change
+        /// what nobody has heard of.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhereThePlaceHasTurned_ItsButtonIsNotPressed(bool anEngineWasThere)
+        {
+            FakeSiegeEngine onager = new FakeSiegeEngine(FakeSiegeEngineType.Onager, progress: 1f);
+            if (anEngineWasThere)
+            {
+                _siege.Put(FakeSiegePlaceType.AttackerRangedSiegeMachine, 0, onager);
+            }
+
+            StandOn("Ranged place 1");
+            Press(Key.Space);
+            Assert.Equal(anEngineWasThere ? "Move to Reserve, 2 of 2" : "Ballista, 2 of 4", LastSpoken);
+
+            if (anEngineWasThere)
+            {
+                _siege.TakeAway(FakeSiegePlaceType.AttackerRangedSiegeMachine, 0, keep: false);
+            }
+            else
+            {
+                _siege.Put(FakeSiegePlaceType.AttackerRangedSiegeMachine, 0, onager);
+            }
+
+            string there = anEngineWasThere ? "Empty" : "Onager, Hit Points: 100% (1000 / 1000)";
+            Assert.Equal(new[] { $"That did not work. Ranged place 1: {there}, 5 of 16" }, SaidBy(Key.Space));
+
+            Assert.Contains("is not pressed", Assert.Single(TakeWarnings()));
+            Assert.Same(anEngineWasThere ? null : onager, _siege.On(FakeSiegePlaceType.AttackerRangedSiegeMachine, 0));
         }
 
         /// <summary>

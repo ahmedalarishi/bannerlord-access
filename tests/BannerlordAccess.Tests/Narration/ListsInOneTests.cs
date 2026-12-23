@@ -162,8 +162,19 @@ namespace BannerlordAccess.Tests.Narration
                 () => 1, _ => "nobody", _ => false, _ => false, _ => { }, identities: () => null);
 
             Assert.Equal(new object?[] { null, null, "second 0" }, Join(Bare("first", rows: 2), Full("second", rows: 1)).Identities!()!);
+            Assert.Equal(new object?[] { "first 0", null, null }, Join(Full("first", rows: 1), Bare("second", rows: 2)).Identities!()!);
             Assert.Equal(new object?[] { null, "second 0" }, Join(namesNobodyNow, Full("second", rows: 1)).Identities!()!);
             Assert.Null(Join(namesNobodyNow, namesNobodyNow).Identities!());
+        }
+
+        /// <summary>A list may mark its rows and have no quick way to all the marks: they are asked row by row then.</summary>
+        [Fact]
+        public void WhereAListHasNoQuickWayToItsMarks_TheyAreAskedRowByRow()
+        {
+            var marked = new ListSource(
+                () => 2, _ => "marked", _ => false, _ => false, _ => { }, marksAt: row => row == 0 ? RowMarks.Heading : RowMarks.None);
+
+            Assert.Equal(new[] { RowMarks.None, RowMarks.Heading, RowMarks.None }, Join(Bare("first", rows: 1), marked).AllMarks!());
         }
 
         /// <summary>A list that fails to be counted takes the other one with it no more than it has to, and the log names it.</summary>

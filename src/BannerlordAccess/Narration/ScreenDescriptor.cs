@@ -1252,7 +1252,7 @@ namespace BannerlordAccess.Narration
             }
 
             if (AddedRow != null
-                && (prefix.Length > 0 || IsOverlay || TabbedOptions != null || AdjustRebuildsList || ActivateRebuildsList
+                && (prefix.Length > 0 || TabbedOptions != null || AdjustRebuildsList || ActivateRebuildsList
                     || (ListPropertyName == null && CustomListSource == null)))
             {
                 Problem("AddedRow stands behind the list of a registered screen, and that list stays what it is: "

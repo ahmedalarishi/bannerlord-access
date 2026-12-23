@@ -67,13 +67,9 @@ namespace BannerlordAccess.Narration
 
         private IEnumerable WallsRows(object settlement, int number) => Rows("GetWallSectionTooltip", settlement, number);
 
+        /// <summary>The rows of one of the helper's tooltips. For a place without an engine it gives none (v1.5.7).</summary>
         private IEnumerable Rows(string function, params object?[] of)
         {
-            if (of[0] == null)
-            {
-                return Enumerable.Empty<object>(); // a place without an engine
-            }
-
             if (_helper == null)
             {
                 _log.ErrorOnce($"The game has no {GamesHelper}: how a siege's engines and walls stand is not read.");
