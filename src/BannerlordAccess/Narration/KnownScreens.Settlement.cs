@@ -418,10 +418,11 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>Settlement surfaces: the people panel, recruitment, the encounter panel, and the arena leaderboard.</summary>
-        private static void RegisterSettlement(ScreenDescriptorRegistry registry, FurtherList? notices)
+        private static void RegisterSettlement(ScreenDescriptorRegistry registry, FurtherList? notices, Abstractions.ITroopPopup troops)
         {
             // Recruitment popup (movie 'RecruitmentPopup'): the volunteers, those chosen, the
-            // numbers and the button for everybody, as one list. Enter and Escape are native
+            // numbers and the button for everybody, as one list. Period reads what the mouse
+            // shows, on a volunteer through the troops' popup (round 164). Enter and Escape are native
             // (the view maps Confirm->ExecuteDone, Exit->ForceQuit, decompile-verified).
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment.RecruitmentVM",
@@ -431,12 +432,15 @@ namespace BannerlordAccess.Narration
                     {
                         int wealth = ReflectionAccess.ReadProperty<int>(viewModel, "TotalWealth", log);
                         return $"Your gold: {wealth}. Up and down browse volunteers. "
-                            + "Space chooses one, or gives a chosen one back. Enter confirms, Escape cancels.";
+                            + "Space chooses one, or gives a chosen one back. Period reads details. "
+                            + "Enter confirms, Escape cancels.";
                     },
+                    ItemInspect = ScreenRows.ReadDetails,
+                    ItemEncyclopediaLink = ScreenRows.ReadPage,
                     SuppressEnterActivation = true,
                     DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" },
                     BulkMoves = RecruitmentList.BulkMoves,
-                    CustomListSource = (viewModel, log) => PanelRow.ToSource(new RecruitmentList(viewModel, log).BuildRows),
+                    CustomListSource = (viewModel, log) => PanelRow.ToSource(new RecruitmentList(viewModel, troops, log).BuildRows),
                 });
 
             registry.Register(

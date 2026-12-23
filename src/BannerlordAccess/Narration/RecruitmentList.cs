@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -14,21 +15,25 @@ namespace BannerlordAccess.Narration
     /// and leaves an empty one in its place, and given back it stands there again. Its row has
     /// an identity for each of the two columns: so the cursor stays in the gap that the card
     /// leaves, and neither follows it across nor stands, unheard, on the next one.
+    /// Period reads what the mouse shows over a volunteer's card and over the party's speed; the
+    /// other numbers have the name alone there, and the party's size nothing (round 164).
     /// </summary>
     internal sealed class RecruitmentList : ScreenRows
     {
-        /// <summary>The game's button for everybody, which its key A presses too.</summary>
+        /// <summary>The game's button for everybody, which its key A presses too. What it did is counted, and asks for no popup.</summary>
         internal static readonly BulkMove[] BulkMoves =
         {
-            new BulkMove("ExecuteRecruitAll", (viewModel, log) => new RecruitmentList(viewModel, log).WatchAll()),
+            new BulkMove("ExecuteRecruitAll", (viewModel, log) => new RecruitmentList(viewModel, new KnownScreens.NoGame(), log).WatchAll()),
         };
 
         private readonly object _viewModel;
+        private readonly ITroopPopup _troops;
 
-        internal RecruitmentList(object viewModel, LogService log)
+        internal RecruitmentList(object viewModel, ITroopPopup troops, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
+            _troops = troops;
         }
 
         private List<object> Notables => List(_viewModel, "VolunteerList");
@@ -80,22 +85,24 @@ namespace BannerlordAccess.Narration
             Line("gold", () => $"Your gold: {Number(_viewModel, "TotalWealth")}"),
             Line("size", () => $"Party size: {SpokenCount.Speak(Text(_viewModel, "PartyCapacityText"))}"),
             Line("wages", () => $"Wages: {Text(_viewModel, "PartyWageText")}"),
-            Line("speed", () => $"Speed: {Text(_viewModel, "PartySpeedText")}"),
+            Line(
+                "speed", () => $"Speed: {Text(_viewModel, "PartySpeedText")}",
+                item: Details(() => Tooltip(_viewModel, "PartySpeedHint"))),
         };
 
         /// <param name="volunteer">The volunteer's card.</param>
         /// <param name="first">The notable whose first volunteer this is; null on every other row. The row names them, and is a stop for the heading key.</param>
         private PanelRow VolunteerRow(object volunteer, object? first) => new PanelRow(
             () => first == null ? VolunteerText(volunteer) : $"From {Text(first, "Owner.NameText")}: {VolunteerText(volunteer)}",
-            disabled: () => !Is(volunteer, "CanBeRecruited"),
-            item: () => volunteer,
+            refusal: () => Is(volunteer, "CanBeRecruited") ? null : WhyTheyStay(volunteer),
+            item: DetailsOf(volunteer),
             activateForResult: () => MoveWords.Did(
                 "Chose", Gone(() => Notables.SelectMany(Volunteers).Count(), () => Run(volunteer, "ExecuteRecruit")), Text(volunteer, "NameText")),
             identity: volunteer);
 
         private PanelRow ChosenRow(object volunteer) => new PanelRow(
             () => NameAndLevel(volunteer),
-            item: () => volunteer,
+            item: DetailsOf(volunteer),
             activateForResult: () => MoveWords.Did(
                 "Gave back", Gone(() => Chosen.Count, () => Run(volunteer, "ExecuteRemoveFromCart")), Text(volunteer, "NameText")),
             identity: ("chosen", volunteer));
@@ -104,10 +111,39 @@ namespace BannerlordAccess.Narration
         private IEnumerable<object> Volunteers(object notable) =>
             List(notable, "Troops").Where(volunteer => !Is(volunteer, "IsTroopEmpty"));
 
+        /// <summary>
+        /// The row says "disabled" itself, and not through its state: Space then answers with the
+        /// game's reason alone, which is too long for the arrow keys to say at each such volunteer.
+        /// </summary>
         private string VolunteerText(object volunteer) => Listed(
             NameAndLevel(volunteer),
             $"cost {Number(volunteer, "Cost")}",
-            When(!Is(volunteer, "PlayerHasEnoughRelation"), "needs more relation"));
+            When(!Is(volunteer, "PlayerHasEnoughRelation"), "needs more relation"),
+            When(!Is(volunteer, "CanBeRecruited"), RowWords.Disabled(null)));
+
+        /// <summary>Space on one who does not come: their name and the game's reason, or the row as it stands where the game gives none.</summary>
+        private string WhyTheyStay(object volunteer) => TooLittleRelation(volunteer) is { Length: > 0 } reason
+            ? Said(Text(volunteer, "NameText"), reason)
+            : VolunteerText(volunteer);
+
+        /// <summary>
+        /// How much relation there is, and how much it takes, in the game's words; null where there is
+        /// enough. The card keeps both numbers to itself (RecruitVolunteerTroopVM, read from the game's code, v1.5.7).
+        /// </summary>
+        private string? TooLittleRelation(object volunteer) => Is(volunteer, "PlayerHasEnoughRelation")
+            ? null
+            : _troops.TooLittleRelation(Number(volunteer, "_currentRelation"), Number(volunteer, "_requiredRelation"));
+
+        /// <summary>
+        /// Period: the kind of troop, a picture on the card, and what the mouse shows over the card.
+        /// That is the troop's popup, or in its place how much relation is missing
+        /// (RecruitVolunteerTroopVM.ExecuteBeginHint, read from the game's code, v1.5.7). The page is the troop's.
+        /// </summary>
+        private Func<object?> DetailsOf(object volunteer) => Details(
+            () => Said(
+                Text(volunteer, "TypeIconData.Hint.HintText"),
+                TooLittleRelation(volunteer) ?? _troops.Stats(Read(volunteer, "Character"))),
+            page: () => Text(volunteer, "Character.EncyclopediaLink"));
 
         /// <summary>The screen shows no price on a chosen one's card any more. The level is the game's whole text, "Level: 6".</summary>
         private string NameAndLevel(object volunteer) => Listed(Text(volunteer, "NameText"), Text(volunteer, "Level"));

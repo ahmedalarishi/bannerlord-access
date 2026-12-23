@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
@@ -50,16 +51,20 @@ namespace BannerlordAccess.Abstractions.Adapters
                     : null);
         }
 
-        /// <summary>
-        /// A neutral invoked type keeps the tooltip's own refresh, which goes by a registry,
-        /// inert; the refresher then fills the list exactly as a hover would.
-        /// </summary>
         /// <param name="title">The name to say in place of the tooltip's own title; null keeps the title.</param>
-        private static string? ReadTooltip(Action<PropertyBasedTooltipVM, object[]> refresh, object subject, LogService log, string? title = null)
+        private static string? ReadTooltip(Action<PropertyBasedTooltipVM, object[]> refresh, object subject, LogService log, string? title = null) =>
+            TooltipReader.ComposeRows(Rows(refresh, subject), log, title);
+
+        /// <summary>
+        /// The rows that a refresher of the game's makes for the popup of a thing, a troop's too. A
+        /// neutral invoked type keeps the tooltip's own refresh, which goes by a registry, inert;
+        /// the refresher then fills the list exactly as a hover would.
+        /// </summary>
+        internal static IEnumerable<TooltipProperty> Rows(Action<PropertyBasedTooltipVM, object[]> refresh, object subject)
         {
             var tooltip = new PropertyBasedTooltipVM(typeof(string), Array.Empty<object>());
             refresh(tooltip, new[] { subject });
-            return TooltipReader.ComposeRows(tooltip.TooltipPropertyList, log, title);
+            return tooltip.TooltipPropertyList;
         }
     }
 }

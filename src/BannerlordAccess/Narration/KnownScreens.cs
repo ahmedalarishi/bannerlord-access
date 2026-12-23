@@ -46,7 +46,8 @@ namespace BannerlordAccess.Narration
         /// From a menu the player can turn to the map's keys where <paramref name="mapTurnActsAlone"/>
         /// says that the mod alone would act on a press of the key for it (rounds 158 and 162).
         /// The siege's menu has a row that opens <paramref name="siegeEngines"/>, the list of its
-        /// engines (round 163).
+        /// engines (round 163). Recruiting's Period reads a volunteer's popup through
+        /// <paramref name="troops"/> (round 164).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -61,7 +62,8 @@ namespace BannerlordAccess.Narration
             System.Func<PlayerSiegeState?>? readSiege = null,
             FurtherList? notices = null,
             System.Func<bool>? mapTurnActsAlone = null,
-            FurtherList? siegeEngines = null)
+            FurtherList? siegeEngines = null,
+            ITroopPopup? troops = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
@@ -69,7 +71,7 @@ namespace BannerlordAccess.Narration
             RegisterAppearance(registry);
             RegisterConversations(registry);
             RegisterTrade(registry, itemPopup, names);
-            RegisterSettlement(registry, notices);
+            RegisterSettlement(registry, notices, troops ?? new NoGame());
             RegisterJournal(registry);
             RegisterClan(registry);
             RegisterDynasty(registry);
@@ -89,11 +91,15 @@ namespace BannerlordAccess.Narration
         /// nothing. No board game runs, so the board game screen asks nothing more of it. The
         /// tests hand in this same one where no board game runs (round 142).
         /// </summary>
-        internal sealed class NoGame : IItemPopup, ISmithyGame, IBoardGame, INameDialog
+        internal sealed class NoGame : IItemPopup, ITroopPopup, ISmithyGame, IBoardGame, INameDialog
         {
-            public string? Stats(object itemRow) => null;
+            string? IItemPopup.Stats(object itemRow) => null;
+
+            string? ITroopPopup.Stats(object? troop) => null;
 
             public string? TradeRumors(object itemRow) => null;
+
+            public string? TooLittleRelation(int have, int need) => null;
 
             public string? PieceStats(object? pieceCard) => null;
 

@@ -98,6 +98,7 @@ namespace BannerlordAccess.Tests
             _timing,
             _game,
             new FakeItemPopup(),
+            new FakeTroopPopup(),
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
             new FakeNameDialog(),

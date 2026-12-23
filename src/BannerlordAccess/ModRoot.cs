@@ -168,6 +168,7 @@ namespace BannerlordAccess
             IKeyPressTiming keyPressTiming,
             IGameActions game,
             IItemPopup itemPopup,
+            ITroopPopup troopPopup,
             ISmithyGame smithy,
             IBoardGame boardGame,
             INameDialog names,
@@ -245,7 +246,7 @@ namespace BannerlordAccess
             var siegeEngines = new FurtherList(() => _siegeEngines!.NameNow(), () => _siegeEngines!.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
-                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap), siegeEngines);
+                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap), siegeEngines, troopPopup);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());

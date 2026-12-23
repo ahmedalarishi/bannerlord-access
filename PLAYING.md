@@ -1332,7 +1332,9 @@ have for you. One list holds everything, and H jumps from part to part:
 
 - The volunteers, notable by notable, each by the name under their portrait: "From Bryn the
   Smith: Imperial Recruit, Level: 6, cost 20". One who "needs more relation" does not come
-  with you before their notable likes you better.
+  with you before their notable likes you better. Space there says how much it takes, in the
+  game's words: "Imperial Archer. You don't have a high enough relation to acquire this
+  troop. You have 5. You need 20."
 - Those you chose, under the heading "Chosen". It is there once you have chosen somebody.
   The screen shows them in a column of their own that has no title, so the word is the
   mod's.
@@ -1344,6 +1346,13 @@ have for you. One list holds everything, and H jumps from part to part:
 Space chooses the volunteer you are on: "Chose one Imperial Recruit." On one you chose it
 gives them back: "Gave back one Imperial Recruit." Either way the row leaves its list, and
 you stay where it stood.
+
+Period on a volunteer, chosen or not, reads what the screen shows of them: the kind of
+troop, and then the popup of the mouse with the tier, what the next rank takes, the wage and
+the skills. For example: "Infantry. Tier 1. Required XP to Upgrade: 300. Daily Wage: 2
+Denars. Skills. Athletics: 20." On one who needs more relation it says how much, as Space
+does. Period on the speed reads what it is made of. Ctrl plus Period opens the troop's page
+in the encyclopedia.
 
 A is the game's own key for everybody who would come, and the button does the same: "5
 volunteers chosen. Total Cost: 140."
