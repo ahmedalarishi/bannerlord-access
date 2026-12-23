@@ -327,7 +327,8 @@ keyboard has it: "Another keyboard" below.
   removes a captain on the deployment
   screen. Use Ctrl plus Space on the deployment screen: inside missions U is the
   game's fleet key, and the game answers it with "Can't access fleet menu right
-  now!".
+  now!". On a row without one Ctrl plus Space says "No second action here.", and U
+  says nothing.
 - On the party screen, in the inventory and in a trade the alternate action is on U
   alone: it upgrades, recruits, or does what a hero's card offers, and it equips or
   unequips. Space moves things there, and the game's own modifiers count for it: Shift

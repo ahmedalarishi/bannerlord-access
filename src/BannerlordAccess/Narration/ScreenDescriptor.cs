@@ -553,7 +553,7 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The screen's ALTERNATE per-item action beyond Space (U): equip from your
         /// items, unequip from the equipped slots on the trade screen. Returns the
-        /// announcement; screens without it ignore the key.
+        /// announcement; null where the item has none.
         /// </summary>
         public Func<object, LogService, string?>? ItemAlternateAction { get; set; }
 

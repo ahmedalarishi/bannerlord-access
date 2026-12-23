@@ -22,6 +22,9 @@ namespace BannerlordAccess.Narration
         /// <summary>What Period says on a row of which there is no more to say.</summary>
         internal const string NoDetails = "No details.";
 
+        /// <summary>What Ctrl plus Space says on a row without a second action.</summary>
+        internal const string NoSecondAction = "No second action here.";
+
         /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
         private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 

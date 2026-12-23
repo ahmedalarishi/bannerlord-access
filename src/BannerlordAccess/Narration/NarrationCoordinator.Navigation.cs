@@ -660,56 +660,49 @@ namespace BannerlordAccess.Narration
             _log, "item in focus", null, () => context.Source?.ItemAt?.Invoke(context.Navigator!.CurrentIndex));
 
         /// <summary>
-        /// U: the screen's alternate per-item action beyond Space (equip/unequip on
-        /// the trade screen). Screens without one ignore the key.
+        /// U and Ctrl plus Space: the row's second action, beyond what Space does (equip and
+        /// unequip on the trade screen). On a row without one they do nothing.
         /// </summary>
-        public void AlternateActivateCurrentItem()
+        /// <param name="saysIfThereIsNone">
+        /// The key says so then (round 164), as Space does on a row without an action. False for
+        /// the letter, which is also typed into text fields.
+        /// </param>
+        public void AlternateActivateCurrentItem(bool saysIfThereIsNone = false)
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null || context.Source == null || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0 || IsGridActive(context))
+            if (context == null || !IsOnARow(context))
             {
                 return;
             }
 
             TheGameActsNow(cutsOff: false);
-
-            // The source's own per-row handler wins — rows built in a source closure
-            // can consult the HOST (the trade screen's equipment-set mode, round 66);
-            // a null result falls through to the descriptor's per-item action.
-            if (context.Source.AlternateAt != null)
-            {
-                string? handled = ReflectionAccess.Guard<string?>(_log, "row alternate action", null,
-                    () => context.Source.AlternateAt(context.Navigator.CurrentIndex));
-                if (handled != null)
-                {
-                    _playActivationSound?.Invoke();
-                    _screenReader.Announce(handled, BehindTheGame);
-                    return;
-                }
-            }
-
-            if (context.Descriptor.ItemAlternateAction == null || context.Source.ItemAt == null)
-            {
-                return;
-            }
-
-            object? item = ReflectionAccess.Guard<object?>(
-                _log, "alternate action item read", null,
-                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
-            if (item == null)
-            {
-                return;
-            }
-
-            string? announcement = ReflectionAccess.Guard<string?>(_log, "alternate item action", null,
-                () => context.Descriptor.ItemAlternateAction(item, _log));
-            if (announcement != null)
+            string? answer = DoTheSecondActionOf(context);
+            if (answer != null)
             {
                 _playActivationSound?.Invoke();
-                _screenReader.Announce(announcement, BehindTheGame);
+                _screenReader.Announce(answer, BehindTheGame);
             }
+            else if (saysIfThereIsNone)
+            {
+                _screenReader.Announce(ListNavigator.NoSecondAction, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
+        /// The second action of the row under the cursor, and its answer; null where there is none,
+        /// and one that failed says that it did. The source's own per-row handler wins: rows built in
+        /// a source closure can consult the HOST (the trade screen's equipment-set mode, round 66).
+        /// A null result falls through to the descriptor's per-item action.
+        /// </summary>
+        private string? DoTheSecondActionOf(NarrationContext context)
+        {
+            string? answer = ReflectionAccess.Guard<string?>(_log, "row alternate action", QuestionWords.DidNotWork,
+                () => context.Source!.AlternateAt?.Invoke(context.Navigator!.CurrentIndex));
+            Func<object, LogService, string?>? ofTheScreen = context.Descriptor.ItemAlternateAction;
+            return answer == null && ofTheScreen != null && ItemInFocus(context) is object item
+                ? ReflectionAccess.Guard<string?>(_log, "alternate item action", QuestionWords.DidNotWork, () => ofTheScreen(item, _log))
+                : answer;
         }
 
         /// <summary>

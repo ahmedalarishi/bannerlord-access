@@ -292,25 +292,31 @@ namespace BannerlordAccess.Tests
             Assert.Equal(0, option.Runs);
         }
 
-        /// <summary>The game's time key takes no notice of a Ctrl: the press for a second action is kept from it as well.</summary>
+        /// <summary>The game's time key takes no notice of a Ctrl: the press for a second action is kept from it as well, and an option has none (round 164).</summary>
         [Fact]
         public void In_a_siege_Ctrl_plus_Space_on_an_option_leaves_time_alone_too()
         {
             OnTheFirstOptionOfASiege(isEnabled: false);
             _input.Hold(Key.LeftControl);
 
-            Assert.Empty(SpokenAfterSpaceInTheSiege());
+            Assert.Equal(new[] { "No second action here." }, SpokenAfterSpaceInTheSiege());
             Assert.Equal("UnstoppablePlay", _waitMenu.Now!.Value.TimeMode);
         }
 
-        /// <summary>On the menu's own text there is no row for Space: it is the game's time key, and answered.</summary>
-        [Fact]
-        public void In_a_siege_Space_on_the_menus_text_is_the_games_and_the_mod_says_what_time_does()
+        /// <summary>On the menu's own text there is no row for Space: it is the game's time key, with a Ctrl or without, and answered as that alone.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void In_a_siege_Space_on_the_menus_text_is_the_games_and_the_mod_says_what_time_does(bool withCtrl)
         {
             OnTheFirstOptionOfASiege(isEnabled: false);
             Tap(Key.Home);
             NextFrame();
             NextFrame();
+            if (withCtrl)
+            {
+                _input.Hold(Key.LeftControl);
+            }
 
             Assert.Equal(new[] { "Paused." }, SpokenAfterSpaceInTheSiege());
             Assert.Equal(new[] { "Playing." }, SpokenAfterSpaceInTheSiege());

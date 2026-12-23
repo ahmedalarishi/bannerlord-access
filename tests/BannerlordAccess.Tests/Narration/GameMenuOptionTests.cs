@@ -106,6 +106,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Open().SaidAt(Key.Period));
         }
 
+        /// <summary>Such an option has one thing to do, which Space does. Ctrl plus Space said nothing in any menu.</summary>
+        [Fact]
+        public void CtrlSpace_OnAnOption_SaysThatThereIsNoSecondAction()
+        {
+            Add("Send troops.", ForestBattle);
+            ScreenInPlay play = Open();
+            play.SaidAt(Key.Down);
+
+            Assert.Equal(new[] { ListNavigator.NoSecondAction }, play.SaidAt(Key.Space, Key.LeftControl));
+        }
+
         // ---- the pictures of the quests at its end ----
 
         [Theory]

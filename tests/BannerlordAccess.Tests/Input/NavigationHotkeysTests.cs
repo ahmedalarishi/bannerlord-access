@@ -201,6 +201,32 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("Alternate 1", Last);
         }
 
+        /// <summary>
+        /// Round 164: on a row without a second action Ctrl plus Space says so. The letter says
+        /// nothing there. Neither does Ctrl plus Space where the game has Space to itself, as its
+        /// "continue" in a conversation: it takes no notice of Ctrl, so the press was its own.
+        /// </summary>
+        [Theory]
+        [InlineData(false, "No second action here.")]
+        [InlineData(true)]
+        public void OnARowWithoutASecondAction_CtrlSpaceSaysSo(bool spaceIsTheGames, params string[] expected)
+        {
+            NavigationHotkeys hotkeys = OpenListScreen(d =>
+            {
+                d.CustomListSource = (vm, log) => PanelRow.ToSource(() => new List<PanelRow> { new PanelRow(() => "Item 1") });
+                d.SuppressBareSpaceActivation = spaceIsTheGames;
+            });
+            Tick(hotkeys, Key.Down);
+            _screenReader.Announced.Clear();
+
+            Tick(hotkeys, Key.U);
+            Assert.Empty(_screenReader.Announced);
+
+            _input.Hold(Key.LeftControl);
+            Tick(hotkeys, Key.Space);
+            Assert.Equal(expected, _screenReader.Announced.Select(said => said.Text));
+        }
+
         [Fact]
         public void PeriodInspects_AndCtrlPeriodOpensTheEncyclopedia()
         {

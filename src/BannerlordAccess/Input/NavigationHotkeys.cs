@@ -375,7 +375,11 @@ namespace BannerlordAccess.Input
             }
         }
 
-        /// <summary>Where Space moves things, the Ctrl that is held with it is the game's, which moves the whole stack for it (round 147).</summary>
+        /// <summary>
+        /// Where Space moves things, the Ctrl that is held with it is the game's, which moves the
+        /// whole stack for it (round 147). A row without a second action says so (round 164), but not
+        /// where the screen keeps Space for the game or for typing: that takes no notice of Ctrl.
+        /// </summary>
         private void SecondActionOrTheWholeStack()
         {
             if (_coordinator.CtrlSpaceMovesTheStack)
@@ -384,7 +388,7 @@ namespace BannerlordAccess.Input
             }
             else
             {
-                _coordinator.AlternateActivateCurrentItem();
+                _coordinator.AlternateActivateCurrentItem(saysIfThereIsNone: !_coordinator.BareSpaceActivationSuppressed);
             }
         }
 
