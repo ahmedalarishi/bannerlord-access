@@ -107,7 +107,8 @@ namespace BannerlordAccess.Tests.Repository
         {
             ["src/BannerlordAccess/Abstractions/GameKeyId.cs"] = "the key the game gives each of its keys until a player moves it, as its code registers it",
             ["src/BannerlordAccess/Abstractions/GameHotKey.cs"] = "the keys of the game's hot keys, as its code registers them: the game's options never move them",
-            [Services + "KeyNames.cs"] = "says each key's word",
+            [Services + "UsKeyNames.cs"] = "says each key's word on a US keyboard",
+            [Services + "LayoutKeyNames.cs"] = "says by their places which keys write something, and so have another word on another keyboard",
             [Services + "KeyReader.cs"] = "reads Ctrl and Shift, which are held with a key and are no action by themselves",
             [Services + "KeyClaims.cs"] = "names the keys that are never taken from the game",
             [Services + "EngineConsoleWatch.cs"] = "Alt plus Tilde is the engine's own key, and it hides it from the game: the watch asks Windows for the two",

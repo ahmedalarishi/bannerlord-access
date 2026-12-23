@@ -167,7 +167,8 @@ Good to know:
 ## Choosing your own keys
 
 The Controls tab of the mod's options (Ctrl plus F11) has a row for each key of the
-mod's that you can change. This manual names every key as it is at first.
+mod's that you can change. This manual names every key as it is at first, and as a US
+keyboard has it: "Another keyboard" below.
 
 - **The rows** stand under the place where their key works: Anywhere, In the smithy, On
   the campaign map, In a scene, and In the combat mode. H jumps from one to the next.
@@ -255,12 +256,34 @@ mod's that you can change. This manual names every key as it is at first.
   ends "V opens and closes the order panel." Words about an action with no key are left
   out.
 
+### Another keyboard
+
+- **A key is a place on the keyboard**, for the mod as for the game. It does not move with
+  the layout. This manual names each place as a US keyboard has it.
+- **The mod says each key as your keyboard has it**, by the layout that Windows has in
+  use. On a German keyboard the left and the right bracket are "Ü" and "plus": "Next
+  target: plus". On a French one M is "comma", and Comma is "semicolon".
+- **A letter** is said by its capital, and a sign by its name. **The digits** stay digits on
+  a keyboard that writes them with Shift.
+- **The key above Tab** is Tilde in this manual. It is "circumflex" on a German keyboard,
+  "squared" on a French one, and "grave" on a British one.
+- **Where this manual's signs are:** right of 0 come Minus and Equals; right of P the left
+  and the right bracket; right of L Semicolon and Apostrophe; and in the lowest row after
+  N come M, Comma, Period and Slash.
+- **A hint that names keys which your keyboard has elsewhere** says each one: "Next target:
+  plus. Previous target: Ü.", and not "Brackets cycle targets."
+- **On a keyboard of another script**, such as a Russian or a Greek one, the keys keep this
+  manual's names. The Latin letters are printed there as well.
+- **When you change the layout** in Windows while the game runs, the names follow at once.
+- **The game's own keys** are said as the game's options say them. For a sign that is often
+  not the one on your key: a German "Ü" is a semicolon there.
+
 ### Where your keys are kept
 
 - **Every change is kept at once** in keys.txt, beside settings.txt in the mod's folder.
   It holds only the keys that differ from their defaults, one a line, such as
-  "Scene.NextTarget=F10", or "none" for no key. The setup program and a new version of
-  the mod leave it as it is.
+  "Scene.NextTarget=F10", or "none" for no key. It names a key by its place, with the same
+  name on every keyboard. The setup program and a new version of the mod leave it as it is.
 - If the file cannot be written, the answer ends with "keys.txt could not be saved; this
   holds until the game closes."
 - **When the game starts**, the mod reads the file. A line it cannot use is passed over,

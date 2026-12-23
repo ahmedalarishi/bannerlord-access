@@ -165,7 +165,7 @@ namespace BannerlordAccess.Services
             KeyTally tally = _claims.TakeTally();
             if (_countsAScene != null && tally.Frames > 0)
             {
-                string kept = tally.Kept.Count == 0 ? "none" : string.Join(", ", tally.Kept.Select(key => $"{KeyNames.Of(key.Key)} {key.Presses}"));
+                string kept = tally.Kept.Count == 0 ? "none" : string.Join(", ", tally.Kept.Select(key => $"{UsKeyNames.Of(key.Key)} {key.Presses}"));
                 _log.Info($"{AskedLine} {(_countsAScene == true ? "in a scene" : "outside a scene")}: "
                     + $"{Math.Round((double)tally.Questions / tally.Frames)} questions a frame, {tally.MostInAFrame} at most, "
                     + $"over {tally.Frames} frames. Kept from it: {kept}.");

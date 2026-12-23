@@ -15,6 +15,10 @@ namespace BannerlordAccess.Services
     /// Controls tab instead, such as "Next target: F10.", after its lead where it has one. An
     /// action without a key is left out, and so is a sentence about one.
     ///
+    /// Words as written name a key as a US keyboard has it. Where the player's keyboard has
+    /// another one at that place, they give way as for a key that moved (round 164,
+    /// <see cref="KeyNames"/>): "Brackets cycle targets" is not true of a German one.
+    ///
     /// Words about keys of the game's (round 156) stand as written while the game binds each
     /// to the key it starts with. Otherwise the other words are said, each key in its own
     /// place, {0} for the first and {1} for the second, as the game says it
@@ -99,7 +103,7 @@ namespace BannerlordAccess.Services
             }
 
             KeySlot[] slots = _actions.Select(OutsideAMode).ToArray();
-            if (_asWritten != null && slots.All(slot => !keys.Choices.TryGet(slot, out _)))
+            if (_asWritten != null && slots.All(slot => !keys.Choices.TryGet(slot, out _) && keys.Of(slot).All(chord => KeyNames.IsTheManuals(chord.Key))))
             {
                 return _asWritten;
             }
@@ -121,7 +125,7 @@ namespace BannerlordAccess.Services
         /// <summary>Words about keys of the game's, for the keys the game binds now.</summary>
         private string OfTheGamesIn(KeyBindings keys)
         {
-            if (_gameKeys.All(gameKey => keys.KeyOfTheGames(gameKey) == gameKey.AtStart))
+            if (_gameKeys.All(gameKey => keys.KeyOfTheGames(gameKey) == gameKey.AtStart && (gameKey.AtStart is not Key key || KeyNames.IsTheManuals(key))))
             {
                 return _asWritten!;
             }

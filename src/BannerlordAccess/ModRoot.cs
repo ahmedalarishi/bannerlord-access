@@ -679,7 +679,8 @@ namespace BannerlordAccess
 
                 // The game's keys, read as the main menu comes up and no load is under way
                 // (round 153): one of them, for the check start, and where the mod's keys meet
-                // the game's beyond the catalog's own. Each line comes again only where it changed.
+                // the game's beyond the catalog's own. And which keys the player's keyboard names
+                // otherwise than a US one (round 164). Each line comes again only where it changed.
                 bool atTheMainMenu = _location.IsAtMainMenu && !_screens.IsLoading;
                 if (atTheMainMenu && !_atTheMainMenu)
                 {
@@ -687,6 +688,7 @@ namespace BannerlordAccess
                     string? name = GameKeys.TryReadName(GameKeyCheck.Sample, out string named) ? named : null;
                     _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound, name));
                     _log.DebugOnce(GameKeyClashes.Line(Bindings));
+                    _log.DebugOnce(KeyNames.Line());
                 }
 
                 _atTheMainMenu = atTheMainMenu;

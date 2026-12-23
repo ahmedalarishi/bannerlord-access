@@ -93,6 +93,9 @@ namespace BannerlordAccess
                 // The mod's own words follow the language of the game's texts, asked anew for
                 // every sentence (round 129). Until the game has set its language, it is English.
                 Words.Use(new Translator(new Abstractions.Adapters.GameTextLanguage(), _log));
+
+                // A key is said as the player's own keyboard has it, asked of Windows for every name (round 164).
+                KeyNames.Use(new Abstractions.Adapters.WindowsKeyboardLayout(_log));
                 LogNote? logPlace = LogFolder.NoteFor(logFolder, playersLogFolder);
                 if (logPlace != null && logPlace.IsWarning)
                 {
