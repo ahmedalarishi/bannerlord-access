@@ -20,6 +20,9 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>What U says where there are two, and none was heard yet.</summary>
         private const string ToChoose = "Talk or Execute Prisoner: choose with Left and Right, then U does it.";
 
+        /// <summary>What the mouse shows over a hero's health bar, for a hero of the fake's.</summary>
+        private const string HitPoints = "Hit Points: 85/105. Max. Hit Points: 105. Base: +100. Well Built: +5";
+
         /// <summary>What U says where it did something: a click, and no words. What comes up reads itself.</summary>
         private static readonly string[] AClickAlone = { string.Empty };
 
@@ -28,7 +31,10 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>As the game opens the screen: you are first in your list, and the current one.</summary>
         public PartyHeroCardTests()
         {
-            var you = new FakePartyRow("Polmarc", 1) { IsHero = true, IsTroopTransferrable = false, Screen = _screen };
+            var you = new FakePartyRow("Polmarc", 1)
+            {
+                IsHero = true, IsTroopTransferrable = false, HeroHealthHint = FakePartyRow.HitPoints(40, 100, ("Base", "+100")), Screen = _screen,
+            };
             _screen.MainPartyTroops.Add(you);
             _screen.CurrentCharacter = you;
         }
@@ -301,22 +307,23 @@ namespace BannerlordAccess.Tests.Narration
         // ---- the other keys, and the other rows ----
 
         /// <summary>
-        /// Period says what the mouse shows over each button of the card, in the card's order.
-        /// A captured lord's has one more, which recruits a prisoner: grey on every hero, so the
-        /// arrows leave it out.
+        /// Period says what the mouse shows over the health bar (round 164), and then over each
+        /// button of the card, in the card's order. A captured lord's has one more, which recruits
+        /// a prisoner: grey on every hero, so the arrows leave it out.
         /// </summary>
         [Fact]
-        public void Period_ReadsWhatTheMouseShowsOverTheButtons()
+        public void Period_ReadsWhatTheMouseShowsOverTheHealthBarAndTheButtons()
         {
             FakePartyRow companion = _screen.AddCompanion("Gudra");
-            Assert.Equal(new[] { "Talk" }, On(companion).SaidAt(Key.Period));
+            Assert.Equal(new[] { HitPoints + ". Talk" }, On(companion).SaidAt(Key.Period));
 
             FakePartyRow lord = _screen.AddCapturedLord("dey Meroc");
-            Assert.Equal(new[] { "Talk. Cannot recruit prisoner heroes. Execute Prisoner" }, On(lord).SaidAt(Key.Period));
+            Assert.Equal(
+                new[] { HitPoints + ". Talk. Cannot recruit prisoner heroes. Execute Prisoner" }, On(lord).SaidAt(Key.Period));
 
             lord.IsExecutable = false;
             Assert.Equal(
-                new[] { "Talk. Cannot recruit prisoner heroes. Cannot execute hero right now" }, On(lord).SaidAt(Key.Period));
+                new[] { HitPoints + ". Talk. Cannot recruit prisoner heroes. Cannot execute hero right now" }, On(lord).SaidAt(Key.Period));
         }
 
         /// <summary>Ctrl plus Period opens the hero's own page, whatever the arrows have chosen.</summary>
@@ -329,20 +336,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Page of dey Meroc" }, play.SaidAt(Key.Period, Key.LeftControl));
         }
 
-        /// <summary>Your own card has neither button, and nor has a hero's on the other side.</summary>
+        /// <summary>
+        /// Your own card has neither button, and nor has a hero's on the other side. Period reads
+        /// your hit points. On the other side the screen has nothing over the health bar.
+        /// </summary>
         [Fact]
-        public void AHeroWithoutTheButtons_IsAsBefore()
+        public void AHeroWithoutTheButtons_HasNothingToPress()
         {
-            var guest = new FakePartyRow("Ellea", 1) { IsHero = true, Screen = _screen };
+            var guest = new FakePartyRow("Ellea", 1) { IsHero = true, HeroHealthHint = FakePartyRow.HitPoints(9, 100), Screen = _screen };
             _screen.OtherPartyTroops.Add(guest);
+            FakePartyRow you = _screen.MainPartyTroops[0];
 
-            foreach (FakePartyRow hero in new[] { guest, _screen.MainPartyTroops[0] })
+            foreach (FakePartyRow hero in new[] { guest, you })
             {
                 ScreenInPlay play = On(hero);
                 Assert.Empty(play.SaidAt(Key.Right));
                 Assert.Empty(play.SaidAt(Key.Left));
                 Assert.Equal(new[] { "No upgrades for this troop." }, play.SaidAt(Key.U));
-                Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+                Assert.Equal(
+                    new[] { hero == you ? "Hit Points: 40/100. Max. Hit Points: 100. Base: +100" : "No details." }, play.SaidAt(Key.Period));
             }
         }
 

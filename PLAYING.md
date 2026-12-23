@@ -1947,8 +1947,11 @@ captive, Left, Right and U are the buttons of their card instead:
   Escape there is its "Forget It". The button works on the screen that you open with P
   while you travel. In a town, a castle or a village, and right after a battle, it is
   greyed out.
-- Period reads what the mouse shows over each button of the card. On a captured lord that
-  is one more: "Cannot recruit prisoner heroes". Ctrl plus Period opens the hero's page.
+- Period reads the hero's hit points and what their most is made of, then what the mouse
+  shows over each button of the card: "Hit Points: 85/105. Max. Hit Points: 105. Base: +100.
+  Well Built: +5. Talk". On a captured lord there is one more button: "Cannot recruit
+  prisoner heroes". On your own row it reads your hit points. Ctrl plus Period opens the
+  hero's page.
 
 ## The character sheet
 

@@ -303,6 +303,7 @@ namespace BannerlordAccess.Tests.Fakes
             var hero = new FakePartyRow(name, 1)
             {
                 IsHero = true,
+                HeroHealthHint = FakePartyRow.HitPoints(85, 105, ("Base", "+100"), ("Well Built", "+5")),
                 IsPrisoner = isPrisoner,
                 IsPrisonerOfPlayer = isPrisoner,
                 IsHeroPrisonerOfPlayer = isPrisoner,
@@ -400,6 +401,28 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsHeroWounded { get; set; }
 
+        /// <summary>
+        /// The tooltip over a hero's health bar. The game gives every hero one, and the rows of the
+        /// other side do not show it (PartyTroopTupleLeft.xml, read from the game's files, v1.5.7).
+        /// </summary>
+        public FakeBasicTooltip? HeroHealthHint { get; set; }
+
+        /// <summary>The rows of that tooltip, as the game makes them (CampaignUIHelper.GetHeroHealthTooltip, v1.5.7).</summary>
+        [OnlyInTheFake]
+        public static FakeBasicTooltip HitPoints(int now, int most, params (string Name, string Number)[] madeOf) =>
+            new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow("Hit Points", $"{now}/{most}", title: true),
+                new FakeTooltipRow(string.Empty, string.Empty),
+                new FakeTooltipRow("Max. Hit Points", $"{most}", title: true),
+                new FakeTooltipRow(string.Empty, string.Empty),
+            }.Concat(madeOf.Select(part => new FakeTooltipRow(part.Name, part.Number))).ToList());
+
+        /// <summary>The side whose list the row is in.</summary>
+        public FakePartySide Side => Screen != null && (Screen.MainPartyTroops.Contains(this) || Screen.MainPartyPrisoners.Contains(this))
+            ? FakePartySide.Right
+            : FakePartySide.Left;
+
         public bool IsPrisoner { get; set; }
 
         public int NumOfReadyToUpgradeTroops { get; set; }
@@ -496,6 +519,13 @@ namespace BannerlordAccess.Tests.Fakes
                 Screen!.AskedAbout = this;
             }
         }
+    }
+
+    /// <summary>The two sides of the screen, by the game's names for them (PartyScreenLogic.PartyRosterSide, v1.5.7): the right one is yours.</summary>
+    internal enum FakePartySide
+    {
+        Left,
+        Right,
     }
 
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.UpgradeTargetVM")]

@@ -139,14 +139,29 @@ namespace BannerlordAccess.Narration
                 : HeroCardWords.DidNotWork(NameOf(chosen, hero));
         }
 
-        /// <summary>Period: what the mouse shows over each button of the card, a sentence each; null on a row without any.</summary>
+        /// <summary>
+        /// Period: what the mouse shows over the health bar (round 164) and over each button of the
+        /// card, a sentence each; null on a row without any.
+        /// </summary>
         internal string? Hints(object row)
         {
-            string hints = Is(row, "IsHero")
-                ? Said(Buttons.Where(button => Is(row, button.Shown)).Select(button => button.Hint(this, row)).ToArray())
-                : string.Empty;
-            return hints.Length == 0 ? null : hints;
+            if (!Is(row, "IsHero"))
+            {
+                return null;
+            }
+
+            var hints = new List<string?> { HitPoints(row) };
+            hints.AddRange(Buttons.Where(button => Is(row, button.Shown)).Select(button => button.Hint(this, row)));
+            string said = Said(hints.ToArray());
+            return said.Length == 0 ? null : said;
         }
+
+        /// <summary>
+        /// The hero's hit points and what their most is made of. The game has them ready for every
+        /// hero; on the other side of the screen the mouse shows nothing over the bar
+        /// (PartyTroopTuple.xml and PartyTroopTupleLeft.xml, read from the game's files, v1.5.7).
+        /// </summary>
+        private string? HitPoints(object hero) => Text(hero, "Side") == "Right" ? Tooltip(hero, "HeroHealthHint") : null;
 
         /// <summary>The buttons that show on this card and can be pressed on a hero's, grey now or not.</summary>
         private List<Button> Offered(object row) =>
