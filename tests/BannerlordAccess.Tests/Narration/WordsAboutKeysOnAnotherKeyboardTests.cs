@@ -35,6 +35,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Up and down browse categories, Enter or Right opens one. Left goes back a page, exclamation mark searches, Escape closes.", Hint());
         }
 
+        /// <summary>A hint that a screen works out as it opens, and one in parts, name a key by its place as a fixed one does: whoever writes one needs no call for it.</summary>
+        [Fact]
+        public void AHintThatAScreenWorksOut_NamesItsKeysSoByItself()
+        {
+            var log = new LogService(new FakeLogSink());
+            ScreenDescriptor Screen(string? hint) => new ScreenDescriptor("A screen")
+            {
+                DynamicAttachHint = (viewModel, _) => hint,
+                AttachHintParts = (viewModel, _) => new[] { "Up and down browse.", "{Slash} opens the panel." },
+            };
+
+            Assert.Equal("Your gold: 5. Minus reads details, Ctrl and minus more.", Screen("Your gold: 5. {Slash} reads details, Ctrl and {Slash} more.").DynamicAttachHint!(this, log));
+            Assert.Null(Screen(null).DynamicAttachHint!(this, log));
+            Assert.Equal(new[] { "Up and down browse.", "Minus opens the panel." }, Screen(null).AttachHintParts!(this, log));
+        }
+
         [Fact]
         public void AKeyThatBeginsASentence_HasACapital()
         {

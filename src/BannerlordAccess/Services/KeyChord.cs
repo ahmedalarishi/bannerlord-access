@@ -49,7 +49,7 @@ namespace BannerlordAccess.Services
         /// </summary>
         internal GameKeyId? GameKey { get; }
 
-        /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
+        /// <summary>The chord as it is said, its key as the player's keyboard has it: "Ctrl plus Shift plus F11".</summary>
         internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
 
         /// <summary>The chord as it is said, with its key said so: a key of the game's by the game's words (round 156).</summary>

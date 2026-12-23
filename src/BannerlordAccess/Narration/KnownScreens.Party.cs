@@ -37,12 +37,12 @@ namespace BannerlordAccess.Narration
                     // Whose the other side is leads, as in a trade.
                     DynamicAttachHint = (viewModel, log) =>
                         (new PartyList(viewModel, log).OtherSide() is { Length: > 0 } side ? $"{side}. " : string.Empty)
-                        + KeyNames.In("Up and down browse all rosters. Space moves one to the other side. "
-                            + "Left and Right go through a troop's upgrade paths or what you can do "
-                            + "with a hero, {U} does the one you heard, or recruits one prisoner when "
-                            + "the row says recruitable now. {Period} reads details, "
-                            + "Ctrl and {Period} opens the encyclopedia page. "
-                            + "Enter confirms, Escape cancels."),
+                        + "Up and down browse all rosters. Space moves one to the other side. "
+                        + "Left and Right go through a troop's upgrade paths or what you can do "
+                        + "with a hero, {U} does the one you heard, or recruits one prisoner when "
+                        + "the row says recruitable now. {Period} reads details, "
+                        + "Ctrl and {Period} opens the encyclopedia page. "
+                        + "Enter confirms, Escape cancels.",
                     CustomListSource = (viewModel, log) => CreatePartyRosterSource(viewModel, log, left),
                     RowToBeginAt = (viewModel, log) => left.Take(ReflectionAccess.ReadProperty<object>(viewModel, "PartyScreenLogic", log)),
                     ItemEncyclopediaLink = ScreenRows.ReadPage,

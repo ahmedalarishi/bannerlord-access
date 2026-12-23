@@ -432,8 +432,8 @@ namespace BannerlordAccess.Narration
                     {
                         int wealth = ReflectionAccess.ReadProperty<int>(viewModel, "TotalWealth", log);
                         return $"Your gold: {wealth}. Up and down browse volunteers. "
-                            + Services.KeyNames.In("Space chooses one, or gives a chosen one back. {Period} reads details. "
-                                + "Enter confirms, Escape cancels.");
+                            + "Space chooses one, or gives a chosen one back. {Period} reads details. "
+                            + "Enter confirms, Escape cancels.";
                     },
                     ItemInspect = ScreenRows.ReadDetails,
                     ItemEncyclopediaLink = ScreenRows.ReadPage,

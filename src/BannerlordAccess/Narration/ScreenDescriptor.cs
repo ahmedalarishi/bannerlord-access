@@ -651,9 +651,9 @@ namespace BannerlordAccess.Narration
         public string? TextEchoValidationProperty { get; set; }
 
         /// <summary>
-        /// Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm." It names a key
-        /// by its place, "{Period} reads details.", and as it is read each has its word on the
-        /// player's keyboard (round 164).
+        /// Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm." This hint and
+        /// the two below name a key by its place, "{Period} reads details.", and as they are read
+        /// each key has its word on the player's keyboard (round 164).
         /// </summary>
         public string? AttachHint
         {
@@ -668,7 +668,13 @@ namespace BannerlordAccess.Narration
         /// button labels and visibility). Takes precedence over AttachHint; return null to
         /// omit the hint entirely.
         /// </summary>
-        public Func<object, LogService, string?>? DynamicAttachHint { get; set; }
+        public Func<object, LogService, string?>? DynamicAttachHint
+        {
+            get => _dynamicAttachHint;
+            set => _dynamicAttachHint = value == null ? null : (viewModel, log) => value(viewModel, log) is string hint ? KeyNames.In(hint) : null;
+        }
+
+        private Func<object, LogService, string?>? _dynamicAttachHint;
 
         /// <summary>
         /// The hint in parts, each key's words a sentence of their own, for a screen that the
@@ -677,7 +683,13 @@ namespace BannerlordAccess.Narration
         /// did not hear the last time, such as "Tab chooses Back to town center." in a keep, and
         /// says nothing of the keys where none changed. In the place of the other two hints.
         /// </summary>
-        public Func<object, LogService, IReadOnlyList<string>>? AttachHintParts { get; set; }
+        public Func<object, LogService, IReadOnlyList<string>>? AttachHintParts
+        {
+            get => _attachHintParts;
+            set => _attachHintParts = value == null ? null : (viewModel, log) => value(viewModel, log).Select(KeyNames.In).ToArray();
+        }
+
+        private Func<object, LogService, IReadOnlyList<string>>? _attachHintParts;
 
         /// <summary>
         /// Parameterless method on the ViewModel itself, invoked by Enter when the screen has

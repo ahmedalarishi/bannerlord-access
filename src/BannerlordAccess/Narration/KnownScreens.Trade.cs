@@ -92,7 +92,7 @@ namespace BannerlordAccess.Narration
                         // round 58). Space moves in all of them, and buys nothing
                         // before Enter (round 149).
                         const string Moving = "Space moves one to the other side. Right takes one, Left gives one back. ";
-                        string onAnItem = Services.KeyNames.In("{Period} reads an item's stats. {U} equips or unequips on the character in the Equipping row. ");
+                        const string OnAnItem = "{Period} reads an item's stats. {U} equips or unequips on the character in the Equipping row. ";
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
                         string leftName = ReflectionAccess.ReadProperty<string>(
                             viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
@@ -109,13 +109,13 @@ namespace BannerlordAccess.Narration
                                 ? $"Careful: the other side here is {InventoryPurpose.DiscardPile}; what you leave "
                                     + "on it is destroyed when you confirm. "
                                 : string.Empty;
-                            return $"{place}Up and down browse. {Moving}{warning}{onAnItem}Enter confirms, Escape cancels.";
+                            return $"{place}Up and down browse. {Moving}{warning}{OnAnItem}Enter confirms, Escape cancels.";
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"{place}Your gold: {gold}. Up and down browse both sides. "
                             + Moving
-                            + onAnItem
+                            + OnAnItem
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,

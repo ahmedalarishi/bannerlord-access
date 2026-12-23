@@ -76,7 +76,7 @@ namespace BannerlordAccess.Tests.Repository
                     string text = literal.Groups["text"].Value;
                     if (text.Contains(" ") && ByHand.Match(text) is { Success: true } named)
                     {
-                        yield return $"\"{text}\" names {named.Value} by hand: name the key by its place, such as {{Period}}, in words that KeyNames.In goes over.";
+                        yield return $"\"{text}\" names {named.Value} by hand: name the key by its place, such as {{Period}}. A screen's hint puts in its word by itself; other words go through KeyNames.In.";
                     }
 
                     foreach (Match name in (literal.Groups["inserts"].Length > 0 ? InDoubleBraces : InBraces).Matches(text))
