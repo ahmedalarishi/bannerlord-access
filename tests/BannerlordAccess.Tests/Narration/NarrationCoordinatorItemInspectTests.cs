@@ -86,6 +86,81 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("No details.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>A heading and a button of the mod's own: the row hands over nothing.</summary>
+        private static ListSource RowsWithNothingBehindThem() => PanelRow.ToSource(
+            () => new List<PanelRow> { PanelRow.Heading(() => "Parties"), new PanelRow(() => "Close", activate: () => { }) });
+
+        /// <summary>A list that hands over nothing for any of its rows.</summary>
+        private static ListSource AListOfWordsAlone() => new ListSource(
+            count: () => 1, textAt: _ => "A line", isDisabledAt: _ => false, isHiddenAt: _ => false, activateAt: _ => { });
+
+        private NarrationCoordinator OnTheScreen(ListSource rows, bool withAnInspector)
+        {
+            var descriptor = new ScreenDescriptor("Panel") { CustomListSource = (_, _) => rows };
+            if (withAnInspector)
+            {
+                descriptor.ItemInspect = (item, log) => "Never asked.";
+            }
+
+            _registry.Register(typeof(FakeShop).FullName!, descriptor);
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            coordinator.OnMovieLoaded("SettlementOverlay", new FakeShop());
+            return coordinator;
+        }
+
+        private IEnumerable<string> SaidAtPeriod(NarrationCoordinator coordinator)
+        {
+            _reader.Announced.Clear();
+            coordinator.InspectCurrentItem();
+            return _reader.Announced.Select(said => said.Text);
+        }
+
+        /// <summary>
+        /// Round 164: such a row was silent among rows that answer the key, as "Siege engines" in a
+        /// siege's menu and the name at the top of a settlement's panel were.
+        /// </summary>
+        [Fact]
+        public void ARowWithNothingBehindIt_SaysThatThereIsNoMore()
+        {
+            NarrationCoordinator coordinator = OnTheScreen(RowsWithNothingBehindThem(), withAnInspector: true);
+
+            coordinator.MoveNext();
+            Assert.Equal(new[] { "No details." }, SaidAtPeriod(coordinator));
+            coordinator.MoveNext();
+            Assert.Equal(new[] { "No details." }, SaidAtPeriod(coordinator));
+        }
+
+        [Fact]
+        public void AListOfWordsAlone_SaysThatThereIsNoMore()
+        {
+            NarrationCoordinator coordinator = OnTheScreen(AListOfWordsAlone(), withAnInspector: true);
+
+            coordinator.MoveNext();
+            Assert.Equal(new[] { "No details." }, SaidAtPeriod(coordinator));
+        }
+
+        /// <summary>The place above the first row is the screen's text and no row. The key says nothing there, before the first row is entered and after the way back up.</summary>
+        [Fact]
+        public void ThePlaceAboveTheFirstRow_StaysSilent()
+        {
+            NarrationCoordinator coordinator = OnTheScreen(RowsWithNothingBehindThem(), withAnInspector: true);
+
+            Assert.Empty(SaidAtPeriod(coordinator));
+            coordinator.MoveNext();
+            coordinator.FocusHeader();
+            Assert.Empty(SaidAtPeriod(coordinator));
+        }
+
+        /// <summary>A screen that has more to tell of none of its rows leaves the key alone.</summary>
+        [Fact]
+        public void OnAScreenWithoutAnInspector_ARowWithNothingBehindIt_StaysSilent()
+        {
+            NarrationCoordinator coordinator = OnTheScreen(RowsWithNothingBehindThem(), withAnInspector: false);
+
+            coordinator.MoveNext();
+            Assert.Empty(SaidAtPeriod(coordinator));
+        }
+
         [Fact]
         public void TheAlternateAction_RunsAndAnnounces()
         {

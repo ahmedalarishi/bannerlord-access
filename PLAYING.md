@@ -308,6 +308,10 @@ keyboard has it: "Another keyboard" below.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, nor behind a row that is only there to be heard, and Space says so there: "No action here."
 - Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Moved one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
+- Period: what more there is to a row, on the screens that show more of their rows. Mostly
+  it is what the mouse shows over the thing: an item's stats, a number's breakdown, what an
+  option of a menu brings. On a row with nothing more, such as a heading, it says "No
+  details." On the other screens, and on the screen's own text, the key does nothing.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
   family and companions, troops and prisoners on the party screen, the people

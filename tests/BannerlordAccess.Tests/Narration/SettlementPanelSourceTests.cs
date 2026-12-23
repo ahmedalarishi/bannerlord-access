@@ -816,6 +816,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
 
+        /// <summary>
+        /// The mouse shows nothing over the settlement's name, nor over the lines of a party's
+        /// popup: the lines that have a hint there are the quests of a person (SettlementOverlay.xml,
+        /// OverlayPopup.xml and SettlementMenuOverlayVM, read from the game's files, v1.5.7). Over
+        /// the button of the parties it shows the word that the heading says.
+        /// </summary>
+        [Fact]
+        public void Period_on_the_name_a_heading_and_a_popups_line_says_that_there_is_no_more()
+        {
+            (FakePanel panel, _) = Town();
+            ScreenInPlay play = Play(panel);
+
+            StandOn(play, 0);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+            StandOn(play, 11);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+
+            StandOn(play, 12);
+            play.SaidAt(Key.Space);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+        }
+
         /// <summary>In a party's popup the mouse has something to show over a button only while the button is greyed out: the game's reason (OverlayPopup.xml, v1.5.7).</summary>
         [Fact]
         public void Period_on_an_action_of_the_popup_reads_what_the_mouse_shows_over_the_button()

@@ -607,8 +607,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Period: read the focused item's full inspection — the hover tooltip a
-        /// sighted player gets (item stats on the trade screen). Screens without an
-        /// inspector ignore the key.
+        /// sighted player gets (item stats on the trade screen). Every row of such a screen
+        /// answers, also one with nothing behind it, such as a heading or a button (round 164).
+        /// Screens without an inspector ignore the key, and so does the place above the first row.
         /// </summary>
         public void InspectCurrentItem()
         {
@@ -619,32 +620,26 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            object? item;
-            if (IsGridActive(context))
+            // A board inspects as a whole (round 78): the screen's ViewModel is the item.
+            bool isOnABoard = IsGridActive(context);
+            if (!isOnABoard && !IsOnARow(context))
             {
-                // A board inspects as a whole (round 78): the screen's ViewModel is the item.
-                item = context.ViewModel;
-            }
-            else
-            {
-                if (context.Source?.ItemAt == null || context.Navigator == null
-                    || context.Navigator.CurrentIndex < 0)
-                {
-                    return;
-                }
-
-                item = ReflectionAccess.Guard<object?>(
-                    _log, "inspect item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
-                if (item == null)
-                {
-                    return;
-                }
+                return;
             }
 
-            string? inspection = ReflectionAccess.Guard<string?>(_log, "item inspection", null,
+            object? item = isOnABoard ? context.ViewModel : ItemInFocus(context);
+            string? inspection = item == null ? null : ReflectionAccess.Guard<string?>(_log, "item inspection", null,
                 () => context.Descriptor.ItemInspect(item, _log));
             _screenReader.Announce(inspection ?? ListNavigator.NoDetails, AnnouncementPriority.Interrupt);
         }
+
+        /// <summary>Whether the cursor is on a row of the list: not above the first one, not where a row has gone, and not on a board.</summary>
+        private static bool IsOnARow(NarrationContext context) =>
+            context.Source != null && context.Navigator != null && context.Navigator.CurrentIndex >= 0 && !IsGridActive(context);
+
+        /// <summary>What the row under the cursor hands over, read anew; null for one with nothing behind it.</summary>
+        private object? ItemInFocus(NarrationContext context) => ReflectionAccess.Guard<object?>(
+            _log, "item in focus", null, () => context.Source?.ItemAt?.Invoke(context.Navigator!.CurrentIndex));
 
         /// <summary>
         /// U: the screen's alternate per-item action beyond Space (equip/unequip on

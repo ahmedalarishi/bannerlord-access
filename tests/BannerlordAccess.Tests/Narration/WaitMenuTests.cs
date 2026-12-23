@@ -293,6 +293,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Request a parley, 2 of 2" }, play.SaidAt(Key.Up));
         }
 
+        /// <summary>The row is the mod's own, and there is nothing to read of it. It was silent, below options that say so (round 164).</summary>
+        [Fact]
+        public void PeriodOnTheEnginesRow_SaysThatThereIsNoMore_AsOnAnOptionWithoutATooltip()
+        {
+            _engines = "Siege engines";
+            ScreenInPlay play = Siege();
+
+            Assert.Equal(new[] { "Siege engines, 3 of 3" }, play.SaidAt(Key.End));
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+            Assert.Equal(new[] { "Request a parley, 2 of 3" }, play.SaidAt(Key.Up));
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+        }
+
         /// <summary>Another menu during the siege, such as an assault's encounter, has no such row.</summary>
         [Fact]
         public void AnotherMenuDuringTheSiege_HasNoRowForTheEngines()
