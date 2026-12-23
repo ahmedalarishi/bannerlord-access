@@ -207,6 +207,7 @@ namespace BannerlordAccess.Narration
         private void Press(OverlayEntry notice, StoryNoticeButtons buttons, StoryNoticeQuestion.Button button)
         {
             NarrationContext? behind = Top;
+            TheGameActsNow();
             bool pressed = buttons.TryPress(button, out string refusal);
             if (pressed)
             {
@@ -223,7 +224,7 @@ namespace BannerlordAccess.Narration
             }
             else if (pressed && LineOf(notice, notice.Descriptor.OverlayComposer) is { } text)
             {
-                SayOf(notice, text, AnnouncementPriority.Interrupt);
+                SayOf(notice, text, BehindTheGame);
             }
         }
 

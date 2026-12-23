@@ -405,17 +405,18 @@ namespace BannerlordAccess.Tests.Narration
             _game.AsItIsTaken = _ =>
             {
                 _game.PartyList.Remove(_game.Leader);
-                _speech.Announce("Derthert's Party has left Ira's Army.");
+                _coordinator.SayMessage("Derthert's Party has left Ira's Army.");
             };
             OpenAt(5);
             Assert.Equal("Derthert's Party, 95, 5 of 7", LastSpoken);
             Press(Key.Space);
             Assert.EndsWith("Dismiss from Army, 6 of 10", LastSpoken, StringComparison.Ordinal);
             int before = _speech.Announced.Count;
+            int cutOff = _speech.StopCalls;
 
             Press(Key.Space);
 
-            Assert.Equal(1, _speech.StopCalls);
+            Assert.Equal(cutOff + 1, _speech.StopCalls);
             Assert.Equal(
                 new[]
                 {

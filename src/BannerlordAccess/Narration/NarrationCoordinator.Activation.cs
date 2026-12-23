@@ -228,11 +228,12 @@ namespace BannerlordAccess.Narration
 
             _log.Debug($"Enter on '{context.Descriptor.ScreenName}' row: {navigator.Read(row)}");
             string? sound = navigator.SoundAt(row);
+            TheGameActsNow();
             string? outcome = ReflectionAccess.Guard<string?>(_log, "a row's own Enter", null, enter);
             PlayPressSound(sound);
             if (!string.IsNullOrWhiteSpace(outcome))
             {
-                _screenReader.Announce(outcome!, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(outcome!, BehindTheGame);
             }
 
             return true;
@@ -345,11 +346,9 @@ namespace BannerlordAccess.Narration
             ActivateItemOn(context, () => context.Navigator!.CurrentIndex);
 
         /// <summary>
-        /// Activates a row, the cursor's or another; the cursor stays. A press on the screen's
-        /// main row cannot be taken back, and the game may say something because of it (the
-        /// smithy's "New Smithing Part Unlocked"), as it does on a row that is marked for it. So
-        /// what was still being read is cut off before that press, and the outcome waits behind
-        /// what the game said.
+        /// Activates a row, the cursor's or another; the cursor stays. What was still being read is
+        /// cut off before the press, and what came of it waits behind what the game says of it
+        /// (<see cref="BehindTheGame"/>), as the smithy's "New Smithing Part Unlocked".
         /// </summary>
         /// <param name="row">Where the row stands, asked again after the press: it may have moved.</param>
         private void ActivateItemOn(NarrationContext context, Func<int> row)
@@ -358,13 +357,7 @@ namespace BannerlordAccess.Narration
             NarrationContext? beneath = context.Opener ?? _contexts.ElementAtOrDefault(_contexts.IndexOf(context) - 1);
             int index = row();
             string? sound = navigator.SoundAt(index);
-            AnnouncementPriority outcomePriority = AnnouncementPriority.Interrupt;
-            if (navigator.GameMayAnswer(index))
-            {
-                outcomePriority = AnnouncementPriority.High;
-                _screenReader.Stop();
-            }
-
+            TheGameActsNow();
             ActivationResult result = navigator.Activate(index);
             if (!result.Activated && result.NothingToActivate && IsInAWait(context))
             {
@@ -408,7 +401,7 @@ namespace BannerlordAccess.Narration
                 // may have said something of its own with a screen; that is heard first.
                 if (result.Speak && ReferenceEquals(Top, beneath))
                 {
-                    _screenReader.Announce(result.Announcement, context.Opener == null ? AnnouncementPriority.High : outcomePriority);
+                    _screenReader.Announce(result.Announcement, context.Opener == null ? AnnouncementPriority.High : BehindTheGame);
                 }
 
                 return;
@@ -421,7 +414,7 @@ namespace BannerlordAccess.Narration
                 string? said = RestartBrowsing(context, row(), result.Speak ? result.Announcement : null);
                 if (said != null)
                 {
-                    _screenReader.Announce(said, outcomePriority);
+                    _screenReader.Announce(said, BehindTheGame);
                     return;
                 }
             }
@@ -430,7 +423,7 @@ namespace BannerlordAccess.Narration
             {
                 // The row reported its own outcome (a bookmark toggled, a board move
                 // committed) — that IS the feedback; the row text would be stale.
-                _screenReader.Announce(result.Announcement, outcomePriority);
+                _screenReader.Announce(result.Announcement, BehindTheGame);
                 return;
             }
 
@@ -443,7 +436,7 @@ namespace BannerlordAccess.Narration
                 var parts = new List<string> { ComposeItemAnnouncement(context, now, navigator.Read(now)) };
                 AppendItemProperties(parts, context, now, context.Descriptor.ItemActivateAnnounceProperties);
                 AppendScreenProperties(parts, context);
-                _screenReader.Announce(Sentences.Join(parts), outcomePriority);
+                _screenReader.Announce(Sentences.Join(parts), BehindTheGame);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.

@@ -29,6 +29,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<string> _pressed = new List<string>();
         private bool _canForge = true;
         private bool _hasForge = true;
+        private NarrationCoordinator _coordinator = null!;
 
         private NarrationCoordinator Open(Action<ScreenDescriptor>? configure = null)
         {
@@ -39,6 +40,7 @@ namespace BannerlordAccess.Tests.Narration
                 _screenReader, _registry, new LogService(new FakeLogSink()),
                 playActivationSound: () => _sounds.Add("click"),
                 playGameSound: _sounds.Add);
+            _coordinator = coordinator;
             coordinator.OnMovieLoaded("Crafting", new FakeSmithy());
             coordinator.MoveNext();
             return coordinator;
@@ -58,7 +60,7 @@ namespace BannerlordAccess.Tests.Narration
                     activateForResult: () =>
                     {
                         _pressed.Add("Forge");
-                        _screenReader.Announce("New Smithing Part Unlocked", AnnouncementPriority.High);
+                        _coordinator.SayMessage("New Smithing Part Unlocked");
                         return "Forged.";
                     },
                     disabled: () => !_canForge,
@@ -124,7 +126,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(1, _screenReader.StopCalls);
             Assert.Equal(
-                new[] { ("New Smithing Part Unlocked", AnnouncementPriority.High), ("Forged.", AnnouncementPriority.High) }, said);
+                new[] { ("New Smithing Part Unlocked", AnnouncementPriority.Normal), ("Forged.", AnnouncementPriority.High) }, said);
             Assert.Equal(new[] { "event:/ui/crafting/craft_success" }, _sounds);
         }
 

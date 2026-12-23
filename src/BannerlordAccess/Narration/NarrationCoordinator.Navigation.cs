@@ -268,9 +268,10 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
+            TheGameActsNow();
             string result = ReflectionAccess.Guard(
                 _log, "grid gesture", "The board could not be read.", () => gesture(context.Grid!));
-            _screenReader.Announce(result, AnnouncementPriority.Interrupt);
+            _screenReader.Announce(result, BehindTheGame);
             return true;
         }
 
@@ -348,6 +349,7 @@ namespace BannerlordAccess.Narration
             // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
             // exactly as they were.
             int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
+            TheGameActsNow(isAStep: true);
             string? newValueText = StepOfTheRow(context, step, out int gone);
             if (newValueText == null)
             {
@@ -365,7 +367,7 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
+            _screenReader.Announce(newValueText, BehindTheGame);
             return onAScale;
         }
 
@@ -649,6 +651,8 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            TheGameActsNow();
+
             // The source's own per-row handler wins — rows built in a source closure
             // can consult the HOST (the trade screen's equipment-set mode, round 66);
             // a null result falls through to the descriptor's per-item action.
@@ -659,7 +663,7 @@ namespace BannerlordAccess.Narration
                 if (handled != null)
                 {
                     _playActivationSound?.Invoke();
-                    _screenReader.Announce(handled, AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(handled, BehindTheGame);
                     return;
                 }
             }
@@ -682,7 +686,7 @@ namespace BannerlordAccess.Narration
             if (announcement != null)
             {
                 _playActivationSound?.Invoke();
-                _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(announcement, BehindTheGame);
             }
         }
 

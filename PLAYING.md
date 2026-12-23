@@ -380,6 +380,10 @@ changes, quest progress notes, and battle notices. These lines are read
 automatically as they appear, without interrupting what you are doing. Pressing
 a refused key repeatedly speaks the refusal once, not once per press.
 
+What the game says about a row you pressed comes first, and the mod's words about
+the row follow it. Supporting a clan on the kingdom screen, for example, gives "Your
+relation is increased by 3 to 100 with Leonipardes.", and then the row again.
+
 ### Reading the log back: the event log
 
 T, Y or either Enter key opens that log in full: on the campaign map, also while a

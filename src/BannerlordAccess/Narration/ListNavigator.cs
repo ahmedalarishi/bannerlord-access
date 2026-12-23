@@ -238,9 +238,6 @@ namespace BannerlordAccess.Narration
 
         public bool IsMainRow(int index) => IsMarked(index, RowMarks.MainAction);
 
-        /// <summary>Whether the game may say something of its own because of a press on this row (RowMarks.MainAction, RowMarks.AnsweredByTheGame).</summary>
-        public bool GameMayAnswer(int index) => IsMarked(index, RowMarks.MainAction | RowMarks.AnsweredByTheGame);
-
         private bool IsMarked(int index, RowMarks mark) =>
             index >= 0 && _source.MarksAt != null && (_source.MarksAt(index) & mark) != 0;
 

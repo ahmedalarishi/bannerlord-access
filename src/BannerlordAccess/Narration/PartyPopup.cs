@@ -252,8 +252,7 @@ namespace BannerlordAccess.Narration
                     adjust: CloseOnLeft,
                     activateForResult: () => Take(party, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log),
-                    marks: IsDismissal(entry) ? RowMarks.AnsweredByTheGame : RowMarks.None));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log)));
             }
 
             // The popup's X button (Q54).

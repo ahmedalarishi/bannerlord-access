@@ -40,13 +40,5 @@ namespace BannerlordAccess.Narration
         /// No word is said for it.
         /// </summary>
         Scale = 16,
-
-        /// <summary>
-        /// The game answers a press here with a line of its own: its message log says it when a
-        /// party is dismissed from an army (round 160). What was being read stops before the press,
-        /// and what the row has to say waits behind the game's line, as on the main action. No word
-        /// is said for it.
-        /// </summary>
-        AnsweredByTheGame = 32,
     }
 }

@@ -202,6 +202,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
+                _theGameHasSpoken = true;
                 SayOf(overlay, text!, priority);
             }
             else

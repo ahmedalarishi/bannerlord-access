@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -24,6 +26,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly List<(int X, int Y)> _activated = new List<(int X, int Y)>();
         private int _enters;
+        private Action _theGame = () => { };
 
         private string Last => _screenReader.Announced.Last().Text;
 
@@ -45,6 +48,7 @@ namespace BannerlordAccess.Tests.Narration
                     enter: () =>
                     {
                         _enters++;
+                        _theGame();
                         return "Rolling.";
                     }),
                 CustomListSource = (vm, log) => new ListSource(
@@ -76,6 +80,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("B1, empty", Last);
             coordinator.AdjustCurrent(-1);
             Assert.Equal("A1, empty", Last);
+        }
+
+        /// <summary>A roll in Puluc: the game says "You roll a 3." in its message log while the key still runs, and the mod's word about the key does not cut that off (round 162).</summary>
+        [Fact]
+        public void WhatTheGameSaysOfAMove_IsHeardBeforeTheMods()
+        {
+            NarrationCoordinator coordinator = OpenBoard();
+            coordinator.AdjustCurrent(+1);
+            _theGame = () => coordinator.SayMessage("You roll a 3.");
+            _screenReader.Announced.Clear();
+
+            coordinator.NoteEnterPressed();
+            coordinator.NoteEnterReleased();
+            _theGame = () => { };
+            coordinator.NoteEnterPressed();
+            coordinator.NoteEnterReleased();
+
+            Assert.Equal(
+                new[]
+                {
+                    ("You roll a 3.", AnnouncementPriority.Normal),
+                    ("Rolling.", AnnouncementPriority.High),
+                    ("Rolling.", AnnouncementPriority.Interrupt),
+                },
+                _screenReader.Announced);
         }
 
         [Fact]

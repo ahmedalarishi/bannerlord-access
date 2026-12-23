@@ -780,7 +780,7 @@ namespace BannerlordAccess
                     return;
                 }
 
-                _screenReader.Announce(text!, AnnouncementPriority.Normal);
+                Coordinator.SayMessage(text!);
             }
             catch (Exception exception)
             {
