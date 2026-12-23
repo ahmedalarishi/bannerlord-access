@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// A short list that opens in the place of the one it was opened from, on the same screen: a
+    /// party's popup on a panel with portraits (round 118), and since round 163 on a class of its
+    /// own. Space on a row opens it, and the cursor stands on the row that matters there. Left closes
+    /// it, and the cursor is back on the row it was opened from, wherever that one stands by then, or
+    /// on the one in its place where it has gone.
+    ///
+    /// It holds something open in the game, such as a popup. That goes with it, whatever closes it:
+    /// Left, a row of its own, or the focus leaving the screen.
+    /// </summary>
+    internal sealed class ListInAListsPlace
+    {
+        private readonly Action _closeInTheGame;
+
+        /// <summary>What it is open for; null while the screen's own list is there.</summary>
+        private object? _opener;
+
+        /// <summary>Where the opener's row stood in the screen's own list: one that has gone leaves its place to the next.</summary>
+        private int _openersPlace;
+
+        // Where the next rebuild stands: on the row that matters once it has opened, on the
+        // opener's row once it has closed, also where the focus left the screen.
+        private bool _hasJustOpened;
+        private object? _backTo;
+
+        /// <param name="closeInTheGame">Closes what the list holds open in the game.</param>
+        internal ListInAListsPlace(Action closeInTheGame)
+        {
+            _closeInTheGame = closeInTheGame ?? throw new ArgumentNullException(nameof(closeInTheGame));
+        }
+
+        /// <summary>The game has opened its side: the list takes the place of the screen's own.</summary>
+        /// <param name="opener">What it is open for, as a row of the screen's own list stands for it.</param>
+        internal void Open(object opener)
+        {
+            _opener = opener ?? throw new ArgumentNullException(nameof(opener));
+            _hasJustOpened = true;
+        }
+
+        /// <summary>Closes it, and the game's side with it. Nothing is said of it: the opener's row reads itself.</summary>
+        internal string Close()
+        {
+            GoBack();
+            _closeInTheGame();
+            return string.Empty;
+        }
+
+        /// <summary>For a row's Left (PanelRow.Adjust): it closes the list. Right does nothing.</summary>
+        internal string? CloseOnLeft(int direction) => direction < 0 ? Close() : null;
+
+        /// <summary>The way back alone, for what closes the game's side itself.</summary>
+        internal void GoBack()
+        {
+            _backTo = _opener;
+            _opener = null;
+        }
+
+        /// <summary>The focus left the screen, or the screen closes: where the list is open, it goes with it.</summary>
+        internal void LetGo()
+        {
+            bool wasOpen = _opener != null;
+            _hasJustOpened = false;
+            GoBack();
+            if (wasOpen)
+            {
+                _closeInTheGame();
+            }
+        }
+
+        /// <summary>The screen's list, with this one in its place while it is open.</summary>
+        /// <param name="ownRows">The rows of the screen's own list.</param>
+        /// <param name="rowsFor">The rows of this one, for what it is open for.</param>
+        /// <param name="landingFor">The row of these that the cursor comes to.</param>
+        /// <param name="standsFor">What a row of the screen's own list stands for, by which the opener's is found again.</param>
+        internal ListSource ToSource(
+            Func<List<PanelRow>> ownRows, Func<object, List<PanelRow>> rowsFor, Func<object, int> landingFor, Func<PanelRow, object?> standsFor)
+        {
+            return PanelRow.ToSource(
+                () => _opener == null ? ownRows() : rowsFor(_opener),
+                previous => FocusAfterRebuild(previous, ownRows, landingFor, standsFor),
+                headerAdjust: direction => _opener == null ? null : CloseOnLeft(direction),
+                leave: LetGo);
+        }
+
+        private int FocusAfterRebuild(
+            int previous, Func<List<PanelRow>> ownRows, Func<object, int> landingFor, Func<PanelRow, object?> standsFor)
+        {
+            bool opened = _hasJustOpened;
+            object? backTo = _backTo;
+            _hasJustOpened = false;
+            _backTo = null;
+            if (opened && _opener != null)
+            {
+                _openersPlace = previous;
+                return landingFor(_opener);
+            }
+
+            if (backTo == null)
+            {
+                return previous;
+            }
+
+            List<PanelRow> rows = ownRows();
+            int row = rows.FindIndex(candidate => ReferenceEquals(standsFor(candidate), backTo));
+            return row >= 0 ? row : Math.Min(_openersPlace, rows.Count - 1);
+        }
+    }
+}

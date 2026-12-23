@@ -11,7 +11,8 @@ namespace BannerlordAccess.Narration
     ///
     /// Space on a party opens the game's own popup, reads its name and its lines, and stands on its
     /// first action. Left, its Close row, one of its actions, or the focus leaving the panel closes
-    /// it again: the game holds its time still while a portrait's popup is open.
+    /// it again (<see cref="ListInAListsPlace"/>): the game holds its time still while a portrait's
+    /// popup is open.
     ///
     /// A panel that is a screen of the mod's own has to be gone before an action can open something
     /// of the game's (round 160). It passes what runs the action once it has closed.
@@ -29,16 +30,8 @@ namespace BannerlordAccess.Narration
         private readonly LogService _log;
         private readonly Action<Func<bool>>? _later;
 
-        /// <summary>The party whose popup is open; null while none is.</summary>
-        private object? _party;
-
-        /// <summary>Where that party's row stood in the panel: a dismissed one leaves its place to the next.</summary>
-        private int _place;
-
-        // Where the next rebuild stands: on the popup's first action once it opened, on
-        // the party's row once it closed, also where the focus left the panel.
-        private bool _landOnAction;
-        private object? _returnTo;
+        /// <summary>The popup's lines and actions, in the place of the panel's list while a party's popup is open.</summary>
+        private readonly ListInAListsPlace _popup;
 
         /// <param name="panel">The panel's view model, which holds the popup's actions.</param>
         /// <param name="later">
@@ -50,20 +43,12 @@ namespace BannerlordAccess.Narration
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _later = later;
+            _popup = new ListInAListsPlace(CloseInTheGame);
         }
 
         /// <summary>The panel's list, with the popup in its place while one is open.</summary>
         /// <param name="panelRows">The panel's own rows, a party's made by <see cref="RowOf"/>.</param>
-        internal ListSource InThePlaceOf(Func<List<PanelRow>> panelRows)
-        {
-            List<PanelRow> Rows() => _party == null ? panelRows() : PopupRows(_party);
-
-            return PanelRow.ToSource(
-                Rows,
-                previous => FocusAfterRebuild(previous, Rows),
-                headerAdjust: direction => _party == null ? null : CloseOnLeft(direction),
-                leave: LetGo);
-        }
+        internal ListSource InThePlaceOf(Func<List<PanelRow>> panelRows) => _popup.ToSource(panelRows, PopupRows, LandingRow, ItemOf);
 
         /// <summary>A party's row on the panel. Space on it opens the popup, and Ctrl plus Period the page of the party's leader.</summary>
         internal PanelRow RowOf(object party, Func<string> text) => new PanelRow(
@@ -147,8 +132,7 @@ namespace BannerlordAccess.Narration
         private string Open(object party)
         {
             Click(party);
-            _party = party;
-            _landOnAction = true;
+            _popup.Open(party);
 
             // The lines above the row Space stands on, read as sentences; that row then
             // reads itself.
@@ -163,15 +147,7 @@ namespace BannerlordAccess.Narration
             return above.Count == 0 ? string.Empty : string.Join(". ", above) + ".";
         }
 
-        private string Close()
-        {
-            _returnTo = _party;
-            _party = null;
-            ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
-            return string.Empty; // the party's row reads itself
-        }
-
-        private string? CloseOnLeft(int direction) => direction < 0 ? Close() : null;
+        private void CloseInTheGame() => ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
 
         /// <summary>
         /// Space on an action, and what to say: nothing of its own where the game did it, so that
@@ -191,8 +167,7 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
-            _returnTo = _party;
-            _party = null;
+            _popup.GoBack();
             return Run(action) ? string.Empty : QuestionWords.DidNotWork;
         }
 
@@ -207,7 +182,7 @@ namespace BannerlordAccess.Narration
             bool ran = ReflectionAccess.InvokeParameterlessMethod(action, "ExecuteAction", _log);
             if (!ran)
             {
-                ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
+                CloseInTheGame();
             }
 
             _log.Debug($"A party's popup: took '{actionText}'.");
@@ -217,16 +192,7 @@ namespace BannerlordAccess.Narration
         private bool IsDismissal(object action) => ReflectionAccess.ReadPropertyAsText(action, "Identifier", _log) == Dismissal;
 
         /// <summary>The focus left the panel, or the panel closes: an open popup goes with it.</summary>
-        internal void LetGo()
-        {
-            _landOnAction = false;
-            _returnTo = _party;
-            if (_party != null)
-            {
-                _party = null;
-                ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
-            }
-        }
+        internal void LetGo() => _popup.LetGo();
 
         private List<PanelRow> PopupRows(object party)
         {
@@ -237,7 +203,7 @@ namespace BannerlordAccess.Narration
                 string text = line;
                 rows.Add(new PanelRow(
                     text: () => text,
-                    adjust: CloseOnLeft,
+                    adjust: _popup.CloseOnLeft,
                     refusal: () => ListNavigator.NoActionHere,
                     marks: name ? RowMarks.Heading : RowMarks.None));
                 name = false;
@@ -249,37 +215,15 @@ namespace BannerlordAccess.Narration
                 object entry = action;
                 rows.Add(new PanelRow(
                     text: () => ReflectionAccess.ReadProperty<string>(entry, "ActionText", _log) ?? "Action",
-                    adjust: CloseOnLeft,
+                    adjust: _popup.CloseOnLeft,
                     activateForResult: () => Take(party, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
                     disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log)));
             }
 
             // The popup's X button (Q54).
-            rows.Add(new PanelRow(text: () => "Close", adjust: CloseOnLeft, activateForResult: Close));
+            rows.Add(new PanelRow(text: () => "Close", adjust: _popup.CloseOnLeft, activateForResult: _popup.Close));
             return rows;
-        }
-
-        private int FocusAfterRebuild(int previous, Func<List<PanelRow>> buildRows)
-        {
-            bool opened = _landOnAction;
-            object? party = _returnTo;
-            _landOnAction = false;
-            _returnTo = null;
-            if (opened && _party != null)
-            {
-                _place = previous;
-                return LandingRow(_party);
-            }
-
-            if (party == null)
-            {
-                return previous;
-            }
-
-            List<PanelRow> rows = buildRows();
-            int row = rows.FindIndex(candidate => ReferenceEquals(ItemOf(candidate), party));
-            return row >= 0 ? row : Math.Min(_place, rows.Count - 1);
         }
     }
 }
