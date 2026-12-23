@@ -388,6 +388,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(RowsThatGoOn(KnownScreens.CreateStartingOptionsSource(new FakeStartingOptions(), Log)!));
         }
 
+        /// <summary>Space has nothing to press on a slider or a selector, and says what changes it (round 162). Before, it read the row again.</summary>
+        [Fact]
+        public void OnASliderAndASelector_SpaceSaysWhatChangesThem()
+        {
+            var (host, _, seed, _, speed, _) = Advanced();
+            speed.IsDisabled = false;
+            var navigator = new ListNavigator(KnownScreens.CreateStartingOptionsSource(host, Log)!);
+
+            Assert.Equal("Left and Right change it.", navigator.Activate(4).Announcement);
+            Assert.Equal("Left and Right change it.", navigator.Activate(6).Announcement);
+
+            // A number that the game does not draw by itself cannot be changed yet.
+            seed.AllowRandomization = false;
+            Assert.Equal("No action here.", navigator.Activate(2).Announcement);
+        }
+
         [Fact]
         public void SpaceTogglesAToggle_AndPicksARandomSeed()
         {

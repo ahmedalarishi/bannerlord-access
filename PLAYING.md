@@ -307,7 +307,7 @@ Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu 
 
 ### The game's options
 
-Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on), and so do the game's own E and Q. Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
+Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on), and so do the game's own E and Q. Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item; on a slider or a selector it says "Left and Right change it." Enter saves and closes, Escape discards and closes.
 
 Campaign options: on the map, Escape opens the pause menu, and its Campaign Options entry opens the game's difficulty and campaign settings. Each row reads its name, its kind and its value: "Difficulty Presets, selector, Bannerlord, 3 of 4", "Auto Allocate Clan Member Perks, toggle, on", "Reset Tutorial, button".
 
@@ -363,7 +363,7 @@ With Shift the cursor selects as it moves, and you hear what came into the selec
 The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
 pause menu) groups saves by campaign. Up and Down browse the campaigns, each read by its
 heading on the screen, such as "Campaign 1"; press Right on a campaign to open its saves,
-and Left to come back up. Each save reads its name, its hero, level, in-game date, and
+and Left to come back up. Space on a campaign says so: "Right opens its saves." Each save reads its name, its hero, level, in-game date, and
 when it was really saved. Browsing a save selects it, so the
 game's own keys work directly: Enter loads it (or overwrites it when saving), Delete
 removes it, Escape closes the screen. Both load and delete ask their own spoken
@@ -464,7 +464,8 @@ Mode, toggle, off", "Scenario, selector, None, 1 of 6", "Seed, number, 1234567".
   Nothing is changed by such a stop: the game keeps the choice it had until Left or
   Right reaches one that can be chosen, as in "Trader, 5 of 7". The row itself always
   reads the choice the game has.
-- Space: switch a toggle, or pick a random world seed.
+- Space: switch a toggle, or pick a random world seed. On a selector or a slider it says
+  "Left and Right change it."
 - Period: the option's description. On a group's name it reads the game's summary of
   what that group currently changes.
 - Enter: start the game with your options. Escape: back to choosing a start.

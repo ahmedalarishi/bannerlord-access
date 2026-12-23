@@ -104,6 +104,11 @@ namespace BannerlordAccess.Narration
                         ? RowMarks.None
                         : OptionItemReader.MarksOf(entry.Value.Item) | (entry.Value.GroupHeader != null ? RowMarks.SectionStart : RowMarks.None);
                 }),
+                activationRefusalAt: index => ReflectionAccess.Guard<string?>(log, "option without a press", null, () =>
+                {
+                    var entry = EntryAt(index);
+                    return entry == null ? null : OptionItemReader.WhyNothingIsPressed(entry.Value.Item);
+                }),
                 activateAt: index => ReflectionAccess.Guard<object?>(log, "option activation", null, () =>
                 {
                     var entry = EntryAt(index);

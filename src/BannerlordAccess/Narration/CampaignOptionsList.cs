@@ -127,10 +127,7 @@ namespace BannerlordAccess.Narration
                 activateForResultAt: index => Is(OptionAt(index), TypedOptionRow.Toggle)
                     ? Change(index, option => typed.Step(option, 1))
                     : null,
-                activationRefusalAt: index =>
-                    Is(OptionAt(index), TypedOptionRow.Slider) || Is(OptionAt(index), TypedOptionRow.Selector)
-                        ? ListNavigator.ArrowsChangeIt
-                        : null,
+                activationRefusalAt: index => typed.WhyNothingIsPressed(OptionAt(index)),
                 // A row reads the game's choice, so a walk through a selector's choices
                 // starts from it wherever the cursor lands.
                 focusAt: _ => typed.StartOver());

@@ -169,13 +169,9 @@ namespace BannerlordAccess.Narration
 
                     return quests[index].First ? RowMarks.Submenu | RowMarks.SectionStart : RowMarks.Submenu;
                 },
+                activationRefusalAt: _ => currentQuest == null ? null : ListNavigator.NoActionHere,
                 activateAt: index =>
                 {
-                    if (currentQuest != null)
-                    {
-                        return; // log entries have no action
-                    }
-
                     var quests = QuestsFlat();
                     if (index >= 0 && index < quests.Count)
                     {
@@ -305,16 +301,11 @@ namespace BannerlordAccess.Narration
                 isHiddenAt: _ => false,
                 // Round 95: a campaign opens its saves on Right ("submenu").
                 marksAt: _ => currentGroup == null ? RowMarks.Submenu : RowMarks.None,
+                activationRefusalAt: _ => currentGroup == null ? "Right opens its saves." : null,
                 activateAt: index =>
                 {
-                    // Space: at save level, the row's own load/overwrite flow (it shows the
-                    // game's confirmation inquiries itself). At group level, a no-op —
-                    // Right is the drill key.
-                    if (currentGroup == null)
-                    {
-                        return;
-                    }
-
+                    // Space on a save: the row's own load/overwrite flow (it shows the
+                    // game's confirmation inquiries itself).
                     var items = Items();
                     if (index >= 0 && index < items.Count)
                     {

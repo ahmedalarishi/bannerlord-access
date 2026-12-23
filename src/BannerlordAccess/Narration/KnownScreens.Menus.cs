@@ -144,6 +144,8 @@ namespace BannerlordAccess.Narration
                 return rows[index].Option == null ? Text(rows[index].Category, "Name") : OptionText(rows[index].Option!);
             }
 
+            bool IsDrawnByTheGame(object option) => ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log);
+
             // Left and Right through the option's own setters (each commits to the staged
             // options and refreshes every option's state, as the widgets do).
             string? Adjust(int index, int direction)
@@ -163,7 +165,7 @@ namespace BannerlordAccess.Narration
                 {
                     // The game sets randomization only on the world seed; typing a
                     // number into the field is not narrated yet.
-                    return ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log)
+                    return IsDrawnByTheGame(option)
                         ? "Space picks a random seed."
                         : null;
                 }
@@ -191,7 +193,7 @@ namespace BannerlordAccess.Narration
                 {
                     typed.Step(option, 1);
                 }
-                else if (kind == NumberKind && ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log))
+                else if (kind == NumberKind && IsDrawnByTheGame(option))
                 {
                     ReflectionAccess.InvokeParameterlessMethod(option, "ExecuteRandomize", log);
                 }
@@ -216,6 +218,12 @@ namespace BannerlordAccess.Narration
                         : typed.MarksOf(rows[index].Option);
                 },
                 activateAt: Activate,
+                activationRefusalAt: index =>
+                {
+                    object? option = OptionAt(index);
+                    return typed.WhyNothingIsPressed(option)
+                        ?? (option != null && typed.KindOf(option) == NumberKind && !IsDrawnByTheGame(option) ? ListNavigator.NoActionHere : null);
+                },
                 itemAt: index =>
                 {
                     if (!Advanced())

@@ -265,6 +265,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(source.AdjustAt!(0, -1));
         }
 
+        /// <summary>An entry of a log is only there to be heard. Before round 162 Space read it again, as if it had been pressed.</summary>
+        [Fact]
+        public void Space_on_a_log_entry_says_that_nothing_is_there()
+        {
+            (FakeJournal journal, FakeQuest poachers) = Journal();
+            ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
+
+            bool before = poachers.IsTracked;
+            Assert.True(new ListNavigator(source).Activate(1).Activated);
+            Assert.NotEqual(before, poachers.IsTracked);
+
+            source.AdjustAt!(1, 1);
+            ActivationResult pressed = new ListNavigator(source).Activate(0);
+            Assert.False(pressed.Activated);
+            Assert.Equal("No action here.", pressed.Announcement);
+        }
+
         /// <summary>A row asked for past the end of the quests, or of a quest's log, has a name of the mod's own.</summary>
         [Fact]
         public void A_row_past_the_end_of_the_quests_or_of_a_log_reads_as_an_unnamed_item()
@@ -405,7 +422,8 @@ namespace BannerlordAccess.Tests.Narration
             (FakeSaveScreen screen, FakeSave latest, FakeSave older) = Saves();
             ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
 
-            new ListNavigator(source).Activate(0);
+            // A campaign has nothing to press, and says which key opens it (round 162; silent before).
+            Assert.Equal("Right opens its saves.", new ListNavigator(source).Activate(0).Announcement);
             Assert.Equal(0, latest.LoadsStarted + older.LoadsStarted);
 
             source.AdjustAt!(0, 1);

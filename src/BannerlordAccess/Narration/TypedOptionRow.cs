@@ -56,6 +56,13 @@ namespace BannerlordAccess.Narration
         public RowMarks MarksOf(object? option) =>
             option != null && KindOf(option) == Slider ? RowMarks.Scale : RowMarks.None;
 
+        /// <summary>Why Space does nothing on a slider or a selector; null on every other row.</summary>
+        public string? WhyNothingIsPressed(object? option)
+        {
+            int kind = option == null ? Toggle : KindOf(option);
+            return kind == Slider || kind == Selector ? ListNavigator.ArrowsChangeIt : null;
+        }
+
         /// <summary>The value as the screen shows it: "on", "1.5", "Realistic". Null for a kind this does not read.</summary>
         public string? Value(object option)
         {

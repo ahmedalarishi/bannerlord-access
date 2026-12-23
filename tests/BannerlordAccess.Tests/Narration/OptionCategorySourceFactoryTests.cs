@@ -91,6 +91,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(OptionCategorySourceFactory.TryCreate(new FakeOpaqueCategory(), _log));
         }
 
+        /// <summary>Space has nothing to press on a slider or a selector, and says what changes it (round 162). Before, it read the row again.</summary>
+        [Fact]
+        public void OnASliderAndASelector_SpaceSaysWhatChangesThem_AndAButtonIsPressed()
+        {
+            FakeGroupedCategory category = AudioLikeCategory();
+            var button = new ActionOptionDataVM { Name = "Brightness" };
+            category.Groups[0].Options.Add(new StringOptionDataVM { Name = "Sound Device" });
+            category.Groups[0].Options.Add(button);
+            var navigator = new ListNavigator(OptionCategorySourceFactory.TryCreate(category, _log)!.List);
+
+            foreach (int row in new[] { 1, 3 })
+            {
+                ActivationResult pressed = navigator.Activate(row);
+                Assert.False(pressed.Activated);
+                Assert.Equal("Left and Right change it.", pressed.Announcement);
+            }
+
+            Assert.True(navigator.Activate(4).Activated);
+            Assert.Equal(1, button.Executions);
+        }
+
         [Fact]
         public void ActivateAt_TogglesBooleans()
         {

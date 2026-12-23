@@ -585,6 +585,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(page.IsBookmarked);
         }
 
+        /// <summary>
+        /// A fact is only there to be heard, and says so at Enter and at Space (round 162; silent
+        /// before). What leads to a page of its own is pressed, and so is the bookmark.
+        /// </summary>
+        [Fact]
+        public void OnAFact_NothingIsPressed_AndOnALinkItsPageOpens()
+        {
+            var page = new FakeHeroPage();
+            page.Skills.Add(new FakeEncyclopediaSkill("Bow", "Bow", 40));
+            page.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1));
+            page.Stats.Add(new FakePair("Age:", "31"));
+            var town = new FakeSettlement("Poros");
+            page.Settlements.Add(town);
+            var navigator = new ListNavigator(KnownScreens.CreateEncyclopediaPageSource(
+                page,
+                Log,
+                new[]
+                {
+                    Part("Skills", "Skills", "skill"),
+                    Part("Traits", "Traits", "trait"),
+                    Part("Stats", "Stats", "pair"),
+                    Part("Settlements", "Settlements", "link"),
+                }));
+
+            Assert.True(navigator.Activate(0).Activated); // the bookmark
+            foreach (int fact in new[] { 1, 2, 3 })
+            {
+                ActivationResult pressed = navigator.Activate(fact);
+                Assert.False(pressed.Activated);
+                Assert.Equal("No action here.", pressed.Announcement);
+            }
+
+            Assert.True(navigator.Activate(4).Activated);
+            Assert.Equal(1, town.Opened);
+        }
+
         [Fact]
         public void LinkRowsKeepThePlainActivationPath()
         {

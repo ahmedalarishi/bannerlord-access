@@ -93,6 +93,22 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>Why Space does nothing on an option; null where it switches the option or presses its button.</summary>
+        internal static string? WhyNothingIsPressed(object item)
+        {
+            switch (item.GetType().Name)
+            {
+                case BooleanTypeName:
+                case ActionTypeName:
+                    return null;
+                case NumericTypeName:
+                case SelectorTypeName:
+                    return ListNavigator.ArrowsChangeIt;
+                default:
+                    return ListNavigator.NoActionHere;
+            }
+        }
+
         /// <summary>Enter on an option: toggles booleans, runs action buttons. False when the type has no activation.</summary>
         public static bool Activate(object item, LogService log)
         {

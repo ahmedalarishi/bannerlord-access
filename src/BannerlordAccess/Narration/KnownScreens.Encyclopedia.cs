@@ -208,6 +208,11 @@ namespace BannerlordAccess.Narration
                         ? RowMarks.SectionStart
                         : RowMarks.None;
                 },
+                activationRefusalAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count && IsAFact(flat[index].Shape) ? ListNavigator.NoActionHere : null;
+                },
                 activateAt: index =>
                 {
                     var flat = Flatten();
@@ -253,6 +258,23 @@ namespace BannerlordAccess.Narration
                         ? "Bookmarked."
                         : "Bookmark removed.";
                 });
+        }
+
+        /// <summary>Whether a row of this shape is only there to be heard: it leads to no page, and it is not the bookmark.</summary>
+        private static bool IsAFact(string shape)
+        {
+            switch (shape)
+            {
+                case "bookmark":
+                case "link":
+                case "familylink":
+                case "sentence":
+                case "upgrade":
+                case "upgradefrom":
+                    return false;
+                default:
+                    return true;
+            }
         }
 
         /// <summary>A stat the game withholds, an unmet hero's age or an unvisited town's numbers, as the word every tooltip has for it too.</summary>
