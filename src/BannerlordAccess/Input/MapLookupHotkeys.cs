@@ -53,6 +53,9 @@ namespace BannerlordAccess.Input
         /// <summary>How many answers of the keys that choose and travel the pan has heard of (<see cref="MapTravelNavigator.Answers"/>).</summary>
         private int _answersSeen;
 
+        /// <summary>How many keys had been answered at the end of the last frame, its own among them (<see cref="IScreenReaderService.Answers"/>).</summary>
+        private int _keysAnswered;
+
         private bool _zoomHeldMoved;
 
         /// <param name="openPage">Opens an encyclopedia page by the game's link to it. Without a link it says that there is no entry.</param>
@@ -109,6 +112,14 @@ namespace BannerlordAccess.Input
         }
 
         public void Tick(float dt)
+        {
+            Act(dt);
+
+            // Its own answers are in: what the count has more in the next frame is another table's.
+            _keysAnswered = _screenReader.Answers;
+        }
+
+        private void Act(float dt)
         {
             MapKeysReach reach = _location.IsOnCampaignMap ? _reach() : MapKeysReach.Nothing;
             if (reach == MapKeysReach.Nothing)
@@ -168,7 +179,8 @@ namespace BannerlordAccess.Input
                 _pan.Answered();
             }
 
-            switch (_pan.Watch(camera.Value, _keys.IsHeld(MapActions.MoveTheCamera), dt))
+            bool anotherKeyAnswered = _keysAnswered != _screenReader.Answers;
+            switch (_pan.Watch(camera.Value, _keys.IsHeld(MapActions.MoveTheCamera), anotherKeyAnswered, dt))
             {
                 case CameraPan.Step.Moves:
                     _travel.LookAtTheGround();
@@ -176,6 +188,7 @@ namespace BannerlordAccess.Input
                 case CameraPan.Step.LetGo:
                     ReadGlance(AnnouncementPriority.Interrupt);
                     break;
+                case CameraPan.Step.LetGoBehindAnAnswer:
                 case CameraPan.Step.Rests:
                     ReadGlance(AnnouncementPriority.High);
                     break;
@@ -203,7 +216,7 @@ namespace BannerlordAccess.Input
         }
 
         /// <summary>The one line about the point under the camera: terrain, compass from the party, travel time.</summary>
-        /// <param name="priority">An answer to the pan's key cuts off what is being said. What the camera did by itself waits.</param>
+        /// <param name="priority">An answer to the pan's key cuts off what is being said, unless that has hardly begun. What the camera did by itself waits.</param>
         /// <param name="place">The place that the game turned the camera to, said first; null for none.</param>
         private void ReadGlance(AnnouncementPriority priority, string? place = null)
         {

@@ -82,6 +82,31 @@ namespace BannerlordAccess.Tests.Services
             Assert.Single(_log.Entries, entry => entry.Message.Contains("waits"));
         }
 
+        /// <summary>
+        /// Round 162: a line that comes as a key is let go can tell by the count that another key has
+        /// just been answered. A repeat of the last line answers a key too. What waits is no answer, and
+        /// neither is what is not said at all.
+        /// </summary>
+        [Fact]
+        public void TheAnswersToKeysAreCounted_AndNothingElse()
+        {
+            var service = CreateService();
+            foreach (AnnouncementPriority waits in new[] { AnnouncementPriority.High, AnnouncementPriority.Normal, AnnouncementPriority.Again, AnnouncementPriority.Warning })
+            {
+                service.Announce("Poros besieged.", waits);
+            }
+
+            service.Announce("<img src=\"divider\"/>", AnnouncementPriority.Interrupt);
+            service.Stop();
+            Assert.Equal(0, service.Answers);
+
+            service.Announce("Paused.", AnnouncementPriority.Interrupt);
+            service.Announce("Paused.", AnnouncementPriority.Interrupt);
+            Assert.Equal(2, service.Answers);
+            service.RepeatLast();
+            Assert.Equal(3, service.Answers);
+        }
+
         [Fact]
         public void Announce_DedupComparesSanitizedText()
         {

@@ -373,6 +373,74 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { PorosRow, PorosRow }, _reader.Announced.Select(line => line.Text));
         }
 
+        private const string TheDate = "Day 12 of Summer, year 1084. Paused.";
+
+        /// <summary>
+        /// Round 162: any other key that was answered a moment before the pan's comes up, such as F1 or
+        /// a key of the time, says nothing of where the player looks. So the line is wanted, and waits
+        /// for that answer, which has hardly begun. One that is longer ago it cuts off, as every key does.
+        /// </summary>
+        [Theory]
+        [InlineData(0, AnnouncementPriority.High)]
+        [InlineData(1, AnnouncementPriority.High)]
+        [InlineData(10, AnnouncementPriority.High)]
+        [InlineData(15, AnnouncementPriority.Interrupt)]
+        public void TheLineWaitsForAnotherKeysAnswer_ThatHasHardlyBegun(int framesHeldOn, AnnouncementPriority priority)
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+
+            _reader.Announce(TheDate, AnnouncementPriority.Interrupt);
+            PanOn(hotkeys, new float[framesHeldOn]);
+            LetGo(hotkeys);
+            StandStill(hotkeys);
+
+            Assert.Equal(new[] { (TheDate, AnnouncementPriority.Interrupt), (GroundAt20, priority) }, _reader.Announced);
+        }
+
+        /// <summary>The same for the zoom: with its key and the pan's let go together, the height is heard, and then the ground.</summary>
+        [Fact]
+        public void WithTheZoomLetGoInTheSameMoment_BothLinesAreHeard()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            for (int frame = 0; frame < 30; frame++)
+            {
+                HoldOn(hotkeys, Key.PageDown);
+            }
+
+            _reader.Announced.Clear();
+            LetGo(hotkeys);
+
+            Assert.Equal(2, _reader.Announced.Count);
+            Assert.StartsWith("Camera height", _reader.Announced[0].Text);
+            Assert.Equal((GroundAt20, AnnouncementPriority.High), _reader.Announced[1]);
+        }
+
+        /// <summary>
+        /// An answer from before the pan's key went down is over for the player: they press on. So a
+        /// quick tap right after another key cuts that one's answer off, and each of several quick taps
+        /// the line of the one before, so that they never queue.
+        /// </summary>
+        [Fact]
+        public void AnAnswerFromBeforeThePan_IsCutOff_AlsoTheLineOfTheLastTap()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            StandAt2(hotkeys);
+            _reader.Announce(TheDate, AnnouncementPriority.Interrupt);
+            Tick(hotkeys, 0.016f);
+
+            for (int tap = 0; tap < 3; tap++)
+            {
+                PanOn(hotkeys, 6f, 0f);
+                LetGo(hotkeys);
+            }
+
+            Assert.Equal(4, _reader.Announced.Count);
+            Assert.All(_reader.Announced, line => Assert.Equal(AnnouncementPriority.Interrupt, line.Priority));
+            Assert.Equal(GroundAt20, Last);
+        }
+
         /// <summary>
         /// A camera that is zoomed while it is free eases to its new height, and its point moves
         /// towards the mouse pointer meanwhile, an eighth of a second's worth of its speed in all

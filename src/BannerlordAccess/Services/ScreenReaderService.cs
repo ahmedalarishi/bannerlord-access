@@ -20,6 +20,8 @@ namespace BannerlordAccess.Services
             _log = log;
         }
 
+        public int Answers { get; private set; }
+
         public void Announce(string text, AnnouncementPriority priority = AnnouncementPriority.Normal)
         {
             try
@@ -38,6 +40,11 @@ namespace BannerlordAccess.Services
                 // Every spoken line goes to the log: field reports of "it said X" (or
                 // said nothing) become checkable evidence instead of recollection.
                 _log.Debug($"Spoke [{priority}]: {sanitized}");
+                if (priority == AnnouncementPriority.Interrupt)
+                {
+                    Answers++;
+                }
+
                 _controller.Speak(sanitized, priority);
             }
             catch (Exception exception)
@@ -46,7 +53,11 @@ namespace BannerlordAccess.Services
             }
         }
 
-        public void RepeatLast() => _controller.RepeatLast();
+        public void RepeatLast()
+        {
+            Answers++;
+            _controller.RepeatLast();
+        }
 
         /// <summary>Silences what is being said. It may not have been heard, so the same words right after are no repeat.</summary>
         public void Stop()

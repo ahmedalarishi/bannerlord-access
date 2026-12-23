@@ -785,7 +785,7 @@ Sighted players pan the map camera away from their party to study the land, and 
 
 - W, A, S and D: pan the camera. With Shift held it pans faster. While you hold one of them, nothing is said.
 - As you let go, the point under the camera is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed. For example "Plain, east, about 2 hours away."
-- When you press a key of the map just before you let go, such as Period or a bracket, you hear its answer, and the line is left out.
+- When you press another key just before you let go, you hear its answer whole. After Period, Home, M, G or a bracket the line is left out. After any other, such as F1 or PageUp, it follows.
 - Q and E: turn the camera around its point. The point stays the same, so nothing is read.
 
 Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Where the game has no ground to travel on, as under a town's walls, "No open ground" stands in the terrain's place. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.

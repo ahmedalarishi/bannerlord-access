@@ -17,7 +17,9 @@ namespace BannerlordAccess.Services
     /// Where the game sends its camera to a point, that point is read at once.
     ///
     /// A key that answers before a line that is due takes its place: the line had come 0.26 seconds
-    /// into Period's answer and cut it off (found in round 146, mended in round 158).
+    /// into Period's answer and cut it off (found in round 146, mended in round 158). That holds for
+    /// the keys that say where something is. Any other, such as the one for the date, says nothing of
+    /// the point: the line comes all the same, and waits for an answer that has hardly begun.
     /// </summary>
     public sealed class CameraPan
     {
@@ -38,6 +40,13 @@ namespace BannerlordAccess.Services
         /// </summary>
         public const float EasingSeconds = 0.25f;
 
+        /// <summary>
+        /// An answer to another key that is younger than this has hardly begun: the line that comes as
+        /// the pan's key is let go waits for it. It is as long as an answer about a place keeps that
+        /// line away, so that "just before you let go" is one and the same for the player.
+        /// </summary>
+        private const float HardlyBegunSeconds = EasingSeconds;
+
         /// <summary>The game sends its camera to one point and leaves it there, so what is nearer than this is the same point.</summary>
         private const float SamePointWithin = 0.1f;
 
@@ -50,6 +59,9 @@ namespace BannerlordAccess.Services
         private float _speed;
         private float _easing;
 
+        /// <summary>Since another key was answered while the pan's was held, in seconds; endless where none was.</summary>
+        private float _sinceAnotherAnswer;
+
         /// <summary>What a frame of the camera means for the player.</summary>
         public enum Step
         {
@@ -61,6 +73,9 @@ namespace BannerlordAccess.Services
 
             /// <summary>The pan's key was let go: the line about the point is due, as the answer to that.</summary>
             LetGo,
+
+            /// <summary>The same, a moment after another key was answered: the line is due behind that answer.</summary>
+            LetGoBehindAnAnswer,
 
             /// <summary>It has come to rest after a move with no key of the pan's: the line is due, and answers no key.</summary>
             Rests,
@@ -108,11 +123,15 @@ namespace BannerlordAccess.Services
         }
 
         /// <param name="isHeld">Whether a key is down that the game pans with.</param>
-        public Step Watch(MapCameraPoint point, bool isHeld, float dt)
+        /// <param name="anotherKeyAnswered">Whether a key that says nothing of the point was answered since the last frame.</param>
+        public Step Watch(MapCameraPoint point, bool isHeld, bool anotherKeyAnswered, float dt)
         {
             float moved = _last is MapCameraPoint last ? Distance(last, point) : 0f;
             bool wasHeld = _wasHeld;
             _wasHeld = isHeld;
+
+            // What was said before the key went down is over for the player, who pressed on.
+            _sinceAnotherAnswer = anotherKeyAnswered ? 0f : isHeld && !wasHeld ? float.MaxValue : _sinceAnotherAnswer + dt;
             if (point.IsSent)
             {
                 // Where it goes, and not where it is: no way of the camera's is measured from there.
@@ -161,7 +180,8 @@ namespace BannerlordAccess.Services
         {
             bool isDue = _isLineDue;
             Answered();
-            return isDue ? Step.LetGo : Step.Nothing;
+            return !isDue ? Step.Nothing
+                : _sinceAnotherAnswer < HardlyBegunSeconds ? Step.LetGoBehindAnAnswer : Step.LetGo;
         }
 
         private Step Drift(float moved)
