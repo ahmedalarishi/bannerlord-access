@@ -839,6 +839,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
 
+        /// <summary>Such a row was silent, and on a caravan the key only clicked (round 164). The game opens a page for a lord's party alone.</summary>
+        [Fact]
+        public void Ctrl_and_Period_on_what_has_no_page_says_so()
+        {
+            (FakePanel panel, _) = Town();
+            ScreenInPlay play = Play(panel);
+
+            foreach (int row in new[] { 0, 5, 11, 12 })
+            {
+                StandOn(play, row);
+                Assert.Equal(new[] { "No encyclopedia entry here." }, play.SaidAt(Key.Period, Key.LeftControl));
+            }
+        }
+
         /// <summary>
         /// The mouse shows nothing over the settlement's name, nor over the lines of a party's
         /// popup: the lines that have a hint there are the quests of a person (SettlementOverlay.xml,

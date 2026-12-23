@@ -381,6 +381,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal((0, 0), (_game.Openings, _game.Closings));
         }
 
+        /// <summary>A party without a page: the panel closed for one, and none came (round 164).</summary>
+        [Fact]
+        public void CtrlPeriodOnAPartyWithoutAPage_SaysSo_AndThePanelStays()
+        {
+            int asked = 0;
+            _game.Leader.EncyclopediaCursorEffect = null;
+            _game.Leader.AsItsPageOpens = () => asked++;
+            OpenAt(4);
+            _input.Hold(Key.LeftControl);
+
+            Assert.Equal(new[] { "No encyclopedia entry here." }, SaidBy(Key.Period));
+            Assert.True(_screen.IsOpen);
+            Assert.Equal(0, asked);
+        }
+
         /// <summary>Between the press and the key's release something of the game's came up: nothing is opened into it.</summary>
         [Fact]
         public void WhereThePanelIsClosedForAnotherReason_TheActionDoesNotRun_AndTheNextPanelForgotIt()

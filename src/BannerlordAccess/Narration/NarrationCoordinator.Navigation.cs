@@ -16,26 +16,29 @@ namespace BannerlordAccess.Narration
         /// ItemEncyclopediaMethod is invoked on the item; otherwise the unambiguous
         /// ExecuteOpenEncyclopedia is tried tolerantly (the people panel has it), then
         /// a declared link property opens through the game's own GoToLink. The opened
-        /// page announces itself; an item with no entry refuses audibly.
+        /// page announces itself. A row without one says so, on every screen and whatever the
+        /// reason (round 164): nothing is behind the row, or the game has no page for what is. The
+        /// place above the first row is no row, and the key does nothing there.
         /// </summary>
         public void OpenEncyclopediaForCurrentItem()
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context?.Source?.ItemAt == null || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0 || IsGridActive(context))
+            if (context == null || !IsOnARow(context))
             {
                 return;
             }
 
-            object? item = ReflectionAccess.Guard<object?>(
-                _log, "encyclopedia item read", null,
-                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
-            if (item == null)
+            object? item = ItemInFocus(context);
+            if (item == null || !OpensItsPage(context, item))
             {
-                return;
+                _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
             }
+        }
 
+        /// <summary>False where the game has no page for the item. What keeps it from opening one that there is, is said here.</summary>
+        private bool OpensItsPage(NarrationContext context, object item)
+        {
             // Declared hooks first (computed link, then static path), then the
             // tolerant default method — so a screen's own wiring always wins.
             if (_openEncyclopediaLink != null)
@@ -55,19 +58,34 @@ namespace BannerlordAccess.Narration
                 if (!string.IsNullOrEmpty(link))
                 {
                     OpenEncyclopediaPage(link!, item.GetType().Name);
-                    return;
+                    return true;
                 }
             }
 
-            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
-            if (ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            if (item is IPageThatWaits page)
             {
-                _playActivationSound?.Invoke();
-                _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
-                return;
+                return page.OpenLater();
             }
 
-            _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
+            // The game's method answers nothing, and for a caravan it does nothing. The page it
+            // opens has attached by its end, as one opened by its link has.
+            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
+            NarrationContext? topBefore = NewestContext;
+            if (!ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            {
+                return false;
+            }
+
+            PurgeDeadContexts();
+            if (ReferenceEquals(topBefore, NewestContext))
+            {
+                _log.Debug($"No encyclopedia page came of {method} on {item.GetType().Name}.");
+                return false;
+            }
+
+            _playActivationSound?.Invoke();
+            _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
+            return true;
         }
 
         private const string NoEncyclopediaEntry = "No encyclopedia entry here.";

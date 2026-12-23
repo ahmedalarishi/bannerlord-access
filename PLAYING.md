@@ -315,12 +315,11 @@ keyboard has it: "Another keyboard" below.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
   family and companions, troops and prisoners on the party screen, the people
-  listed in settlement panels, and the prisoners and fiefs of a barter; anywhere else
-  it says "No encyclopedia entry here".
+  listed in settlement panels, and the prisoners and fiefs of a barter; on any other row
+  it says "No encyclopedia entry here."
   On a party in a settlement panel it does what a right click on the portrait
   does, and in the encounter panel what a click does: a lord's party opens its
-  leader's page, and a caravan, a garrison, militia or villagers have none, so the
-  key only clicks.
+  leader's page, and a caravan, a garrison, militia or villagers have none.
   This is the sighted "click the name" affordance made into a key.
   On the campaign map it opens the page of the destination you chose.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where

@@ -158,6 +158,9 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<object> Issues { get; } = new List<object>();
 
+        /// <summary>The pointer over the portrait, which the game sets only where a click opens a page (v1.5.7): a caravan, a garrison, militia and villagers have none.</summary>
+        public string? EncyclopediaCursorEffect { get; set; } = "RightClickLink";
+
         /// <summary>What the game does as the page of the party's leader is opened.</summary>
         [OnlyInTheFake]
         public Action? AsItsPageOpens { get; set; }

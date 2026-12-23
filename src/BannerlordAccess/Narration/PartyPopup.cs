@@ -60,10 +60,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A party as Ctrl plus Period finds it on a panel that closes before the game opens
-        /// something: the key calls the method that the game's own party has, and the page waits for
-        /// the close, as the popup's actions do.
+        /// something: the page waits for the close, as the popup's actions do.
         /// </summary>
-        private sealed class PartyWhosePageWaits
+        private sealed class PartyWhosePageWaits : IPageThatWaits
         {
             private readonly Action<Func<bool>> _later;
             private readonly LogService _log;
@@ -77,8 +76,17 @@ namespace BannerlordAccess.Narration
 
             internal object Party { get; }
 
-            public void ExecuteOpenEncyclopedia() =>
-                _later(() => ReflectionAccess.InvokeParameterlessMethod(Party, nameof(ExecuteOpenEncyclopedia), _log));
+            /// <summary>The game gives a portrait another pointer only where a click opens a page (GameMenuPartyItemVM.RefreshProperties, read from the game's code, v1.5.7).</summary>
+            public bool OpenLater()
+            {
+                if (string.IsNullOrEmpty(ReflectionAccess.ReadProperty<string>(Party, "EncyclopediaCursorEffect", _log)))
+                {
+                    return false;
+                }
+
+                _later(() => ReflectionAccess.InvokeParameterlessMethod(Party, "ExecuteOpenEncyclopedia", _log));
+                return true;
+            }
         }
 
         /// <summary>What stands behind a row of the panel: for a party the game's own.</summary>

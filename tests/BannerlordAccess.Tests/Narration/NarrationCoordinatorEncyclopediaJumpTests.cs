@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Narration;
@@ -11,8 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// Ctrl+Period (round 63, user design): open the focused person or troop's
     /// encyclopedia page — the sighted click-the-name affordance. A declared method
     /// or the tolerant ExecuteOpenEncyclopedia default invokes on the item; a
-    /// declared link property opens through the game's GoToLink; anything else
-    /// refuses audibly.
+    /// declared link property opens through the game's GoToLink; any other row
+    /// refuses audibly, in one place for every screen (round 164).
     /// </summary>
     public class NarrationCoordinatorEncyclopediaJumpTests
     {
@@ -27,7 +28,20 @@ namespace BannerlordAccess.Tests.Narration
 
             public int Opened { get; private set; }
 
-            public void ExecuteOpenEncyclopedia() => Opened++;
+            /// <summary>What the game does at the click: it loads the page, and for a caravan nothing.</summary>
+            public Action? AsItsPageOpens { get; set; }
+
+            public void ExecuteOpenEncyclopedia()
+            {
+                Opened++;
+                AsItsPageOpens?.Invoke();
+            }
+        }
+
+        /// <summary>A page as the game loads it, or any screen where only its rows count.</summary>
+        private sealed class FakePage
+        {
+            public string Title { get; } = "Hophtalamos of the Leonipardes";
         }
 
         private sealed class FakePeopleScreen
@@ -56,25 +70,131 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
-        [Fact]
-        public void TheDefaultFallback_InvokesExecuteOpenEncyclopedia()
+        private int _clicks;
+
+        /// <summary>A screen with one person, who has the game's method for a click on them. The cursor stands on them.</summary>
+        private NarrationCoordinator OnAPerson(out FakePerson person)
         {
             _registry.Register(typeof(FakePeopleScreen).FullName!, new ScreenDescriptor("People")
             {
                 ListPropertyName = "ItemList",
                 ItemTextProperty = "ItemText",
             });
-            var coordinator = new NarrationCoordinator(
-                _reader, _registry, new LogService(new FakeLogSink()));
+            _registry.Register(typeof(FakePage).FullName!, new ScreenDescriptor("Page") { AnnounceProperties = new[] { "Title" } });
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()), () => _clicks++);
+            person = new FakePerson("Hophtalamos");
             var screen = new FakePeopleScreen();
-            screen.ItemList.Add(new FakePerson("Hophtalamos"));
+            screen.ItemList.Add(person);
             coordinator.OnMovieLoaded("SettlementOverlay", screen);
             coordinator.MoveNext();
+            return coordinator;
+        }
 
+        private IEnumerable<string> SaidAtTheKey(NarrationCoordinator coordinator)
+        {
+            _reader.Announced.Clear();
             coordinator.OpenEncyclopediaForCurrentItem();
+            return _reader.Announced.Select(said => said.Text);
+        }
 
-            Assert.Equal(1, screen.ItemList[0].Opened);
-            Assert.DoesNotContain(_reader.Announced, a => a.Text.StartsWith("No encyclopedia"));
+        [Fact]
+        public void TheDefaultFallback_InvokesExecuteOpenEncyclopedia()
+        {
+            NarrationCoordinator coordinator = OnAPerson(out FakePerson person);
+            person.AsItsPageOpens = () => coordinator.OnMovieLoaded("EncyclopediaHeroPage", new FakePage());
+
+            Assert.Equal(new[] { "Page. Hophtalamos of the Leonipardes" }, SaidAtTheKey(coordinator));
+            Assert.Equal(1, person.Opened);
+            Assert.Equal(1, _clicks);
+        }
+
+        /// <summary>
+        /// Round 164: a caravan's portrait has the method as a lord's party has it, and there it does
+        /// nothing (GameMenuPartyItemVM.ExecuteOpenEncyclopedia, read from the game's code, v1.5.7).
+        /// The key clicked, and said nothing.
+        /// </summary>
+        [Fact]
+        public void AMethodThatOpensNoPage_HasNoEntry_AndDoesNotClick()
+        {
+            NarrationCoordinator coordinator = OnAPerson(out FakePerson person);
+
+            Assert.Equal(new[] { "No encyclopedia entry here." }, SaidAtTheKey(coordinator));
+            Assert.Equal(1, person.Opened);
+            Assert.Equal(0, _clicks);
+        }
+
+        private NarrationCoordinator OnTheFirstRowOf(ListSource rows)
+        {
+            _registry.Register(typeof(FakePage).FullName!, new ScreenDescriptor("Kingdom") { CustomListSource = (_, _) => rows });
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()), () => _clicks++);
+            coordinator.OnMovieLoaded("KingdomManagement", new FakePage());
+            coordinator.MoveNext();
+            return coordinator;
+        }
+
+        /// <summary>Round 164: a row with nothing behind it was silent, as every row of the kingdom screen was.</summary>
+        [Fact]
+        public void ARowWithNothingBehindIt_HasNoEntry()
+        {
+            NarrationCoordinator coordinator = OnTheFirstRowOf(
+                PanelRow.ToSource(() => new List<PanelRow> { new PanelRow(() => "Policies: 3") }));
+
+            Assert.Equal(new[] { "No encyclopedia entry here." }, SaidAtTheKey(coordinator));
+            Assert.Equal(0, _clicks);
+        }
+
+        /// <summary>And so was each row of a list that hands over nothing for any of them.</summary>
+        [Fact]
+        public void AListOfWordsAlone_HasNoEntry()
+        {
+            NarrationCoordinator coordinator = OnTheFirstRowOf(new ListSource(
+                count: () => 1, textAt: _ => "A line", isDisabledAt: _ => false, isHiddenAt: _ => false, activateAt: _ => { }));
+
+            Assert.Equal(new[] { "No encyclopedia entry here." }, SaidAtTheKey(coordinator));
+        }
+
+        /// <summary>The place above the first row is the screen's text and no row. The key does nothing there, as Period does.</summary>
+        [Fact]
+        public void ThePlaceAboveTheFirstRow_StaysSilent()
+        {
+            NarrationCoordinator coordinator = OnAPerson(out FakePerson person);
+            coordinator.FocusHeader();
+
+            Assert.Empty(SaidAtTheKey(coordinator));
+            Assert.Equal(0, person.Opened);
+        }
+
+        /// <summary>A page that can only come once the mod's own panel has gone: the key asks what is behind the row, and not the game (round 164).</summary>
+        private sealed class APageThatWaits : IPageThatWaits
+        {
+            private readonly bool _hasOne;
+
+            public APageThatWaits(bool hasOne)
+            {
+                _hasOne = hasOne;
+            }
+
+            public int Asked { get; private set; }
+
+            public bool OpenLater()
+            {
+                Asked++;
+                return _hasOne;
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false, "No encyclopedia entry here.")]
+        public void APageThatWaits_IsAskedWhetherItComes(bool hasOne, params string[] expected)
+        {
+            var page = new APageThatWaits(hasOne);
+            NarrationCoordinator coordinator = OnTheFirstRowOf(
+                PanelRow.ToSource(() => new List<PanelRow> { new PanelRow(() => "Derthert's Party", item: () => page) }));
+
+            Assert.Equal(expected, SaidAtTheKey(coordinator));
+            Assert.Equal(1, page.Asked);
+            Assert.Equal(0, _clicks);
         }
 
         [Fact]
@@ -131,7 +251,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("No encyclopedia entry here.", _reader.Announced.Last().Text);
         }
 
-        private NarrationCoordinator LeaderboardWithLink(System.Func<string, string?> openLink)
+        private NarrationCoordinator LeaderboardWithLink(Func<string, string?> openLink)
         {
             _registry.Register(typeof(FakeLeaderboard).FullName!, new ScreenDescriptor("Leaderboard")
             {
