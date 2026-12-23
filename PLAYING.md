@@ -840,9 +840,37 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
-- Which siege engines are built is chosen with the mouse, on circles around the town, and the mod has no way to it yet. While you command the siege the game builds none by itself. So an assault that you lead goes over ladders, without a ram and without towers. When another lord commands, the game chooses.
+- While you command the siege, the game builds no engine by itself: you choose them. An assault without any goes over ladders, with no ram and no towers. If the camp is ready and you have chosen none, you hear it that one time: "Siege camp ready. No siege engine chosen." When another lord commands, the game chooses.
+- The menu's last row, "Siege engines", opens the list where you choose them. The next section describes it.
 - The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
 - An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Ctrl plus M and the brackets then tell you where it is.
+
+### The siege engines
+
+During a siege the map shows circles over the town: one for each place where an engine can stand, and one for each wall. A sighted player clicks on them. The mod reads them as a list. Space on "Siege engines", the last row of the siege's menu, opens it, and time stands still while it is open.
+
+The list has three parts, and H goes from one to the next: "Your siege engines", "Walls" and "Enemy siege engines".
+
+- Outside the walls there is one place for a ram, two for towers and four for engines that shoot: "Ram's place", "Tower's place 1", "Ranged place 1". The besieged have four places on their walls: "Place 1" to "Place 4".
+- A place says what stands there, and how it stands, in the game's words: "Ram's place: Empty", "Ram's place: Battering Ram, In Progress: 40%, Currently Building", "Tower's place 1: Siege Tower, In Progress: 0%, In Queue: 1", "Ranged place 1: Trebuchet, Hit Points: 100% (3200 / 3200)".
+- A wall says "Wall 1, Hit Points: 85% (425 / 500)", or "Wall 2, Breached".
+- Period reads the rest that the mouse shows: what the engine is for, what it costs to build, and for one that shoots its rate of fire and its damage.
+
+To choose an engine:
+
+- Space on an empty place of yours opens what can be built there: "Battering Ram" on the ram's place, or "Ballista", "Onager, 1 in reserve" and "Trebuchet" on a ranged one. Period reads each before you choose.
+- Space on one of them chooses it. You are back on the place, and it reads itself: "Ram's place: Battering Ram, In Progress: 0%, Currently Building". Left goes back without a choice.
+- You can choose before the camp is ready. The camp is built first, and then one engine at a time, in the order in which you chose them. One from the reserve is finished already, and only needs two hours of the game to stand.
+
+To take one away, press Space on it. The game has one button for it, and Space presses that:
+
+- "Cancel", while the engine is being built. It throws the engine away with all the work in it. The game does not ask, so the mod does: "This throws away the Battering Ram, 40% built. Enter does it, Escape keeps it."
+- "Move to Reserve", once it stands. The engine is kept, and you can put it on a place again.
+
+Left on the list itself, or Escape anywhere in it, closes it: "Siege engines closed." You are back in the menu.
+
+- When another lord commands the siege, you can read the list but not choose. Space on a place of your side says the game's "You are not in command of this siege."
+- Once the walls are taken and the fight goes on in the lord's hall, the row is gone from the menu, since the game takes no choice then.
 
 ### Held prisoner
 
@@ -2601,8 +2629,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
 
 ## What is not done yet
 
-- The siege engines: choosing them on the campaign map while you command a siege, and
-  their places as an assault begins.
+- The places of your siege engines as an assault begins. Choosing the engines, on the
+  campaign map, can be done.
 - On the deployment screen, where each formation stands and moving it, and the
   per-formation troop filters (shield users, spearmen, thrown weapons, heavy armor).
 - The encyclopedia's filters and sorting, and the full troop tree beyond a troop's

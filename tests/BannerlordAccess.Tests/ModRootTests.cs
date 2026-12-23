@@ -464,6 +464,104 @@ namespace BannerlordAccess.Tests
             Assert.Equal(before, Spoken.Count);
         }
 
+        // ---- the siege's engines (round 163) ----
+
+        /// <summary>The siege's menu with the map's view of the siege behind it, whose engines the player commands, and the cursor on the menu's last row.</summary>
+        private FakeMapSiege OnTheMenusRowForTheEngines()
+        {
+            _siege.CampIsAt(0.4f);
+            _siege.PlayerCommands = true;
+            OnTheFirstOptionOfASiege(isEnabled: false);
+            var view = new FakeMapSiege(new FakeSiegeInTheCampaign(playerDefends: false));
+            Root.Catalog.Register(typeof(FakeMapSiege).FullName!, Root.Catalog.Find("SandBox.ViewModelCollection.MapSiege.MapSiegeVM")!);
+            Root.Coordinator.OnMovieLoaded("MapSiegeOverlay", view);
+            Tap(Key.Down);
+            Assert.Equal("Siege engines, 2 of 2", Spoken.Last());
+            return view;
+        }
+
+        /// <summary>
+        /// The root puts the row into the menu, gives the list the map's view of the siege, and runs
+        /// its keys: from the menu's row to an engine on its place and back. The Space that opens it is
+        /// the row's alone, so the siege's time goes on as it did.
+        /// </summary>
+        [Fact]
+        public void In_a_siege_the_menus_last_row_opens_the_engines_and_Left_leads_back_to_the_menu()
+        {
+            FakeMapSiege view = OnTheMenusRowForTheEngines();
+
+            Assert.StartsWith("Siege engines. Up and Down browse. Space on a place of yours", Assert.Single(SpokenAfterSpaceInTheSiege()));
+            Assert.Equal("UnstoppablePlay", _waitMenu.Now!.Value.TimeMode);
+            Assert.True(_modalHost.IsHeld);
+
+            Tap(Key.Down);
+            Tap(Key.Down);
+            Assert.Equal("Ram's place: Empty, 2 of 16", Spoken.Last());
+            Tap(Key.Space);
+            Assert.Equal("Battering Ram, 2 of 2", Spoken.Last());
+            Tap(Key.Space);
+            Assert.Same(FakeSiegeEngineType.Ram, view.Siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0)?.SiegeEngine);
+
+            int before = Spoken.Count;
+            Tap(Key.Left);
+            NextFrame();
+            Assert.False(_modalHost.IsHeld);
+            Assert.Equal(new[] { "Siege engines closed.", "You are besieging Vostrum." }, Spoken.Skip(before));
+            Tap(Key.Up);
+            Assert.StartsWith("Lead an assault, disabled", Spoken.Last());
+            Assert.Equal("UnstoppablePlay", _waitMenu.Now!.Value.TimeMode);
+        }
+
+        /// <summary>The question before "Cancel" has the mod's keys to itself, and its answer reaches the list.</summary>
+        [Fact]
+        public void In_a_siege_Cancel_asks_and_Enter_answers()
+        {
+            FakeMapSiege view = OnTheMenusRowForTheEngines();
+            view.Siege.Put(FakeSiegePlaceType.AttackerRamSiegeMachine, 0, new FakeSiegeEngine(FakeSiegeEngineType.Ram, progress: 0.4f));
+            Tap(Key.Space);
+            Tap(Key.Down);
+            Tap(Key.Down);
+            Tap(Key.Space);
+
+            Tap(Key.Space);
+            Assert.Equal("This throws away the Battering Ram, 40% built. Enter does it, Escape keeps it.", Spoken.Last());
+            Tap(Key.Enter);
+            NextFrame();
+
+            Assert.Null(view.Siege.On(FakeSiegePlaceType.AttackerRamSiegeMachine, 0));
+            Assert.True(_modalHost.IsHeld);
+            Assert.Equal("Ram's place: Empty, 2 of 16", Spoken.Last());
+        }
+
+        [Fact]
+        public void The_options_do_not_open_over_the_sieges_engines_and_say_so()
+        {
+            OnTheMenusRowForTheEngines();
+            Tap(Key.Space);
+
+            PressTheOptionsKey();
+
+            Assert.Equal("Close the siege engines first.", Spoken.Last());
+            Assert.Equal(1, _modalHost.Taken);
+        }
+
+        /// <summary>The game leaves the map with a choice open: nothing of the list is left behind the mod.</summary>
+        [Fact]
+        public void At_the_end_the_sieges_engines_close_with_the_choice_that_is_open()
+        {
+            FakeMapSiege view = OnTheMenusRowForTheEngines();
+            Tap(Key.Space);
+            Tap(Key.Down);
+            Tap(Key.Down);
+            Tap(Key.Space);
+            Assert.True(view.ProductionController.IsEnabled);
+
+            Root.CloseScreens();
+
+            Assert.False(_modalHost.IsHeld);
+            Assert.False(view.ProductionController.IsEnabled);
+        }
+
         // ---- from a menu to the map's keys (rounds 158 and 159) ----
 
         private const string SiegesReason = "You cannot perform this action while you are in a siege.";

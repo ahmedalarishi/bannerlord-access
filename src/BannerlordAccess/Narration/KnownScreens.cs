@@ -45,6 +45,8 @@ namespace BannerlordAccess.Narration
         /// in an army the choice between these and the army's panel (round 160).
         /// From a menu the player can turn to the map's keys where <paramref name="mapTurnActsAlone"/>
         /// says that the mod alone would act on a press of the key for it (rounds 158 and 162).
+        /// The siege's menu has a row that opens <paramref name="siegeEngines"/>, the list of its
+        /// engines (round 163).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -58,7 +60,8 @@ namespace BannerlordAccess.Narration
             Services.KeyBindings? keys = null,
             System.Func<PlayerSiegeState?>? readSiege = null,
             FurtherList? notices = null,
-            System.Func<bool>? mapTurnActsAlone = null)
+            System.Func<bool>? mapTurnActsAlone = null,
+            FurtherList? siegeEngines = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
@@ -75,7 +78,7 @@ namespace BannerlordAccess.Narration
             RegisterEducation(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
-            RegisterCampaign(registry, keys, readSiege, notices, mapTurnActsAlone);
+            RegisterCampaign(registry, keys, readSiege, notices, mapTurnActsAlone, siegeEngines);
             RegisterCampaignEnd(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy, names, keys);

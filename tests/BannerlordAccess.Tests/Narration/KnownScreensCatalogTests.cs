@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(66, registry.RegisteredTypeNames.Count);
+            Assert.Equal(67, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
@@ -105,6 +105,8 @@ namespace BannerlordAccess.Tests.Narration
         public void TheCompanionsAndTheSearchDescriptorStayReachable()
         {
             Assert.Equal("NameMarker", KnownScreens.NameMarkerCompanion);
+            Assert.Equal(
+                KnownScreens.SiegeViewCompanion, Registered().Find("SandBox.ViewModelCollection.MapSiege.MapSiegeVM")?.CompanionName);
             Assert.Equal("Search", KnownScreens.EncyclopediaSearch.ScreenName);
             Assert.Contains(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",

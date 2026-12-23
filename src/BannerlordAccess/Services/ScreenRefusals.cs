@@ -13,6 +13,7 @@ namespace BannerlordAccess.Services
         internal const string TheConsoleIsOpen = "Close the console first.";
         internal const string TheNoticesAreOpen = "Close the notices first.";
         internal const string TheArmyPanelIsOpen = "Close the army panel first.";
+        internal const string TheSiegeEnginesAreOpen = "Close the siege engines first.";
 
         /// <summary>The short list of the notices and the army's panel.</summary>
         internal const string TheShortListIsOpen = "Close this list first.";

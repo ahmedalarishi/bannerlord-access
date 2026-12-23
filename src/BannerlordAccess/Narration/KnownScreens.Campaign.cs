@@ -5,11 +5,14 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Campaign ambience: game menus, the Manage Troops popup, map incidents, story and news notifications, tutorial hints,
-    /// and training objectives.
+    /// Campaign ambience: game menus, the map's view of a siege, the Manage Troops popup, map incidents, story and news
+    /// notifications, tutorial hints, and training objectives.
     /// </summary>
     public static partial class KnownScreens
     {
+        /// <summary>The map's view of the player's siege, for the mod's own list of its engines (SiegeEnginesScreen, round 163).</summary>
+        internal const string SiegeViewCompanion = "SiegeView";
+
         private static readonly string[] TutorialSlotProperties =
         {
             "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
@@ -331,13 +334,16 @@ namespace BannerlordAccess.Narration
         /// <summary>The menu of a siege the player is in, on either side of it (SiegeEventCampaignBehavior, v1.5.7).</summary>
         private const string SiegeMenu = "menu_siege_strategies";
 
+        private static bool IsTheSiegesMenu(object viewModel, Services.LogService log) =>
+            ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log) == SiegeMenu;
+
         /// <summary>
         /// What the siege menu's text ends with while the camp is being built (round 158): how far
         /// it is, which the map draws over the siege and the menu does not write. The game fills
         /// the menu's text after the menu itself (round 91), and the camp waits for it.
         /// </summary>
         private static string? CampBeingBuilt(object viewModel, Func<PlayerSiegeState?>? readSiege, Services.LogService log) =>
-            ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log) == SiegeMenu
+            IsTheSiegesMenu(viewModel, log)
             && !string.IsNullOrWhiteSpace(ReflectionAccess.ReadProperty<string>(viewModel, "ContextText", log))
             && readSiege?.Invoke()?.Camp is SiegeCampState camp
             && !camp.IsReady
@@ -346,8 +352,18 @@ namespace BannerlordAccess.Narration
 
         private static void RegisterCampaign(
             ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices,
-            Func<bool>? mapTurnActsAlone)
+            Func<bool>? mapTurnActsAlone, FurtherList? siegeEngines)
         {
+            // The view the map draws over the player's siege (movie 'MapSiegeOverlay'): a circle
+            // for each place of an engine and for each wall, for the mouse alone. A silent
+            // companion, as the name markers of a scene are: the mod's own list reads it.
+            registry.Register(
+                "SandBox.ViewModelCollection.MapSiege.MapSiegeVM",
+                new ScreenDescriptor("Siege view")
+                {
+                    CompanionName = SiegeViewCompanion,
+                });
+
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
             // (TroopSelectionDone) and Escape, which cancels, both stay native.
@@ -421,6 +437,10 @@ namespace BannerlordAccess.Narration
                         then: notices?.NameNow,
                         turnsToTheMap: toTheMap.WhyNot(viewModel, log) == null),
                     FurtherList = notices,
+                    // Round 163, the owner's choice: the engines of a siege, which the map shows
+                    // for the mouse alone, are one row more in the siege's menu.
+                    AddedRow = siegeEngines == null ? null : new AddedRow(
+                        (viewModel, log) => IsTheSiegesMenu(viewModel, log) ? siegeEngines.NameNow : null, siegeEngines.Open),
                     MapTurn = toTheMap,
                     GameTimeKeys = WaitRunsTime,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The

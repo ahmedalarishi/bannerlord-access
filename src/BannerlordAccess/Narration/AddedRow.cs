@@ -16,7 +16,7 @@ namespace BannerlordAccess.Narration
         private readonly Action _press;
 
         /// <param name="textNow">The row's text on the screen's view model; null while the row is not there.</param>
-        /// <param name="press">What Space and Enter do on it. What it opens speaks for itself.</param>
+        /// <param name="press">What a press does on it, with the keys that press a row of that screen. What it opens speaks for itself.</param>
         internal AddedRow(Func<object, LogService, string?> textNow, Action press)
         {
             _textNow = textNow ?? throw new ArgumentNullException(nameof(textNow));

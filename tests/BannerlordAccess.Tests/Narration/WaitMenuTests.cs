@@ -22,6 +22,10 @@ namespace BannerlordAccess.Tests.Narration
 
         private readonly FakeGameMenuVM _menu = new FakeGameMenuVM();
         private readonly FakePlayerSiege _siege = new FakePlayerSiege();
+
+        /// <summary>The list of the siege's engines, as the menu knows it: its name while there is something to choose, and what opens it.</summary>
+        private string? _engines;
+        private int _enginesOpened;
         private readonly Panel _panel = new Panel();
         private readonly Cover _cover = new Cover();
 
@@ -39,7 +43,9 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, readSiege: _siege.Read);
+            KnownScreens.RegisterAll(
+                registry, new ModSettings(), noGame, noGame, noGame, noGame, readSiege: _siege.Read,
+                siegeEngines: new FurtherList(() => _engines, () => _enginesOpened++));
             var others = new ScreenDescriptorRegistry();
             others.Register(
                 typeof(Panel).FullName!,
@@ -251,6 +257,51 @@ namespace BannerlordAccess.Tests.Narration
 
             play.SaidAt(Key.Home);
             Assert.Equal(TimeKeysReach.Alone, play.Keys.TimeKeysReach);
+        }
+
+        /// <summary>
+        /// The owner's choice (round 163): the siege's menu has one more row, behind the game's own,
+        /// and Space on it opens the list of the siege's engines. It is a row like the others, so
+        /// Space is the row's there and not the game's.
+        /// </summary>
+        [Fact]
+        public void TheSiegesMenu_HasARowForItsEngines_BehindTheGames()
+        {
+            _engines = "Siege engines";
+            ScreenInPlay play = Siege();
+
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Request a parley, 2 of 3" }, play.SaidAt(Key.Down));
+            Assert.Equal(new[] { "Siege engines, 3 of 3" }, play.SaidAt(Key.Down));
+            Assert.Equal(TimeKeysReach.BesideARow, play.Keys.TimeKeysReach);
+
+            play.SaidAt(Key.Space);
+            Assert.Equal(1, _enginesOpened);
+        }
+
+        /// <summary>The game's view of the siege comes a moment after its menu, and goes before it: the row does as well.</summary>
+        [Fact]
+        public void WhileThereIsNothingToChoose_TheSiegesMenuHasTheGamesRowsAlone()
+        {
+            ScreenInPlay play = Siege();
+            Assert.Equal(new[] { "Request a parley, 2 of 2" }, play.SaidAt(Key.End));
+
+            _engines = "Siege engines";
+            Assert.Equal(new[] { "Siege engines, 3 of 3" }, play.SaidAt(Key.Down));
+
+            _engines = null;
+            Assert.Equal(new[] { "Request a parley, 2 of 2" }, play.SaidAt(Key.Up));
+        }
+
+        /// <summary>Another menu during the siege, such as an assault's encounter, has no such row.</summary>
+        [Fact]
+        public void AnotherMenuDuringTheSiege_HasNoRowForTheEngines()
+        {
+            _engines = "Siege engines";
+            ScreenInPlay play = Siege();
+            _menu.MenuId = "encounter";
+
+            Assert.Equal(new[] { "Request a parley, 2 of 2" }, play.SaidAt(Key.End));
         }
 
         /// <summary>The map's other keys stay away from a wait with something to choose, as before.</summary>

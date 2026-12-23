@@ -75,9 +75,10 @@ namespace BannerlordAccess
         private readonly MapNoticesScreen _noticesList;
         private readonly ArmyPanelScreen _armyPanel;
         private readonly NoticesOrArmyScreen _noticesOrArmy;
+        private readonly SiegeEnginesScreen _siegeEngines;
 
-        /// <summary>The screens of the mod's own that Slash leads to on the campaign map, each with its keys.</summary>
-        private readonly (OwnScreen Screen, OwnScreenHotkeys Keys)[] _bySlash;
+        /// <summary>The screens of the mod's own on the campaign map, each with its keys: those that Slash leads to, and the one that a siege's menu does.</summary>
+        private readonly (OwnScreen Screen, OwnScreenHotkeys Keys)[] _onTheMap;
         private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTimeHotkeys _mapTimeHotkeys;
         private readonly SiegeWatch _siegeWatch;
@@ -241,9 +242,10 @@ namespace BannerlordAccess
             var registry = new ScreenDescriptorRegistry();
             var notices = new FurtherList(
                 () => NoticesOrArmyWords.InAHint(mapNotices.Standing()?.Count ?? 0, IsInAnArmy), () => WhatSlashOpens.Toggle());
+            var siegeEngines = new FurtherList(() => _siegeEngines!.NameNow(), () => _siegeEngines!.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
-                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap));
+                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap), siegeEngines);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
@@ -251,6 +253,7 @@ namespace BannerlordAccess
             registry.Register(typeof(MapNoticesScreen).FullName!, MapNoticesScreen.CreateDescriptor());
             registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor());
             registry.Register(typeof(NoticesOrArmyScreen).FullName!, NoticesOrArmyScreen.CreateDescriptor());
+            registry.Register(typeof(SiegeEnginesScreen).FullName!, SiegeEnginesScreen.CreateDescriptor());
             Catalog = registry;
 
             _speechController = new SpeechController(speech, _clock, _log, outputCost);
@@ -446,8 +449,17 @@ namespace BannerlordAccess
                 mapNotices, _noticesList.Toggle, _armyPanel.Toggle, _screenReader, _log, _modalHost,
                 OntoTheStackAs("NoticesOrArmy"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_noticesOrArmy!));
             Func<bool> onTheOpenMap = OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach);
-            _bySlash = new OwnScreen[] { _noticesOrArmy, _noticesList, _armyPanel }.Select(screen => (screen, new OwnScreenHotkeys(
-                Keys, screen, MapActions.Notices, () => onTheOpenMap() && WhatSlashOpens == screen, ScreenActions.NextPanel))).ToArray();
+            IEnumerable<(OwnScreen, OwnScreenHotkeys)> bySlash = new OwnScreen[] { _noticesOrArmy, _noticesList, _armyPanel }.Select(
+                screen => (screen, new OwnScreenHotkeys(
+                    Keys, screen, MapActions.Notices, () => onTheOpenMap() && WhatSlashOpens == screen, ScreenActions.NextPanel)));
+
+            // The engines of the player's siege (round 163), from a row of the siege's menu, over the
+            // view that the map draws of them.
+            _siegeEngines = new SiegeEnginesScreen(
+                playerSiege, () => coordinator.TryGetCompanionViewModel(KnownScreens.SiegeViewCompanion), SiegeTooltips.HelperBeside,
+                new KeyQuestion(input, modes), _screenReader, _log, _modalHost,
+                OntoTheStackAs("SiegeEngines"), coordinator.OnMovieReleased, WhatHasTheKeyboard, () => coordinator.IsOnTop(_siegeEngines!));
+            _onTheMap = bySlash.Append((_siegeEngines, new OwnScreenHotkeys(Keys, _siegeEngines))).ToArray();
 
             // The console (round 149): Alt plus Tilde, the game's own key for it. The engine
             // opens its silent window for that key and hides the keys from the game. The watch
@@ -688,7 +700,7 @@ namespace BannerlordAccess
                 _modOptionsHotkeys.Tick();
                 _modOptions.Tick();
                 FinishOptionsCheck();
-                foreach ((OwnScreen screen, OwnScreenHotkeys keys) in _bySlash)
+                foreach ((OwnScreen screen, OwnScreenHotkeys keys) in _onTheMap)
                 {
                     keys.Tick();
                     screen.Tick();
@@ -823,7 +835,7 @@ namespace BannerlordAccess
         internal void CloseScreens()
         {
             _modOptions.Close();
-            foreach ((OwnScreen screen, _) in _bySlash)
+            foreach ((OwnScreen screen, _) in _onTheMap)
             {
                 screen.Close();
             }
@@ -896,6 +908,7 @@ namespace BannerlordAccess
             : _noticesList.IsOpen ? ScreenRefusals.TheNoticesAreOpen
             : _armyPanel.IsOpen ? ScreenRefusals.TheArmyPanelIsOpen
             : _noticesOrArmy.IsOpen ? ScreenRefusals.TheShortListIsOpen
+            : _siegeEngines.IsOpen ? ScreenRefusals.TheSiegeEnginesAreOpen
             : _console.IsUp ? ScreenRefusals.TheConsoleIsOpen
             : Coordinator.StoryNoticeRefusal;
 
