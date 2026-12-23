@@ -13,8 +13,8 @@ namespace BannerlordAccess.Narration
     /// Space on a party opens the game's own popup, reads its name and its lines, and stands on its
     /// first action. Left, its Close row, one of its actions, or the focus leaving the panel closes
     /// it again (<see cref="ListInAListsPlace"/>): the game holds its time still while a portrait's
-    /// popup is open. A person has the same popup, and Space takes its first action at once
-    /// (<see cref="TakeTheFirstAction"/>).
+    /// popup is open. A person's is the same since round 165, by the owner's choice: until then Space
+    /// took its first action at once, and the others were never heard of.
     ///
     /// A panel that is a screen of the mod's own has to be gone before an action can open something
     /// of the game's (round 160). It passes what runs the action once it has closed.
@@ -22,17 +22,19 @@ namespace BannerlordAccess.Narration
     internal sealed class PortraitPopup
     {
         /// <summary>
-        /// The one action that opens nothing, as the game tells its actions apart
-        /// (MenuOverlayContextList, v1.5.7). Only the army's panel offers it, to the army's leader,
-        /// and the game says in its message log that the party has left.
+        /// The actions that open nothing, as the game tells its actions apart
+        /// (MenuOverlayContextList and GameMenuOverlay.ExecuteTroopAction, read from the game's code,
+        /// v1.5.7): a party is dismissed from the player's army, the player's party joins the army of a
+        /// person, or takes a companion along. The panel stays in front of the player then. What any
+        /// other opens is a screen, a talk or a scene, and speaks for itself.
         /// </summary>
-        private const string Dismissal = "ArmyDismiss";
+        private static readonly string[] OpenNothing = { "ArmyDismiss", "JoinArmy", "TakeToParty" };
 
         private readonly object _panel;
         private readonly LogService _log;
         private readonly Action<Func<bool>>? _later;
 
-        /// <summary>The popup's lines and actions, in the place of the panel's list while a party's popup is open.</summary>
+        /// <summary>The popup's lines and actions, in the place of the panel's list while a portrait's popup is open.</summary>
         private readonly ListInAListsPlace _popup;
 
         /// <param name="panel">The panel's view model, which holds the popup's actions.</param>
@@ -49,14 +51,15 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The panel's list, with the popup in its place while one is open.</summary>
-        /// <param name="panelRows">The panel's own rows, a party's made by <see cref="RowOf"/>.</param>
+        /// <param name="panelRows">The panel's own rows, a portrait's made by <see cref="RowOf"/>.</param>
         internal ListSource InThePlaceOf(Func<List<PanelRow>> panelRows) => _popup.ToSource(panelRows, PopupRows, LandingRow, ItemOf);
 
-        /// <summary>A party's row on the panel. Space on it opens the popup, and Ctrl plus Period the page of the party's leader.</summary>
-        internal PanelRow RowOf(object party, Func<string> text) => new PanelRow(
+        /// <summary>A portrait's row on the panel. Space on it opens the popup, and Ctrl plus Period the page of the person, or of the party's leader.</summary>
+        internal PanelRow RowOf(object portrait, Func<string> text, RowMarks marks = RowMarks.None) => new PanelRow(
             text: text,
-            item: () => _later == null ? party : new PartyWhosePageWaits(party, _later, _log),
-            activateForResult: () => Open(party));
+            item: () => _later == null ? portrait : new PartyWhosePageWaits(portrait, _later, _log),
+            activateForResult: () => Open(portrait),
+            marks: marks);
 
         /// <summary>
         /// A party as Ctrl plus Period finds it on a panel that closes before the game opens
@@ -89,41 +92,69 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>What stands behind a row of the panel: for a party the game's own.</summary>
+        /// <summary>What stands behind a row of the panel: for a portrait the game's own.</summary>
         private static object? ItemOf(PanelRow row) => row.Item?.Invoke() is object item ? PortraitOf(item) : null;
 
         /// <summary>The game's own portrait behind a party's item, whether its page waits or not. Any other item is itself.</summary>
         internal static object PortraitOf(object item) => item is PartyWhosePageWaits waits ? waits.Party : item;
 
         /// <summary>
-        /// The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
-        /// the description's lines, then how far the party is. A party's description starts with
-        /// what it is doing, blank while it stays in a settlement; its power and location are
-        /// blank there. The location has words only for a party on its way to the army or to a
-        /// battle. The game joins each label to its value as "Food : 0", tidied to "Food: 0".
+        /// The popup's lines, top to bottom (OverlayPopup.xml and GameMenuPartyItemVM, read from the
+        /// game's files, v1.5.7), each with what the mouse shows over it. The name, the description,
+        /// a notable's power, the location, and a person's quests.
+        ///
+        /// A party's description starts with what it is doing, blank while it stays in a settlement,
+        /// and its location has words only on its way to the army or to a battle. A person's
+        /// description is one line, who they are, and is empty for the few that the game calls special.
+        /// The game joins each label to its value as "Food : 0", tidied to "Food: 0". A label that no
+        /// value follows, as where the game knows no place for somebody, is left out.
         /// </summary>
-        private List<string> Lines(object party)
+        private List<(string Text, Func<string?>? More)> Lines(object portrait)
         {
-            var lines = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", _log) ?? "Party" };
-            foreach (string property in new[] { "DescriptionText", "LocationText" })
+            var lines = new List<(string Text, Func<string?>? More)> { (ReflectionAccess.ReadProperty<string>(portrait, "NameText", _log) ?? "Portrait", null) };
+            foreach (string property in new[] { "DescriptionText", "PowerText", "LocationText" })
             {
-                string text = ReflectionAccess.ReadProperty<string>(party, property, _log) ?? string.Empty;
-                foreach (string line in text.Split('\n'))
+                string text = ReflectionAccess.ReadProperty<string>(portrait, property, _log) ?? string.Empty;
+                foreach (string line in text.Split('\n').Select(LabelValue.Tidy))
                 {
-                    if (line.Trim().Length > 0)
+                    if (line.Length > 0 && !line.EndsWith(":", StringComparison.Ordinal))
                     {
-                        lines.Add(LabelValue.Tidy(line));
+                        lines.Add((line, null));
                     }
+                }
+            }
+
+            foreach (object marker in QuestsListedFor(portrait))
+            {
+                object quest = marker;
+                if (KnownScreens.QuestInWords(quest, _log) is string line)
+                {
+                    lines.Add((line, () => TooltipReader.ReadHint(quest, "QuestHint.HintText", _log)));
                 }
             }
 
             return lines;
         }
 
-        /// <summary>Space stands on the first action, or on the last line where there is none (Q55).</summary>
-        private int LandingRow(object party)
+        /// <summary>
+        /// A person's quests as their popup lists them: those of the pictures on their portrait, in
+        /// that order. Of somebody held prisoner it lists none, and of a party none either
+        /// (SettlementMenuOverlayVM.ExecuteOnSetAsActiveContextMenuItem, read from the game's code,
+        /// v1.5.7). The panel's own list has a picture and a title for each; what the picture means is
+        /// said as on the portrait, so that one is read. The army's panel has no such list, and no person.
+        /// </summary>
+        private List<object> QuestsListedFor(object portrait)
         {
-            int lines = Lines(party).Count;
+            bool isPerson = ReflectionAccess.ReadProperty<object>(portrait, "Character", _log) != null;
+            return isPerson && ReflectionAccess.ReadList(_panel, "IssueList", _log).Count > 0
+                ? ReflectionAccess.ReadList(portrait, "Quests", _log)
+                : new List<object>();
+        }
+
+        /// <summary>Space stands on the first action, or on the last line where there is none (Q55).</summary>
+        private int LandingRow(object portrait)
+        {
+            int lines = Lines(portrait).Count;
             return ReflectionAccess.ReadList(_panel, "ContextList", _log).Count > 0 ? lines : lines - 1;
         }
 
@@ -140,73 +171,57 @@ namespace BannerlordAccess.Narration
             ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayOpened", _log);
         }
 
-        /// <summary>
-        /// Space on a person: the first action of their popup, which goes to them and talks, without
-        /// the popup being read first. Null where the game did it, and what comes speaks for itself.
-        /// Otherwise what keeps it from being done, as the popup's button has it (round 164): greyed
-        /// out with the game's reason, or no button at all, as for somebody held prisoner.
-        /// </summary>
-        internal string? TakeTheFirstAction(object person)
-        {
-            Click(person);
-            object? first = ReflectionAccess.ReadList(_panel, "ContextList", _log).FirstOrDefault();
-            if (first != null && ReflectionAccess.ReadProperty<bool>(first, "IsEnabled", _log))
-            {
-                return Run(first) ? null : QuestionWords.DidNotWork;
-            }
-
-            CloseInTheGame();
-            return first == null ? ListNavigator.NoActionHere : ListNavigator.DisabledRow(TextOf(first), WhyDisabled(first));
-        }
-
         private string TextOf(object action) => ReflectionAccess.ReadProperty<string>(action, "ActionText", _log) ?? "Action";
 
         private string? WhyDisabled(object action) => ReflectionAccess.ReadPropertyAsText(action, "Hint.HintText", _log);
 
-        private string Open(object party)
+        private string Open(object portrait)
         {
-            Click(party);
-            _popup.Open(party);
+            Click(portrait);
+            _popup.Open(portrait);
 
             // The lines above the row Space stands on, read as sentences; that row then
             // reads itself.
-            List<string> lines = Lines(party);
-            int landing = LandingRow(party);
-            var above = new List<string>();
-            for (int line = 0; line < landing; line++)
-            {
-                above.Add(SentenceMarks.TrimFullStops(lines[line], ' '));
-            }
-
+            List<string> above = Lines(portrait).Take(LandingRow(portrait)).Select(line => SentenceMarks.TrimFullStops(line.Text, ' ')).ToList();
             return above.Count == 0 ? string.Empty : string.Join(". ", above) + ".";
         }
 
         private void CloseInTheGame() => ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayClosed", _log);
 
         /// <summary>
-        /// Space on an action, and what to say: nothing of its own where the game did it, so that
-        /// the row the cursor comes back to reads itself. Null where the action waits for the panel
-        /// to close: the popup stays as it is until then, and what the action opens speaks for itself.
+        /// Space on an action, and what to say. Null where it opens something, which speaks for
+        /// itself: the list stays as it is until that has the focus, or until the panel has closed
+        /// where it has to close first, and goes with it (<see cref="LetGo"/>). An action that opens
+        /// nothing leaves the player on the panel, so its row reads itself, or the one in its place.
         /// </summary>
-        private string? Take(object party, object action)
+        private string? Take(object portrait, object action)
         {
-            if (_later != null && !IsDismissal(action))
+            bool opensNothing = OpenNothing.Contains(ReflectionAccess.ReadPropertyAsText(action, "Identifier", _log));
+            if (_later != null && !opensNothing)
             {
                 _later(() =>
                 {
                     // The popup closed with the panel. The game's action asks whose popup is open.
-                    Click(party);
+                    Click(portrait);
                     return Run(action);
                 });
                 return null;
             }
 
-            _popup.GoBack();
-            return Run(action) ? string.Empty : QuestionWords.DidNotWork;
+            bool ran = Run(action);
+            if (ran && !opensNothing)
+            {
+                return null;
+            }
+
+            // The game's popup makes this close behind every action. The settlement's panel makes its
+            // lists anew with it, and only then is somebody gone from them who was taken along.
+            _popup.Close();
+            return ran ? string.Empty : QuestionWords.DidNotWork;
         }
 
         /// <summary>
-        /// The game's own action, which closes the popup and lets its time go as its last step
+        /// The game's own action, which lets the time of the popup go as its last step
         /// (GameMenuOverlay.ExecuteTroopAction, v1.5.7). One that failed did not come so far. False
         /// for that; the log says why.
         /// </summary>
@@ -223,24 +238,20 @@ namespace BannerlordAccess.Narration
             return ran;
         }
 
-        private bool IsDismissal(object action) => ReflectionAccess.ReadPropertyAsText(action, "Identifier", _log) == Dismissal;
-
         /// <summary>The focus left the panel, or the panel closes: an open popup goes with it.</summary>
         internal void LetGo() => _popup.LetGo();
 
-        private List<PanelRow> PopupRows(object party)
+        private List<PanelRow> PopupRows(object portrait)
         {
             var rows = new List<PanelRow>();
-            bool name = true;
-            foreach (string line in Lines(party))
+            foreach ((string text, Func<string?>? more) in Lines(portrait))
             {
-                string text = line;
                 rows.Add(new PanelRow(
                     text: () => text,
                     adjust: _popup.CloseOnLeft,
                     refusal: () => ListNavigator.NoActionHere,
-                    marks: name ? RowMarks.Heading : RowMarks.None));
-                name = false;
+                    item: more == null ? null : ScreenRows.Details(more),
+                    marks: rows.Count == 0 ? RowMarks.Heading : RowMarks.None));
             }
 
             // The actions in the game's order; a greyed-out one says the game's reason.
@@ -250,7 +261,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(new PanelRow(
                     text: () => TextOf(entry),
                     adjust: _popup.CloseOnLeft,
-                    activateForResult: () => Take(party, entry),
+                    activateForResult: () => Take(portrait, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
                     disabledReason: () => WhyDisabled(entry),
                     item: ScreenRows.Details(() => TooltipReader.ReadHint(entry, "Hint.HintText", _log))));

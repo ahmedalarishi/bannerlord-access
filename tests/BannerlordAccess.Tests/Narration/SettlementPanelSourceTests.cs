@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -88,10 +89,25 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<object> PartyList { get; } = new List<object>();
 
-            /// <summary>The settlement panel's own close (v1.5.7) empties the actions as well.</summary>
+            /// <summary>The quests of the person whose portrait was chosen last. Only the popup shows them, and its close leaves them there (v1.5.7).</summary>
+            public List<object> IssueList { get; } = new List<object>();
+
+            /// <summary>Who has left the settlement, with the player's party or without it: still in the list until the game makes it anew.</summary>
+            [OnlyInTheFake]
+            public List<object> HaveLeft { get; } = new List<object>();
+
+            internal override void ExecuteOnSetAsActiveContextMenuItem(FakePortrait portrait)
+            {
+                base.ExecuteOnSetAsActiveContextMenuItem(portrait);
+                IssueList.Clear();
+                IssueList.AddRange(portrait.Issues);
+            }
+
+            /// <summary>The settlement panel's own close (v1.5.7) makes its lists anew, and empties the actions as well.</summary>
             public override void ExecuteOnOverlayClosed()
             {
                 base.ExecuteOnOverlayClosed();
+                CharacterList.RemoveAll(HaveLeft.Contains);
                 ContextList.Clear();
             }
         }
@@ -145,25 +161,41 @@ namespace BannerlordAccess.Tests.Narration
                 CrimeHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Criminal Rating", "12") }),
             };
 
-            var merchant = new FakePortrait(panel, "Ector", "Merchant in Pravend", (1, "Army of Poachers"));
-            merchant.Actions.Add(new FakePopupAction("Conversation"));
-            merchant.Actions.Add(new FakePopupAction("Quick Conversation"));
+            var merchant = new FakePortrait(panel, "Ector", "Merchant in Pravend", (1, "Army of Poachers"))
+            {
+                Character = new FakeCharacterOfAHero("The hero Ector"),
+                PowerText = "Power: Influential",
+                LocationText = "Location: Town Center",
+            };
+            merchant.Actions.AddRange(new[] { Visit(), Talk() });
             merchant.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_available_square", "Army of Poachers")));
             panel.CharacterList.Add(merchant);
 
             var gangLeader = new FakePortrait(
-                panel, "Gunter", "Gang Leader in Pravend", (2, "Rival Gang Moving In"), (8, "Escort the Caravan"));
-            gangLeader.Actions.Add(new FakePopupAction("Conversation"));
+                panel, "Gunter", "Gang Leader in Pravend", (2, "Rival Gang Moving In"), (8, "Escort the Caravan"))
+            {
+                Character = new FakeCharacterOfAHero("The hero Gunter"),
+                PowerText = "Power: Powerful",
+                LocationText = "Location: Town Center",
+            };
+            gangLeader.Actions.AddRange(new[] { Visit(), Talk() });
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_active_square", "Rival Gang Moving In")));
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("issue_target_icon", "Escort the Caravan")));
             panel.CharacterList.Add(gangLeader);
 
             // The game leaves a special hero's description empty.
-            panel.CharacterList.Add(new FakePortrait(panel, "Bryna", string.Empty));
+            panel.CharacterList.Add(new FakePortrait(panel, "Bryna", string.Empty) { Character = new FakeCharacterOfAHero("The hero Bryna") });
 
             panel.PartyList.Add(new FakePortrait(panel, "Caravan of Ector", PartyDescription) { PartySizeLbl = "23" });
             return (panel, merchant);
         }
+
+        /// <summary>The two buttons that a person's popup has for everybody who is not held prisoner (v1.5.7).</summary>
+        private static FakePopupAction Visit(string? refusedFor = null) =>
+            new FakePopupAction("Visit", enabled: refusedFor == null, hint: refusedFor, identifier: "Conversation");
+
+        private static FakePopupAction Talk(string? refusedFor = null) =>
+            new FakePopupAction("Talk", enabled: refusedFor == null, hint: refusedFor, identifier: "QuickConversation");
 
         /// <summary>The game's reason for a greyed-out Talk to Party Leader (v1.5.7).</summary>
         private const string LeaderNotHere = "You need to be in the same location as the character in order to talk to them";
@@ -177,10 +209,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             (FakePanel panel, _) = Town();
             var party = new FakePortrait(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84" };
-            party.Actions.Add(new FakePopupAction("Donate Troops"));
+            party.Actions.Add(new FakePopupAction("Donate Troops", identifier: "DonateTroops"));
             party.Actions.Add(leaderHere
-                ? new FakePopupAction("Talk to Party Leader")
-                : new FakePopupAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere));
+                ? new FakePopupAction("Talk to Party Leader", identifier: "ConverseWithLeader")
+                : new FakePopupAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere, identifier: "ConverseWithLeader"));
             panel.PartyList.Add(party);
             return (panel, party, KnownScreens.CreateSettlementPeopleSource(panel, Log)!);
         }
@@ -372,20 +404,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(panel.TimeHeld);
         }
 
+        /// <summary>
+        /// What the action opens speaks for itself. The party's row was said in front of it, as
+        /// "Garrison of Poros, 477, 15 of 21" before the party screen in a log of round 158. The
+        /// list goes once the focus has left the panel, and the cursor is back on the party then.
+        /// </summary>
         [Fact]
-        public void Space_on_an_action_takes_it_and_the_game_closes_the_popup_back_on_the_partys_row()
+        public void Space_on_an_action_takes_it_says_nothing_and_leaves_the_cursor_on_the_partys_row()
         {
             (FakePanel panel, FakePortrait party, ListSource source) = TownWithALordsParty();
-            Space(source, 13);
+            ScreenInPlay play = Play(panel);
+            StandOn(play, 13);
+            play.SaidAt(Key.Space);
+            play.SaidAt(Key.Down);
 
-            (_, int landsOn) = Space(source, 5);
+            Assert.Empty(play.SaidAt(Key.Space));
 
             Assert.Equal(1, ((FakePopupAction)party.Actions[1]).Runs);
             Assert.Equal(0, ((FakePopupAction)party.Actions[0]).Runs);
             Assert.False(panel.TimeHeld);
-            Assert.Equal(0, panel.Closings);
+
+            Space(source, 13);
+            new ListNavigator(source).Activate(5);
+            source.Leave!();
             Assert.Equal(14, source.Count());
-            Assert.Equal(13, landsOn);
+            Assert.Equal(13, source.FocusIndexAfterRebuild!(-1));
         }
 
         [Fact]
@@ -453,9 +496,10 @@ namespace BannerlordAccess.Tests.Narration
             new ListNavigator(source).Activate(4);
             source.Leave!();
 
+            Assert.Equal(13, source.FocusIndexAfterRebuild!(-1));
             Assert.NotNull(source.AdjustAt!(6, 1));
             Assert.Equal(6, source.FocusIndexAfterRebuild!(6));
-            Assert.Equal(0, panel.Closings);
+            Assert.False(panel.TimeHeld);
         }
 
         [Fact]
@@ -707,62 +751,207 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(source.ItemAt!(0));
         }
 
+        // ---- a person's popup (round 165, the owner's answer to Q125: the popup first) ----
+
+        /// <summary>
+        /// Top to bottom as the popup draws it (OverlayPopup.xml, v1.5.7): the name, who they are, a
+        /// notable's power, where they are, their quests, and the buttons. The picture before a quest
+        /// is said as on the portrait.
+        /// </summary>
         [Fact]
-        public void Space_on_a_person_opens_their_popup_and_takes_its_first_action()
+        public void Space_on_a_person_opens_their_popup_and_stands_on_its_first_button()
         {
             (FakePanel panel, FakePortrait merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            new ListNavigator(source).Activate(8);
+            (string said, int landsOn) = Space(source, 8);
 
+            Assert.Equal(
+                "Ector. Merchant in Pravend. Power: Influential. Location: Town Center. quest available: Army of Poachers.", said);
+            Assert.Equal(
+                new[]
+                {
+                    "Ector",
+                    "Merchant in Pravend",
+                    "Power: Influential",
+                    "Location: Town Center",
+                    "quest available: Army of Poachers",
+                    "Visit",
+                    "Talk",
+                    "Close",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, Marks(source)[0]);
+            Assert.Equal(5, landsOn);
+            Assert.All(merchant.Actions.Cast<FakePopupAction>(), action => Assert.Equal(0, action.Runs));
             Assert.Equal(1, panel.Openings);
-            Assert.Equal(1, ((FakePopupAction)merchant.Actions[0]).Runs);
-            Assert.Equal(0, ((FakePopupAction)merchant.Actions[1]).Runs);
-            Assert.Equal(0, panel.Closings);
+            Assert.True(panel.TimeHeld);
+        }
+
+        /// <summary>
+        /// Space twice visits, as one press did before. Nothing is said of the panel over the way
+        /// there: the game says that it loads, and the talk begins in the scene.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public void Space_on_a_button_of_the_popup_presses_it_and_what_comes_speaks_for_itself(bool goesDown, int button)
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            ScreenInPlay play = Play(panel);
+            StandOn(play, 8);
+            Assert.EndsWith("Visit, 6 of 8", Assert.Single(play.SaidAt(Key.Space)), StringComparison.Ordinal);
+            if (goesDown)
+            {
+                Assert.Equal(new[] { "Talk, 7 of 8" }, play.SaidAt(Key.Down));
+            }
+
+            Assert.Empty(play.SaidAt(Key.Space));
+
+            Assert.Equal(new[] { button == 0 ? 1 : 0, button }, merchant.Actions.Cast<FakePopupAction>().Select(action => action.Runs));
             Assert.False(panel.TimeHeld);
         }
 
         /// <summary>
-        /// The popup of somebody whom the game does not let you visit has that button greyed out, with
-        /// the game's reason on it, as at the start of the story (StoryModePermissionsSystem, read
-        /// from the game's code, v1.5.7). The mod closed the popup again and said nothing (round 164).
-        /// The game offers a prisoner no action at all.
+        /// At the start of the story both buttons are greyed out, with the game's reason on them
+        /// (StoryModePermissionsSystem, read from the game's code, v1.5.7). The popup stays open.
         /// </summary>
         [Fact]
-        public void Space_says_why_the_game_refuses_a_visit_and_closes_the_popup_again()
+        public void A_button_that_the_game_refuses_says_why_and_the_popup_stays()
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            merchant.Actions.Clear();
+            merchant.Actions.AddRange(new[] { Visit("This feature is disabled."), Talk("This feature is disabled.") });
+            ScreenInPlay play = Play(panel);
+            StandOn(play, 8);
+
+            Assert.EndsWith(
+                "Visit, disabled: This feature is disabled, 6 of 8", Assert.Single(play.SaidAt(Key.Space)), StringComparison.Ordinal);
+            Assert.Equal(new[] { "Visit, disabled: This feature is disabled" }, play.SaidAt(Key.Space));
+
+            Assert.All(merchant.Actions.Cast<FakePopupAction>(), action => Assert.Equal(0, action.Runs));
+            Assert.Equal((1, 0), (panel.Openings, panel.Closings));
+            Assert.Equal(new[] { "Ector, Merchant in Pravend, quest available: Army of Poachers, 9 of 13" }, play.SaidAt(Key.Left));
+            Assert.False(panel.TimeHeld);
+        }
+
+        /// <summary>
+        /// The popup of somebody held prisoner has no button, and it lists no quest, whatever the
+        /// portrait shows (SettlementMenuOverlayVM, read from the game's code, v1.5.7). It is read as
+        /// a caravan's is, down to its last line. Space said "No action here." of them before.
+        /// </summary>
+        [Fact]
+        public void A_prisoners_popup_has_no_button_and_stops_on_its_last_line()
         {
             (FakePanel panel, _) = Town();
-            var refused = new FakePortrait(panel, "Erwyna", "Artisan in Pravend");
-            refused.Actions.Add(new FakePopupAction("Visit", enabled: false, hint: "This feature is disabled."));
-            panel.CharacterList.Add(refused);
-            panel.CharacterList.Add(new FakePortrait(panel, "Derthert", "King of the Vlandians") { IsCharacterInPrison = true });
+            panel.CharacterList.Add(new FakePortrait(panel, "Derthert", "King of the Vlandians", (8, "Ransom for a King"))
+            {
+                Character = new FakeCharacterOfAHero("The hero Derthert"),
+                IsCharacterInPrison = true,
+                LocationText = "Location: Dungeon",
+            });
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            (string said, int landsOn) = Space(source, 11);
+
+            Assert.Equal("Derthert. King of the Vlandians.", said);
+            Assert.Equal(new[] { "Derthert", "King of the Vlandians", "Location: Dungeon", "Close" }, Spoken(source));
+            Assert.Equal(2, landsOn);
+        }
+
+        /// <summary>A label that nothing follows says nothing: the game writes "Location: " where it knows no place for somebody.</summary>
+        [Fact]
+        public void A_line_with_a_label_alone_is_left_out()
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            merchant.PowerText = null;
+            merchant.LocationText = "Location: ";
+            merchant.Issues.Clear();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Space(source, 8);
+
+            Assert.Equal(new[] { "Ector", "Merchant in Pravend", "Visit", "Talk", "Close" }, Spoken(source));
+        }
+
+        /// <summary>The mouse shows over a quest's line what the quest is about (OverlayPopup.xml, v1.5.7), and nothing over the lines above it.</summary>
+        [Fact]
+        public void Period_on_a_quests_line_reads_what_the_mouse_shows_over_it()
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            ((FakeQuestMarker)merchant.Quests[0]).QuestHint = new FakeHint("Ector wants the poachers gone.");
             ScreenInPlay play = Play(panel);
+            StandOn(play, 8);
+            play.SaidAt(Key.Space);
 
-            StandOn(play, 11);
-            Assert.Equal(new[] { "Visit, disabled: This feature is disabled" }, play.SaidAt(Key.Space));
-            Assert.Equal(0, ((FakePopupAction)refused.Actions[0]).Runs);
-            Assert.Equal((1, 1), (panel.Openings, panel.Closings));
-            Assert.False(panel.TimeHeld);
-
-            Assert.Equal(new[] { "Derthert, Prisoner, King of the Vlandians, 13 of 15" }, play.SaidAt(Key.Down));
-            Assert.Equal(new[] { "No action here." }, play.SaidAt(Key.Space));
-            Assert.Equal((2, 2), (panel.Openings, panel.Closings));
-            Assert.False(panel.TimeHeld);
+            Assert.Equal(new[] { "quest available: Army of Poachers, 5 of 8" }, play.SaidAt(Key.Up));
+            Assert.Equal(new[] { "Ector wants the poachers gone." }, play.SaidAt(Key.Period));
+            play.SaidAt(Key.Up);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
 
         /// <summary>A visit that the game could not begin leaves its popup open, and the time held with it.</summary>
         [Fact]
-        public void Space_says_so_where_the_visit_failed_and_lets_the_time_go()
+        public void Where_the_visit_failed_the_player_hears_it_and_the_time_goes_on()
         {
             (FakePanel panel, _) = Town();
             panel.AsItIsTaken = _ => throw new InvalidOperationException("no location");
             ScreenInPlay play = Play(panel);
-
             StandOn(play, 8);
+            play.SaidAt(Key.Space);
 
-            Assert.Equal(new[] { "That did not work." }, play.SaidAt(Key.Space));
+            Assert.Equal(
+                new[] { "That did not work. Ector, Merchant in Pravend, quest available: Army of Poachers, 9 of 13" }, play.SaidAt(Key.Space));
             Assert.False(panel.TimeHeld);
             Assert.Contains("ExecuteAction", Assert.Single(TakeErrors()));
+        }
+
+        /// <summary>
+        /// Two buttons open nothing (GameMenuOverlay.ExecuteTroopAction, read from the game's code,
+        /// v1.5.7). One takes a companion along: they leave the panel's list only as the popup closes,
+        /// and whoever stands in their place is read. The other joins the army of the person, who stays.
+        /// </summary>
+        [Theory]
+        [InlineData("Take Hero To Party", "TakeToParty", true, "Gunter, Gang Leader in Pravend, your quest giver: Rival Gang Moving In, "
+            + "part of your quest: Escort the Caravan, 10 of 13")]
+        [InlineData("Join Army", "JoinArmy", false, "Aldric, 10 of 14")]
+        public void A_button_that_opens_nothing_reads_the_row_that_stands_there_now(string text, string identifier, bool theyLeave, string now)
+        {
+            (FakePanel panel, _) = Town();
+            var aldric = new FakePortrait(panel, "Aldric", string.Empty) { Character = new FakeCharacterOfAHero("The hero Aldric") };
+            aldric.Actions.AddRange(new[] { Visit(), Talk(), new FakePopupAction(text, identifier: identifier) });
+            panel.CharacterList.Insert(1, aldric);
+            panel.AsItIsTaken = _ => panel.HaveLeft.AddRange(theyLeave ? new object[] { aldric } : Array.Empty<object>());
+            ScreenInPlay play = Play(panel);
+            StandOn(play, 9);
+            play.SaidAt(Key.Space);
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { text + ", 4 of 5" }, play.SaidAt(Key.Down));
+
+            Assert.Equal(new[] { now }, play.SaidAt(Key.Space));
+            Assert.False(panel.TimeHeld);
+        }
+
+        /// <summary>
+        /// Every button that the game's popup can have is known here, by what it opens: the row
+        /// beneath is read only behind those that open nothing. A button that an update adds has to be
+        /// sorted before it is met.
+        /// </summary>
+        [Fact]
+        public void Every_action_of_the_games_popup_is_known()
+        {
+            using var game = new GameMetadata();
+            Type? actions = game.Find(Overlay + "GameMenuOverlay").GetNestedType(
+                "MenuOverlayContextList", BindingFlags.Public | BindingFlags.NonPublic);
+
+            Assert.NotNull(actions);
+            Assert.Equal(
+                new[]
+                {
+                    "ArmyDismiss", "Conversation", "ConverseWithLeader", "DonateTroops", "Encyclopedia", "JoinArmy", "ManageGarrison",
+                    "ManageTroops", "QuickConversation", "TakeToParty",
+                },
+                actions!.GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => field.Name).OrderBy(name => name, StringComparer.Ordinal));
         }
 
         // ---- each person's quests ----
@@ -770,7 +959,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Each_person_names_their_quests_and_the_popups_list_is_never_read()
         {
-            (FakePanel panel, FakePortrait merchant) = Town();
+            (FakePanel panel, _) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
             string[] before = Spoken(source);
             Assert.Equal("Ector, Merchant in Pravend, quest available: Army of Poachers", before[8]);
@@ -778,12 +967,9 @@ namespace BannerlordAccess.Tests.Narration
             // The game fills the popup's list with the quests of the last person whose portrait
             // was chosen, and keeps it after the popup closes; only that popup shows it. The
             // panel reads each person's own markers, so Space changes no row.
-            new ListNavigator(source).Activate(9);
+            Space(source, 9);
+            Assert.Equal(string.Empty, source.AdjustAt!(0, -1));
             Assert.NotEmpty(panel.IssueList);
-            Assert.Equal(before, Spoken(source));
-
-            new ListNavigator(source).Activate(8);
-            Assert.Equal(1, ((FakePopupAction)merchant.Actions[0]).Runs);
             Assert.Equal(before, Spoken(source));
         }
 
@@ -940,7 +1126,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Browse the settlement's numbers, people, and parties. Right reads a number's breakdown. "
-                    + "Space talks to the focused person, or opens a party's popup, which Left closes. Period reads more. " + slash,
+                    + "Space opens the popup of a person or a party, which Left closes. Period reads more. " + slash,
                 Hint("SettlementMenuOverlayVM"));
             Assert.Equal(
                 "Browse the sides of this encounter. Right reads a number's breakdown. Period reads more. " + slash,

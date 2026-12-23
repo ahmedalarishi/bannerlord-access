@@ -1336,27 +1336,37 @@ breakdown, the same explanation sighted players get by hovering the icon: what i
 raising it, what is lowering it, and by how much. Space on the name or a number says
 "No action here."
 
-The people at the location come next (the headman, merchants, notables): press Space
-on a person to talk to them. This is how you reach the headman during the tutorial,
-since entering the village on foot is locked at that point. Where the game does not let
-you, as at the very start of the story, you hear the button of that person's popup with
-the game's reason: "Visit, disabled: This feature is disabled". The game has no button for
-somebody held prisoner, and Space says "No action here." The parties at the place
-come last, under the heading "Parties". Each reads as its portrait shows it: its
+The people at the location come next (the headman, merchants, notables). The parties at
+the place come last, under the heading "Parties". Each reads as its portrait shows it: its
 name, the number of its healthy members, or a question mark where it hides them, its
 ships where it has any, and its quests.
 
-Press Space on a party to open its popup, as a click on its portrait does. The popup
-takes the panel's place: the party's name, its lines (its food, speed and view
-distance), its actions in the game's order, and Close for the popup's X button. Space
-reads the name and the lines, then stands on the first action: "Derthert's Party.
-Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". A party without
-actions stops on its last line. Up reads the name and the lines again; Space on them
-says "No action here."
-Space on an action takes it: Manage Garrison, Manage Troops, Donate Troops, or Talk to
-Party Leader. A greyed-out action says the game's reason, for example that the leader
-has to be in the same place as you. Left on any row of the popup, or Space on Close,
-closes it and brings you back to the party.
+Press Space on a person or a party to open its popup, as a click on the portrait does. The
+popup takes the panel's place: the name, a few lines, the buttons in the game's order, and
+Close for the popup's X button. Space reads the name and the lines, then stands on the first
+button. Where there is no button, it stops on the last line. Up reads the name and the lines
+again; Space on them says "No action here." A greyed-out button says the game's reason. Left
+on any row of the popup, or Space on Close, closes it and brings you back to the portrait.
+
+A person's popup says who they are, the power of a notable, where in the settlement they
+are, and their quests: "Ector. Merchant in Pravend. Power: Influential. Location: Town
+Center. quest available: Army of Poachers. Visit, 6 of 8". Period on a quest reads what it
+is about. Their buttons:
+
+- Visit: the scene of that place loads, you stand there, and the talk begins. So Space
+  twice on a person is the whole way to them.
+- Talk: the talk alone, over the menu. No scene loads, and there is none to leave.
+- Join Army: on the leader of an army of your kingdom, while you are in no army.
+- Take Hero To Party: on a grown member of your clan who has no party of their own.
+
+This is how you reach the headman during the tutorial, since entering the village on foot
+is locked at that point. At the very start of the story the game greys these buttons out:
+"Visit, disabled: This feature is disabled". Somebody held prisoner has no button at all.
+
+A party's popup says what it is doing, its food, its speed and how far it sees: "Derthert's
+Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Its buttons are
+Manage Garrison, Manage Troops, Donate Troops and Talk to Party Leader, each where the game
+offers it. The last one is greyed out while the leader is not in the same place as you.
 The game holds its time still while the popup is open. So the popup also closes when
 you press Slash, open the pause menu, or anything else takes you away from the panel.
 

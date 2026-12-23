@@ -16,8 +16,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         public List<object> ContextList { get; } = new List<object>();
 
-        public List<object> IssueList { get; } = new List<object>();
-
         [OnlyInTheFake]
         public int Openings { get; private set; }
 
@@ -58,13 +56,12 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         /// <summary>
-        /// The game's own protected step when a portrait is chosen (v1.5.7): it empties both
-        /// lists, then fills them with that portrait's actions and quests, and holds the time.
-        /// Only the popup shows them, and closing the popup leaves the quests in their list. Where
-        /// the time is held already, the game keeps the hold itself as what to go back to, and
+        /// The game's own protected step when a portrait is chosen (v1.5.7): it empties the list
+        /// of actions, fills it with that portrait's, and holds the time. Only the popup shows them.
+        /// Where the time is held already, the game keeps the hold itself as what to go back to, and
         /// time would never run again: a popup is opened over a closed one only.
         /// </summary>
-        internal void ExecuteOnSetAsActiveContextMenuItem(FakePortrait portrait)
+        internal virtual void ExecuteOnSetAsActiveContextMenuItem(FakePortrait portrait)
         {
             if (TimeHeld)
             {
@@ -73,14 +70,12 @@ namespace BannerlordAccess.Tests.Fakes
 
             Chosen = portrait;
             ContextList.Clear();
-            IssueList.Clear();
             foreach (FakePopupAction action in portrait.Actions)
             {
                 action.OfferedBy(ExecuteTroopAction);
             }
 
             ContextList.AddRange(portrait.Actions);
-            IssueList.AddRange(portrait.Issues);
             TimeHeld = true;
         }
 
@@ -135,8 +130,15 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The bars of a dungeon on the portrait. The game sets it for a person alone.</summary>
         public bool IsCharacterInPrison { get; set; }
 
-        /// <summary>How far a party is, shown in its popup: empty while it is near, as one in the same settlement is.</summary>
+        /// <summary>
+        /// Shown in the popup alone. Of a party, how far it is: empty while it is near, as one in the
+        /// same settlement is. Of a person, where in the settlement they are, "Location: Tavern"; the
+        /// label stands alone where the game knows no place (v1.5.7).
+        /// </summary>
         public string LocationText { get; set; } = string.Empty;
+
+        /// <summary>The rank of a notable's power, shown in their popup alone. The game sets it for a notable, and for nobody else (v1.5.7).</summary>
+        public string? PowerText { get; set; }
 
         /// <summary>A party's healthy members as its portrait shows them, "?" where the party hides them; empty for a person.</summary>
         public string PartySizeLbl { get; set; } = string.Empty;
@@ -155,6 +157,7 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<object> Actions { get; } = new List<object>();
 
+        /// <summary>What the settlement's panel lists of this person's quests in their popup.</summary>
         [OnlyInTheFake]
         public List<object> Issues { get; } = new List<object>();
 
@@ -208,6 +211,9 @@ namespace BannerlordAccess.Tests.Fakes
         public int QuestMarkerType { get; }
 
         public FakeTextObject QuestTitle { get; }
+
+        /// <summary>What the quest is about, which the mouse shows over its line in a person's popup: the task's own description, or the journal's first entry (v1.5.7).</summary>
+        public FakeHint QuestHint { get; set; } = new FakeHint();
     }
 
     /// <summary>

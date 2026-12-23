@@ -147,9 +147,15 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The quest markers that the game draws on something, a portrait or a menu's option (QuestMarkerVM, v1.5.7).</summary>
         private static List<(int Flag, string? Title)> QuestMarkersOf(object owner, Services.LogService log) =>
-            ReflectionAccess.ReadList(owner, "Quests", log).ConvertAll(marker => (
-                ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
-                ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
+            ReflectionAccess.ReadList(owner, "Quests", log).ConvertAll(marker => ReadQuestMarker(marker, log));
+
+        private static (int Flag, string? Title) ReadQuestMarker(object marker, Services.LogService log) => (
+            ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
+            ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log));
+
+        /// <summary>One such marker in words, "quest available: Army of Poachers"; null for one that means nothing.</summary>
+        internal static string? QuestInWords(object marker, Services.LogService log) =>
+            Services.QuestMarkerWords.DescribeWithTitles(new[] { ReadQuestMarker(marker, log) }).Find(_ => true);
 
         /// <summary>
         /// A party's portrait (GameMenuPartyItem.xml, v1.5.7), in the settlement panel, in the
@@ -256,10 +262,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The settlement menu's people panel: notables and parties at this location. Space
-        /// on a person opens their portrait context menu and invokes its first action —
-        /// Conversation (decompile-verified population order) — so Space means "talk".
-        /// Space on a party opens its popup in the panel's place (round 118).
+        /// The settlement menu's people panel: notables and parties at this location. Space on a
+        /// portrait opens its popup in the panel's place: a party's since round 118, a person's
+        /// since round 165.
         /// </summary>
         internal static ListSource? CreateSettlementPeopleSource(object viewModel, Services.LogService log)
         {
@@ -302,8 +307,7 @@ namespace BannerlordAccess.Narration
                 return string.Join(", ", parts) + QuestLines(person, log);
             }
 
-            // Space on a party opens the game's own popup in the panel's place, and on a person
-            // takes the first action of theirs.
+            // Space on a portrait opens the game's own popup in the panel's place.
             var popup = new PortraitPopup(viewModel, log);
 
             List<PanelRow> BuildRows()
@@ -341,21 +345,17 @@ namespace BannerlordAccess.Narration
 
                 // The panel has no headings of its own; the first person is where the
                 // people begin, and a stop for the heading key.
-                bool firstPerson = true;
+                RowMarks mark = RowMarks.SectionStart;
                 foreach (object person in ReflectionAccess.ReadList(viewModel, "CharacterList", log))
                 {
                     object item = person;
-                    rows.Add(new PanelRow(
-                        text: () => PersonText(item),
-                        activateForResult: () => popup.TakeTheFirstAction(item),
-                        item: () => item,
-                        marks: firstPerson ? RowMarks.SectionStart : RowMarks.None));
-                    firstPerson = false;
+                    rows.Add(popup.RowOf(item, () => PersonText(item), mark));
+                    mark = RowMarks.None;
                 }
 
                 // The parties at the location: on the screen, the toggle above the portraits
                 // swaps the people for them. The game's word for them is the hint of the
-                // panel's party tab, "Parties". Space opens a party's popup.
+                // panel's party tab, "Parties".
                 List<object> parties = ReflectionAccess.ReadList(viewModel, "PartyList", log);
                 if (parties.Count > 0)
                 {
@@ -462,16 +462,15 @@ namespace BannerlordAccess.Narration
             // notables and parties at this location — the tutorial's "click the
             // headman's portrait" surface, and the only talk path while scene entry is
             // locked. Auxiliary: the menu keeps the arrows; Slash switches focus to the
-            // panel; Space talks to the focused person, or opens a party's popup in the
-            // panel's place, which Left closes (round 118).
+            // panel; Space opens a portrait's popup in the panel's place, which Left closes.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM",
                 new ScreenDescriptor("Settlement panel")
                 {
                     SidePanelOf = "Menu",
                     DynamicAttachHint = (viewModel, log) => "Browse the settlement's numbers, people, and parties. "
-                        + "Right reads a number's breakdown. Space talks to the focused person, "
-                        + "or opens a party's popup, which Left closes. {Period} reads more. " + Services.MenuHint.FromThePanel(notices?.NameNow),
+                        + "Right reads a number's breakdown. Space opens the popup of a person or a party, "
+                        + "which Left closes. {Period} reads more. " + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateSettlementPeopleSource,
                     ItemInspect = PanelInspect(tooltips),
                     AdjustRebuildsList = true,
