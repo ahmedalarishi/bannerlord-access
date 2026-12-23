@@ -15,7 +15,7 @@ What the game does with each key is `docs/KEYS.md`. The rules for a key table ar
 
 ## The stages, and where each stands
 
-After stage one the stages do not depend on each other, with one exception: the combat mode needs the stage that keeps a key from the game. The owner chooses which comes next. Stages four and five are built, in round 148. Keys that can be changed, stage two, were chosen before them and then set behind them. [147, 148]
+After stage one the stages do not depend on each other, with one exception: the combat mode needs the stage that keeps a key from the game. The owner chooses which comes next. Stages four and five are built, in round 148. Keys that can be changed, stage two, were chosen before them and then set behind them. With stage six, other keyboards, all six are built. [147, 148, 164]
 
 ### Stage one: every key gets a name
 
@@ -132,9 +132,14 @@ State: built in round 148, and confirmed by the owner in the game in round 149, 
 
 ### Stage six: other keyboards
 
-State: not started.
+State: built in round 164, and not heard in the game yet.
 
-- A key is said as the player's keyboard has it, with words for signs. The key above Tab is the same key on every layout.
+- A key is said as the player's keyboard has it: a letter by its capital, a sign by its word. The key above Tab is the same key on every layout, "Tilde" on a US keyboard and "circumflex" on a German one. [146, 164]
+- **The rule** is `Services/LayoutKeyNames.cs`, and it knows nothing of Windows. A digit stays a digit where the key has it at all, with Shift on a French keyboard. A keyboard of another script, such as a Russian one, has the Latin letters printed beside its own, and keeps the words of a US keyboard. So does a key that writes nothing the mod has a word for. Tests hold the rule to seventeen layouts, and on a US one every key keeps its word to the letter.
+- **The seam** is `Abstractions/IKeyboardLayout.cs`. `Abstractions/Adapters/WindowsKeyboardLayout.cs` asks Windows at every name, since a player can change the layout while the game runs, for the layout of the window in front where that is the game's. A waiting accent must not be taken from what the player types, so the layout's tables are asked first.
+- **Every name of a key** comes from `Services/KeyNames.cs`. The words of a US keyboard are `Services/UsKeyNames.cs`. Words about a key that no player can change name it by its place, `{Slash} searches`. A screen's hint and an option's explanation put the word in by themselves, other words go through `KeyNames.In`, and a test refuses a string that names such a key by hand. Words about a key that a player can change are a `Services/KeySentence.cs`: as written while the keyboard has the manual's keys there, else each key is said.
+- **What is written down keeps the places**: keys.txt, and the log, which says at the main menu which keys have another word, or that no layout is set.
+- The game's own keys on the Controls tab keep the game's words, which on another layout are often not the sign on the key: Q116.
 
 ## What awaits the owner's word, by stage
 
@@ -143,8 +148,9 @@ Asked when the stage comes, with the question dialog:
 - Stage three: answered in round 156. A new key is kept in the game's own file, a key of the same group is swapped after a question, and putting back touches keyboard keys only: `docs/DECISIONS-KEYS.md`. Of two choices made while building, Q97 and Q98 are answered in round 157: the decisions.
 - Stage four, each further key that the mod would take. Ctrl plus O is taken since round 155, so the game's taunt wheel opens with a plain O only. Enter is taken on the screens named above. Still to ask: Enter elsewhere on the map, where the event log opens with it, which the game's own option "Enable Event Log" can also switch off; and whether the smithy's patch and the barter's, which share their question (`Hooks/HarmonyPatches/ModsEnter.cs`), move into the filter. For both the filter alone would not do: the player can switch it off.
 - Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS-KEYS.md`.
+- Stage six: whose word a row of the game's own keys has on a keyboard that is not a US one, the keyboard's or the game's: Q116 of `docs/OPEN-QUESTIONS.md`.
 
 ## What only a run can settle
 
 - Stage five: the game's marks through a tournament and a prison break. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. A battle, an arena's round, a raid on a hideout and the training field went as the code says, by the log of round 149.
-- Stage six: a key's code and its name on another layout. Not settled by reading: whether the game's engine reads a key by its position there.
+- Stage six: whether the layout asked is the one of the game's window, whether a change with Windows plus Space is followed while the game runs, and whether a waiting accent survives a key's name. The game does read a key by its place: `docs/KEYS.md`.

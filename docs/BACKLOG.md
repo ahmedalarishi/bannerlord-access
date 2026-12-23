@@ -15,7 +15,6 @@ The number in brackets is the round whose record has the details.
 - The input system: `docs/INPUT-SYSTEM.md` has its stages and where each stands. [146]
 - Alt as part of a key a player chooses, left out in round 153: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. What goes before what then needs the modifiers counted first; a comment in `src/BannerlordAccess/Services/KeyChord.cs` marks the place. [153]
 - The unattended tour's next parts: the tabs of a screen, by the owner's choice; then the campaign's options and the mod's own options screen. `docs/UNATTENDED-TOUR.md` has what the first tour leaves. [131]
-- A guard that every catch logs or hands its failure on, with a list of the ones that hand it on and the log's own three, each with its reason. Round 132 looked over the 127 catches by a script once, and mended the two that were silent. [132]
 - When the root cannot be made, the start writes why and no part of the mod runs. Before round 132 each part made before the failure went on running, speech and the screens' narration too when they were made by then. Whether speech should start on its own first is open. [132]
 
 ## Sound
@@ -77,8 +76,6 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 - What `tools/dev/unknown-screens.py` still names and a player could miss, held against the game's code, v1.5.7: the game's own popup for a new key on its options screen, whose keys the mod's Controls tab has; and a ship's page of the encyclopedia, shown only where a module brings ships (`KeybindingPopupVM`, `EncyclopediaShipPageVM`). [159]
 - The Retreat, the place at the foot of Mount Erithrys where the player's character can retire or hand over to an heir, is in no list of the brackets, so G has no way to it. Steering there with the arrow keys does not help: the game opens a place only for a party that was sent to it. So with the keyboard nobody can retire. A row of its own while the map shows the place would do, as a hideout has. Read from the game's code and files, v1.5.7. The owner's answer to Q104: it waits here for now. [160, 161]
-- In character creation Enter does nothing before an answer is chosen, and the mod says nothing. In a child's education it says what the page asks for (`DoneButton`). Character creation has the same flag, `CanAdvance`, and no such text. [160]
-- The steps of character creation show a picture for each trait that the answers so far have given, such as Valor (`GainedTraits`). An answer's own words name its trait as it is chosen, and nothing says later which ones have come together. F1 could. Read from the game's code and files, v1.5.7. [161]
 - A campaign in which the mod's Enter closed the first execution of the search for the family, before round 159: the button's deed did not take place, and the talk with the brother opens from it (`RescueFamilyQuestBehavior.OnGalterExecutionIsDone`). So the quest may stand still there. Read from the game's code, v1.5.7, not seen in the game. Nothing is built for such a save. [158, 159]
 - Behind a story notice a game's time key that a player moved to another key, and a scene's own keys, are silent. So is Escape where the notice has no "Forget It". The game reads none of them there. [158, 159]
 - A "Your parties" travel category from the game's tracker list: the clan's parties, caravans and the kingdom's armies anywhere on the map. The owner ranked it above the rest of this list. [90, 91]
@@ -94,9 +91,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Whether an enemy in sight comes nearer or rides after the player. The game's tooltip says what a party in sight is doing; Period reads that. [158]
 - The parties that joined an army have rows of their own under Parties, though the screen shows no name for them. They could be left out, or stand under the army. [158]
 - The tooltip's longer view, behind the key that the tooltip itself names: Period reads the shorter one. For a far town that the player knows nothing about, only the longer one has a line for its troops, with question marks and so with a size. Read from the game's code, v1.5.7. [158]
-- What the mouse shows over a menu's option that can be chosen is never read, only the reason of one that cannot. "Send troops" tells there which troops fare better or worse in that kind of fight, in a siege "Archers suffer major penalty while attacking." and two lines more; there are seventeen such texts, for plains, forests, rivers and the sea (`str_simulation_tooltip`, read from the game's files, v1.5.7). Period on an option could read it. [158]
 - After an assault that ended without a winner, the siege's menu said its old text and then its new one, one right after the other. Seen once, in round 158's log. [158]
-- Ctrl plus Space on a menu's option does nothing and says nothing, in every menu. [158]
 - A sound of the mod's own for a notice of the map, beside the game's. Left out of round 158. [158]
 - The notice of a clan member held in a blood feud: its click marks the settlement on the map and moves the camera there. Under a menu only the mark is left, and nothing says it. [158]
 - A settlement that comes to the player by a barter is told by its notice too, though the player has just made that barter: what the game gives with the notice does not tell it from one that falls to the player without a word. [158]
@@ -159,12 +154,12 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - Grouping the descriptor's options.
 - Interfaces and fakes for the adapters that have none.
 - A pass through the history for explanations a player would want and that only the record holds.
+- The setup program has no log service, and the guard over the catches does not read it. A few of its 29 catches keep silent on purpose, most with the reason beside them; four files, `Speech.cs`, `SteamClient.cs`, `Core/ModuleManifest.cs` and `Core/ReleaseFeed.cs` under `src/BannerlordAccess.Setup`, have some without one. [164]
 
 ## Things to check when their time comes
 
 - When the check start is next touched: its report of a tour prints the stop line twice, once among the errors and once among the tour's lines. [131]
-- When `tools/dev/check-each-commit.py` is next touched: it could check several commits side by side. Round 158 did so from outside the tool, three at a time: six commits in 256 seconds, where each took about two minutes. Give each run a clone of its own (`git clone --shared`). On one repository for all of them a checkout once was in no repository for its whole run, and 677 tests failed; repeated in a clone of its own, the same commit passed. [158]
-- What that checkout most likely ran into, tried by hand in round 160: a program that clears empty folders out of the temp folder. A repository that was just made, or one whose branches are all packed, has only empty folders under `refs`, and without them git sees no repository. One test that makes a repository of its own failed so once. It passes when it is run again. [158, 160]
+- A program can clear empty folders out of the temp folder. A repository that was just made has only empty folders for its objects and its branches, and without them git sees no repository. The per-commit check gives each of its clones a branch since round 164. Not covered: the moment between a test's own `git init` and its first commit (`ScratchRepository`, `UnpushedScanTests`, `ManyScriptsFolderScanTests`, `DevToolsTests`). A test failed so once, and passes when it is run again. [158, 160, 164]
 - When the game's dialog for a text is next touched: `INameDialog` and `NameKind` ask for an amount as well since round 158, and a name such as `ITextDialog` would be truer. [158]
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98] And the edge of a naval scene's area: the game measures it from the ship, the mod from the player. [149]
 - After a game update: the method in `docs/BUILDING.md`.

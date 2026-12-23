@@ -18,6 +18,20 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q7.** A distant point on the map reads "Slows travel by up to N percent". A sighted player sees the terrain, and no number. [85]
 - **Q8.** The map's zoom is spoken as "Camera height N percent". The game shows no zoom level. [85]
 - **Q11.** A prisoner's upgrade paths: the sighted party card hides them for prisoners. Should the row still say them, with a note to recruit first? [87]
+- **Q116.** On a keyboard that is not a US one, a row of the game's own keys: whose word? The game's options often show another sign than the key has. With Drop Weapon on the key Ü of a German keyboard they show ";". The proposal: the keyboard's word, as on the mod's own rows, "Drop Weapon: Ü". Or the game's, as it is now, "Drop Weapon: semicolon". Or both. Hints about a key of the game's follow the same answer. On a US keyboard nothing changes. [164]
+- **Q117.** The encyclopedia says what its pages do not draw: "Mentor", "Companions", "Settlements" and "Clan: Independent" on a person's page, and a word such as "Minor Faction" behind the name of a clan or a kingdom. Should it go on? The proposal: no, as on every other screen. Most of it is one page further, on the clan's. [158, 164]
+- **Q118.** On the appearance screen Randomize, Randomize All, Undo and Redo answer with a click. The screen shows the figure, and the sliders move. Should the mod say what changed? The proposal: the rows of the open category that changed, as they read then. [149, 164]
+- **Q119.** On the portraits beside a menu the color of a name tells whether the party or the person is your enemy, your ally or neither, and the mod says nothing of it. The proposal: "hostile" alone, as the case that matters, "Caladog's Party, hostile, 120". Or "allied" as well, as on the map. [158, 164]
+- **Q120.** A barter's first row says since round 164 whether they would accept. Does it still need its last words, "higher pleases them"? The proposal: leave them out. "Offer appeal: 94 percent, they would not accept". [164]
+
+## What the mouse can do, and no key yet
+
+- **Q121.** A barter has a button over each group, such as all of their items, that puts the whole group on the table. The proposal: Space on the group's heading, which says "No action here." now. "Offered 3 Sumpter Horse, 12 Grain. They would accept." [147, 164]
+- **Q122.** The party screen's two popups, for everybody who can be upgraded or recruited. The proposal: no popup, since U does the same on each row, and F1 also says the counts on the two buttons: "Upgrade Troops: 12. Recruit Prisoners: 3." Or a row for each that opens it. [147, 164]
+- **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
+- **Q124.** Slaughtering an animal in the inventory, for meat and hides. It cannot be undone. The proposal: U on an animal of yours, pressed twice. First "Slaughter. You will not be able to undo this action. U again does it.", then "Slaughtered one Hog." Horses stay out, since U there puts one on as the mount. [164]
+- **Q125.** Space on a person of the settlement's panel visits them at once: the scene loads. The game's popup has more: a talk without the walk, and for one of your clan "Join Army" or "Take Hero To Party". The proposal: Space opens the popup and stands on "Visit", so that Space again visits, as today with one press more. [164]
+- **Q126.** On the kingdom screen and in an election a row can hold several names, as in "Members: Derthert, Aldric". Period reads their tooltips one after the other, and Ctrl plus Period opens no page, since it cannot know which one is meant. The proposal: a row for each name under a heading, each with its own tooltip and page. The panel gets longer: a clan with eight members has eight rows more. [164]
 
 ## Wording that came from an either-or question
 

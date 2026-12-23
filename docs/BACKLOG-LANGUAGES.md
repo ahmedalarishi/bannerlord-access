@@ -33,6 +33,8 @@ The number in brackets is the round whose record has the details.
 - From round 160: the army's panel, its popup's keys and the short list, "Notices or army.", in `src/BannerlordAccess/Services/ArmyPanelWords.cs` and `src/BannerlordAccess/Services/NoticesOrArmyWords.cs`. Labels, names and what the mouse shows are the game's. [160]
 - From round 162: "Right opens its saves." on the save screen, in `src/BannerlordAccess/Narration/KnownScreens.Journal.cs`. [162]
 - From round 163: in the list of a siege's engines its name, its three parts, the places' names, "in reserve", the question before "Cancel" and what is said of the keys, in `src/BannerlordAccess/Services/SiegeEngineWords.cs`; and "No siege engine chosen." in `src/BannerlordAccess/Services/SiegeWords.cs`. "Empty", "Wall", the engines, how they stand and "You are not in command of this siege." are the game's, in its language. [163]
+- From round 164: "No second action here." in `src/BannerlordAccess/Narration/ListNavigator.cs`; the words of a quest beside a menu's option, "quest available", "your quest here" and "part of your quest", in `src/BannerlordAccess/Services/QuestMarkerWords.cs`, as they are on the map; the words of the signs on other keyboards in `src/BannerlordAccess/Services/LayoutKeyNames.cs`. "Prisoner", "Has Blood Feud" and "Governor" are the game's, in its language. [164]
+- From round 164 as well: in a barter "they would accept" and "they would not accept", in `src/BannerlordAccess/Narration/BarterList.cs`; "count" on the other side where nothing is traded, in `src/BannerlordAccess/Narration/TradeList.cs`; on the party screen "Progress bar" with its "of", in `src/BannerlordAccess/Narration/PartyList.cs`, and "Move them to your side first.", in `src/BannerlordAccess/Narration/PartyUpgrades.cs`. The rest of what these screens say anew is the game's own text. [164]
 
 ## What a language asks for besides
 
@@ -41,7 +43,12 @@ The number in brackets is the round whose record has the details.
 - The join of a label and its value turns the game's wide colon into a plain one with no space after it: "食物：12" becomes "食物:12". [132]
 - The wide comma "，" ends 4 texts of the game's Simplified Chinese and 8 of its Traditional, v1.5.7. Nothing of the mod's knows it yet. [132]
 - The mod's own signs in Japanese: the period the code puts between two sentences, as between a tab's name and "Not narrated yet", is spoken "ピリオド" by NVDA's Japanese at its default level, and "。" would be spoken "マル". The signs inside a text of the language file were mended in round 132: `docs/TRANSLATION-FAMILIES.md`, under the signs. [131, 132]
-- The names of keys on a keyboard that is not an English one: a hint names the brackets, Slash and Period, and other signs stand on those keys there. [129]
+- Another keyboard: "You are sitting. F stands you up." and, in the explanation of "Start in first person", "R still switches at any time." name keys of the game's that a player can move since round 156, and do not follow a moved one. Both would be a `KeySentence.OfTheGames`. [164]
+- Another keyboard: a sign that only other keyboards have, such as § or °, typed into a text box. The echo of typed letters has words for a US keyboard's signs alone (`src/BannerlordAccess/Services/SignWords.cs`), so the screen reader decides what is heard of it. The words are there for a key's name, in `src/BannerlordAccess/Services/LayoutKeyNames.cs`. [164]
+- Another keyboard: the encyclopedia's search reads the typed letters itself where the game's own box cannot take them, as if the keyboard were a US one (`src/BannerlordAccess/Input/SearchTyping.cs`). No log shows that way in use. The layout's seam could tell it the letter on each key. [164]
+- Another keyboard: which key opens the engine's own silent console is not known, since its library shows no place where it asks for one. The mod's own console is on the key above Tab on every layout. [164]
+- Another keyboard: the comments in settings.txt and keys.txt name keys as a US keyboard has them. The files are written once, and may go to another keyboard. [164]
+- A German keyboard: the next target's key is "plus", and the next category's "Shift plus plus". It is right and sounds odd. Another word for that key would be the owner's to choose. [164]
 - The setup program in the language of Windows: it runs without the game and cannot use the game's translation files. [129]
 
 ## Tests and tools

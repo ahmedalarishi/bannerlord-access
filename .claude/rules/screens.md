@@ -14,6 +14,7 @@ paths:
 - Read the screen's prefab as well as its view model. A view model says what could be shown; the prefab under the game's `GUI\Prefabs` folders says what is.
 - Never cache what the game says. Read it again on every call: for a player who trusts speech, an old answer is worse than none.
 - The distinguishing word comes first. No long dash in spoken text: a screen reader says "dash".
+- Words that name a key name it by its place, `{Period} reads details.` A screen's hint then says it as the player's keyboard has it, and other words go through `KeyNames.In`. For a key that a player can change it is a `KeySentence`. `tests/BannerlordAccess.Tests/Repository/KeysInWordsTests.cs` holds it.
 - A game label and its value are joined with `Services/LabelValue.cs`, never by hand.
 - A row that does nothing on Space says why. A disabled row says the game's own reason.
 

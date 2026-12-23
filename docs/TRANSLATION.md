@@ -52,6 +52,7 @@ Read from the game's code, v1.5.7, unless a point says "tried".
 ### Values, numbers and grammar
 
 - A value has a name in capitals between braces: `{POSITION} of {TOTAL}`. The translator may move the parts. Tried: "12 insgesamt, Nummer 3".
+- A key in a hint of the mod's stands by its place in braces, `{Slash}` or `{Period}`, and is said as the player's keyboard has it (`Services/KeyNames.cs`). The game's engine reads what is in braces as a value. So a hint that is translated one day has to be given its keys' words as values. No hint is translated yet. [164]
 - A text can decide by a value: `{COUNT} {?COUNT>1}days{?}day{\?}`. The game's own texts write plurals this way, each language in its own words. Tried: a translation may hold such a choice where the English has none.
 - It knows the six comparisons, and plus, minus, times and divided by. It has no remainder. A language whose plural follows the last digit of a number cannot work it out there: the game's Russian texts abbreviate the word.
 - Each language can have functions of its own in its files. For eight of its thirteen languages the game also brings a processor for grammar marks. A line without a brace passes it unchanged.
@@ -130,7 +131,6 @@ Point 10, built with the trial: `tools/check-translations.ps1`. The tests load n
 ## What the research could not settle
 
 - What a screen reader does with a line in two languages, and with a language its voice does not speak.
-- The names of keys. The mod reads a key by its place on the keyboard, and a hint names it as an English keyboard labels it: the brackets, Slash, Period. On another keyboard other signs stand there. What a hint should say then is more than a question of translation.
 - Numbers with a decimal point. The mod writes them the English way in every language.
 - Whether translators of the game's modules take readable ids as gladly as random ones.
 - A language written from right to left. Speech does not care; whether the game's own screens show it was not looked at.
