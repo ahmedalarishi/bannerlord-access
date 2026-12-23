@@ -14,8 +14,9 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
     /// What Windows says of the keyboard's layout, read as the mod reads it (round 164). Only the
     /// layouts that the computer has set up already are asked, and none is added: a layout that is
     /// loaded for a test would stay in the user's list. So the test knows more on one computer than
-    /// on another. Two things stay with the game: whose window is in front, and a layout that is
-    /// changed while the game runs.
+    /// on another; what the answers mean is held for more keyboards in KeyboardTableReaderTests.
+    /// Two things stay with the game: whose window is in front, and a layout that is changed while
+    /// the game runs.
     /// </summary>
     public class WindowsKeyboardLayoutTests
     {
@@ -76,13 +77,19 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
             Assert.Empty(wrong);
         }
 
-        /// <summary>A key beside the letters sends a second code before its own: its place has 0x80 added.</summary>
+        /// <summary>
+        /// A key beside the letters sends a second code before its own: its place has 0x80 added.
+        /// The numpad's slash shares its own code with the key beside the right Shift, which on a US
+        /// keyboard writes a slash as well, and with Shift something else.
+        /// </summary>
         [Fact]
         public void An_extended_key_is_read_at_its_own_place()
         {
             IntPtr layout = OfThisComputer().First();
 
-            Assert.Equal('/', WindowsKeyboardLayout.Read(Key.NumpadSlash, layout).Alone);
+            KeyWriting numpads = WindowsKeyboardLayout.Read(Key.NumpadSlash, layout);
+            Assert.Equal('/', numpads.Alone);
+            Assert.NotEqual(WindowsKeyboardLayout.Read(Key.Slash, layout).WithShift, numpads.WithShift);
             Assert.Null(WindowsKeyboardLayout.Read(Key.Up, layout).Alone);
         }
 
