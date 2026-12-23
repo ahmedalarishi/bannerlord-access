@@ -143,6 +143,9 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>Money changes hands here.</summary>
             public bool IsTrading { get; }
 
+            /// <summary>What the screen writes over the column with the numbers, on both sides and whatever it was opened for.</summary>
+            public string CostText { get; set; } = "Value";
+
             /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
             [OnlyInTheFake]
             public int AtOnce { get; set; } = 1;
@@ -347,7 +350,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty: false);
             ScreenInPlay yours = OnTheRow(trade, 6);
 
-            Assert.Equal(new[] { "Grain, price 12, you have 2" }, yours.SaidAt(Key.Left));
+            Assert.Equal(new[] { "Grain, Value: 12, you have 2" }, yours.SaidAt(Key.Left));
             trade.AtOnce = 2;
             Assert.Equal(new[] { fromYou }, yours.SaidAt(Key.Left));
             Assert.DoesNotContain(trade.RightItemListVM, row => row.ItemDescription == "Grain");
@@ -374,9 +377,10 @@ namespace BannerlordAccess.Tests.Narration
         public void AHeldArrowThatEmptiesARow_SaysAllThatWent(string usage, bool withAnotherParty, string all)
         {
             FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+            string grain = trade.IsTrading ? "Grain, price 12" : "Grain, Value: 12";
 
             Assert.Equal(
-                new[] { "Grain, price 12, you have 2", "Grain, price 12, you have 1", all, all },
+                new[] { $"{grain}, you have 2", $"{grain}, you have 1", all, all },
                 SaidWhileHeld(OnTheRow(trade, 6), Key.Left));
 
             Assert.Empty(trade.RightItemListVM);
@@ -726,6 +730,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(8));
             Assert.Equal(RowMarks.None, source.MarksAt!(0));
             Assert.Equal(RowMarks.Scale, source.MarksAt!(4)); // their grain, and no heading
+        }
+
+        /// <summary>
+        /// Round 164: where no money changes hands nothing has a cost, and a pile has no stock. The
+        /// other side was read in a market's words all the same: "Hog, cost 50, stock 2". The screen
+        /// heads the number "Value" there, on both sides, and it is what the thing would fetch
+        /// (InventoryList.xml, SPInventoryVM.CostText and InventoryLogic.GetCostOfItemRosterElement,
+        /// read from the game's code, v1.5.7). An arrow's answer is the same row.
+        /// </summary>
+        [Theory]
+        [InlineData("Default", false)]
+        [InlineData("Default", true)]
+        [InlineData("Loot", false)]
+        [InlineData("Stash", false)]
+        [InlineData("Warehouse", false)]
+        public void WhereNothingIsTraded_ARowSaysTheValueByTheScreensWord(string usage, bool withAnotherParty)
+        {
+            FakeTrade screen = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+            ListSource source = KnownScreens.CreateTradeSource(screen, Log)!;
+
+            Assert.Equal("Grain, Value: 12, count 40", source.TextAt(4));
+            Assert.Equal("Grain, Value: 12, you have 3", source.TextAt(6));
+            Assert.Equal("Grain, Value: 12, count 39", source.AdjustAt!(4, +1));
         }
 
         /// <summary>The pile and the loot sell nothing, so the heading counts items, and one is one (a log of round 149 had "Loot: 1 goods").</summary>

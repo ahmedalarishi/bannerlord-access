@@ -291,13 +291,28 @@ namespace BannerlordAccess.Narration
 
             // The price colour, in words (round 86): the game's ProfitType,
             // non-zero only with the Trade perks that colour prices.
-            string? cue = Services.TradeWords.DescribeProfit(Number(item, "ProfitType"), theirSide);
-            string cuePart = cue == null ? string.Empty : $", {cue}";
-            return theirSide
-                ? $"{Text(item, "ItemDescription")}, cost {Text(item, "ItemCost")}, "
-                    + $"stock {Text(item, "ItemCount")}{cuePart}"
-                : $"{Text(item, "ItemDescription")}, price {Text(item, "ItemCost")}, "
-                    + Services.LabelWords.YouHave(Number(item, "ItemCount")) + cuePart;
+            bool trading = Is(_viewModel, "IsTrading");
+            int count = Number(item, "ItemCount");
+            return Listed(
+                Text(item, "ItemDescription"),
+                NumberOf(item, theirSide, trading),
+                theirSide ? $"{(trading ? "stock" : "count")} {count}" : Services.LabelWords.YouHave(count),
+                Services.TradeWords.DescribeProfit(Number(item, "ProfitType"), theirSide));
+        }
+
+        /// <summary>
+        /// The number behind an item. A market has one for buying and one for selling. Where no
+        /// money changes hands it is what the thing would fetch, on either side, and it goes by
+        /// the screen's own word over the column, "Value" (InventoryLogic
+        /// .GetCostOfItemRosterElement and InventoryList.xml, read from the game's code, v1.5.7;
+        /// round 164): on the pile, in the loot, a stash and a warehouse nothing has a cost.
+        /// </summary>
+        private string NumberOf(object item, bool theirSide, bool trading)
+        {
+            string number = Text(item, "ItemCost");
+            return trading
+                ? $"{(theirSide ? "cost" : "price")} {number}"
+                : Services.LabelValue.Join(Text(_viewModel, "CostText"), number);
         }
 
         private string? TransferTowardYou(object item, bool theirSide)

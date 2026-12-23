@@ -1140,6 +1140,9 @@ In a trade screen (town marketplace, loot, stash) both sides read as one list: f
 the other side's goods under a header with its name, then "Your items". A
 merchant row reads "Grain, cost 12, stock 40"; your rows read "Grain, price 12, you
 have 3".
+Where nothing is bought or sold, as with loot, a stash or the inventory on the map, the
+number is what the thing is worth, and both sides say it by the screen's word: "Hog, Value:
+50, count 2", and "Hog, Value: 50, you have 3".
 
 Sighted players see some prices in green or red, and the same cue reads here as words
 at the end of the row. It is a game mechanic tied to Trade perks, not a free feature:
