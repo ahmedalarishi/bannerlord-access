@@ -302,7 +302,8 @@ mod's that you can change. This manual names every key as it is at first.
 - On the party screen, in the inventory and in a trade the alternate action is on U
   alone: it upgrades, recruits, or does what a hero's card offers, and it equips or
   unequips. Space moves things there, and the game's own modifiers count for it: Shift
-  plus Space moves five, and Ctrl plus Space the whole stack.
+  plus Space moves five, and Ctrl plus Space the whole stack. In the Manage Troops popup
+  they count the same way.
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
@@ -1128,7 +1129,7 @@ After the victory conversations, a chest menu continues the story, your brother 
 
 Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
 
-- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl with Left and Right for the whole stack, the game's own modifiers.
+- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift with them for five at a time, or Ctrl for the whole stack, or as many of it as the crew has room for: the game's own modifiers.
 - Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
 - The first row, "Clear Selection", takes out every troop that can be changed, so you can build the crew from scratch. A locked stack, such as you yourself, stays.
 - Ctrl plus Period opens the focused troop's encyclopedia page.
@@ -2750,7 +2751,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Home: the screen's own text. End: the last row.
 - F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings, on the party screen what your changes do and how many of each kind of troop there are.
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
-- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
+- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory, in a trade and in the Manage Troops popup Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a menu over the map, such as a town's, both are the game's own "leave".
 - H and Shift plus H: the next and the previous heading.

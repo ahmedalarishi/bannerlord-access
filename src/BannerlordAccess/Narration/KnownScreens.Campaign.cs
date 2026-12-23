@@ -397,6 +397,9 @@ namespace BannerlordAccess.Narration
                             vm, log);
                     },
                     CustomListSource = CreateTroopSelectionSource,
+                    // The game's Ctrl counts here as on the party screen (GauntletMenuTroopSelectionView,
+                    // read from the game's code, v1.5.7; round 164).
+                    CtrlSpaceMovesTheStack = true,
                     ItemEncyclopediaMethod = "ExecuteLink",
                     SuppressEnterActivation = true,
                     DoneButton = TroopSelectionDone,

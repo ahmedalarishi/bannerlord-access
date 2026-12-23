@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -69,24 +71,26 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public int Total => _currentTotalSelectedTroopCount;
 
+            /// <summary>
+            /// How many go at one press: five while Shift is held, and with Ctrl as many as there are
+            /// and the crew has room for (GameMenuTroopSelectionVM.OnAddTroop and OnRemoveTroop, read
+            /// from the game's code, v1.5.7).
+            /// </summary>
             [OnlyInTheFake]
-            public void Add(FakeTroop troop)
-            {
-                if (troop.CurrentAmount < troop.MaxAmount && _currentTotalSelectedTroopCount < _maxSelectableTroopCount)
-                {
-                    troop.CurrentAmount++;
-                    _currentTotalSelectedTroopCount++;
-                }
-            }
+            public int AtOnce { get; set; } = 1;
 
             [OnlyInTheFake]
-            public void Remove(FakeTroop troop)
+            public void Add(FakeTroop troop) => Change(
+                troop,
+                Math.Min(AtOnce, Math.Min(troop.MaxAmount - troop.CurrentAmount, _maxSelectableTroopCount - _currentTotalSelectedTroopCount)));
+
+            [OnlyInTheFake]
+            public void Remove(FakeTroop troop) => Change(troop, -Math.Min(AtOnce, troop.CurrentAmount));
+
+            private void Change(FakeTroop troop, int by)
             {
-                if (troop.CurrentAmount > 0)
-                {
-                    troop.CurrentAmount--;
-                    _currentTotalSelectedTroopCount--;
-                }
+                troop.CurrentAmount += by;
+                _currentTotalSelectedTroopCount += by;
             }
 
             // As the game's: a stack whose status may not change stays, and those are the locked
@@ -128,6 +132,34 @@ namespace BannerlordAccess.Tests.Narration
             return selection;
         }
 
+        private static ScreenDescriptor Descriptor()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM")!;
+        }
+
+        /// <summary>
+        /// Round 164: the popup reads the same Ctrl as the party screen and a trade
+        /// (GauntletMenuTroopSelectionView.OnFrameTick, read from the game's code, v1.5.7), and with
+        /// the mouse a whole stack goes. Ctrl plus Space was the key of a second action there, which
+        /// no row has, and so it did nothing and said nothing.
+        /// </summary>
+        [Fact]
+        public void CtrlSpaceAddsTheWholeStack_AsManyAsTheCrewHasRoomFor()
+        {
+            FakeSelection selection = HideoutAssault();
+            var play = new ScreenInPlay(Descriptor(), selection, Log);
+            Assert.StartsWith("Clear Selection", play.SaidAt(Key.Down).Single());
+            Assert.Equal(new[] { "Selection cleared. Chosen crew 1 of 15." }, play.SaidAt(Key.Space));
+
+            selection.AtOnce = int.MaxValue;
+            Assert.StartsWith("Imperial Recruit, 0 of 20", play.SaidAt(Key.End).Single());
+            Assert.Equal(new[] { "Imperial Recruit, 14 of 20. Chosen crew 15 of 15." }, play.SaidAt(Key.Space, Key.LeftControl));
+            Assert.Equal(new[] { "The crew is full. Chosen crew 15 of 15." }, play.SaidAt(Key.Space, Key.LeftControl));
+        }
+
         /// <summary>
         /// Round 147, the owner's choice: with too few troops chosen the game's Enter does
         /// nothing, and the reason that stood in the opening words is said at Enter itself.
@@ -135,10 +167,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void WithTooFewChosen_EnterSaysTheGamesReason()
         {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
-            ScreenDescriptor screen = registry.Find(
-                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM")!;
+            ScreenDescriptor screen = Descriptor();
             FakeSelection selection = HideoutAssault();
             var play = new ScreenInPlay(screen, selection, Log);
             Assert.Empty(play.SaidAtEnter());
