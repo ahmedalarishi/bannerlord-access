@@ -1410,8 +1410,17 @@ The list starts with the offer appeal: how favorably the other side values what
 they would get against what they would give, recalculated on every change. The row also
 says whether they would accept: "Offer appeal: 94 percent, they would not accept, higher
 pleases them". They do from about 100 percent on; the number is rounded, so go by the
-words. Then come both sides' offerable things, grouped by owner and category, and finally
-what each side has already put on the table ("Offered by...").
+words. The game's button "Auto Offer" comes next, and then both sides' offerable things,
+grouped by owner and category, and finally what each side has already put on the table
+("Offered by...").
+
+Space on "Auto Offer" lets the game look for an offer that they would accept. You first put
+on the table what you want from them. The game then adds of yours what it takes: gold alone
+where you have enough, or else your items, your prisoners and even your fiefs too. What is
+too much it takes back. You hear all that it changed, by name, and how it stands: "Offered
+5001 Denars. They would accept." It can fall short: "They would not accept." Nothing is
+agreed before Enter, so listen to what it offers first.
+
 Press Space on anything to move it in or out of the offer. It says what it did: "Offered
 Sumpter Horse.", "Took back 500 Denars."
 As soon as they would accept, you hear it behind that: "Offered Sumpter Horse. They would

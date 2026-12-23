@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace BannerlordAccess.Services
 {
     /// <summary>
@@ -7,7 +9,7 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class MoveWords
     {
-        private const string NothingMoved = "Nothing moved.";
+        internal const string NothingMoved = "Nothing moved.";
 
         /// <summary>
         /// "Moved one Imperial Archer.", "Moved 5 Grain to the discard pile.", and by the name
@@ -22,9 +24,17 @@ namespace BannerlordAccess.Services
                 return NothingMoved;
             }
 
-            string what = onlyOne ? name : $"{HowMany(count)} {name}";
+            string what = Thing(count, name, onlyOne);
             return to == null ? $"{verb} {what}." : $"{verb} {what} to {to}.";
         }
+
+        /// <summary>The same for a press that moved several things at once: "Offered Sumpter Horse, 12 Grain." Null where it moved none.</summary>
+        /// <param name="things">Each as <see cref="Thing"/> names it.</param>
+        public static string? DidWith(string verb, IReadOnlyCollection<string> things) =>
+            things.Count == 0 ? null : $"{verb} {string.Join(", ", things)}.";
+
+        /// <summary>A thing with how many of it went: "one Grain", "12 Grain", and "Gudra" where there is only one such thing.</summary>
+        public static string Thing(int count, string name, bool onlyOne) => onlyOne ? name : $"{HowMany(count)} {name}";
 
         /// <summary>
         /// What a key that moves everything moved: "All troops given." Where something is left

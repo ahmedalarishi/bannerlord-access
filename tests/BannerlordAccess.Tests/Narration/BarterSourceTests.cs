@@ -162,6 +162,15 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public Func<List<FakeBarterItem>, bool>? TheyWant { get; set; }
 
+            /// <summary>The tooltip of the button in the middle, which is all that names it.</summary>
+            public FakeHint AutoBalanceHint { get; } = new FakeHint { HintText = "Auto Offer" };
+
+            /// <summary>What the game's own search for an offer does on the table, as a test sets it.</summary>
+            [OnlyInTheFake]
+            public Action? AutoBalance { get; set; }
+
+            public void ExecuteAutoBalance() => AutoBalance!();
+
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
             public List<FakeBarterItem> RightGoldList { get; } = new List<FakeBarterItem>();
@@ -259,14 +268,14 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightItemList.Add(Item("Spatha", "Rusty", count: 2, offer: barter.RightOfferList));
             ListSource source = Table(barter);
 
-            Assert.Equal("Sumpter Horse", source.TextAt(4));
-            Assert.Equal("Masterwork Spatha", source.TextAt(5));
-            Assert.Equal("Rusty Spatha, 1 of 2 to offer", source.TextAt(6));
+            Assert.Equal("Sumpter Horse", source.TextAt(5));
+            Assert.Equal("Masterwork Spatha", source.TextAt(6));
+            Assert.Equal("Rusty Spatha, 1 of 2 to offer", source.TextAt(7));
 
-            Assert.Equal("Offered Masterwork Spatha.", Space(source, 5));
-            Assert.Equal("Masterwork Spatha, offered", source.TextAt(5));
-            Assert.Equal("Masterwork Spatha, offered", source.TextAt(8));
-            Assert.Equal("Took back Masterwork Spatha.", Space(source, 8));
+            Assert.Equal("Offered Masterwork Spatha.", Space(source, 6));
+            Assert.Equal("Masterwork Spatha, offered", source.TextAt(6));
+            Assert.Equal("Masterwork Spatha, offered", source.TextAt(9));
+            Assert.Equal("Took back Masterwork Spatha.", Space(source, 9));
         }
 
         /// <summary>Gold, a prisoner and a promise have no item behind them, and none is looked for. Nor is a row left without a name where the game keeps no item.</summary>
@@ -282,6 +291,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "Offer appeal: 40 percent, they would not accept, higher pleases them",
+                    "Auto Offer",
                     "Minarvina, gold",
                     "Denars, 1 of 1500 to offer",
                     "Polmarc, items",
@@ -303,7 +313,7 @@ namespace BannerlordAccess.Tests.Narration
             popup.StatsOf[spatha.Barterable!] = "Masterwork Spatha. Swing Damage: 71 Cut.";
             var play = new ScreenInPlay(Screen(popup), barter, Log);
 
-            GoTo(play, 2);
+            GoTo(play, 3);
             Assert.Equal(new[] { "No details." }, play.Said(play.Keys.InspectCurrentItem));
             Assert.Empty(popup.Asked);
 
@@ -374,14 +384,14 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftItemList[0].ExecuteAction();
             barter.RightItemList[0].ExecuteAction();
             var navigator = new ListNavigator(Table(barter));
-            Assert.True(navigator.TryFocusIndex(8));
-            Assert.Equal("Denars, 1 of 1500 to offer, offered, 9 of 12", navigator.ReadCurrent());
+            Assert.True(navigator.TryFocusIndex(9));
+            Assert.Equal("Denars, 1 of 1500 to offer, offered, 10 of 13", navigator.ReadCurrent());
 
             Assert.True(navigator.Activate().Activated);
 
             Assert.True(navigator.Activate().NothingToActivate);
             Assert.True(barter.LeftItemList[0].IsOffered);
-            Assert.Equal("Grain, offered, 9 of 11", navigator.MoveNext());
+            Assert.Equal("Grain, offered, 10 of 12", navigator.MoveNext());
         }
 
         [Fact]
@@ -393,12 +403,12 @@ namespace BannerlordAccess.Tests.Narration
                 barter.LeftGoldList[0].ExecuteAction();
                 barter.RightItemList[0].ExecuteAction();
                 var navigator = new ListNavigator(Table(barter));
-                Assert.True(navigator.TryFocusIndex(6));
+                Assert.True(navigator.TryFocusIndex(7));
 
                 navigator.Activate();
 
                 Assert.Equal(
-                    down ? "Offered by Polmarc, heading, 6 of 7" : "Sumpter Horse, offered, 5 of 7",
+                    down ? "Offered by Polmarc, heading, 7 of 8" : "Sumpter Horse, offered, 6 of 8",
                     down ? navigator.MoveNext() : navigator.MovePrevious());
             }
         }
@@ -410,15 +420,15 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarter barter = SimpleDeal();
             barter.RightItemList[0].ExecuteAction();
             var navigator = new ListNavigator(Table(barter));
-            Assert.True(navigator.TryFocusIndex(6));
-            Assert.Equal("Sumpter Horse, offered, 7 of 7", navigator.ReadCurrent());
+            Assert.True(navigator.TryFocusIndex(7));
+            Assert.Equal("Sumpter Horse, offered, 8 of 8", navigator.ReadCurrent());
 
             barter.LeftGoldList[0].ExecuteAction();
-            Assert.Equal("Sumpter Horse, offered, 9 of 9", navigator.ReadCurrent());
+            Assert.Equal("Sumpter Horse, offered, 10 of 10", navigator.ReadCurrent());
 
-            Assert.True(navigator.TryFocusIndex(4));
+            Assert.True(navigator.TryFocusIndex(5));
             navigator.Activate();
-            Assert.Equal("Sumpter Horse, 5 of 7", navigator.ReadCurrent());
+            Assert.Equal("Sumpter Horse, 6 of 8", navigator.ReadCurrent());
         }
 
         // Round 147: the keys and the manual say to choose how many first, and then to offer
@@ -435,11 +445,11 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Table(barter);
             denars.CurrentOfferedAmount = chosen;
 
-            Assert.Equal(chosen == 1 ? "Offered one Denars." : $"Offered {chosen} Denars.", Space(source, 2));
+            Assert.Equal(chosen == 1 ? "Offered one Denars." : $"Offered {chosen} Denars.", Space(source, 3));
 
             Assert.True(denars.IsOffered);
             Assert.Equal(chosen, denars.CurrentOfferedAmount);
-            Assert.Equal($"Denars, {chosen} of 1500 to offer, offered", source.TextAt(2));
+            Assert.Equal($"Denars, {chosen} of 1500 to offer, offered", source.TextAt(3));
         }
 
         /// <summary>Taken back, a stack starts at one again, as the game leaves it. What is said is how many lay on the table.</summary>
@@ -450,9 +460,9 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarterItem denars = barter.LeftGoldList[0];
             ListSource source = Table(barter);
             denars.CurrentOfferedAmount = 500;
-            Space(source, 2);
+            Space(source, 3);
 
-            Assert.Equal("Took back 500 Denars.", Space(source, 2));
+            Assert.Equal("Took back 500 Denars.", Space(source, 3));
 
             Assert.False(denars.IsOffered);
             Assert.Equal(1, denars.CurrentOfferedAmount);
@@ -465,11 +475,11 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarter barter = SimpleDeal();
             ListSource source = Table(barter);
 
-            Assert.Equal("Offered Sumpter Horse.", Space(source, 4));
-            Assert.Equal("Took back Sumpter Horse.", Space(source, 4));
+            Assert.Equal("Offered Sumpter Horse.", Space(source, 5));
+            Assert.Equal("Took back Sumpter Horse.", Space(source, 5));
 
             barter.RightItemList[0].Offer = null;
-            Assert.Equal("Nothing moved.", Space(source, 4));
+            Assert.Equal("Nothing moved.", Space(source, 5));
         }
 
         /// <summary>
@@ -485,10 +495,10 @@ namespace BannerlordAccess.Tests.Narration
             barter.TheyWant = offers => offers.Contains(barter.RightItemList[0]);
             ListSource source = Table(barter);
 
-            Assert.Equal("Offered Masterwork Spatha.", Space(source, 5));
-            Assert.Equal("Offered Sumpter Horse. They would accept.", Space(source, 4));
-            Assert.Equal("Took back Masterwork Spatha. They would accept.", Space(source, 5));
-            Assert.Equal("Took back Sumpter Horse. They would not accept.", Space(source, 4));
+            Assert.Equal("Offered Masterwork Spatha.", Space(source, 6));
+            Assert.Equal("Offered Sumpter Horse. They would accept.", Space(source, 5));
+            Assert.Equal("Took back Masterwork Spatha. They would accept.", Space(source, 6));
+            Assert.Equal("Took back Sumpter Horse. They would not accept.", Space(source, 5));
         }
 
         /// <summary>
@@ -504,19 +514,63 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightGoldList.Add(denars);
             barter.TheyWant = offers => offers.Contains(denars) && denars.CurrentOfferedAmount >= 5000;
             var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
-            GoTo(play, 4);
+            GoTo(play, 5);
 
             Assert.Equal("Denars, 6000 of 9000 to offer", SaidAtTyped(play, "6000"));
             Assert.Equal(new[] { "Offered 6000 Denars. They would accept." }, play.SaidAt(Key.Space));
-            Assert.Equal("101 of 1500 to offer", Table(barter).AdjustAt!(2, +100));
+            Assert.Equal("101 of 1500 to offer", Table(barter).AdjustAt!(3, +100));
             Assert.Equal(new[] { "5000 of 9000 to offer, they would accept" }, play.SaidAt(Key.Left, Key.LeftControl));
             Assert.Equal(new[] { "4900 of 9000 to offer, they would not accept" }, play.SaidAt(Key.Left, Key.LeftShift));
             Assert.Equal(new[] { "4800 of 9000 to offer" }, play.SaidAt(Key.Left, Key.LeftShift));
             Assert.Equal("Denars, 7000 of 9000 to offer, offered, they would accept", SaidAtTyped(play, "7000"));
-            Assert.Equal(new[] { "Denars, 7000 of 9000 to offer, offered, they would accept, 5 of 9" }, play.Said(play.Keys.ReadCurrent));
+            Assert.Equal(new[] { "Denars, 7000 of 9000 to offer, offered, they would accept, 6 of 10" }, play.Said(play.Keys.ReadCurrent));
 
             play.SaidAtEnter();
             Assert.Equal("Denars, 7000 of 9000 to offer, offered", _dialog.AskedTitle);
+        }
+
+        /// <summary>
+        /// Round 164: the picture in the middle is a button too, "Auto Offer" by its tooltip. The
+        /// game then searches for an offer that the other side would accept. It puts things of the
+        /// player's on the table or takes some away, one thing or many, and it can fall short
+        /// (BarterVM.ExecuteAutoBalance and BarterHelper, read from the game's code, v1.5.7). What
+        /// the player would give away is said by name, each thing with how many of it.
+        /// </summary>
+        [Fact]
+        public void TheAutoOfferSaysWhatItChanged_AndWhetherTheyWouldAccept()
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = Gold(9000, barter.RightOfferList);
+            FakeBarterItem horse = barter.RightItemList[0];
+            FakeBarterItem grain = Item("Grain", count: 40, offer: barter.RightOfferList);
+            barter.RightGoldList.Add(denars);
+            barter.RightItemList.Add(grain);
+            barter.TheyWant = offers => offers.Contains(denars) && denars.CurrentOfferedAmount >= 5000;
+            ListSource source = Table(barter);
+
+            barter.AutoBalance = () => Offer(denars, 5001);
+            Assert.Equal("Offered 5001 Denars. They would accept.", Space(source, 1));
+
+            barter.AutoBalance = () => { };
+            Assert.Equal("Nothing moved. They would accept.", Space(source, 1));
+
+            barter.AutoBalance = () => denars.CurrentOfferedAmount = 5000;
+            Assert.Equal("Took back one Denars. They would accept.", Space(source, 1));
+
+            barter.AutoBalance = () =>
+            {
+                Offer(horse, 1);
+                Offer(grain, 12);
+                denars.CurrentOfferedAmount = 4000;
+            };
+            Assert.Equal("Offered Sumpter Horse, 12 Grain. Took back 1000 Denars. They would not accept.", Space(source, 1));
+        }
+
+        /// <summary>The game puts so many of a thing on the table.</summary>
+        private static void Offer(FakeBarterItem thing, int amount)
+        {
+            thing.ExecuteAction();
+            thing.CurrentOfferedAmount = amount;
         }
 
         /// <summary>What is said once an amount was typed for the gold under the cursor.</summary>
@@ -610,7 +664,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarterItem denars = barter.LeftGoldList[0];
             denars.CurrentOfferedAmount = 20;
             var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
-            GoTo(play, 2);
+            GoTo(play, 3);
 
             play.SaidAtEnter();
             Assert.Equal(20, denars.CurrentOfferedAmount);
@@ -643,7 +697,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeBarter barter = SimpleDeal();
             barter.LeftGoldList[0] = Gold(1, barter.LeftOfferList);
             var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
-            GoTo(play, 2);
+            GoTo(play, 3);
 
             play.SaidAtEnter();
 
@@ -664,8 +718,8 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList[0].CurrentOfferedAmount = 43125;
             ListSource source = Table(barter);
 
-            Assert.Equal("Denars, 43125 of 9550123 to offer", source.TextAt(2));
-            Assert.Equal("44125 of 9550123 to offer", source.AdjustAt!(2, +1000));
+            Assert.Equal("Denars, 43125 of 9550123 to offer", source.TextAt(3));
+            Assert.Equal("44125 of 9550123 to offer", source.AdjustAt!(3, +1000));
         }
 
         /// <summary>
@@ -705,13 +759,14 @@ namespace BannerlordAccess.Tests.Narration
         {
             var source = Table(SimpleDeal());
 
-            Assert.Equal(5, source.Count());
+            Assert.Equal(6, source.Count());
             Assert.Equal("Offer appeal: 40 percent, they would not accept, higher pleases them", source.TextAt(0));
-            Assert.Equal("Minarvina, gold", source.TextAt(1));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
-            Assert.Equal("Denars, 1 of 1500 to offer", source.TextAt(2));
-            Assert.Equal("Polmarc, items", source.TextAt(3));
-            Assert.Equal("Sumpter Horse", source.TextAt(4));
+            Assert.Equal("Auto Offer", source.TextAt(1));
+            Assert.Equal("Minarvina, gold", source.TextAt(2));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
+            Assert.Equal("Denars, 1 of 1500 to offer", source.TextAt(3));
+            Assert.Equal("Polmarc, items", source.TextAt(4));
+            Assert.Equal("Sumpter Horse", source.TextAt(5));
         }
 
         /// <summary>
@@ -739,12 +794,12 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             var source = Table(barter);
 
-            Space(source, 4); // on the horse: into the offer
+            Space(source, 5); // on the horse: into the offer
             Assert.Equal(1, barter.RightItemList[0].Transfers);
 
-            Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, +1));
+            Assert.Equal("1 of 1500 to offer", source.AdjustAt!(3, +1));
             Assert.Equal(1, barter.LeftGoldList[0].Added);
-            Assert.Null(source.AdjustAt!(4, +1)); // singles have no amount spinner
+            Assert.Null(source.AdjustAt!(5, +1)); // singles have no amount spinner
         }
 
         /// <summary>Held, Left and Right go on along an amount (round 149); a single thing has none.</summary>
@@ -766,17 +821,17 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             var source = Table(barter);
 
-            Assert.NotNull(source.AdjustAt!(2, +100));
+            Assert.NotNull(source.AdjustAt!(3, +100));
             Assert.Equal(101, barter.LeftGoldList[0].CurrentOfferedAmount);
             Assert.Equal(0, barter.LeftGoldList[0].Added); // direct write, not the spinner
 
-            Assert.NotNull(source.AdjustAt!(2, +1000));
+            Assert.NotNull(source.AdjustAt!(3, +1000));
             Assert.Equal(1101, barter.LeftGoldList[0].CurrentOfferedAmount);
 
-            Assert.NotNull(source.AdjustAt!(2, +1000));
+            Assert.NotNull(source.AdjustAt!(3, +1000));
             Assert.Equal(1500, barter.LeftGoldList[0].CurrentOfferedAmount); // clamped to the stack
 
-            Assert.NotNull(source.AdjustAt!(2, -1000));
+            Assert.NotNull(source.AdjustAt!(3, -1000));
             Assert.Equal(500, barter.LeftGoldList[0].CurrentOfferedAmount);
         }
 
@@ -788,8 +843,8 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightItemList[0].IsItemTransferrable = false;
             var source = Table(barter);
 
-            Assert.Equal("Sumpter Horse, offered", source.TextAt(4));
-            Assert.True(source.IsDisabledAt(4));
+            Assert.Equal("Sumpter Horse, offered", source.TextAt(5));
+            Assert.True(source.IsDisabledAt(5));
         }
 
         // Round 137: the cases that breaking the moved code on purpose found untested.
@@ -800,9 +855,9 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftItemList.Add(new FakeBarterItem("Grain"));
             var source = Table(barter);
 
-            Assert.Equal("Minarvina, gold", source.TextAt(1));
-            Assert.Equal("Minarvina, items", source.TextAt(3));
-            Assert.Equal("Grain", source.TextAt(4));
+            Assert.Equal("Minarvina, gold", source.TextAt(2));
+            Assert.Equal("Minarvina, items", source.TextAt(4));
+            Assert.Equal("Grain", source.TextAt(5));
         }
 
         [Fact]
@@ -813,12 +868,12 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightOfferList.Add(new FakeBarterItem("Sumpter Horse"));
             var source = Table(barter);
 
-            Assert.Equal(9, source.Count());
-            Assert.Equal("Offered by Minarvina", source.TextAt(5));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
-            Assert.Equal("Denars", source.TextAt(6));
-            Assert.Equal("Offered by Polmarc", source.TextAt(7));
-            Assert.Equal("Sumpter Horse", source.TextAt(8));
+            Assert.Equal(10, source.Count());
+            Assert.Equal("Offered by Minarvina", source.TextAt(6));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(6));
+            Assert.Equal("Denars", source.TextAt(7));
+            Assert.Equal("Offered by Polmarc", source.TextAt(8));
+            Assert.Equal("Sumpter Horse", source.TextAt(9));
         }
 
         [Fact]
@@ -827,7 +882,7 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             var source = Table(barter);
 
-            Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, -1));
+            Assert.Equal("1 of 1500 to offer", source.AdjustAt!(3, -1));
             Assert.Equal(1, barter.LeftGoldList[0].Removed);
             Assert.Equal(1, barter.LeftGoldList[0].CurrentOfferedAmount); // the spinner's own work
         }
@@ -839,7 +894,7 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList[0].CurrentOfferedAmount = 500;
             var source = Table(barter);
 
-            Assert.NotNull(source.AdjustAt!(2, -1000));
+            Assert.NotNull(source.AdjustAt!(3, -1000));
             Assert.Equal(1, barter.LeftGoldList[0].CurrentOfferedAmount);
         }
     }

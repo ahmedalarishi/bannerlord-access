@@ -56,10 +56,10 @@ namespace BannerlordAccess.Narration
             _dialog = dialog;
         }
 
-        /// <summary>The rows, made anew from the screen at each read: the offer's appeal, each side's pools, then the two offers.</summary>
+        /// <summary>The rows, made anew from the screen at each read: the offer's appeal, the button beside it, each side's pools, then the two offers.</summary>
         internal List<PanelRow> BuildRows()
         {
-            var rows = new List<PanelRow> { AppealRow() };
+            var rows = new List<PanelRow> { AppealRow(), AutoOfferRow() };
             string leftName = Text(_viewModel, "LeftNameLbl");
             string rightName = Text(_viewModel, "RightNameLbl");
             foreach ((string category, string leftList, _) in Pools)
@@ -125,6 +125,9 @@ namespace BannerlordAccess.Narration
         /// <summary>The picture in words. "Would", since nothing is agreed before Enter.</summary>
         private static string TheirAnswer(bool accept) => accept ? "they would accept" : "they would not accept";
 
+        /// <summary>The same as a sentence of its own.</summary>
+        private static string Sentence(string answer) => KeyChoiceWords.Capitalized(answer) + ".";
+
         /// <summary>
         /// Their answer behind a change of the table, as the picture turns with it (round 164).
         /// Once they would accept, each change says so, and the one that spoils a good offer says
@@ -135,6 +138,67 @@ namespace BannerlordAccess.Narration
         {
             bool now = TheyWouldAccept();
             return now || before ? TheirAnswer(now) : null;
+        }
+
+        /// <summary>
+        /// The picture in the middle is a button too, for the mouse and a gamepad, and only its
+        /// tooltip names it (BarterScreen.xml, read from the game's files, v1.5.7; round 164). The
+        /// game's own search for an offer that they would accept: gold of the player's alone where
+        /// there is enough of it, or else their items, prisoners and fiefs too. It takes away what
+        /// is too much, and it can fall short (BarterVM.ExecuteAutoBalance and BarterHelper, v1.5.7).
+        /// </summary>
+        private PanelRow AutoOfferRow() => new PanelRow(
+            () => Text(_viewModel, "AutoBalanceHint.HintText"),
+            activateForResult: AutoOffer,
+            identity: "auto offer");
+
+        /// <summary>
+        /// Presses it. The game says nothing of what it did, and it can put a fief on the table: so
+        /// each thing is named that lies there now and did not before, or lies there no more.
+        /// </summary>
+        private string AutoOffer()
+        {
+            Dictionary<object, int> before = OnTheTable();
+            Run(_viewModel, "ExecuteAutoBalance");
+            Dictionary<object, int> after = OnTheTable();
+            string? offered = MoveWords.DidWith("Offered", MoreThanIn(before, after));
+            string? takenBack = MoveWords.DidWith("Took back", MoreThanIn(after, before));
+            return Said(
+                offered,
+                takenBack,
+                When(offered == null && takenBack == null, MoveWords.NothingMoved),
+                Sentence(TheirAnswer(TheyWouldAccept())));
+        }
+
+        /// <summary>What both sides have on the table, each thing with how many of it.</summary>
+        private Dictionary<object, int> OnTheTable()
+        {
+            var amounts = new Dictionary<object, int>();
+            foreach (string offer in new[] { "LeftOfferList", "RightOfferList" })
+            {
+                foreach (object thing in List(_viewModel, offer))
+                {
+                    amounts[thing] = Is(thing, "IsMultiple") ? Number(thing, "CurrentOfferedAmount") : 1;
+                }
+            }
+
+            return amounts;
+        }
+
+        /// <summary>The things of one state of the table that the other has fewer of or none, each by the difference and its name.</summary>
+        private List<string> MoreThanIn(Dictionary<object, int> other, Dictionary<object, int> table)
+        {
+            var things = new List<string>();
+            foreach (KeyValuePair<object, int> thing in table)
+            {
+                int more = thing.Value - (other.TryGetValue(thing.Key, out int amount) ? amount : 0);
+                if (more > 0)
+                {
+                    things.Add(MoveWords.Thing(more, NameOf(thing.Key), onlyOne: !Is(thing.Key, "IsMultiple")));
+                }
+            }
+
+            return things;
         }
 
         private void AddPool(List<PanelRow> rows, string label, string listProperty)
@@ -236,7 +300,7 @@ namespace BannerlordAccess.Narration
                 NameOf(item),
                 onlyOne: !Is(item, "IsMultiple"));
             string? answer = moved ? TheirAnswerNow(acceptedBefore) : null;
-            return Said(done, answer == null ? null : KeyChoiceWords.Capitalized(answer) + ".");
+            return Said(done, answer == null ? null : Sentence(answer));
         }
 
         /// <summary>
