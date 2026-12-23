@@ -5,6 +5,14 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
+        /// <summary>
+        /// The button at the bottom of a stage, which Enter presses. It is grey until the stage has
+        /// what it asks for, and a text of the stage says what that is (round 164). Read from the
+        /// game's code and the stages' prefabs, v1.5.7 (CharacterCreationStageBaseVM.CanAdvance).
+        /// </summary>
+        private static DoneButton WayOn(string reason) =>
+            new DoneButton { EnabledProperty = "CanAdvance", TextProperty = "NextStageText", ReasonProperty = reason };
+
         /// <summary>Campaign character creation: the culture, story, clan naming, review, and options stages.</summary>
         /// <param name="names">The game's dialog for a name: the hero's on the review, the clan's on its stage (round 150).</param>
         private static void RegisterCharacterCreation(ScreenDescriptorRegistry registry, Abstractions.INameDialog names)
@@ -35,6 +43,7 @@ namespace BannerlordAccess.Narration
                     ItemDetailProperties = new[] { "DescriptionText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    DoneButton = WayOn("Description"), // "Choose your character's culture:"
                 });
 
             // Narrative/background stages of character creation — same interaction pattern
@@ -60,6 +69,7 @@ namespace BannerlordAccess.Narration
                     ItemDetailProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    DoneButton = WayOn("SelectionText"), // beside the answers until one is chosen: "Choose your Family"
                     ScreenSummary = ChoicesPanel.OfTheHero,
                 });
 
@@ -75,6 +85,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Space on the name opens a dialog to type a new one. Enter continues, Escape goes back.",
                     CustomListSource = (stage, log) => CreationNames.Clan(stage, names, log),
                     SuppressEnterActivation = true,
+                    DoneButton = WayOn("ClanNameNotApplicableReason"),
                 });
 
             // Review stage: the hero's name and the dice beside it as rows (CreationNames, round
@@ -94,6 +105,7 @@ namespace BannerlordAccess.Narration
                     ItemActivateAnnounceProperties = new[] { "Description" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    DoneButton = WayOn("CannotAdvanceReasonHint.HintText"),
                     ScreenSummary = ChoicesPanel.OfTheHero,
                 });
 

@@ -515,7 +515,8 @@ After the appearance come the steps of your story, such as Family, Early Childho
 Adolescence. Each one says its name and its question, such as "Early Childhood. As a child
 you were noted for...". Up and Down browse the answers, from the first one on. Space
 chooses an answer and reads what became of you, with the skills and attributes it raises.
-Enter goes on to the next step, and Escape goes back to the one before.
+Enter goes on to the next step, and Escape goes back to the one before. Before you have
+chosen, Enter says what the step asks for, such as "Choose your Family".
 
 Beside the answers the screen shows a panel that adds up your choices so far. F1 or F4 reads it: the six attributes, then each skill with focus points, for example "Vigor: 2, Control: 3, Endurance: 2, Cunning: 2, Social: 6, Intelligence: 2. Focus points: Bow 1, Charm 2, Leadership 1." A skill without focus points is left out. The game keeps your hero at 2 in every attribute until the campaign starts, and only then adds your choices, so the panel is where the sums are. F2 and F3 do nothing in character creation.
 
@@ -535,7 +536,8 @@ screen shows them. Its first row is your name, such as "Enter your name: Rhagaea
 Space on it opens the same dialog. The next row, Randomize, draws a name of your culture
 and says it, as the dice beside the name does. Then your choices: Up and Down browse them,
 and Space reads the details of one. Enter continues to the campaign options, the last
-stage, and Enter there starts the campaign. Escape goes back.
+stage, and Enter there starts the campaign. Escape goes back. With a name that the game
+does not take, Enter says why, here and on your clan's stage.
 
 ## A child's education
 

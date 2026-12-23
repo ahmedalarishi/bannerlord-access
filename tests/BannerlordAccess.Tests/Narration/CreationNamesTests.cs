@@ -43,6 +43,12 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeChoice> ReviewList { get; } = new List<FakeChoice>();
 
+            public string NextStageText => "Next";
+
+            public bool CanAdvance { get; set; } = true;
+
+            public FakeHint CannotAdvanceReasonHint { get; } = new FakeHint();
+
             /// <summary>The dice: the game draws a first name of the hero's culture.</summary>
             public void ExecuteRandomizeName() => Name = _drawn.Dequeue();
         }
@@ -65,6 +71,12 @@ namespace BannerlordAccess.Tests.Narration
             public string? Description { get; set; } = "Choose your family name: ";
 
             public string? ClanName { get; set; } = "Paeoniads";
+
+            public string NextStageText => "Next";
+
+            public bool CanAdvance { get; set; } = true;
+
+            public string? ClanNameNotApplicableReason { get; set; }
         }
 
         private readonly FakeNameDialog _dialog = new FakeNameDialog();
@@ -200,6 +212,26 @@ namespace BannerlordAccess.Tests.Narration
             play.SaidAtEnter();
 
             Assert.Null(_dialog.AskedKind);
+        }
+
+        /// <summary>
+        /// Round 164. With a name that the game does not take, Enter does nothing, on either stage. The
+        /// review has the reason as the hint of its button, the clan's stage under the box
+        /// (CannotAdvanceReasonHint and ClanNameNotApplicableReason, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void Enter_with_a_name_that_the_game_does_not_take_says_why()
+        {
+            var review = Review();
+            review.CanAdvance = false;
+            review.CannotAdvanceReasonHint.HintText = "Character name should be between 3 and 50 characters";
+            Assert.Equal(
+                new[] { "Character name should be between 3 and 50 characters" },
+                new ScreenInPlay(Declared(ReviewStage), review, Log).SaidAtEnter());
+
+            var clan = new FakeClanStage { CanAdvance = false, ClanNameNotApplicableReason = "Clan name cannot be empty" };
+            Assert.Equal(
+                new[] { "Clan name cannot be empty" }, new ScreenInPlay(Declared(ClanStage), clan, Log).SaidAtEnter());
         }
 
         [Fact]

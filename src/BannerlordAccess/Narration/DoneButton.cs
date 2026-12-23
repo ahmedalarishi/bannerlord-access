@@ -24,8 +24,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A text of the screen's own that says what to do first, where the button has no tooltip
-        /// (round 160): a child's education asks for a choice. It stands in place of
-        /// <see cref="HintProperty"/>.
+        /// (round 160): a child's education asks for a choice, and so do the stages of character
+        /// creation. It stands in place of <see cref="HintProperty"/>.
         /// </summary>
         public string? ReasonProperty { get; set; }
 

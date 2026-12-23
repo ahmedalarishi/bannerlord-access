@@ -24,6 +24,14 @@ namespace BannerlordAccess.Tests.Narration
 
             public string? Description { get; set; }
 
+            /// <summary>In large letters beside the answers, until one is chosen (str_char_creation_generic_selection).</summary>
+            public string SelectionText => $"Choose your {Title}";
+
+            public string NextStageText => "Next";
+
+            /// <summary>The game writes it anew at each step and at each answer.</summary>
+            public bool CanAdvance => SelectionList.Count == 0 || SelectionList.Any(answer => answer.IsSelected);
+
             public List<FakeAnswer> SelectionList { get; } = new List<FakeAnswer>();
         }
 
@@ -93,6 +101,31 @@ namespace BannerlordAccess.Tests.Narration
             _coordinator.MoveNext();
 
             Assert.Equal("your leadership skills. 1 of 3", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 164. Enter is the game's, and goes on once an answer is chosen. Before that it does
+        /// nothing, and the mod said nothing. It says what the screen writes beside the answers until
+        /// one is chosen (SelectionText, CanAdvance, CharacterCreationNarrativeStage.xml, read from
+        /// the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void Enter_before_an_answer_is_chosen_says_what_the_step_asks_for()
+        {
+            Enter();
+            Assert.Equal(new[] { "Choose your Family" }, _reader.Announced.Select(line => line.Text));
+
+            _coordinator.MoveNext();
+            _coordinator.ActivateCurrentItem();
+            _reader.Announced.Clear();
+            Enter();
+            Assert.Empty(_reader.Announced);
+        }
+
+        private void Enter()
+        {
+            _coordinator.NoteEnterPressed();
+            _coordinator.NoteEnterReleased();
         }
     }
 }
