@@ -375,9 +375,10 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The town management screen (movie 'TownManagement', round 152), from "Manage town"
         /// and "Manage castle": its parts as one list (TownManagementList). The frame's title,
-        /// the game's "Manage", names it. Enter and Escape are the game's: its view maps both to
-        /// Done, and Escape first closes the governor list (GauntletMenuTownManagementView,
-        /// v1.5.7). Every change holds at once.
+        /// the game's "Manage", names it. The game maps Enter and Escape to Done, and Escape first
+        /// closes the governor list (GauntletMenuTownManagementView, v1.5.7). Every change holds at
+        /// once, so Enter has nothing to confirm: it is taken from the game for the row, by the
+        /// owner's word (round 163).
         /// </summary>
         private static readonly ScreenDescriptor TownManagement = new ScreenDescriptor("Town management")
         {
@@ -386,9 +387,10 @@ namespace BannerlordAccess.Narration
             AttachHint = "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
                 + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
-                + "Period reads more. Every change holds at once; Enter or Escape closes.",
+                + "Period reads more. Every change holds at once; Escape closes.",
             CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
             SuppressEnterActivation = true,
+            TakesScreenKeys = true,
             ItemInspect = ScreenRows.ReadDetails,
             AdjustMagnitudes = true,
             AutoPopups = new[] { ("GovernorSelection", "IsSelectingGovernor", GovernorList) },
@@ -397,7 +399,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The town's list of governors, a popup over the town management screen while the
         /// screen's IsSelectingGovernor is up (GovernorSelectionPopup, v1.5.7). It has no title
-        /// on the screen. The game's Enter closes the whole screen from here, its Escape the list.
+        /// on the screen. The game's Enter would close the whole screen from here, and is taken from
+        /// it as on the screen (round 163); its Escape closes the list.
         /// The list shuts itself in its first frame unless the last click was on the governor's
         /// button, its PopupParentWidget, or inside the list (AutoClosePopupWidget.OnLateUpdate,
         /// read from the game's code, v1.5.7); the button's Id is the prefab's (TownManagement.xml).
@@ -406,9 +409,10 @@ namespace BannerlordAccess.Narration
         {
             PopupFlagOnHost = true,
             PopupButton = "GovernorSelectionButton",
-            AttachHint = "Up and down browse, Space chooses. Escape closes the list, Enter the whole screen.",
+            AttachHint = "Up and down browse, Space chooses. Escape closes the list.",
             PopupListSource = (_, town, log) => PanelRow.ToSource(new TownManagementList(town, log).GovernorRows),
             SuppressEnterActivation = true,
+            TakesScreenKeys = true,
             ItemInspect = ScreenRows.ReadDetails,
             PopupCanceledAnnouncement = "Canceled.",
         };

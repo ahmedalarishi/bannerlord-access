@@ -34,7 +34,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 
 - W, A, S, D pan the camera; Shift pans faster; Q and E rotate it. Zoom is the mouse wheel only. [1.4.8]
 - The pan stops in the frame in which its last key comes up, with no easing: the point is final then. At the map's edge the camera trembles for as long as the key is down, since the game sets it back and moves it again in each frame. A zoom goes around the mouse pointer once the camera has left the party, so it moves the point. [1.5.7]
-- The kingdom screen and the clan screen close with Enter as with Escape, and so do the quests screen and the town management screen. Over a popup of the first two Enter is Done. [1.5.7]
+- The kingdom screen and the clan screen close with Enter as with Escape, and so do the quests screen and the town management screen, this one from its list of governors too. Over a popup of the first two Enter is Done. [1.5.7]
 - The arrow keys steer the party directly. Time runs while one is held. Once it is let go the party waits, and in that time mode the world then stands by itself, without a press of Space. [1.5.7]
 - Space pauses; 1, 2 and 3 set the speed. [1.4.7]
 - The same four are read under a menu that waits, such as a siege's, with options or without: only a lock on the time mode stops them there, or a wait that has not begun (`MapScreen.BeforeTick`). In any other menu none of them is read, and time stands. The game also stops time in a wait by itself: as an event comes up, and when another party leaves a siege the player is in. [1.5.7]
@@ -79,7 +79,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 
 ## Panels and screens
 
-- Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the arena leaderboard. The mod keeps Enter from the first two for the row in focus. [1.4.8]
+- Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the quests screen, the town management screen, the arena leaderboard. The mod keeps Enter from the first four for the row in focus. [1.4.8, 1.5.7]
 - The options screen: Enter saves and closes, Escape discards and closes. [1.4.7]
 - Q and E are the tab keys of panels. They switch the tabs of the options screen, the clan screen, the kingdom screen, the appearance screen and the smithy, and the hero on the inventory and the character sheet. [1.5.7]
 - The inventory has no keyboard keys for its filters. [1.4.8]

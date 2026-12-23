@@ -352,6 +352,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(poachers.IsTracked);
         }
 
+        /// <summary>
+        /// Round 163, the owner's choice: Enter does on a quest what Space does. The game closes the
+        /// journal with it, as with Escape (GauntletQuestsScreen, read from its code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void Enter_toggles_tracking_as_Space_does_and_the_game_never_hears_it()
+        {
+            (FakeJournal journal, FakeQuest poachers) = Journal();
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            ScreenDescriptor screen = registry.Find(Quests + "QuestsVM")!;
+            var play = new ScreenInPlay(screen, journal, Log);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+
+            Assert.Equal(new[] { "Army of Poachers, Less than a day, tracked, submenu, 2 of 5" }, play.SaidAtEnter());
+
+            Assert.True(poachers.IsTracked);
+            Assert.True(screen.TakesScreenKeys);
+            Assert.True(play.Keys.TakesScreenKeys);
+        }
+
         // ---- the saved games ----
 
         [Fact]

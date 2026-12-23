@@ -166,15 +166,37 @@ namespace BannerlordAccess.Tests.Narration
                 "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
                 + "U makes it the active one, and in the queue Left and Right move it. "
                 + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
-                + "Period reads more. Every change holds at once; Enter or Escape closes.",
+                + "Period reads more. Every change holds at once; Escape closes.",
                 Descriptor().AttachHint);
         }
 
+        /// <summary>
+        /// Round 163, the owner's choice: the game closes the whole screen with Enter, from its list
+        /// of governors too, and nothing is left to confirm. The key is taken from it for the row.
+        /// </summary>
         [Fact]
-        public void Enter_StaysTheGames()
+        public void Enter_IsTakenFromTheGame_OnTheScreenAndInItsListOfGovernors()
         {
-            Assert.True(Descriptor().SuppressEnterActivation);
-            Assert.True(GovernorList().SuppressEnterActivation);
+            Assert.All(
+                new[] { Descriptor(), GovernorList() },
+                screen => Assert.Equal((true, true), (screen.SuppressEnterActivation, screen.TakesScreenKeys)));
+            Assert.Equal("Up and down browse, Space chooses. Escape closes the list.", GovernorList().AttachHint);
+        }
+
+        [Fact]
+        public void EnterOnTheGovernor_OpensTheList_AndOnANameThereItChooses()
+        {
+            var town = new FakeTownManagement();
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Governor: Aldric");
+
+            play.SaidAtEnter();
+            Assert.True(town.IsSelectingGovernor);
+
+            MoveTo(play, "Gudra");
+            play.SaidAtEnter();
+            Assert.False(town.IsSelectingGovernor);
+            Assert.Equal(1, town.GovernorSelection.AvailableGovernors[2].Questions);
         }
 
         // ---- the shops, the villages, the consumption ----

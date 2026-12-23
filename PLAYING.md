@@ -1067,7 +1067,7 @@ ones, each with its name, the time remaining where the screen shows one, and whe
 is the main quest or tracked. An old quest says whether it succeeded or failed. Right
 opens the focused quest's log entries (the story so far, with dates), Left comes back.
 An entry with a task reads the task last, with its progress, as in "Poachers defeated
-2/5". Space toggles tracking on a quest. Escape closes.
+2/5". Space or Enter toggles tracking on a quest. Escape closes.
 
 ## Finishing the tutorial: Radagos' hideout
 
@@ -1339,12 +1339,13 @@ to bottom as the screen shows it, and H jumps from part to part:
   empty: "Daily Defaults: Training".
 - Done.
 
-Every change holds at once, as in the game. Done, Enter and Escape close the screen.
+Enter does the same as Space on a row. Every change holds at once, as in the game. Done and
+Escape close the screen.
 
 The list of governors holds "None" first, then the heroes of your clan who may govern.
 Period reads what a hero would do for the town. Space chooses: the list closes, and when
 the choice changes the governor, the game asks you to confirm. Escape closes the list and
-says "Canceled." Enter closes the whole screen, as it does in the game.
+says "Canceled."
 
 Period on a shop or a village says "No details." for now: the game's tooltip over them is
 not read yet.

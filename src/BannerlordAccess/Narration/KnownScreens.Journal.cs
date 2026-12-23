@@ -383,7 +383,9 @@ namespace BannerlordAccess.Narration
             // The quest journal (movie 'QuestsScreen', J on the map): active and old
             // quests with time remaining and tracking state; Right opens a quest's log
             // entries, Left returns. Space toggles tracking on the focused quest;
-            // browsing selects it in the game's own detail panel.
+            // browsing selects it in the game's own detail panel. The game closes the
+            // journal with Enter as with Escape; Enter is taken from it for the row, by the
+            // owner's word (round 163).
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestsVM",
                 new ScreenDescriptor("Quests")
@@ -395,6 +397,7 @@ namespace BannerlordAccess.Narration
                     ItemFocusMethod = "ExecuteSelection",
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    TakesScreenKeys = true,
                 });
 
             // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and
