@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -101,6 +103,86 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Walls\nLevel 2", Period(source, "Walls: 2"));
             Assert.Equal("Loyalty: 60.4. +1.5 Governor", Period(source, "Loyalty: 60"));
             Assert.Equal("Enact", Period(source, "Enact"));
+        }
+
+        /// <summary>
+        /// Every name on a panel stands under a picture, and Period reads what the mouse shows over
+        /// each of the row's, one after the other (round 164): of a person, and of a village or a fief.
+        /// </summary>
+        [Fact]
+        public void PeriodOnNames_ReadsWhatTheMouseShowsOverEachPicture()
+        {
+            Show(new FakeSettlementDecision());
+            ListSource town = Source();
+            Assert.Equal("Derthert (False)", Period(town, "Owner: Derthert"));
+            Assert.Equal("Ira (False). Bortun (False)", Period(town, "Notable Characters: Ira, Bortun"));
+            Assert.Equal("The settlement Ulbas (). The settlement Tirby ()", Period(town, "Villages: Ulbas, Tirby"));
+
+            Show(new FakeExpelClanDecision());
+            ListSource clan = Source();
+            Assert.Equal("Meroc (False)", Period(clan, "Leader: Meroc"));
+            Assert.Equal("Ealric (False). Ylda (False)", Period(clan, "Members: Ealric, Ylda"));
+            Assert.Equal("The settlement Haringoth Castle ()", Period(clan, "Fiefs: Haringoth Castle"));
+
+            Show(Between(4));
+            Assert.Equal("Derthert (False). Caladog (False)", Period(Source(), "Leader: Derthert, Caladog"));
+        }
+
+        /// <summary>
+        /// A click on a picture opens its page, and so does Ctrl plus Period on a row that has one
+        /// picture alone. Which page it would be on a row with several, nothing tells.
+        /// </summary>
+        [Fact]
+        public void CtrlPlusPeriod_OpensThePageOfARowsOnePicture()
+        {
+            Show(new FakeSettlementDecision());
+            ListSource town = Source();
+            Assert.Equal("Page of Derthert", Page(town, "Owner: Derthert"));
+            Assert.Null(Page(town, "Notable Characters: Ira, Bortun"));
+            Assert.Null(Page(town, "Loyalty: 60"));
+            Assert.Null(Page(town, "Enact"));
+
+            Show(new FakeExpelClanDecision());
+            ListSource clan = Source();
+            Assert.Equal("Page of Meroc", Page(clan, "Leader: Meroc"));
+            Assert.Equal("Page of Haringoth Castle", Page(clan, "Fiefs: Haringoth Castle"));
+
+            Show(Between(4));
+            Assert.Null(Page(Source(), "Leader: Derthert, Caladog"));
+        }
+
+        /// <summary>A leader the game does not show is no picture: the other one is then the row's only one.</summary>
+        [Fact]
+        public void ALeaderWithoutAPortrait_LeavesTheOthersTooltipAndPage()
+        {
+            FakeKingdomsDecision decision = Between(4);
+            decision.SourceFactionLeader = null;
+            Show(decision);
+
+            Assert.Equal("Caladog (False)", Period(Source(), "Leader: Caladog"));
+            Assert.Equal("Page of Caladog", Page(Source(), "Leader: Caladog"));
+        }
+
+        /// <summary>The progress of a war has a tooltip over either end of its bar, in a vote on peace; the other bars have none.</summary>
+        [Fact]
+        public void PeriodOnABar_ReadsWhatTheMouseShowsOverItsTwoEnds()
+        {
+            FakeKingdomsDecision decision = Between(5);
+            decision.ComparedStats.Add(new FakeWarStat("War Progress", 40, 0)
+            {
+                Faction1Hint = Progress("War Progress of Vlandia Against Battania", "40"),
+                Faction2Hint = Progress("War Progress of Battania Against Vlandia", "0"),
+            });
+            Show(decision);
+            ListSource source = Source();
+
+            Assert.Null(Period(source, "Strength: Vlandia 5200, Battania 4100"));
+            Assert.Equal(
+                "War Progress of Vlandia Against Battania: 40. Raids: 12. War Progress of Battania Against Vlandia: 0. Raids: 12",
+                Period(source, "War Progress: Vlandia 40, Battania 0"));
+
+            static FakeBasicTooltip Progress(string title, string value) => new FakeBasicTooltip(
+                () => new List<object> { new FakeTooltipRow(title, value, title: true), new FakeTooltipRow("Raids", "12") });
         }
 
         /// <summary>A number the game leaves out, as "-" or nothing, has no row: the screen shows its picture alone.</summary>
@@ -309,18 +391,24 @@ namespace BannerlordAccess.Tests.Narration
             _decisions.CurrentDecision = decision;
         }
 
-        /// <summary>What Period says on the row that reads so.</summary>
-        private string? Period(ListSource source, string row)
+        /// <summary>What Period reads on the row that says this; null where there is nothing more.</summary>
+        private string? Period(ListSource source, string row) => Popup().ItemInspect!(Behind(source, row), Log);
+
+        /// <summary>The page that Ctrl plus Period opens there; null where there is none.</summary>
+        private string? Page(ListSource source, string row) => Popup().ItemEncyclopediaLink!(Behind(source, row), Log);
+
+        private static object Behind(ListSource source, string row)
         {
             int index = System.Array.IndexOf(Spoken(source), row);
             Assert.True(index >= 0, $"No row reads \"{row}\".");
-            return Popup().ItemInspect!(source.ItemAt!(index)!, Log);
+            return source.ItemAt!(index)!;
         }
 
         private static ScreenDescriptor Popup()
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, tooltips: new FakeGameTooltips());
             return registry.Find(KingdomTypes.Management + "KingdomManagementVM")!.AutoPopups!
                 .Single(popup => popup.PopupProperty == "Decision").Descriptor;
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Narration
 {
@@ -57,10 +58,13 @@ namespace BannerlordAccess.Narration
         // ---- The rows of a panel, shared by the kingdom screen's panels and the election popup's ----
 
         /// <summary>A line of a panel to hear, with nothing to press: Space says so.</summary>
-        private static PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
+        /// <param name="behind">What Period and Ctrl plus Period find behind it; left out, there is nothing.</param>
+        private static PanelRow InfoRow(Func<string> text, Func<object?>? behind = null) =>
+            new PanelRow(text, refusal: () => NoActionHere, item: behind);
 
         /// <summary>The title of a panel: a stop for the heading key.</summary>
-        private static PanelRow PanelTitle(Func<string> text) => PanelRow.Heading(text, () => NoActionHere);
+        private static PanelRow PanelTitle(Func<string> text, Func<object?>? behind = null) =>
+            new PanelRow(text, refusal: () => NoActionHere, item: behind, marks: RowMarks.Heading);
 
         /// <summary>A text of the game's on a panel, trimmed: empty where the game gives none.</summary>
         private static string PanelText(object? target, string path, Services.LogService log) =>
@@ -76,16 +80,18 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The names a panel shows under a title of the game's, as "Members: Derthert, Aldric";
-        /// no line where the list is empty.
+        /// The names a panel shows under a title of the game's, as "Members: Derthert, Aldric", each
+        /// beside a picture of its own; no line where the list is empty.
         /// </summary>
         private static void AddNames(
-            List<PanelRow> rows, object target, string labelPath, string listPath, string namePath, Services.LogService log)
+            List<PanelRow> rows, object target, string labelPath, string listPath, Pictures.Kind kind, Pictures pictures,
+            Services.LogService log)
         {
             if (ReflectionAccess.ReadList(target, listPath, log).Count > 0)
             {
-                rows.Add(InfoRow(() => Services.LabelValue.Join(
-                    PanelText(target, labelPath, log), ClanNames(target, listPath, namePath, log))));
+                rows.Add(InfoRow(
+                    () => Services.LabelValue.Join(PanelText(target, labelPath, log), ClanNames(target, listPath, kind.Name, log)),
+                    pictures.InList(kind, target, listPath)));
             }
         }
 
@@ -111,13 +117,22 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// A bar that compares two kingdoms: its title, then the number at either end of it, each
         /// by the kingdom on its side, as in "Strength: Vlandia 5200, Battania 4100". The owner kept
-        /// the kingdoms' names on the bars (round 118).
+        /// the kingdoms' names on the bars (round 118). Some bars have a tooltip over either end,
+        /// which Period reads one after the other (round 164): the towns and the castles of a
+        /// kingdom at peace by name, and what makes up the progress of a war
+        /// (KingdomTruceItemVM, KingdomWarItemVM and MakePeaceDecisionItemVM, read from the game's code, v1.5.7).
         /// </summary>
-        private static string ComparedStatText(object stat, string side1, string side2, Services.LogService log) =>
-            Services.LabelValue.Join(
-                PanelText(stat, "Name", log),
-                $"{side1} {ReflectionAccess.ReadProperty<int>(stat, "Faction1Value", log)}, "
-                    + $"{side2} {ReflectionAccess.ReadProperty<int>(stat, "Faction2Value", log)}");
+        private static PanelRow ComparedStatRow(object stat, Func<string> side1, Func<string> side2, Services.LogService log)
+        {
+            string? Over(string end) => TooltipReader.ReadBasicTooltip(ReflectionAccess.ReadProperty<object>(stat, end, log), log);
+
+            return InfoRow(
+                () => Services.LabelValue.Join(
+                    PanelText(stat, "Name", log),
+                    $"{side1()} {ReflectionAccess.ReadProperty<int>(stat, "Faction1Value", log)}, "
+                        + $"{side2()} {ReflectionAccess.ReadProperty<int>(stat, "Faction2Value", log)}"),
+                ScreenRows.Details(() => TooltipReader.Together(new[] { Over("Faction1Hint"), Over("Faction2Hint") })));
+        }
 
         /// <summary>
         /// A kingdom's other wars, trade agreements or alliances, each a banner named on hover,
@@ -135,8 +150,11 @@ namespace BannerlordAccess.Narration
         /// is the game's, so the panel and the action rows under it always belong to the entry
         /// it names, with the game's own gates and hover reasons. Its tests hold the names it
         /// reads to the game's types, v1.5.7, through fakes that the contract test checks.
+        /// What the mouse shows over its pictures, its numbers and its bars stands behind the rows
+        /// that name them (round 164). The hovers of its banners and its icons are names, which
+        /// the rows say, and those of its buttons are reasons, which they say too.
         /// </summary>
-        private static ListSource? CreateKingdomSource(object viewModel, Services.LogService log)
+        private static ListSource? CreateKingdomSource(object viewModel, Pictures pictures, Services.LogService log)
         {
             string Text(object? target, string property) =>
                 ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
@@ -217,8 +235,8 @@ namespace BannerlordAccess.Narration
                         AddPart(parts, Text(tab, "CurrentSelectedClan.TierText"));
                         return Join(parts);
                     }));
-                    AddNames(rows, tab, "MembersText", "CurrentSelectedClan.Members", "NameText", log);
-                    AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", "FiefName", log);
+                    AddNames(rows, tab, "MembersText", "CurrentSelectedClan.Members", Pictures.Person, pictures, log);
+                    AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", Pictures.ClansFief, pictures, log);
                     rows.Add(new PanelRow(
                         text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
                             + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
@@ -267,22 +285,32 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                AddSelector(rows, tab, new ListSelector.Part(() => ReflectionAccess.ReadList(tab, "Settlements", log), FiefWords));
+                // The row's picture is the fief's; the owner's portrait on it is the panel's too.
+                AddSelector(rows, tab, new ListSelector.Part(
+                    () => ReflectionAccess.ReadList(tab, "Settlements", log),
+                    FiefWords,
+                    behind: fief => pictures.Of(Pictures.KingdomsFief, () => new[] { fief })()));
                 AddSelectedPanel(rows, tab, () =>
                 {
                     // The selected fief's panel, in the screen's order (FiefsPanel, read from
                     // the screen's prefab, v1.5.7): its name, its owner by the list's column
                     // word, its stats as the clan screen reads them, its villages, then the
                     // action. The owner's answer to Q42.
-                    rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedSettlement.Name")));
-                    rows.Add(InfoRow(() => Services.LabelValue.Join(
-                        Text(tab, "OwnerText"), Text(tab, "CurrentSelectedSettlement.Owner.NameText"))));
+                    rows.Add(PanelTitle(
+                        () => Text(tab, "CurrentSelectedSettlement.Name"),
+                        pictures.At(Pictures.KingdomsFief, tab, "CurrentSelectedSettlement")));
+                    rows.Add(InfoRow(
+                        () => Services.LabelValue.Join(Text(tab, "OwnerText"), Text(tab, "CurrentSelectedSettlement.Owner.NameText")),
+                        pictures.At(Pictures.Person, tab, "CurrentSelectedSettlement.Owner")));
                     foreach (object property in ReflectionAccess.ReadList(tab, "CurrentSelectedSettlement.ItemProperties", log))
                     {
-                        rows.Add(InfoRow(() => FiefStatText(property, log)));
+                        rows.Add(InfoRow(
+                            () => FiefStatText(property, log),
+                            ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
+                                ReflectionAccess.ReadProperty<object>(property, "Hint", log), log))));
                     }
 
-                    AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", "Name", log);
+                    AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", Pictures.FiefsVillage, pictures, log);
                     rows.Add(new PanelRow(
                         text: () =>
                         {
@@ -373,7 +401,10 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                AddSelector(rows, tab, new ListSelector.Part(() => ReflectionAccess.ReadList(tab, "Armies", log), ArmyWords));
+                AddSelector(rows, tab, new ListSelector.Part(
+                    () => ReflectionAccess.ReadList(tab, "Armies", log),
+                    ArmyWords,
+                    behind: army => pictures.At(Pictures.Person, army, "Leader")()));
 
                 // Create and Manage both open the army management screen: one
                 // ExecuteManageArmy opens GauntletKingdomScreen.OpenArmyManagement for
@@ -405,7 +436,7 @@ namespace BannerlordAccess.Narration
                             activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log)));
                     }
 
-                    AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", "Name", log);
+                    AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", Pictures.ArmysParty, pictures, log);
 
                     // One button by whose army it is, as the screen shows one at a time: Manage
                     // for your own, Disband for another's, each with the game's line over it
@@ -525,13 +556,15 @@ namespace BannerlordAccess.Narration
                     Text(tab, isWar ? "WarHint.HintText" : "PeaceHint.HintText"),
                     Text(tab, Item + "Faction2Name"),
                 })));
-                AddDiplomacySide(rows, tab, "Faction1Name", "Faction1Leader.NameText", "Faction1TributeText", "Faction1OwnedClans");
+                AddDiplomacySide(
+                    rows, tab, "Faction1Name", "Faction1Leader", "Faction1TributeText", "Faction1TributeHint.HintText", "Faction1OwnedClans");
                 if (isWar)
                 {
                     AddLine(rows, tab, Item + "NumberOfDaysSinceWarBegan", log);
                 }
 
-                AddDiplomacySide(rows, tab, "Faction2Name", "Faction2Leader.NameText", "Faction2TributeText", "Faction2OwnedClans");
+                AddDiplomacySide(
+                    rows, tab, "Faction2Name", "Faction2Leader", "Faction2TributeText", "Faction2TributeHint.HintText", "Faction2OwnedClans");
 
                 // War strategy (ruler-only writes): the screen shows the selector only where the
                 // game lets you set it, on a war.
@@ -542,7 +575,10 @@ namespace BannerlordAccess.Narration
                         text: () => $"{Services.LabelValue.Join(Text(tab, "BehaviorSelectionTitle"), null)}, "
                             + $"{OptionWords.Selector()}, {OptionItemReader.DescribeSelector(Strategy(), log)}",
                         adjust: direction => OptionItemReader.StepSelector(Strategy(), direction, log),
-                        refusal: () => ListNavigator.ArrowsChangeIt));
+                        refusal: () => ListNavigator.ArrowsChangeIt,
+
+                        // What the strategy does, which the screen shows over each choice.
+                        item: ScreenRows.Details(() => TooltipReader.ReadHint(Strategy(), "SelectedItem.Hint.HintText", log))));
                 }
 
                 // The agreements, each icon named by its hover with the game's "Expires in 12
@@ -585,8 +621,8 @@ namespace BannerlordAccess.Narration
                 {
                     foreach (object stat in ReflectionAccess.ReadList(tab, Item + "Stats", log))
                     {
-                        rows.Add(InfoRow(() => ComparedStatText(
-                            stat, Text(tab, Item + "Faction1Name"), Text(tab, Item + "Faction2Name"), log)));
+                        rows.Add(ComparedStatRow(
+                            stat, () => Text(tab, Item + "Faction1Name"), () => Text(tab, Item + "Faction2Name"), log));
                     }
                 }
                 else if (isWar)
@@ -638,23 +674,30 @@ namespace BannerlordAccess.Narration
 
             // One side of the diplomacy panel's title: the kingdom's name with its leader, whose
             // portrait the screen shows, and the tribute it pays, which the screen shows under
-            // the kingdom that pays (Q41); then its clans, banners named on hover. Each member
-            // comes by its whole name, so that a search for the game's name finds this read.
-            void AddDiplomacySide(List<PanelRow> rows, object tab, string name, string leader, string tribute, string clans)
+            // the kingdom that pays (Q41), with who pays whom over it; then its clans, banners
+            // named on hover. Each member comes by its whole name, so that a search for the game's
+            // name finds this read.
+            void AddDiplomacySide(
+                List<PanelRow> rows, object tab, string name, string leader, string tribute, string tributeHint, string clans)
             {
                 const string Item = "CurrentSelectedDiplomacyItem.";
-                rows.Add(InfoRow(() =>
-                {
-                    var parts = new List<string> { Text(tab, Item + name) };
-                    string leaderName = Text(tab, Item + leader);
-                    if (leaderName.Length > 0)
+                rows.Add(InfoRow(
+                    () =>
                     {
-                        parts.Add($"leader {leaderName}");
-                    }
+                        var parts = new List<string> { Text(tab, Item + name) };
+                        string leaderName = Text(tab, Item + leader + ".NameText");
+                        if (leaderName.Length > 0)
+                        {
+                            parts.Add($"leader {leaderName}");
+                        }
 
-                    AddPart(parts, Text(tab, Item + tribute));
-                    return Join(parts);
-                }));
+                        AddPart(parts, Text(tab, Item + tribute));
+                        return Join(parts);
+                    },
+                    pictures.Of(
+                        Pictures.Person,
+                        () => new[] { ReflectionAccess.ReadProperty<object>(tab, Item + leader, log) },
+                        further: () => TooltipReader.ReadHint(tab, Item + tributeHint, log))));
                 if (ReflectionAccess.ReadList(tab, Item + clans, log).Count > 0)
                 {
                     rows.Add(InfoRow(() => Services.LabelValue.Join("Clans", ClanNames(tab, Item + clans, "Hint.HintText", log))));
@@ -682,7 +725,9 @@ namespace BannerlordAccess.Narration
                         return null;
                     },
                     refusal: () => ListNavigator.ArrowsChangeIt));
-                rows.Add(InfoRow(() => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText"))));
+                rows.Add(InfoRow(
+                    () => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText")),
+                    pictures.At(Pictures.Person, viewModel, "Leader")));
 
                 switch (ActiveKingdomTab(viewModel, log))
                 {
@@ -756,7 +801,7 @@ namespace BannerlordAccess.Narration
         /// Enter finalizes natively (the screen maps Confirm -> ExecuteFinalSelection,
         /// gated on CanEndDecision).
         /// </summary>
-        private static ListSource? CreateKingdomDecisionSource(object viewModel, Services.LogService log)
+        private static ListSource? CreateKingdomDecisionSource(object viewModel, Pictures pictures, Services.LogService log)
         {
             string Text(object? target, string property) =>
                 ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
@@ -876,7 +921,7 @@ namespace BannerlordAccess.Narration
             List<PanelRow> BuildRows()
             {
                 var rows = new List<PanelRow>();
-                AddDecisionPanel(rows, ReflectionAccess.ReadProperty<object>(viewModel, "CurrentDecision", log), log);
+                AddDecisionPanel(rows, ReflectionAccess.ReadProperty<object>(viewModel, "CurrentDecision", log), pictures, log);
                 RowMarks firstOption = rows.Count > 0 ? RowMarks.SectionStart : RowMarks.None;
                 foreach (object option in ReflectionAccess.ReadList(viewModel, "CurrentDecision.DecisionOptionsList", log))
                 {
@@ -1088,17 +1133,18 @@ namespace BannerlordAccess.Narration
         /// the game's files, v1.5.7): the influence is said by the owner's word (round 158),
         /// and the description stays out (round 153).
         /// </summary>
-        private static ScreenDescriptor KingdomDecisionDescriptor()
+        private static ScreenDescriptor KingdomDecisionDescriptor(IGameTooltips tooltips)
         {
             return new ScreenDescriptor("Decision")
             {
                 AnnounceProperties = new[] { "CurrentDecision.TitleText", "CurrentDecision.TotalInfluenceText" },
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
-                CustomListSource = CreateKingdomDecisionSource,
+                CustomListSource = (viewModel, log) => CreateKingdomDecisionSource(viewModel, new Pictures(tooltips, log), log),
 
-                // Period on a number of the panel reads the tooltip over its picture, and on an
+                // Period on a line of the panel reads the tooltips over its pictures, and on an
                 // option the option again.
                 ItemInspect = ScreenRows.ReadDetails,
+                ItemEncyclopediaLink = ScreenRows.ReadPage,
                 SuppressEnterActivation = true,
                 DoneButton = DecisionDone,
                 AnnounceCurrentAfterActivate = true,
@@ -1147,7 +1193,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The kingdom screen with its category row, per-tab actions, election and gift-fief popups, and army management.</summary>
-        private static void RegisterKingdom(ScreenDescriptorRegistry registry)
+        private static void RegisterKingdom(ScreenDescriptorRegistry registry, IGameTooltips tooltips)
         {
             // The kingdom screen (movie 'KingdomManagement', K on the map). Native keys
             // (GauntletKingdomScreen, read from the game's code, v1.5.7): Enter AND
@@ -1173,8 +1219,10 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "Name" },
                     AttachHint = "The top row switches tabs with Left and Right; Tab works anywhere. "
                         + "Up and down browse; Left and Right on a selector choose another entry. "
-                        + "Space acts on the focused row. Escape closes the screen.",
-                    CustomListSource = CreateKingdomSource,
+                        + "Space acts on the focused row. {Period} reads more. Escape closes the screen.",
+                    CustomListSource = (viewModel, log) => CreateKingdomSource(viewModel, new Pictures(tooltips, log), log),
+                    ItemInspect = ScreenRows.ReadDetails,
+                    ItemEncyclopediaLink = ScreenRows.ReadPage,
                     SuppressEnterActivation = true,
                     TakesScreenKeys = true,
                     AnnounceCurrentAfterActivate = true,
@@ -1188,7 +1236,7 @@ namespace BannerlordAccess.Narration
                     },
                     AutoPopups = new[]
                     {
-                        ("Decision", "IsActive", KingdomDecisionDescriptor()),
+                        ("Decision", "IsActive", KingdomDecisionDescriptor(tooltips)),
                         ("GiftFief", "IsOpen", KingdomGiftFiefDescriptor()),
                     },
                 });

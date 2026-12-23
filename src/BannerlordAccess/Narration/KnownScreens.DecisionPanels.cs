@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -11,7 +12,8 @@ namespace BannerlordAccess.Narration
     /// game's files and code, v1.5.7). The panel stands left of the options, so its rows come
     /// before them: its title is a heading, as on the kingdom screen's panels, and the options
     /// begin a part of their own. A number beside a picture is named by the game's own word for
-    /// the picture, and Period reads what the mouse shows over it. Nothing read is kept.
+    /// the picture. Period reads what the mouse shows over it, over a portrait or a picture of a
+    /// place, and over the two ends of a bar (round 164). Nothing read is kept.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -46,7 +48,7 @@ namespace BannerlordAccess.Narration
             {
                 PanelTitlePart("SettlementName"),
                 SubtitlePart("DetailsText"),
-                LabeledPart("OwnerText", "Owner.NameText"),
+                PeoplePart("OwnerText", "Owner"),
                 NumberPart(WallsWord, "WallsText", "WallsHint"),
                 NumberPart(LoyaltyWord, "LoyaltyText", "LoyaltyHint"),
                 NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
@@ -54,8 +56,8 @@ namespace BannerlordAccess.Narration
                 NumberPart(SecurityWord, "SecurityText", "SecurityHint"),
                 NumberPart(GarrisonWord, "GarrisonText", "GarrisonHint"),
                 NumberPart(FoodWord, "FoodText", "FoodHint"),
-                NamesPart("NotableCharactersText", "NotableCharacters", "NameText"),
-                NamesPart("BoundSettlementText", "BoundVillages", "NameText"),
+                NamesPart("NotableCharactersText", "NotableCharacters", Pictures.Person),
+                NamesPart("BoundSettlementText", "BoundVillages", Pictures.Place),
             },
 
             // A clan to expel (ClanExpelDecisionPanel).
@@ -63,17 +65,17 @@ namespace BannerlordAccess.Narration
             {
                 PanelTitlePart("NameText"),
                 LinePart("InformationText"),
-                LabeledPart("LeaderText", "Leader.NameText"),
+                PeoplePart("LeaderText", "Leader"),
                 NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
                 NumberPart(StrengthWord, "StrengthText", "StrengthHint"),
-                NamesPart("MembersText", "Members", "NameText"),
-                NamesPart("SettlementsText", "Fiefs", "NameText"),
+                NamesPart("MembersText", "Members", Pictures.Person),
+                NamesPart("SettlementsText", "Fiefs", Pictures.Place),
             },
 
             // A policy (PolicyDecisionPanel), as the kingdom screen's Policies tab shows one.
             [3] = new DecisionPanelPart[]
             {
-                (rows, decision, log) => AddPolicyPanel(rows, decision, "NameText", "PolicyDescriptionText", "PolicyEffectList", log),
+                (rows, decision, _, log) => AddPolicyPanel(rows, decision, "NameText", "PolicyDescriptionText", "PolicyEffectList", log),
             },
 
             [4] = KingdomsPanel("WarDescriptionText", "_sourceFaction"),
@@ -97,13 +99,13 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>A part of a decision's panel: the rows it shows of the decision, read anew each time the list is.</summary>
-        private delegate void DecisionPanelPart(List<PanelRow> rows, object decision, LogService log);
+        private delegate void DecisionPanelPart(List<PanelRow> rows, object decision, Pictures pictures, LogService log);
 
         /// <summary>
         /// The panel of the decision on show, rows of its own before the options. A kind the mod
         /// does not know, as after a game update, leaves the panel out, and the log says so once.
         /// </summary>
-        private static void AddDecisionPanel(List<PanelRow> rows, object? decision, LogService log)
+        private static void AddDecisionPanel(List<PanelRow> rows, object? decision, Pictures pictures, LogService log)
         {
             int kind = ReflectionAccess.ReadProperty<int>(decision, "DecisionType", log);
             if (decision == null || kind == 0)
@@ -119,7 +121,7 @@ namespace BannerlordAccess.Narration
 
             foreach (DecisionPanelPart part in parts)
             {
-                part(rows, decision, log);
+                part(rows, decision, pictures, log);
             }
         }
 
@@ -136,7 +138,7 @@ namespace BannerlordAccess.Narration
         {
             PanelTitlePart("NameText"),
             LinePart(descriptionPath),
-            (rows, decision, log) =>
+            (rows, decision, _, log) =>
             {
                 if (ReflectionAccess.ReadProperty<bool>(decision, "IsTargetFactionOtherWarsVisible", log))
                 {
@@ -144,52 +146,50 @@ namespace BannerlordAccess.Narration
                         PanelText(decision, "TargetFaction.Name", log), Words.Say(AtWarWord), decision, "TargetFactionOtherWars", log)));
                 }
             },
-            LabeledPart("LeaderText", "SourceFactionLeader.NameText", "TargetFactionLeader.NameText"),
-            (rows, decision, log) =>
+            PeoplePart("LeaderText", "SourceFactionLeader", "TargetFactionLeader"),
+            (rows, decision, _, log) =>
             {
                 foreach (object stat in ReflectionAccess.ReadList(decision, "ComparedStats", log))
                 {
-                    rows.Add(InfoRow(() => ComparedStatText(
-                        stat, PanelText(decision, leftKingdomPath + ".Name", log), PanelText(decision, "TargetFaction.Name", log), log)));
+                    rows.Add(ComparedStatRow(
+                        stat, () => PanelText(decision, leftKingdomPath + ".Name", log), () => PanelText(decision, "TargetFaction.Name", log), log));
                 }
             },
         };
 
         /// <summary>The panel's title, in the big letters at its top: a stop for the heading key.</summary>
         private static DecisionPanelPart PanelTitlePart(string path) =>
-            (rows, decision, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
 
         /// <summary>A title of the game's over a part of the panel, in the middle letters: a heading too.</summary>
         private static DecisionPanelPart SubtitlePart(string path) =>
-            (rows, decision, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
 
         /// <summary>A line of the game's text, where the game gives one.</summary>
         private static DecisionPanelPart LinePart(string path) =>
-            (rows, decision, log) => AddLine(rows, decision, path, log);
+            (rows, decision, _, log) => AddLine(rows, decision, path, log);
+
+        /// <summary>A title of the game's with the text under it, as "Total Strength: 12000"; the title alone where there is none.</summary>
+        private static DecisionPanelPart LabeledPart(string labelPath, string valuePath) =>
+            (rows, decision, _, log) => rows.Add(InfoRow(
+                () => LabelValue.Join(PanelText(decision, labelPath, log), PanelText(decision, valuePath, log))));
 
         /// <summary>
-        /// A title of the game's with what the screen shows under it, as "Owner: Derthert" or
-        /// "Leader: Derthert, Caladog"; the title alone where nothing stands under it.
+        /// A title of the game's with the portraits under it, as "Owner: Derthert" or "Leader:
+        /// Derthert, Caladog"; the title alone where nobody stands under it.
         /// </summary>
-        private static DecisionPanelPart LabeledPart(string labelPath, params string[] valuePaths) =>
-            (rows, decision, log) => rows.Add(InfoRow(() =>
-            {
-                var values = new List<string>();
-                foreach (string valuePath in valuePaths)
-                {
-                    string value = PanelText(decision, valuePath, log);
-                    if (value.Length > 0)
-                    {
-                        values.Add(value);
-                    }
-                }
-
-                return LabelValue.Join(PanelText(decision, labelPath, log), string.Join(", ", values));
-            }));
+        private static DecisionPanelPart PeoplePart(string labelPath, params string[] people) =>
+            (rows, decision, pictures, log) => rows.Add(InfoRow(
+                () => LabelValue.Join(
+                    PanelText(decision, labelPath, log),
+                    string.Join(", ", people
+                        .Select(person => PanelText(decision, $"{person}.{Pictures.Person.Name}", log))
+                        .Where(name => name.Length > 0))),
+                pictures.At(Pictures.Person, decision, people)));
 
         /// <summary>The names under a title of the game's, as "Members: Ealric, Ylda"; no line where there are none.</summary>
-        private static DecisionPanelPart NamesPart(string labelPath, string listPath, string namePath) =>
-            (rows, decision, log) => AddNames(rows, decision, labelPath, listPath, namePath, log);
+        private static DecisionPanelPart NamesPart(string labelPath, string listPath, Pictures.Kind kind) =>
+            (rows, decision, pictures, log) => AddNames(rows, decision, labelPath, listPath, kind, pictures, log);
 
         /// <summary>
         /// A number beside a picture, named by the game's word for the picture, as "Loyalty: 60".
@@ -197,7 +197,7 @@ namespace BannerlordAccess.Narration
         /// nothing, the picture stands alone and there is no row.
         /// </summary>
         private static DecisionPanelPart NumberPart(GameText word, string valuePath, string tooltipPath) =>
-            (rows, decision, log) =>
+            (rows, decision, _, log) =>
             {
                 string number = PanelText(decision, valuePath, log);
                 if (number.Length == 0 || number == "-")
@@ -205,10 +205,9 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                rows.Add(new PanelRow(
+                rows.Add(InfoRow(
                     () => LabelValue.Join(Words.Say(word), PanelText(decision, valuePath, log)),
-                    refusal: () => NoActionHere,
-                    item: ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
+                    ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
                         ReflectionAccess.ReadProperty<object>(decision, tooltipPath, log), log))));
             };
     }

@@ -85,7 +85,7 @@ namespace BannerlordAccess.Narration
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
             RegisterCampaign(registry, keys, readSiege, notices, mapTurnActsAlone, siegeEngines);
             RegisterCampaignEnd(registry);
-            RegisterKingdom(registry);
+            RegisterKingdom(registry, tooltips);
             RegisterSmithy(registry, smithy, names, keys);
         }
 

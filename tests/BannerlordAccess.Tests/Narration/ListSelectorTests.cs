@@ -172,6 +172,22 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Where a part names what stands behind an entry, such as a picture on its row, the keys for
+        /// a row's thing find that in the entry's place (round 164). With nothing chosen there is
+        /// nothing behind the row.
+        /// </summary>
+        [Fact]
+        public void APartCanNameWhatStandsBehindItsEntries()
+        {
+            Fill(_active, "Pravend", "Sargot");
+            ListSource source = Source(new ListSelector.Part(() => Entries(_active), Name, behind: entry => "The picture of " + Name(entry)));
+
+            Assert.Null(source.ItemAt!(0));
+            _active[1].OnSelect();
+            Assert.Equal("The picture of Sargot", source.ItemAt!(0));
+        }
+
+        /// <summary>
         /// A part with nothing in it is nowhere on the walk, so its heading stays a row, where the
         /// screen has it. A list with nothing in it at all has no selector.
         /// </summary>

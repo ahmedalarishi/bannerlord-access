@@ -170,7 +170,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "The top row switches tabs with Left and Right; Tab works anywhere. "
                     + "Up and down browse; Left and Right on a selector choose another entry. "
-                    + "Space acts on the focused row. "
+                    + "Space acts on the focused row. Period reads more. "
                     + "Escape closes the screen.",
                 descriptor.AttachHint);
             Assert.Null(descriptor.ItemFocusMethod);

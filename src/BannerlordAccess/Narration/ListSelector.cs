@@ -49,18 +49,24 @@ namespace BannerlordAccess.Narration
             /// <param name="heading">The heading over the part, with its count where the screen has one.</param>
             /// <param name="description">What an entry is, a sentence after its place.</param>
             /// <param name="choose">How the game chooses an entry; left out, a click on it (OnSelect).</param>
+            /// <param name="behind">
+            /// What Period and Ctrl plus Period find behind an entry, such as the picture on its row
+            /// (round 164); left out, the entry itself.
+            /// </param>
             public Part(
                 Func<List<object>> entries,
                 Func<object, string> words,
                 Func<string>? heading = null,
                 Func<object, string>? description = null,
-                Action<object>? choose = null)
+                Action<object>? choose = null,
+                Func<object, object?>? behind = null)
             {
                 Entries = entries;
                 Words = words;
                 Heading = heading;
                 Description = description;
                 Choose = choose;
+                Behind = behind;
             }
 
             public Func<List<object>> Entries { get; }
@@ -72,6 +78,8 @@ namespace BannerlordAccess.Narration
             public Func<object, string>? Description { get; }
 
             public Action<object>? Choose { get; }
+
+            public Func<object, object?>? Behind { get; }
         }
 
         /// <summary>The list's rows, for a source that builds its rows anew on every call: the selector, and the heading of each part that is empty.</summary>
@@ -96,7 +104,7 @@ namespace BannerlordAccess.Narration
         private PanelRow Row() => new PanelRow(
             text: () => $"{_name()}, {OptionWords.Selector()}, {ChosenWords(step: 0)}",
             adjust: Step,
-            item: ChosenEntry,
+            item: BehindTheChosenOne,
             refusal: () => ListNavigator.ArrowsChangeIt,
             focus: ClickTheChosenOne,
             marks: RowMarks.SectionStart | RowMarks.Scale);
@@ -177,10 +185,12 @@ namespace BannerlordAccess.Narration
             ReflectionAccess.InvokeParameterlessMethod(stop.Entry, "OnSelect", _log);
         }
 
-        private object? ChosenEntry()
+        /// <summary>What the keys for a row's thing find: the entry chosen, or what its part says stands behind it.</summary>
+        private object? BehindTheChosenOne()
         {
             List<(Part Part, object Entry)> walk = Walk();
-            return walk.ElementAtOrDefault(PlaceOfTheChosenOne(walk)).Entry;
+            (Part? part, object? entry) = walk.ElementAtOrDefault(PlaceOfTheChosenOne(walk));
+            return part?.Behind == null || entry == null ? entry : part.Behind(entry);
         }
 
         /// <summary>Every entry with its part, through all parts in the screen's order.</summary>

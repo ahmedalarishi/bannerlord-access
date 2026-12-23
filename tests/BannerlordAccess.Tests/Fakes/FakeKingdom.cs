@@ -299,9 +299,12 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Clans.KingdomClanFiefItemVM")]
     internal sealed class FakeKingdomClanFief
     {
+        private readonly FakePlace Settlement;
+
         public FakeKingdomClanFief(string name)
         {
             FiefName = name;
+            Settlement = new FakePlace(name);
         }
 
         public string FiefName { get; set; }
@@ -395,7 +398,11 @@ namespace BannerlordAccess.Tests.Fakes
         {
             _onSelect = onSelect;
             Name = name;
+            Settlement = new FakePlace(name);
         }
+
+        /// <summary>The fief itself, behind the picture on its row and in its panel.</summary>
+        public FakePlace Settlement { get; }
 
         public string Name { get; set; }
 
@@ -418,9 +425,12 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Armies.KingdomSettlementVillageItemVM")]
     internal sealed class FakeKingdomVillage
     {
+        private readonly FakeVillage _village;
+
         public FakeKingdomVillage(string name)
         {
             Name = name;
+            _village = new FakeVillage(name);
         }
 
         public string Name { get; set; }
@@ -695,12 +705,33 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyPartyItemVM")]
     internal sealed class FakeKingdomArmyParty
     {
+        private readonly FakeLedParty _party;
+
         public FakeKingdomArmyParty(string name)
         {
             Name = name;
+            _party = new FakeLedParty(name);
         }
 
         public string Name { get; set; }
+    }
+
+    /// <summary>A party as the game keeps it behind its picture: what the tooltip is about, and its leader, whose page a click opens.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Party.MobileParty")]
+    internal sealed class FakeLedParty
+    {
+        [OnlyInTheFake]
+        private readonly string _name;
+
+        public FakeLedParty(string name)
+        {
+            _name = "The troops of " + name;
+            LeaderHero = new FakeHeroOfAClan("the leader of " + name, clan: string.Empty);
+        }
+
+        public FakeHeroOfAClan? LeaderHero { get; }
+
+        public override string ToString() => _name;
     }
 
     /// <summary>
@@ -861,6 +892,11 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>What the other kingdom pays yours, worded the same; empty when nothing.</summary>
         public string Faction2TributeText { get; set; } = string.Empty;
 
+        /// <summary>What the mouse shows over each of the two: who pays whom, and an empty hint where nothing is paid.</summary>
+        public FakeHint Faction1TributeHint { get; } = new FakeHint();
+
+        public FakeHint Faction2TributeHint { get; } = new FakeHint();
+
         public List<FakeWarStat> Stats { get; } = new List<FakeWarStat>();
 
         public List<FakeDiplomacyFaction> Faction2OtherTradeAgreements { get; } = new List<FakeDiplomacyFaction>();
@@ -956,6 +992,14 @@ namespace BannerlordAccess.Tests.Fakes
         public int Faction1Value { get; set; }
 
         public int Faction2Value { get; set; }
+
+        /// <summary>
+        /// What the mouse shows over either end of the bar, on some bars only: the towns and the
+        /// castles of a kingdom at peace, and what makes up the progress of a war.
+        /// </summary>
+        public FakeBasicTooltip? Faction1Hint { get; set; }
+
+        public FakeBasicTooltip? Faction2Hint { get; set; }
     }
 
     /// <summary>A recent event of a war, and when it happened.</summary>

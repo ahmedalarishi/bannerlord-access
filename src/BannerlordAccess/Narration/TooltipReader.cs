@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -51,6 +52,16 @@ namespace BannerlordAccess.Narration
         {
             string text = LabelValue.Tidy(Sentences.OfLines(ReflectionAccess.ReadPropertyAsText(owner, path, log)));
             return text.Length == 0 ? null : text;
+        }
+
+        /// <summary>
+        /// Several tooltips one after the other, for a row that stands for more than one thing the
+        /// mouse can be over (round 164). Null where none of them says anything.
+        /// </summary>
+        internal static string? Together(IEnumerable<string?> tooltips)
+        {
+            string said = Sentences.Join(tooltips.Select(tooltip => tooltip ?? string.Empty).ToList());
+            return said.Length == 0 ? null : said;
         }
 
         /// <summary>

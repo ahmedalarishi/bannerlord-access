@@ -29,9 +29,12 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaSettlementVM")]
     internal sealed class FakeEncyclopediaSettlement
     {
+        private readonly FakePlace _settlement;
+
         public FakeEncyclopediaSettlement(string name)
         {
             NameText = name;
+            _settlement = new FakePlace(name);
         }
 
         public string NameText { get; }
@@ -223,7 +226,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string LeaderText { get; set; } = "Leader";
 
-        public FakeHeroVM SourceFactionLeader { get; set; } = new FakeHeroVM("Derthert");
+        public FakeHeroVM? SourceFactionLeader { get; set; } = new FakeHeroVM("Derthert");
 
         public FakeHeroVM TargetFactionLeader { get; set; } = new FakeHeroVM("Caladog");
 

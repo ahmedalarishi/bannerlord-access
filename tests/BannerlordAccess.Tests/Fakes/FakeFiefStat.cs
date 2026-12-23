@@ -15,5 +15,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>The game's: a town's loyalty below the line where rebellion starts.</summary>
         public bool IsWarning { get; set; }
+
+        /// <summary>What the mouse shows over the number: what makes it up.</summary>
+        public FakeBasicTooltip Hint { get; set; } = new FakeBasicTooltip();
     }
 }

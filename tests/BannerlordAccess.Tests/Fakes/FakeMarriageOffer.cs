@@ -145,8 +145,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor("TaleWorlds.CampaignSystem.Hero")]
     internal sealed class FakeHeroOfAClan
     {
+        private readonly string _name;
+
         public FakeHeroOfAClan(string name, string clan)
         {
+            _name = name;
             EncyclopediaLink = "Page of " + name;
             Clan = new FakeClanWithAPage(clan);
         }
@@ -154,6 +157,9 @@ namespace BannerlordAccess.Tests.Fakes
         public string EncyclopediaLink { get; }
 
         public FakeClanWithAPage Clan { get; }
+
+        /// <summary>By the name, as the tests' tooltips say it.</summary>
+        public override string ToString() => _name;
     }
 
     /// <summary>The hero's clan, for its page alone.</summary>

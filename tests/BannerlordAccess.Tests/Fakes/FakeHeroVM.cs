@@ -14,7 +14,11 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeHeroVM(string name)
         {
             NameText = name;
+            Hero = new FakeHeroOfAClan(name, clan: string.Empty);
         }
+
+        /// <summary>The person behind the portrait: whose tooltip the game shows over it, and whose page a click opens. None for an empty portrait.</summary>
+        internal FakeHeroOfAClan? Hero { get; }
 
         public string NameText { get; set; } = string.Empty;
     }

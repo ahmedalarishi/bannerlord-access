@@ -60,6 +60,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string StringItem { get; set; }
 
+        /// <summary>What the mouse shows over the choice; the game gives it to the choices of some selectors, and none to others.</summary>
+        public FakeHint? Hint { get; set; }
+
         public bool CanBeSelected { get; set; } = true;
     }
 }

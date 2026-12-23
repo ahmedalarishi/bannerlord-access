@@ -2256,6 +2256,27 @@ What each category holds:
     the line above the button first, then the button, then the cost, such as
     "Consider making peace (Low support), Propose, costs 150 influence".
 
+Period reads what the mouse shows on this screen over the pictures, the numbers and
+the bars that a row names:
+
+- Of a person, such as the ruler, a fief's owner or an army's leader: their rank and
+  their clan, what they own, how they stand to you, and their home.
+- Of a fief: its clan and its kingdom, and how it is doing. Of one of a fief's numbers:
+  what makes it up.
+- "Members: Derthert, Aldric" reads both of them, one after the other. So do a clan's
+  fiefs, a fief's villages and an army's parties, these with their speed and the kinds
+  of their troops.
+- In Diplomacy each kingdom reads its leader, then the tribute it pays in full: "Vlandia
+  is paying 50 Denars as tribute to Sturgia, 20 days remaining." The war strategy reads
+  what the chosen one does, such as "There is no effect on decision making." Some bars
+  read both their ends: the towns and the castles of a kingdom at peace by name, and
+  what makes up the progress of a war.
+
+Ctrl plus Period opens the page of the person or the place, as a click on the picture
+does. On the selector of the fiefs that is the chosen fief, and on the one of the armies
+the leader. A row that names several has no page of its own, and says "No encyclopedia
+entry here."
+
 Space or Enter acts on the focused row. A line of a panel has nothing to press, and
 the key says "No action here." there. On the category row and on a selector it says
 "Left and Right change it." Escape closes the kingdom screen. Where the mod cannot keep a
@@ -2293,7 +2314,7 @@ castle it stops at "Details" on the way. What the panel reads depends on the dec
   screen's Policies tab.
 - A town or castle to give: its name, then under "Details" its owner and its
   numbers, each named for its picture, such as "Loyalty: 60". Then its notables
-  and its villages. Period on a number reads what the mouse shows over it.
+  and its villages.
 - A clan to expel: what the encyclopedia says of it, its leader, its prosperity
   and strength, its members and its fiefs.
 - A ruler's election: the kingdom's settlements and castles, its total strength,
@@ -2304,6 +2325,9 @@ castle it stops at "Details" on the way. What the panel reads depends on the dec
   kingdom is at war with others, a line says so: "Battania, At War: Sturgia".
 
 A line of the panel has nothing to press, and Space there says "No action here."
+Period and Ctrl plus Period do on it what they do on the kingdom screen: they read what
+the mouse shows over its pictures, its number or its bar, and open the page of a person
+or a place that stands there alone.
 
 Each option reads its name, description, win chance, and sponsor, then who backs
 it, each with the weight they put behind it, as the option's card shows them:
