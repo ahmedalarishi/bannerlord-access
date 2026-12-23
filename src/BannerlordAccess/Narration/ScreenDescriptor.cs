@@ -814,6 +814,12 @@ namespace BannerlordAccess.Narration
         internal FurtherList? FurtherList { get; set; }
 
         /// <summary>
+        /// A row of the mod's own behind the rows of the screen's list (round 163), in a siege's
+        /// menu the way to its engines. It is there only while it has something to lead to.
+        /// </summary>
+        internal AddedRow? AddedRow { get; set; }
+
+        /// <summary>
         /// The player can turn from the screen, and from its side panels, to the map's own keys and
         /// back (round 158): a menu over the map. Such a screen tells whether the game runs time in
         /// it (GameTimeKeys): what is said on the map, and what the game's time keys do there,
@@ -931,7 +937,7 @@ namespace BannerlordAccess.Narration
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
-                    || KeepsEscapeFromTheScene || Escape != null || MapTurn != null || OverlayQuestion != null)
+                    || KeepsEscapeFromTheScene || Escape != null || MapTurn != null || OverlayQuestion != null || AddedRow != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -1243,6 +1249,14 @@ namespace BannerlordAccess.Narration
             if (GoesOnWhenItsRowGoes && !hasList)
             {
                 Problem("GoesOnWhenItsRowGoes needs a list whose rows can go.");
+            }
+
+            if (AddedRow != null
+                && (prefix.Length > 0 || IsOverlay || TabbedOptions != null || AdjustRebuildsList || ActivateRebuildsList
+                    || (ListPropertyName == null && CustomListSource == null)))
+            {
+                Problem("AddedRow stands behind the list of a registered screen, and that list stays what it is: "
+                    + "in a popup, in an overlay, in a tab and where a key turns the list into another the row is dead.");
             }
 
             if (FurtherList != null && (IsOverlay || IsAuxiliary))

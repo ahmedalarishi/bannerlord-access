@@ -471,35 +471,24 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        /// <summary>A control on top of a page's list: a button of the page's companion, or the search the page declares.</summary>
-        private sealed class ControlRow
-        {
-            public ControlRow(string label, Func<bool> isDisabled, Action activate)
-            {
-                Label = label;
-                IsDisabled = isDisabled;
-                Activate = activate;
-            }
-
-            public string Label { get; }
-
-            public Func<bool> IsDisabled { get; }
-
-            public Action Activate { get; }
-        }
-
         /// <summary>
         /// The controls on top of a page's list: the buttons of its companion (the encyclopedia's
         /// Forward), then the search it declares, by the search's name (round 150). Their state is
         /// read live: a dead or missing companion, or a false enabled flag, reads as disabled and
         /// refuses activation.
         /// </summary>
-        private List<ControlRow> ControlRowsOf(ScreenDescriptor descriptor)
+        private List<PanelRow> ControlRowsOf(ScreenDescriptor descriptor)
         {
-            var rows = new List<ControlRow>();
+            PanelRow Control(string label, Func<bool> isDisabled, Action activate) => new PanelRow(
+                () => label,
+                activate: activate,
+                disabled: () => ReflectionAccess.Guard(_log, "companion entry state", true, isDisabled),
+                identity: label);
+
+            var rows = new List<PanelRow>();
             foreach (var entry in descriptor.CompanionListEntries ?? Array.Empty<(string Label, string Companion, string Method, string? EnabledProperty)>())
             {
-                rows.Add(new ControlRow(
+                rows.Add(Control(
                     entry.Label,
                     () => !TryGetLiveCompanion(entry.Companion, out object companion)
                         || (entry.EnabledProperty != null
@@ -516,13 +505,35 @@ namespace BannerlordAccess.Narration
             string? searchCompanion = descriptor.BackCompanionName;
             if (descriptor.Search != null && searchCompanion != null)
             {
-                rows.Add(new ControlRow(
+                rows.Add(Control(
                     descriptor.Search.ScreenName,
                     () => !TryGetLiveCompanion(searchCompanion, out _),
                     () => TryOpenSearch()));
             }
 
             return rows;
+        }
+
+        /// <summary>
+        /// The game's list with the mod's own rows around it: the controls (Forward, Search) on top,
+        /// where a page without a list gets a list of just these, and the screen's added row behind.
+        /// </summary>
+        private ListSource? WithTheModsRows(ScreenDescriptor descriptor, object viewModel, ListSource? source)
+        {
+            List<PanelRow> controls = ControlRowsOf(descriptor);
+            if (controls.Count > 0)
+            {
+                ListSource onTop = PanelRow.ToSource(() => controls);
+                source = source == null ? onTop : ListsInOne.Join(onTop, source, _log);
+            }
+
+            if (descriptor.AddedRow != null)
+            {
+                ListSource behind = descriptor.AddedRow.ListOn(viewModel, _log);
+                source = source == null ? behind : ListsInOne.Join(source, behind, _log);
+            }
+
+            return source;
         }
 
         /// <summary>The companion of that name, while the game keeps it alive.</summary>
@@ -537,72 +548,6 @@ namespace BannerlordAccess.Narration
             }
 
             return false;
-        }
-
-        /// <summary>Puts the controls on top of a page's list source; a page without a list gets a list of just the controls.</summary>
-        private ListSource WrapWithControlRows(List<ControlRow> controls, ListSource? inner)
-        {
-            int prefix = controls.Count;
-            return new ListSource(
-                count: () => prefix + (inner == null
-                    ? 0
-                    : ReflectionAccess.Guard(_log, "inner list count", 0, () => inner.Count())),
-                textAt: index => index < prefix ? controls[index].Label : inner!.TextAt(index - prefix),
-                isDisabledAt: index => index < prefix
-                    ? ReflectionAccess.Guard(_log, "companion entry state", true, controls[index].IsDisabled)
-                    : inner!.IsDisabledAt(index - prefix),
-                isHiddenAt: index => index >= prefix && inner!.IsHiddenAt(index - prefix),
-                activateAt: index =>
-                {
-                    if (index >= prefix)
-                    {
-                        inner!.ActivateAt(index - prefix);
-                        return;
-                    }
-
-                    controls[index].Activate();
-                },
-                itemAt: index => index < prefix ? null : inner?.ItemAt?.Invoke(index - prefix),
-                adjustAt: null,
-                disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix),
-                alternateAt: index => index < prefix ? null : inner?.AlternateAt?.Invoke(index - prefix),
-                activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix),
-                activationRefusalAt: index => index < prefix ? null : inner?.ActivationRefusalAt?.Invoke(index - prefix),
-                focusAt: index =>
-                {
-                    if (index >= prefix)
-                    {
-                        inner?.FocusAt?.Invoke(index - prefix);
-                    }
-                },
-                popupOutcomeAt: index => index < prefix ? null : inner?.PopupOutcomeAt?.Invoke(index - prefix),
-                detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix),
-                putBackAt: index => index < prefix ? null : inner?.PutBackAt?.Invoke(index - prefix),
-                enterAt: index => index < prefix ? null : inner?.EnterAt?.Invoke(index - prefix),
-                marksAt: inner?.MarksAt == null
-                    ? (Func<int, RowMarks>?)null
-                    : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix),
-                soundAt: index => index < prefix ? null : inner?.SoundAt?.Invoke(index - prefix),
-                whatHappened: inner?.WhatHappened,
-                identities: inner?.Identities == null
-                    ? (Func<IReadOnlyList<object?>?>?)null
-                    : () =>
-                    {
-                        IReadOnlyList<object?>? own = inner.Identities();
-                        if (own == null)
-                        {
-                            return null;
-                        }
-
-                        var all = new List<object?>(prefix + own.Count);
-                        foreach (ControlRow control in controls)
-                        {
-                            all.Add(control.Label);
-                        }
-
-                        all.AddRange(own);
-                        return all;
-                    });
         }
 
         /// <summary>F1: the screen's numbers in one line (ScreenSummary); a screen without them ignores the key.</summary>

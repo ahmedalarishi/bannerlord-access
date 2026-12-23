@@ -875,15 +875,7 @@ namespace BannerlordAccess.Narration
                     source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
                 }
 
-                List<ControlRow> controls = ControlRowsOf(descriptor);
-                if (controls.Count > 0)
-                {
-                    // Controls (Forward, Search) sit on top of the page's own list; a page
-                    // without a list still gets a browsable list of just the controls.
-                    source = WrapWithControlRows(controls, source);
-                }
-
-                context.UseList(source);
+                context.UseList(WithTheModsRows(descriptor, dataSource, source));
                 if (descriptor.CustomGridSource != null)
                 {
                     // A board (round 78): the grid takes the arrows first; the control

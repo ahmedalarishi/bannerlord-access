@@ -503,6 +503,36 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(AMenu()));
         }
 
+        /// <summary>Round 163: a row of the mod's own stands behind the list of a screen, and nowhere else is it put there.</summary>
+        [Fact]
+        public void AnAddedRowBelongsBehindTheListOfAScreen()
+        {
+            ScreenDescriptor With(ScreenDescriptor screen)
+            {
+                screen.AddedRow = new AddedRow((vm, log) => "Siege engines", () => { });
+                return screen;
+            }
+
+            ScreenDescriptor drills = With(ListScreen());
+            drills.AdjustRebuildsList = true;
+            ScreenDescriptor turns = With(ListScreen());
+            turns.ActivateRebuildsList = true;
+            ScreenDescriptor opens = ListScreen();
+            opens.ActivationPopupProperty = "Popup";
+            opens.ActivationPopupDescriptor = With(ListScreen());
+            var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null };
+            var tabs = new ScreenDescriptor("X") { TabbedOptions = new TabbedOptionsDescriptor() };
+
+            foreach (ScreenDescriptor descriptor in new[] { drills, turns, opens, With(overlay), With(tabs), With(new ScreenDescriptor("X")) })
+            {
+                Assert.Contains(Problems(descriptor), p => p.Contains("AddedRow"));
+            }
+
+            Assert.Contains(Problems(With(new ScreenDescriptor("X") { CompanionName = "Bar" })), p => p.Contains("CompanionName"));
+            Assert.Empty(Problems(With(ListScreen())));
+            Assert.Empty(Problems(With(new ScreenDescriptor("X") { CustomListSource = (vm, log) => null })));
+        }
+
         [Fact]
         public void ItemOptionsNeedAList()
         {
