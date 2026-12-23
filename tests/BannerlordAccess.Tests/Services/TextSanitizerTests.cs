@@ -119,6 +119,43 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Some of the game's names end in a space, such as its perk "Mighty Blow " and its item
+        /// "Simple Saber " (read from the game's code and files, v1.5.7), and the mod goes on
+        /// behind a name with a comma: "Mighty Blow , at 275" was said on the character sheet.
+        /// Chinese and Japanese have a wide comma of their own, which the mod's words use as well.
+        /// </summary>
+        [Theory]
+        [InlineData("Mighty Blow , at 275", "Mighty Blow, at 275")]
+        [InlineData("Simple Saber \u00A0, cost 50 , stock 2", "Simple Saber, cost 50, stock 2")]
+        [InlineData("<b>Mighty Blow </b>, at 275", "Mighty Blow, at 275")]
+        [InlineData("M\u00E4chtiger Schlag , bei 275", "M\u00E4chtiger Schlag, bei 275")]
+        [InlineData("\u5F37\u529B\u306A\u4E00\u6483 \u3001275", "\u5F37\u529B\u306A\u4E00\u6483\u3001275")]
+        [InlineData("\u53CC\u624B\u63E1\u67C4 \uFF0C\u5DF2\u9501\u5B9A", "\u53CC\u624B\u63E1\u67C4\uFF0C\u5DF2\u9501\u5B9A")]
+        public void Sanitize_ASpaceBeforeAComma_IsTakenAway(string text, string spoken)
+        {
+            Assert.Equal(spoken, TextSanitizer.Sanitize(text));
+        }
+
+        /// <summary>
+        /// Before every other sign a space can be meant, counted in the game's texts, v1.5.7:
+        /// French sets one before a question mark, an exclamation mark, a colon, a semicolon and a
+        /// percent sign, German before three periods, and "Numpad ." is the name of a key. A screen
+        /// reader names a period that stands alone, and that is all that tells of it, in a key's
+        /// name as in a text the player typed.
+        /// </summary>
+        [Theory]
+        [InlineData("En \u00EAtes-vous s\u00FBr ?")]
+        [InlineData("Attention !")]
+        [InlineData("Culture : 50 % ; Khuzait")]
+        [InlineData("Und dann ...")]
+        [InlineData("Numpad ., 2 of 40")]
+        [InlineData("campaign.set_hero_trait Ira | Honor | 2 .")]
+        public void Sanitize_ASpaceBeforeAnotherSign_Stays(string text)
+        {
+            Assert.Equal(text, TextSanitizer.Sanitize(text));
+        }
+
+        /// <summary>
         /// Round 149, from a log: "by holding tab You can return at any time". The game ends a
         /// sentence by a new line and writes no period there.
         /// </summary>

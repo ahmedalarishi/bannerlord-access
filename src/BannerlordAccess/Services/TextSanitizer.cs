@@ -36,6 +36,12 @@ namespace BannerlordAccess.Services
         private static readonly Regex Dash = new Regex(@"\s*[–—]\s*", RegexOptions.Compiled);
         private static readonly Regex LineBreak = new Regex(@"\s*\n\s*", RegexOptions.Compiled);
         private static readonly Regex WhitespaceRun = new Regex(@"\s+", RegexOptions.Compiled);
+        // Some of the game's names end in a space ("Mighty Blow ", "Simple Saber "), and the mod
+        // goes on behind a name with a comma, a wide one in Chinese and Japanese. Counted in the
+        // game's texts in every language, v1.5.7: no language sets a space before a comma, four
+        // slips in 268,352 texts. Before the other signs a space can be meant, as before a French
+        // question mark or in "Numpad .", the name of a key: there it stays.
+        private static readonly Regex SpaceBeforeAComma = new Regex(@"\s+(?=[,\uFF0C\u3001])", RegexOptions.Compiled);
         // A number that stands behind its sentence, in brackets or after a colon, up to the end.
         private static readonly Regex NumberBehindASentence = new Regex(@"[:\uFF1A(\uFF08]\s*[+-]?\s*\d+(?:[.,]\d+)*\s*$", RegexOptions.Compiled);
         private static readonly Regex UpToTheLastNumber = new Regex(@"^.*\d", RegexOptions.Compiled | RegexOptions.Singleline);
@@ -66,6 +72,7 @@ namespace BannerlordAccess.Services
             result = Dash.Replace(result, ", ");
             result = WithPeriodsAtLineBreaks(result);
             result = WhitespaceRun.Replace(result, " ");
+            result = SpaceBeforeAComma.Replace(result, string.Empty);
             return result.Trim();
         }
 
