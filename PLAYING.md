@@ -216,8 +216,8 @@ mod's that you can change. This manual names every key as it is at first.
 - **After the mod's rows** come the game's own keys, as its own options list them for the
   keyboard, under its headings: "Action, the game's keys", then the campaign map's and
   the others. A row says the game's name for the action and its key, as the game's
-  options say them: "Drop Weapon: G". **Period** reads the game's explanation, and the
-  default: "The default is G."
+  options say them: "Drop Weapon: G". Every answer about a row says a key the same way.
+  **Period** reads the game's explanation, and the default: "The default is G."
 - **Enter or Space** waits for the new key, as on a row of the mod's. **A key nobody has**
   holds at once: "Drop Weapon: V."
 - **The game keeps it** in its own key file, as its own options do. They show it too, and
@@ -238,7 +238,7 @@ mod's that you can change. This manual names every key as it is at first.
   of Ctrl, a key of the mod's with Ctrl on the same key is named too: "M is Turn to the
   path's in a scene. Ctrl plus M is Path beacon's in a scene. Enter gives M to Drop
   Weapon, and Turn to the path and Path beacon then have no key. Escape cancels."
-- **A key that stays the mod's** refuses it: "Up stays the key of Tilt up, in a scene."
+- **A key that stays the mod's** refuses it: "Up Arrow stays the key of Tilt up, in a scene."
   F11 too: "F11 cannot be chosen: Ctrl plus F11 stays the key of The mod's options,
   anywhere."
 - **Backspace** gives a row of the game's its keyboard default again, with the same

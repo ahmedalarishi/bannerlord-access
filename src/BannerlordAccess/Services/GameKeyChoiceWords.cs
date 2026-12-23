@@ -64,9 +64,11 @@ namespace BannerlordAccess.Services
         /// <param name="partner">The game's name of the key of the same group that has it now; none for none.</param>
         /// <param name="partnersNext">What the swapped key has then, as it is said.</param>
         /// <param name="losing">The mod's keys that lose theirs.</param>
+        /// <param name="said">A key of the mod's as it is said here: by the game's word for it, as the row says it.</param>
         /// <param name="setOff">What a Shift or a Ctrl alone would set off, each said by <see cref="SetOff"/>.</param>
         internal static string Question(
-            string key, string name, bool back, string? partner, string partnersNext, IReadOnlyList<GameKeyLoss> losing, IReadOnlyList<string> setOff)
+            string key, string name, bool back, string? partner, string partnersNext, IReadOnlyList<GameKeyLoss> losing, Func<KeyChord, string> said,
+            IReadOnlyList<string> setOff)
         {
             var whose = new List<string>();
             var then = new List<string>();
@@ -78,7 +80,7 @@ namespace BannerlordAccess.Services
 
             foreach (GameKeyLoss loss in losing)
             {
-                whose.Add($"{KeyChoiceWords.Capitalized(loss.Chord.Spoken)} is {loss.Slot.Action.Name}'s {KeyChoiceWords.Lower(loss.Slot.Heading)}.");
+                whose.Add($"{KeyChoiceWords.Capitalized(said(loss.Chord))} is {loss.Slot.Action.Name}'s {KeyChoiceWords.Lower(loss.Slot.Heading)}.");
             }
 
             if (losing.Count > 0)

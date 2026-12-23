@@ -424,7 +424,7 @@ namespace BannerlordAccess.Narration
                 Stop();
                 return verdict.Refusal == GameKeyRefusal.HeldWith
                     ? GameKeyChoiceWords.HeldWith(verdict.Chord.SpokenAs(key))
-                    : GameKeyChoiceWords.Fixed(key, verdict.FixedBy!.Chord.Spoken, verdict.FixedBy.Action);
+                    : GameKeyChoiceWords.Fixed(key, SaidAsTheRow(verdict.FixedBy!.Chord), verdict.FixedBy.Action);
             }
 
             if (verdict.ChangesNothing)
@@ -441,10 +441,14 @@ namespace BannerlordAccess.Narration
             string? partner = verdict.Partner is GameKeyOption other ? _gameKeyName(other.Id) : null;
             return Ask(
                 option.Id + "=" + verdict.Chord,
-                GameKeyChoiceWords.Question(key, _gameKeyName(option.Id), verdict.PutsBack, partner, KeyName(verdict.Before), verdict.Losing, SetOff(verdict)),
+                GameKeyChoiceWords.Question(
+                    key, _gameKeyName(option.Id), verdict.PutsBack, partner, KeyName(verdict.Before), verdict.Losing, SaidAsTheRow, SetOff(verdict)),
                 () => HoldTheGames(verdict),
                 () => GameKeyChoiceWords.Cancelled(RowOf(option)));
         }
+
+        /// <summary>A key of the mod's in an answer about one of the game's: by the game's word for the key, so that the answer says it as the row does.</summary>
+        private string SaidAsTheRow(KeyChord chord) => chord.SpokenAs(KeyName(chord.Key));
 
         /// <summary>What the question says of each key of the game's that a Shift or a Ctrl alone would set off, in the verdict's order.</summary>
         private string[] SetOff(GameKeyChoiceVerdict verdict) =>

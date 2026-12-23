@@ -43,7 +43,7 @@ namespace BannerlordAccess.Tests.Narration
             _game.KeyTexts[Key.E] = "E";
             _game.KeyTexts[Key.V] = "V";
             _game.KeyTexts[Key.M] = "M";
-            _game.KeyTexts[Key.Up] = "Up";
+            _game.KeyTexts[Key.Up] = "Up Arrow";
             _game.KeyTexts[Key.Space] = "Space";
             _game.KeyTexts[Backslash] = "\\";
             _game.KeyTexts[Key.LeftShift] = "Left Shift";
@@ -196,14 +196,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(", which Scene.TurnToPath and Scene.ToggleBeacon lost.", Logged);
         }
 
+        /// <summary>The key is said by the game's word for it, as the row says it, and not by the mod's beside it (round 164).</summary>
         [Fact]
         public void AFixedKeyOfTheMods_RefusesIt()
         {
             Activate("Drop Weapon");
 
-            Assert.Equal("Up stays the key of Tilt up, in a scene.", Pressed(Key.Up));
+            Assert.Equal("Up Arrow stays the key of Tilt up, in a scene.", Pressed(Key.Up));
             Assert.Empty(_options.Changes);
             Assert.False(_modes.IsChoosingAKey);
+        }
+
+        /// <summary>Round 164: where the game says "comma" for the key at M's place, as on a French keyboard, the whole question does.</summary>
+        [Fact]
+        public void KeysOfTheModsThatWouldMeetIt_AreSaidByTheGamesWordForTheKey()
+        {
+            _game.KeyTexts[Key.M] = ",";
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "Comma is Turn to the path's in a scene. Ctrl plus comma is Path beacon's in a scene. "
+                + "Enter gives comma to Drop Weapon, and Turn to the path and Path beacon then have no key. Escape cancels.",
+                Pressed(Key.M));
+        }
+
+        /// <summary>Round 164: the mod's keys can meet the swapped key instead of the chosen one, and then they are said with that one.</summary>
+        [Fact]
+        public void KeysOfTheModsThatWouldMeetTheSwappedKey_AreSaidWithThatKey()
+        {
+            _game.KeyTexts[Key.M] = ",";
+            _game.Keys[GameKeyId.DropWeapon] = Key.M;
+            Activate("Drop Weapon");
+
+            Assert.Equal(
+                "E is Kick's. Comma is Turn to the path's in a scene. Ctrl plus comma is Path beacon's in a scene. "
+                + "Enter gives E to Drop Weapon, and Kick then has comma and Turn to the path and Path beacon then have no key. Escape cancels.",
+                Pressed(Key.E));
         }
 
         [Fact]
