@@ -124,6 +124,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string DescriptionText { get; }
 
+        /// <summary>The name is red: the person or the party is of a faction at war with the player's. No notable is ever, and no portrait of a place (v1.5.7).</summary>
+        public bool IsEnemy { get; set; }
+
+        /// <summary>The name is green: of the player's own faction.</summary>
+        public bool IsAlly { get; set; }
+
         /// <summary>A picture on the portrait, of a person and of a party, except in the army's panel.</summary>
         public bool HasBloodFeud { get; set; }
 

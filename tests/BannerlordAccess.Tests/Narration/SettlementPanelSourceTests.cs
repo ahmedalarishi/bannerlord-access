@@ -1001,6 +1001,33 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 165, the owner's answer to Q119. The color of a name tells who is at war with the
+        /// player (GameMenuPartyItem.xml, v1.5.7), and nothing else on the portrait does. The word is the
+        /// map's, right behind the name. The green of the player's own faction is not said.
+        /// </summary>
+        [Fact]
+        public void An_enemy_is_hostile_right_behind_the_name()
+        {
+            (FakePanel panel, _) = Town();
+            panel.CharacterList.Add(new FakePortrait(panel, "Caladog", "King of the Battanians") { IsEnemy = true });
+            panel.CharacterList.Add(new FakePortrait(panel, "Ergeon", "Noble in Pravend") { IsEnemy = true, IsCharacterInPrison = true, HasBloodFeud = true });
+            panel.CharacterList.Add(new FakePortrait(panel, "Calatild", "Noble in Pravend") { IsAlly = true });
+            panel.PartyList.Add(new FakePortrait(panel, "Caladog's Party", PartyDescription) { PartySizeLbl = "120", IsEnemy = true });
+            panel.PartyList.Add(new FakePortrait(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84", IsAlly = true });
+            string[] rows = Spoken(KnownScreens.CreateSettlementPeopleSource(panel, Log)!);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Caladog, hostile, King of the Battanians",
+                    "Ergeon, hostile, Prisoner, Has Blood Feud, Noble in Pravend",
+                    "Calatild, Noble in Pravend",
+                },
+                rows.Skip(11).Take(3));
+            Assert.Equal(new[] { "Caladog's Party, hostile, 120", "Derthert's Party, 84" }, rows.Skip(16));
+        }
+
+        /// <summary>
         /// The mouse over a portrait shows the person's tooltip or the party's, with the switches the
         /// game hands over there (GameMenuPartyItemVM.ExecuteOpenTooltip, read from the game's
         /// code, v1.5.7): a person's quests with them, and a party's numbers also where the map

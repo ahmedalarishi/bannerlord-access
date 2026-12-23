@@ -273,7 +273,7 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Round 164: the portraits are the settlement panel's own (GameMenuPartyItem.xml, v1.5.7),
-        /// with the picture of a feud on them, and the mouse shows the party's tooltip over each. A
+        /// with the picture of a feud and an enemy's red name, and the mouse shows the party's tooltip over each. A
         /// besieged place stands among the parties, and has its own.
         /// </summary>
         [Fact]
@@ -281,10 +281,11 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeEncounter siege = Siege();
             ((FakePortrait)siege.AttackerPartyList[1]).HasBloodFeud = true;
+            ((FakePortrait)siege.AttackerPartyList[1]).IsEnemy = true;
             siege.DefenderPartyList.Insert(0, new FakePortrait(null, "Vostrum", string.Empty) { Settlement = "The town Vostrum" });
             ScreenInPlay play = Play(siege);
 
-            Assert.Equal(new[] { "Derthert's Party, Has Blood Feud, 4314, 6 of 14" }, StandOn(play, 5));
+            Assert.Equal(new[] { "Derthert's Party, hostile, Has Blood Feud, 4314, 6 of 14" }, StandOn(play, 5));
             Assert.Equal(new[] { "The men of Derthert's Party (True, False)" }, play.SaidAt(Key.Period));
             Assert.Equal(new[] { "Vostrum, 12 of 14" }, StandOn(play, 11));
             Assert.Equal(new[] { "The town Vostrum ()" }, play.SaidAt(Key.Period));

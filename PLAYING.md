@@ -1376,9 +1376,11 @@ sighted players see on their portrait), "your quest giver" someone whose quest y
 are already on, and "part of your quest" someone one of your quests points at. For
 example: "Ector, Merchant in Pravend, quest available: Army of Poachers".
 
-Two more pictures on a portrait are said right behind the name, in the game's words.
-"Prisoner" is on somebody who is held prisoner there. "Has Blood Feud" is on a person or
-a party whose clan has a blood feud with yours.
+Three more things that a portrait shows without a word are said right behind the name.
+"Hostile" is the red of a name: the person or the party is at war with you, as in "Caladog's
+Party, hostile, 120". Beside a menu you hear it in a settlement and as parties meet. "Prisoner"
+is on somebody who is held prisoner there. "Has Blood Feud" is on a person or a party whose
+clan has a blood feud with yours.
 
 Period on a portrait reads what the mouse shows over it. Of a person that is their clan,
 what they own, how they stand to you, their home, where they are, and their quests with

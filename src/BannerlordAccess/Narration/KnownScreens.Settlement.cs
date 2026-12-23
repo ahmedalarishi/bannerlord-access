@@ -121,8 +121,9 @@ namespace BannerlordAccess.Narration
             return Behind("Character.HeroObject") is object person ? tooltips.Over(person, true) : null;
         }
 
-        /// <summary>The pictures on a portrait of the panels beside a menu, in words; those of its quests are read apart.</summary>
+        /// <summary>The color of the name and the pictures on a portrait of the panels beside a menu, in words; those of its quests are read apart.</summary>
         private static IEnumerable<string> PicturesOn(object portrait, Services.LogService log) => Services.PortraitWords.Marks(
+            isHostile: ReflectionAccess.ReadProperty<bool>(portrait, "IsEnemy", log),
             isPrisoner: ReflectionAccess.ReadProperty<bool>(portrait, "IsCharacterInPrison", log),
             hasBloodFeud: ReflectionAccess.ReadProperty<bool>(portrait, "HasBloodFeud", log));
 

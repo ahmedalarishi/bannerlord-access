@@ -11,8 +11,8 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class MapPlateComposer
     {
-        /// <summary>The red of a plate, a party's and a settlement's alike.</summary>
-        private const string AtWarWithYou = "hostile";
+        /// <summary>The red of a plate, a party's and a settlement's alike, and of a name on a portrait beside a menu (<see cref="PortraitWords"/>).</summary>
+        internal const string AtWarWithYou = "hostile";
 
         /// <summary>
         /// "hostile, 12 troops". The plate's color tells an enemy, and its number counts who is fit
