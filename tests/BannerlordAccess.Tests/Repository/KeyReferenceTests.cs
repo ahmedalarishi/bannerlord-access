@@ -77,11 +77,12 @@ namespace BannerlordAccess.Tests.Repository
         /// The key tables ask for a screen's summary and for its main row on every screen. The
         /// catalog has F1 as a key of every screen, and the manual names the screens that give
         /// it something to read: the smithy, character creation with its panel of the choices
-        /// (round 150), a child's education with a panel like it, and an offer of marriage with
-        /// its two people (round 160). Shift plus Enter is the smithy's in both, because the
-        /// smithy's screens alone have a main row. A summary or a main row on a screen of another
-        /// family makes the key a key of that screen too, which the manual does not say, and a
-        /// screen named without one leaves the key nothing to do there. Either fails here.
+        /// (round 150), a child's education with a panel like it, an offer of marriage with its
+        /// two people (round 160), and the party screen with what the changes do (round 164).
+        /// Shift plus Enter is the smithy's in both, because the smithy's screens alone have a
+        /// main row. A summary or a main row on a screen of another family makes the key a key of
+        /// that screen too, which the manual does not say, and a screen named without one leaves
+        /// the key nothing to do there. Either fails here.
         /// </summary>
         [Fact]
         public void Only_the_screens_the_manual_names_give_a_summary_and_the_smithy_alone_a_main_row()
@@ -94,7 +95,7 @@ namespace BannerlordAccess.Tests.Repository
                 new[]
                 {
                     NarrationFolder + "KnownScreens.CharacterCreation.cs", NarrationFolder + "KnownScreens.Dynasty.cs",
-                    NarrationFolder + "KnownScreens.Education.cs", smithys[0],
+                    NarrationFolder + "KnownScreens.Education.cs", NarrationFolder + "KnownScreens.Party.cs", smithys[0],
                 },
                 KeyReference.FilesWithASummary(sources));
             Assert.Equal(new[] { smithys[1], smithys[2] }, KeyReference.FilesWithAMainRow(sources));

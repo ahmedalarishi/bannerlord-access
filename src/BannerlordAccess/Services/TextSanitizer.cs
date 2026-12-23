@@ -21,13 +21,15 @@ namespace BannerlordAccess.Services
         // coin beside an amount, its GOLD_ICON (round 152), and beside influence its own picture,
         // INFLUENCE_ICON (round 158), both the owner's answers. The mod says the game's own word
         // there, in the game's language: its str_gold, and its name for influence on the map bar,
-        // read from the game's code, v1.5.7.
+        // read from the game's code, v1.5.7. Morale has a picture on the party screen alone, its
+        // MORALE_ICON, and the word is str_morale (round 164).
         private static readonly PictureOfAWord[] PicturesOfAWord =
         {
             new PictureOfAWord("Coin@2x", new GameText("hYgmzZJX", "Denars"), IsSaidRightAfter),
             new PictureOfAWord(
                 "Influence@2x", new GameText("RVPidk5a", "Influence"),
                 (text, picture, word) => IsSaidRightAfter(text, picture, word) || NamesItsNumberBefore(text, picture, word)),
+            new PictureOfAWord("Morale@2x", new GameText("UjL7jVYF", "Morale"), IsSaidRightAfter),
         };
 
         private static readonly Regex CamelBoundary = new Regex("(?<=[a-z0-9])(?=[A-Z])", RegexOptions.Compiled);

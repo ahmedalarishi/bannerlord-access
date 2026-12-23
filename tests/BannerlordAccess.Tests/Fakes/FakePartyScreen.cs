@@ -50,6 +50,31 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The screen's own two popups, for upgrading and for recruiting prisoners, close on Enter themselves.</summary>
         public bool IsAnyPopUpOpen { get; set; }
 
+        // ---- what the screen shows beside its lists ----
+
+        /// <summary>What the changes do to the party's morale, a sentence of the game's with a picture for the word; empty while they do nothing.</summary>
+        public string MoraleChangeText { get; set; } = string.Empty;
+
+        public string GoldChangeText { get; set; } = string.Empty;
+
+        public string HorseChangeText { get; set; } = string.Empty;
+
+        /// <summary>Which horses the upgrades use, over the line that counts them.</summary>
+        public FakeBasicTooltip UsedHorsesHint { get; set; } = new FakeBasicTooltip();
+
+        public string InfluenceChangeText { get; set; } = string.Empty;
+
+        /// <summary>The bar of a mission that wants troops; an alley of yours has it too.</summary>
+        public bool ShowQuestProgress { get; set; }
+
+        public int QuestProgressCurrentCount { get; set; }
+
+        public int QuestProgressRequiredCount { get; set; }
+
+        public FakePartyComposition OtherPartyComposition { get; } = new FakePartyComposition();
+
+        public FakePartyComposition MainPartyComposition { get; } = new FakePartyComposition();
+
         /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
         [OnlyInTheFake]
         public int AtOnce { get; set; } = 1;
@@ -289,6 +314,27 @@ namespace BannerlordAccess.Tests.Fakes
             list.Add(hero);
             return hero;
         }
+    }
+
+    /// <summary>The four pictures under a side's name with their numbers, each named by its tooltip alone (PartyComposition.xml, v1.5.7).</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyCompositionVM")]
+    internal sealed class FakePartyComposition
+    {
+        public int InfantryCount { get; set; }
+
+        public int RangedCount { get; set; }
+
+        public int CavalryCount { get; set; }
+
+        public int HorseArcherCount { get; set; }
+
+        public FakeHint InfantryHint { get; } = new FakeHint("Infantry");
+
+        public FakeHint RangedHint { get; } = new FakeHint("Archers");
+
+        public FakeHint CavalryHint { get; } = new FakeHint("Cavalry");
+
+        public FakeHint HorseArcherHint { get; } = new FakeHint("Mounted Archers");
     }
 
     /// <summary>The room in each list; none said where it is zero. And whose the other side is.</summary>

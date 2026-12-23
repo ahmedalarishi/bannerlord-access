@@ -42,6 +42,8 @@ namespace BannerlordAccess.Narration
                     CustomListSource = CreatePartyRosterSource,
                     ItemEncyclopediaLink = ScreenRows.ReadPage,
                     ItemInspect = ScreenRows.ReadDetails,
+                    // F1: what the changes do, and how many of each kind of troop there are (round 164).
+                    ScreenSummary = (viewModel, log) => new PartyList(viewModel, log).Summary(),
                     SuppressEnterActivation = true,
                     CtrlSpaceMovesTheStack = true,
                     BulkMoves = PartyList.BulkMoves,

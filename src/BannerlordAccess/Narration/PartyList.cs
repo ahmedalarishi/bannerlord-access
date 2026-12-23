@@ -32,17 +32,31 @@ namespace BannerlordAccess.Narration
         /// The rosters in the order they are read: the mod's name for each; on the other side,
         /// whose own name goes first (<see cref="NameOf"/>), the screen's word for its kind; the
         /// game's list, the flag that the screen shows its kind now, and how many it has room
-        /// for, zero where the game sets no limit. The game fills all four in every mode. Where
+        /// for, zero where the game sets no limit; and of the troops, how many are of which kind.
+        /// The game fills all four in every mode. Where
         /// only troops are handled, as when a garrison gets some, the screen hides the prisoners
         /// with their headings, and where only prisoners are, the troops
         /// (PartyVM.InitializeTroopLists and the PartyScreen prefab, v1.5.7).
         /// </summary>
-        private static readonly (string Name, string? Kind, string Property, string Shown, string Limit)[] Rosters =
+        private static readonly (string Name, string? Kind, string Property, string Shown, string Limit, string? Composition)[] Rosters =
         {
-            ("Their troops", "TroopsLabel", "OtherPartyTroops", MembersShown, "PartyScreenLogic.LeftPartyMembersSizeLimit"),
-            ("Their prisoners", "PrisonersLabel", "OtherPartyPrisoners", PrisonersShown, "PartyScreenLogic.LeftPartyPrisonersSizeLimit"),
-            ("Your troops", null, "MainPartyTroops", MembersShown, "PartyScreenLogic.RightPartyMembersSizeLimit"),
-            ("Your prisoners", null, "MainPartyPrisoners", PrisonersShown, "PartyScreenLogic.RightPartyPrisonersSizeLimit"),
+            ("Their troops", "TroopsLabel", "OtherPartyTroops", MembersShown,
+                "PartyScreenLogic.LeftPartyMembersSizeLimit", "OtherPartyComposition"),
+            ("Their prisoners", "PrisonersLabel", "OtherPartyPrisoners", PrisonersShown,
+                "PartyScreenLogic.LeftPartyPrisonersSizeLimit", null),
+            ("Your troops", null, "MainPartyTroops", MembersShown,
+                "PartyScreenLogic.RightPartyMembersSizeLimit", "MainPartyComposition"),
+            ("Your prisoners", null, "MainPartyPrisoners", PrisonersShown,
+                "PartyScreenLogic.RightPartyPrisonersSizeLimit", null),
+        };
+
+        /// <summary>The four pictures under a side's name: the number beside each, and the tooltip that names it (PartyComposition.xml, v1.5.7).</summary>
+        private static readonly (string Count, string Name)[] KindsOfTroops =
+        {
+            ("InfantryCount", "InfantryHint.HintText"),
+            ("RangedCount", "RangedHint.HintText"),
+            ("CavalryCount", "CavalryHint.HintText"),
+            ("HorseArcherCount", "HorseArcherHint.HintText"),
         };
 
         /// <summary>The screen's four buttons that move everybody, which Q, E, A and D press too.</summary>
@@ -75,7 +89,7 @@ namespace BannerlordAccess.Narration
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow>();
-            foreach ((string name, string? kind, string property, string shown, string limit) in Rosters)
+            foreach ((string name, string? kind, string property, string shown, string limit, _) in Rosters)
             {
                 if (Is(_viewModel, shown))
                 {
@@ -101,6 +115,42 @@ namespace BannerlordAccess.Narration
         }
 
         private string NameOverTheOtherSide() => Text(_viewModel, "OtherPartyNameLbl");
+
+        /// <summary>
+        /// F1 (round 164): what the screen shows beside its lists. First what the changes do once
+        /// they are confirmed, by the game's own sentences in the screen's order, each of them there
+        /// only while it has something to say, and with the tooltip that names the horses. Then the
+        /// bar of a mission that wants troops, which an alley of yours has too: it counts the healthy
+        /// ones, and has no words. Then how many of each kind a side has, a kind with none left out
+        /// (PartyVM and PartyScreen.xml, read from the game's code, v1.5.7).
+        /// </summary>
+        internal string Summary()
+        {
+            string horses = Text(_viewModel, "HorseChangeText");
+            var parts = new List<string?>
+            {
+                Text(_viewModel, "MoraleChangeText"),
+                Text(_viewModel, "GoldChangeText"),
+                horses,
+                horses.Length > 0 ? Tooltip(_viewModel, "UsedHorsesHint") : null,
+                Text(_viewModel, "InfluenceChangeText"),
+                Is(_viewModel, "ShowQuestProgress")
+                    ? $"Progress bar: {Number(_viewModel, "QuestProgressCurrentCount")} of {Number(_viewModel, "QuestProgressRequiredCount")}"
+                    : null,
+            };
+            parts.AddRange(Rosters.Where(roster => roster.Composition != null)
+                .Select(roster => Kinds(NameOf(roster.Name, roster.Kind), Read(_viewModel, roster.Composition!))));
+            return Said(parts.ToArray());
+        }
+
+        /// <summary>"Your troops: Infantry 20, Archers 12"; null for a side without troops.</summary>
+        private string? Kinds(string side, object? composition)
+        {
+            string kinds = Listed(KindsOfTroops
+                .Select(kind => Number(composition, kind.Count) is int count && count > 0 ? $"{Text(composition, kind.Name)} {count}" : null)
+                .ToArray());
+            return kinds.Length > 0 ? LabelValue.Join(side, kinds) : null;
+        }
 
         /// <summary>
         /// What a roster is called. The other side's go by the name that the screen writes over

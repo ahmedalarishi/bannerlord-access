@@ -1876,6 +1876,13 @@ Careful with E on the screen that you open with P. The other side there, "Dismis
 troops you let go. E sends your whole party away: "All troops given. Yours: 1." Enter then
 lets them go for good, without asking. Q takes them back, and Escape cancels everything.
 
+F1 says what the screen shows beside the lists. First what your changes will do, as soon as
+they do something: "You will pay 120 Denars. You will use 2 horses for upgrades. Sumpter
+Horse: 1. Steppe Horse: 1. Total: 2." Morale and influence are told the same way. Then how
+many of each kind of troop both sides have: "Your troops: Infantry 20, Archers 12, Cavalry
+5." When you choose troops for a mission, or for an alley of yours, a bar counts the healthy
+ones: "Progress bar: 3 of 11."
+
 U upgrades or recruits, as described below. The game's modifiers count for it too: U
 takes one, Shift plus U up to five, and Ctrl plus U all that are ready.
 
@@ -2685,8 +2692,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
   the per-argument chances and the last verdict are.
 - The clan screen's remaining extras: renaming the clan and the banner button, the
   party troop lists behind each troop type, and sorting the lists.
-- On the party screen: what your changes do to your gold, morale, influence and horses,
-  and the two popups that list everybody you can upgrade or recruit.
+- On the party screen: the two popups that list everybody you can upgrade or recruit, and
+  sorting the lists.
 - On the party screen and in a trade: the padlock that keeps a troop or an item back
   from the game's keys for everything. In the smithy you can lock a weapon.
 - Spectator controls after falling in battle.
@@ -2728,7 +2735,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings.
+- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings, on the party screen what your changes do and how many of each kind of troop there are.
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.

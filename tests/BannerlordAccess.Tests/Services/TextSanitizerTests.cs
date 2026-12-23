@@ -258,6 +258,19 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(said, TextSanitizer.Sanitize(text));
         }
 
+        /// <summary>
+        /// The picture of morale, which the party screen has in what its changes do (round 164):
+        /// the game's own word for it, its str_morale. Both forms are the game's, read from its
+        /// text file, v1.5.7.
+        /// </summary>
+        [Theory]
+        [InlineData("You will lose 3<img src=\"General\\Icons\\Morale@2x\" extend=\"4\">", "You will lose 3 Morale")]
+        [InlineData("-0.5<img src=\"General\\Icons\\Morale@2x\" extend=\"4\">", "-0.5 Morale")]
+        public void ThePictureOfMorale_IsTheGamesWordForIt(string text, string said)
+        {
+            Assert.Equal(said, TextSanitizer.Sanitize(text));
+        }
+
         /// <summary>Two of the game's sentences name influence before the number: the word is not said twice.</summary>
         [Theory]
         [InlineData("You don't have enough influence for this solution. (30" + Influence + ")", "You don't have enough influence for this solution. (30)")]
@@ -291,7 +304,7 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void AnotherPictureOfTheGames_StillSaysNothing()
         {
-            Assert.Equal("40", TextSanitizer.Sanitize("40<img src=\"General\\Icons\\Morale@2x\" extend=\"7\">"));
+            Assert.Equal("40", TextSanitizer.Sanitize("40<img src=\"General\\Icons\\issue_target_icon\" extend=\"4\">"));
         }
     }
 }
