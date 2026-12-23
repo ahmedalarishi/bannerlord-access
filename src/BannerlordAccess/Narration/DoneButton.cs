@@ -19,8 +19,8 @@ namespace BannerlordAccess.Narration
         /// <summary>A flag that is up while one of the game's popups lies over the screen: Enter is then the popup's.</summary>
         public string? CoveredProperty { get; set; }
 
-        /// <summary>The button's tooltip, which holds the reason while it is grey.</summary>
-        public string HintProperty { get; set; } = "DoneHint";
+        /// <summary>The button's tooltip, which holds the reason while it is grey; null for a button that has none (round 164).</summary>
+        public string? HintProperty { get; set; } = "DoneHint";
 
         /// <summary>
         /// A text of the screen's own that says what to do first, where the button has no tooltip
@@ -29,11 +29,18 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? ReasonProperty { get; set; }
 
+        /// <summary>
+        /// The mod's own words for what to do first, where the game gives no reason anywhere and a
+        /// row of the screen's says them (round 164): the troop transfer of a battle. They follow
+        /// the button's text.
+        /// </summary>
+        public string? OwnReason { get; set; }
+
         /// <summary>The button's text.</summary>
         public string TextProperty { get; set; } = "DoneText";
 
-        /// <summary>Where the reason is read.</summary>
-        internal string ReasonPath => ReasonProperty ?? HintProperty + ".HintText";
+        /// <summary>Where the game's reason is read; null for a button it gives none for.</summary>
+        internal string? ReasonPath => ReasonProperty ?? (HintProperty == null ? null : HintProperty + ".HintText");
 
         /// <summary>
         /// What Enter has to say now: the game's reason, or, where the game gives none, the
@@ -47,7 +54,7 @@ namespace BannerlordAccess.Narration
             }
 
             return Reason(viewModel, log)
-                ?? $"{ReflectionAccess.ReadPropertyAsText(viewModel, TextProperty, log)}, {RowWords.Disabled(null)}";
+                ?? $"{ReflectionAccess.ReadPropertyAsText(viewModel, TextProperty, log)}, {RowWords.Disabled(OwnReason)}";
         }
 
         /// <summary>A screen's opening words, with the game's reason behind them while its Enter would do nothing.</summary>

@@ -279,6 +279,7 @@ mod's that you can change. This manual names every key as it is at first.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
+  Where the game gives no reason, you hear the button and that it is disabled, such as "Confirm, disabled" in a barter.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, nor behind a row that is only there to be heard, and Space says so there: "No action here."
 - Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Moved one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
@@ -1185,6 +1186,8 @@ colour and nothing extra is spoken.
 Important: Enter completes the trade and keeps everything; Escape cancels and reverts
 it all. The opening announcement tells you the merchant's name and your gold. Looting
 and your town stash use the same screen without money, and Enter simply confirms.
+A warehouse of yours has a limit. While more lies in it, Enter does nothing, and says what
+the screen shows: "Warehouse Capacity Exceeded".
 
 Three control rows sit at the very top of the list:
 
@@ -1427,9 +1430,10 @@ box. Space then offers the amount. Where the gold is on the table already, the o
 changes at once.
 
 On every other row Enter proposes the deal. The game lets you do that only once the other
-side would accept; while the appeal is below 100 percent, Enter does nothing. Escape calls
-the whole thing off, on the map and in a scene. The game's own reset of the table has no
-key on the keyboard: Space takes each thing back off the table.
+side would accept. Until then its button is grey, and Enter says that and does nothing:
+"Confirm, disabled". Escape calls the whole thing off, on the map and in a scene. The
+game's own reset of the table has no key on the keyboard: Space takes each thing back off
+the table.
 
 ## The smithy
 
@@ -1799,6 +1803,8 @@ options or on the mod's Controls tab, is named as you set it.
   troops go: one at a time, ten with Shift, all or one with Ctrl. Down to a formation
   and Space chooses where they go; a formation the troops come from cannot be chosen.
   Enter confirms, Escape cancels, and the last two rows are the same two buttons.
+  Where no formation is chosen, Enter says so: "Accept, disabled: Choose a formation to
+  send them to first".
 
 In missions without an order interface (the training field, town visits), the function
 keys announce "No battle orders here."
@@ -2111,7 +2117,8 @@ What each category holds:
   Hertogea". The action row proposes annexing the fief, or offers to give a fief
   away when you own it and rule the kingdom, with the game's reason when it is
   unavailable. Giving a fief opens a popup listing your clans; browsing selects
-  the receiver, Enter gives it, Escape cancels.
+  the receiver, Enter gives it, Escape cancels. Where the kingdom has nobody to give
+  one to, the popup is empty, and Enter says "Gift, disabled".
 - Policies: the active policies, then the others. Each is read by its name and its
   place, then what it is, for example "Serfdom, 5 of 13. Tenants are forbidden from
   leaving the lands of their lords without notice." The screen's row shows the name

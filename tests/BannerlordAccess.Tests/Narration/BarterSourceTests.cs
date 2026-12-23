@@ -146,6 +146,11 @@ namespace BannerlordAccess.Tests.Narration
 
             public int ResultBarOtherPercentage { get; set; } = 40;
 
+            /// <summary>The button that proposes the deal, by the game's word for it.</summary>
+            public string OfferLbl { get; set; } = "Confirm";
+
+            public bool IsOfferDisabled { get; set; }
+
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
             public List<FakeBarterItem> RightGoldList { get; } = new List<FakeBarterItem>();
@@ -500,6 +505,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { "Denars, 1 of 1500 to offer", "Denars, 1 of 9550 to offer, offered", "Denars, 1 of 9550 to offer, offered" },
                 gold);
+        }
+
+        /// <summary>
+        /// Round 164: the game's button is grey until the other side would accept, and its Enter
+        /// does nothing then (both barter views and BarterVM.SendOffer, read from the game's code,
+        /// v1.5.7). Nobody said so. On gold Enter is the mod's, and asks for the amount all the same.
+        /// </summary>
+        [Fact]
+        public void WhileTheyWouldNotAccept_EnterSaysThatTheButtonIsGrey()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.IsOfferDisabled = true;
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+
+            foreach (string row in Rows(Table(barter)))
+            {
+                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
+
+                string[] said = play.SaidAtEnter();
+
+                Assert.Equal(row.StartsWith("Denars", StringComparison.Ordinal) ? Array.Empty<string>() : new[] { "Confirm, disabled" }, said);
+            }
+
+            Assert.Equal("Denars, 1 of 1500 to offer", Assert.Single(_dialog.AskedTitles));
         }
 
         /// <summary>The number typed is set as the slider sets it, and the row says the amount that was set. An empty box leaves it as it was.</summary>

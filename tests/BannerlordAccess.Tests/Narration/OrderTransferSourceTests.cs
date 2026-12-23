@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -227,6 +228,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Choose a formation", source.DisabledReasonAt!(4));
         }
 
+        /// <summary>
+        /// Round 164: a formation's own key works while the popup is up. It can choose the very
+        /// formation that the troops were to go to, and then none is left to send them to. The
+        /// game's Enter does nothing then (MissionOrderTroopControllerVM.OnSelectFormation and
+        /// GauntletOrderUIHandler, read from the game's code, v1.5.7). It says what the row of the
+        /// same button says.
+        /// </summary>
+        [Fact]
+        public void WithNoFormationChosen_EnterSaysWhatTheAcceptRowSays()
+        {
+            var play = new ScreenInPlay(Popup(), _panel, Log);
+            Assert.Empty(play.SaidAtEnter());
+
+            _panel.TroopController.IsTransferValid = false;
+
+            Assert.Equal(new[] { "Accept, disabled: Choose a formation to send them to first" }, play.SaidAtEnter());
+            play.SaidAt(Key.End);
+            Assert.Equal(new[] { "Accept, disabled: Choose a formation to send them to first, 5 of 6" }, play.SaidAt(Key.Up));
+        }
+
         [Fact]
         public void TheCancelRowCancels()
         {
@@ -250,10 +271,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheScreenIsRegisteredAsTheOrderPanelsSession()
         {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
-
-            ScreenDescriptor orders = registry.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM")!;
+            ScreenDescriptor orders = Orders();
 
             Assert.True(orders.IsOverlay);
             Assert.NotNull(orders.OverlaySession);
@@ -261,5 +279,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Transfer troops", orders.OverlaySession.Value.Descriptor.ScreenName);
             Assert.Contains("TroopController", orders.ChildViewModelProperties!);
         }
+
+        private static ScreenDescriptor Orders()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM")!;
+        }
+
+        private static ScreenDescriptor Popup() => Orders().OverlaySession!.Value.Descriptor;
     }
 }

@@ -55,6 +55,10 @@ namespace BannerlordAccess.Narration
                     ItemEncyclopediaLinkProperty = "ActiveLink",
                     StackPriority = 20,
                     SuppressEnterActivation = true,
+                    // Grey until the other side would accept, and without a tooltip
+                    // (BarterVM.SendOffer and BarterScreen.xml, read from the game's code, v1.5.7;
+                    // round 164).
+                    DoneButton = new DoneButton { DisabledProperty = "IsOfferDisabled", TextProperty = "OfferLbl", HintProperty = null },
                     KeepsEscapeFromTheScene = true,
                     AdjustMagnitudes = true,
                 });
@@ -166,6 +170,14 @@ namespace BannerlordAccess.Narration
                         return "Move it to your side first, then equip it from your items.";
                     },
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
+                    // Grey while a warehouse of yours holds more than it has room for. The button
+                    // has no reason of its own; the screen writes one over it
+                    // (InventoryLogic.CanPlayerCompleteTransaction and Inventory.xml, read from the
+                    // game's code, v1.5.7; round 164).
+                    DoneButton = new DoneButton
+                    {
+                        DisabledProperty = "IsDoneDisabled", TextProperty = "DoneLbl", ReasonProperty = "OtherSideCapacityExceededText",
+                    },
                     BulkMoves = TradeList.BulkMoves,
                 });
         }

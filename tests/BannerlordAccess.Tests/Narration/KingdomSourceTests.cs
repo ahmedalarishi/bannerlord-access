@@ -1303,6 +1303,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("selected", source.ActivationRefusalAt!(1)); // round 162: Space on it had no answer
         }
 
+        /// <summary>
+        /// Round 164: neither your own clan nor mercenaries can be given a fief. In a kingdom of
+        /// nobody else the popup opens empty, and its button is grey (KingdomGiftFiefPopupVM and
+        /// FactionHelper.CanClanBeGrantedFief, read from the game's code, v1.5.7). Enter says the
+        /// button as it stands.
+        /// </summary>
+        [Fact]
+        public void WithNobodyToGiveTheFiefTo_EnterSaysThatTheButtonIsGrey()
+        {
+            Assert.Equal(new[] { "Gift, disabled" }, new ScreenInPlay(Popup("GiftFief"), _kingdom.GiftFief, Log).SaidAtEnter());
+
+            _kingdom.GiftFief.Add("dey Meroc", 4, 9, 1650).OnSelect();
+            Assert.Empty(new ScreenInPlay(Popup("GiftFief"), _kingdom.GiftFief, Log).SaidAtEnter());
+        }
+
         /// <summary>One press of Right, or of Left, on the tab's selector, and what it says.</summary>
         private static string? Step(ListSource source, int direction) =>
             source.AdjustAt!(Array.FindIndex(Spoken(source), row => row.Contains(", selector, ")), direction);

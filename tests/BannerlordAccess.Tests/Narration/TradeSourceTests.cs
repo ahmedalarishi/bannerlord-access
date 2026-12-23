@@ -202,6 +202,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public string LeftInventoryOwnerName { get; set; } = "Parasemnos";
 
+            public string DoneLbl { get; set; } = "Done";
+
+            public bool IsDoneDisabled { get; set; }
+
+            /// <summary>What the screen writes while the other side holds more than it has room for; none where it has no limit.</summary>
+            public string? OtherSideCapacityExceededText { get; set; }
+
             public int RightInventoryOwnerGold { get; set; } = 1000;
 
             public string CurrentCharacterName { get; set; } = "Polmarc";
@@ -426,6 +433,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Moved 40 Grain." }, play.SaidAt(Key.Space, Key.LeftControl));
 
             Assert.Empty(trade.LeftItemListVM);
+        }
+
+        /// <summary>
+        /// Round 164: a warehouse of yours has a limit, and the game's Done is grey while more lies
+        /// in it. Its Enter does nothing then. The button has no reason of its own, but the screen
+        /// writes one (InventoryLogic.CanPlayerCompleteTransaction, WorkshopsCampaignBehavior and
+        /// Inventory.xml, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void WhileAWarehouseIsTooFull_EnterSaysWhatTheScreenWrites()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Warehouse, withAnotherParty: false);
+            trade.OtherSideCapacityExceededText = "Warehouse Capacity Exceeded";
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+            Assert.Empty(play.SaidAtEnter());
+
+            trade.IsDoneDisabled = true;
+            Assert.Equal(new[] { "Warehouse Capacity Exceeded" }, play.SaidAtEnter());
+
+            trade.OtherSideCapacityExceededText = null;
+            Assert.Equal(new[] { "Done, disabled" }, play.SaidAtEnter());
         }
 
         /// <summary>A thing is put on from your own side. Moving it there buys nothing yet, and on most of these screens nothing is ever bought.</summary>

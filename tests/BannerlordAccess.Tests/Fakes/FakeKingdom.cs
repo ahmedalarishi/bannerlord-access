@@ -1164,6 +1164,10 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string TitleText { get; set; } = "Gift Settlement";
 
+        public string GiftText { get; set; } = "Gift";
+
+        public bool IsAnyClanSelected => CurrentSelectedClan != null;
+
         public List<FakeKingdomClan> Clans { get; } = new List<FakeKingdomClan>();
 
         public FakeKingdomClan? CurrentSelectedClan { get; set; }

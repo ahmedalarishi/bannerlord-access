@@ -1140,6 +1140,9 @@ namespace BannerlordAccess.Narration
                 },
                 ItemFocusMethod = "OnSelect",
                 SuppressEnterActivation = true,
+                // Grey in a kingdom that has nobody to give a fief to, and without a tooltip
+                // (KingdomGiftFiefPopup.xml, read from the game's files, v1.5.7; round 164).
+                DoneButton = new DoneButton { EnabledProperty = "IsAnyClanSelected", TextProperty = "GiftText", HintProperty = null },
             };
         }
 

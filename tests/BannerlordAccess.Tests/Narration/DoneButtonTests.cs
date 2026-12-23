@@ -70,6 +70,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Enter confirms.", done.HintWithReason("Enter confirms.", _screen, Log));
         }
 
+        /// <summary>Round 164: most of the game's buttons have no tooltip at all, and none is looked for then.</summary>
+        [Fact]
+        public void AButtonWithoutATooltip_IsSaidAsItStands()
+        {
+            var done = new DoneButton { EnabledProperty = "IsDoneEnabled", HintProperty = null };
+
+            Assert.Equal("Done, disabled", done.Refusal(_screen, Log));
+            Assert.Equal("Enter confirms.", done.HintWithReason("Enter confirms.", _screen, Log));
+        }
+
+        /// <summary>Round 164: where a row of the screen's says in the mod's words what to do first, Enter says it too, behind the button. The game's own reason goes before it.</summary>
+        [Fact]
+        public void WhereTheGameHasNoReason_TheModsOwnFollowsTheButton()
+        {
+            var done = new DoneButton { EnabledProperty = "IsDoneEnabled", OwnReason = "Choose a formation first" };
+
+            Assert.Equal("You don't have enough money.", done.Refusal(_screen, Log));
+            _screen.DoneHint.HintText = string.Empty;
+            Assert.Equal("Done, disabled: Choose a formation first", done.Refusal(_screen, Log));
+        }
+
         /// <summary>Round 160: a child's education asks for a choice on the screen itself, and its button has no tooltip.</summary>
         [Fact]
         public void AReasonThatStandsOnTheScreen_IsSaidInPlaceOfATooltips()

@@ -208,6 +208,9 @@ namespace BannerlordAccess.Narration
             "Left and Right change how many troops go; with Shift ten at a time, with Ctrl all or one. "
             + "Down to a formation and Space sends them there. Enter confirms, Escape cancels.";
 
+        /// <summary>What the popup's button waits for. The game gives no reason for it, on the screen or in a tooltip (OrderTransferPopup.xml, v1.5.7).</summary>
+        private const string NoTransferTarget = "Choose a formation to send them to first";
+
         /// <summary>
         /// The troop transfer popup of the battle order panel (round 111; movie 'OrderBar',
         /// MissionOrderTroopControllerVM, decompiled and prefab-checked v1.5.7). The game
@@ -280,7 +283,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(new PanelRow(
                     () => ReflectionAccess.ReadProperty<string>(Controller(), "AcceptText", log) ?? "Accept",
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(Controller(), "IsTransferValid", log),
-                    disabledReason: () => "Choose a formation to send them to first",
+                    disabledReason: () => NoTransferTarget,
                     activateForResult: () =>
                     {
                         // What is about to happen, read before the popup closes and empties itself.
@@ -1020,6 +1023,11 @@ namespace BannerlordAccess.Narration
                         AttachHint = OrderTransferHint,
                         CustomListSource = CreateOrderTransferSource,
                         SuppressEnterActivation = true,
+                        DoneButton = new DoneButton
+                        {
+                            EnabledProperty = "TroopController.IsTransferValid", TextProperty = "TroopController.AcceptText",
+                            HintProperty = null, OwnReason = NoTransferTarget,
+                        },
                         AdjustMagnitudes = true,
                         SessionClosedAnnouncement = "Transfer closed.",
                     }),
