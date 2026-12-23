@@ -12,7 +12,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The smithy's hint; its key to forge at once is the player's (round 153).</summary>
         private static readonly Services.KeySentence[] SmithyHint =
         {
-            Services.KeySentence.Plain("Tab switches tabs, H jumps between parts. Space or Enter acts on the row."),
+            Services.KeySentence.Plain("Tab switches tabs, {H} jumps between parts. Space or Enter acts on the row."),
             Services.KeySentence.Of(
                 Services.SmithyActions.MainRow, "{0} forges, smelts or refines at once.",
                 asWritten: "Shift plus Enter forges, smelts or refines at once."),

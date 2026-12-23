@@ -10,6 +10,8 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal sealed class ModOption
     {
+        private readonly string _explanation;
+
         public ModOption(
             string key, string tab, string label, string explanation,
             IReadOnlyList<ModOptionChoice> choices, string defaultValue,
@@ -21,7 +23,7 @@ namespace BannerlordAccess.Services
             Tab = tab;
             Heading = heading;
             Label = label;
-            Explanation = explanation;
+            _explanation = explanation;
             Choices = choices;
             DefaultValue = defaultValue;
             IsSwitch = isSwitch;
@@ -40,8 +42,8 @@ namespace BannerlordAccess.Services
 
         public string Label { get; }
 
-        /// <summary>What it does, in a sentence or two: read on demand.</summary>
-        public string Explanation { get; }
+        /// <summary>What it does, in a sentence or two: read on demand, with each key it names by its place said as the player's keyboard has it.</summary>
+        public string Explanation => KeyNames.In(_explanation);
 
         /// <summary>Words after the explanation that name a key a player can change, said with the player's (round 153). Null for none.</summary>
         internal KeySentence? Keys { get; }

@@ -44,7 +44,7 @@ namespace BannerlordAccess.Narration
                         + "Shift steps by hundreds and Ctrl by thousands. "
                         + "Enter on gold lets you type the amount, and on any other row it proposes the deal. "
                         + "Escape calls it off. "
-                        + "Period reads an item's stats.",
+                        + "{Period} reads an item's stats.",
                     CustomListSource = (viewModel, log) => CreateBarterSource(viewModel, names, log),
                     // Period: an item's numbers, as on the trade screen (round 158). Ctrl plus
                     // Period: the page that a right click on the row opens, a prisoner's, a
@@ -92,6 +92,7 @@ namespace BannerlordAccess.Narration
                         // round 58). Space moves in all of them, and buys nothing
                         // before Enter (round 149).
                         const string Moving = "Space moves one to the other side. Right takes one, Left gives one back. ";
+                        string onAnItem = Services.KeyNames.In("{Period} reads an item's stats. {U} equips or unequips on the character in the Equipping row. ");
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
                         string leftName = ReflectionAccess.ReadProperty<string>(
                             viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
@@ -108,17 +109,13 @@ namespace BannerlordAccess.Narration
                                 ? $"Careful: the other side here is {InventoryPurpose.DiscardPile}; what you leave "
                                     + "on it is destroyed when you confirm. "
                                 : string.Empty;
-                            return $"{place}Up and down browse. {Moving}"
-                                + $"{warning}Period reads an item's stats. U equips or unequips "
-                                + "on the character in the Equipping row. "
-                                + "Enter confirms, Escape cancels.";
+                            return $"{place}Up and down browse. {Moving}{warning}{onAnItem}Enter confirms, Escape cancels.";
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"{place}Your gold: {gold}. Up and down browse both sides. "
                             + Moving
-                            + "Period reads an item's stats. U equips or unequips "
-                            + "on the character in the Equipping row. "
+                            + onAnItem
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,

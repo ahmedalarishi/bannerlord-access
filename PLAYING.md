@@ -271,7 +271,8 @@ keyboard has it: "Another keyboard" below.
   and the right bracket; right of L Semicolon and Apostrophe; and in the lowest row after
   N come M, Comma, Period and Slash.
 - **A hint that names keys which your keyboard has elsewhere** says each one: "Next target:
-  plus. Previous target: Ü.", and not "Brackets cycle targets."
+  plus. Previous target: Ü.", and not "Brackets cycle targets." A key that you cannot change
+  is named so too: "minus searches" in the encyclopedia, and not "Slash searches".
 - **On a keyboard of another script**, such as a Russian or a Greek one, the keys keep this
   manual's names. The Latin letters are printed there as well.
 - **When you change the layout** in Windows while the game runs, the names follow at once.

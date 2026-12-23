@@ -11,7 +11,7 @@ namespace BannerlordAccess.Services
     {
         /// <summary>There are several, and none was heard yet.</summary>
         public static string ChooseFirst(IReadOnlyList<string> buttons) =>
-            $"{string.Join(" or ", buttons)}: choose with Left and Right, then U does it.";
+            $"{string.Join(" or ", buttons)}: {KeyNames.In("choose with Left and Right, then {U} does it.")}";
 
         /// <summary>The game did not open this hero's card, and its buttons act on the one that is open.</summary>
         public static string NotOpened(string hero) => $"The card of {hero} could not be opened. Nothing was done.";

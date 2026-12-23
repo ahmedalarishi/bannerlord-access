@@ -18,7 +18,7 @@ namespace BannerlordAccess.Narration
     {
         /// <summary>The keys of both screens; each adds how it is left.</summary>
         internal const string Keys = "Up and down browse. Left and Right change the focused option, "
-            + "Space switches a toggle or presses a button, Period reads its description.";
+            + "Space switches a toggle or presses a button, {Period} reads its description.";
 
         // CampaignOptionItemVM.OptionType of a button, an ActionCampaignOptionData.
         private const int Button = 3;

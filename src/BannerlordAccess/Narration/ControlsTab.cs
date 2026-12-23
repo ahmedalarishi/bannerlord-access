@@ -83,8 +83,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The keys of the tab, said as the screen opens on it.</summary>
         internal string Hint =>
-            "Tab switches tabs. Up and Down move through the keys, H jumps to the next heading. "
-            + "Enter or Space chooses a new key. Backspace puts the default back. Period explains the key. Escape closes.";
+            KeyNames.In("Tab switches tabs. Up and Down move through the keys, {H} jumps to the next heading. "
+                + "Enter or Space chooses a new key. Backspace puts the default back. {Period} explains the key. Escape closes.");
 
         /// <summary>Said after the tab's name when it is turned to.</summary>
         internal string TurnedTo => "Enter or Space chooses a new key.";

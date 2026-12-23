@@ -24,8 +24,8 @@ namespace BannerlordAccess.Narration
         public const string Hint =
             "Arrows move over the board, each square says what is on it. "
             + "Space on your pawn selects it and names its moves, Space on one of those squares makes the move. "
-            + "Enter rolls the dice in dice games. Period reads the whole board, Home reads the status. "
-            + "Slash switches to the controls: dice, rules, forfeit. Escape forfeits the game.";
+            + "Enter rolls the dice in dice games. {Period} reads the whole board, Home reads the status. "
+            + "{Slash} switches to the controls: dice, rules, forfeit. Escape forfeits the game.";
 
         private const string NoDice = "-";
         private const int MaxNamedMoves = 12;

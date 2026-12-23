@@ -579,7 +579,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Up and down browse. Space spends a point on the focused skill or "
                         + "attribute, and picks a perk that is ready to choose. Right opens a "
                         + "skill's details and perks, Left goes back. Left and Right on the hero "
-                        + "row switch heroes; Q and E do too. Enter saves and closes, Escape cancels.",
+                        + "row switch heroes; {Q} and {E} do too. Enter saves and closes, Escape cancels.",
                     CustomListSource = CreateCharacterSheetSource,
                     AdjustRebuildsList = true,
                     AnnounceCurrentAfterActivate = true,

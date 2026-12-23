@@ -48,9 +48,9 @@ namespace BannerlordAccess.Narration
                 $"Price {Text(Window, "CraftedWeaponFinalWorth")}")
             : Said(Text(Window, "ItemName"), WhatQualityChanged());
 
-        public string Hint() => HasOrder
-            ? "Up and down browse, H jumps to the verdict. Enter or Escape hands the weapon over."
-            : "Up and down browse, H jumps to the name. Space there changes it. Enter or Escape finishes.";
+        public string Hint() => KeyNames.In(HasOrder
+            ? "Up and down browse, {H} jumps to the verdict. Enter or Escape hands the weapon over."
+            : "Up and down browse, {H} jumps to the name. Space there changes it. Enter or Escape finishes.");
 
         /// <summary>All numbers, for F1.</summary>
         public string Summary() => NumbersText(_ => true);

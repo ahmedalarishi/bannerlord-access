@@ -186,7 +186,7 @@ namespace BannerlordAccess.Narration
                 // U unequips and Period reads stats through the slot's own item VM.
                 item: () => Worn().Length > 0 ? Read(_viewModel, slot) : null,
                 // Ctrl plus Space was a second key for U here until round 147.
-                refusal: () => Worn().Length > 0 ? "U unequips it." : NoActionHere,
+                refusal: () => Worn().Length > 0 ? KeyNames.In("{U} unequips it.") : NoActionHere,
                 identity: "slot:" + slotLabel);
         }
 

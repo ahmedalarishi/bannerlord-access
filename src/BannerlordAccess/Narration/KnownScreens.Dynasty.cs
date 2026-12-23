@@ -23,7 +23,7 @@ namespace BannerlordAccess.Narration
                 {
                     ScreenNameSpeech = ScreenNameSpeech.Never,
                     AnnounceProperties = new[] { "TitleText" },
-                    AttachHint = "Up and down read, H goes to the next person. The last two rows decline and accept.",
+                    AttachHint = "Up and down read, {H} goes to the next person. The last two rows decline and accept.",
                     CustomListSource = (offer, log) => PanelRow.ToSource(new MarriageOfferList(offer, log).BuildRows),
                     ScreenSummary = (offer, log) => new MarriageOfferList(offer, log).Summary(),
                     ItemInspect = ScreenRows.ReadDetails,

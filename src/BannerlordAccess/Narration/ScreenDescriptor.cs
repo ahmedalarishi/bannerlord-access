@@ -650,8 +650,18 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? TextEchoValidationProperty { get; set; }
 
-        /// <summary>Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm."</summary>
-        public string? AttachHint { get; set; }
+        /// <summary>
+        /// Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm." It names a key
+        /// by its place, "{Period} reads details.", and as it is read each has its word on the
+        /// player's keyboard (round 164).
+        /// </summary>
+        public string? AttachHint
+        {
+            get => _attachHint == null ? null : KeyNames.In(_attachHint);
+            set => _attachHint = value;
+        }
+
+        private string? _attachHint;
 
         /// <summary>
         /// Live hint computed from the ViewModel at announce time (e.g. a dialog's actual

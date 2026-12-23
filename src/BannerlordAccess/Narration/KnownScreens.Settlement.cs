@@ -385,9 +385,9 @@ namespace BannerlordAccess.Narration
             ScreenNameSpeech = ScreenNameSpeech.Never,
             AnnounceProperties = new[] { "ManageText" },
             AttachHint = "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
-                + "U makes it the active one, and in the queue Left and Right move it. "
+                + "{U} makes it the active one, and in the queue Left and Right move it. "
                 + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
-                + "Period reads more. Every change holds at once; Escape closes.",
+                + "{Period} reads more. Every change holds at once; Escape closes.",
             CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
             SuppressEnterActivation = true,
             TakesScreenKeys = true,
@@ -432,8 +432,8 @@ namespace BannerlordAccess.Narration
                     {
                         int wealth = ReflectionAccess.ReadProperty<int>(viewModel, "TotalWealth", log);
                         return $"Your gold: {wealth}. Up and down browse volunteers. "
-                            + "Space chooses one, or gives a chosen one back. Period reads details. "
-                            + "Enter confirms, Escape cancels.";
+                            + Services.KeyNames.In("Space chooses one, or gives a chosen one back. {Period} reads details. "
+                                + "Enter confirms, Escape cancels.");
                     },
                     ItemInspect = ScreenRows.ReadDetails,
                     ItemEncyclopediaLink = ScreenRows.ReadPage,

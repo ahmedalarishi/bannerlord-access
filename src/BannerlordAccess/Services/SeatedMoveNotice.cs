@@ -11,7 +11,7 @@ namespace BannerlordAccess.Services
     /// </summary>
     public sealed class SeatedMoveNotice
     {
-        public const string Line = "You are sitting. F stands you up.";
+        public static string Line => KeyNames.In("You are sitting. {F} stands you up.");
 
         private bool _wasPressing;
 

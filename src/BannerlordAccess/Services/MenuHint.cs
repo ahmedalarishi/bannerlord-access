@@ -119,9 +119,9 @@ namespace BannerlordAccess.Services
         internal static string AtRestOnTheMap(KeyBindings keys) => "On the map. " + ReturnsToTheMenu.In(keys);
 
         /// <summary>Where Slash goes from the panel beside a menu: on to the list of the mod's own, while that has something in it, or back.</summary>
-        internal static string FromThePanel(string? then) => then == null ? "Slash returns to the menu." : SlashOpens(then);
+        internal static string FromThePanel(string? then) => then == null ? KeyNames.In("{Slash} returns to the menu.") : SlashOpens(then);
 
-        private static string SlashOpens(string what) => $"Slash opens the {what}.";
+        private static string SlashOpens(string what) => KeyNames.In("{Slash} opens the ") + what + ".";
 
         /// <summary>The panel the game shows beside a menu of this overlay type (GameMenu.MenuOverlayType, v1.5.7), by the mod's name for it; null for none.</summary>
         public static string? PanelOf(string? overlayType) => overlayType switch

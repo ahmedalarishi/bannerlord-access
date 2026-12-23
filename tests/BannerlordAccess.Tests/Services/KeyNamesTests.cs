@@ -43,6 +43,19 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(name, KeyNames.Of(key));
         }
 
+        /// <summary>Words name a key by its place, and get its word: with a capital where it begins a sentence.</summary>
+        [Theory]
+        [InlineData("Up and down browse. {Period} reads details, {U} does it.", "Up and down browse. Period reads details, U does it.")]
+        [InlineData("{OpenBraces} goes back, {CloseBraces} on. {OpenBraces} again: {OpenBraces}.", "Left bracket goes back, right bracket on. Left bracket again: left bracket.")]
+        [InlineData("Ready? {CloseBraces} goes on.", "Ready? Right bracket goes on.")]
+        [InlineData("Ctrl and {D7}", "Ctrl and 7")]
+        [InlineData("No key: {0}, {TOTAL}, {period}, {}, { U }.", "No key: {0}, {TOTAL}, {period}, {}, { U }.")]
+        [InlineData("", "")]
+        public void Words_name_a_key_by_its_place(string words, string said)
+        {
+            Assert.Equal(said, KeyNames.In(words));
+        }
+
         [Fact]
         public void Two_keys_share_a_name_only_as_the_left_and_the_right_of_a_modifier()
         {

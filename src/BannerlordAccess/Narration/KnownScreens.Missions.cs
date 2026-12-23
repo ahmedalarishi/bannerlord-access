@@ -871,7 +871,7 @@ namespace BannerlordAccess.Narration
                         + "Space on a hero selects it; Space on a formation makes the selected hero "
                         + "its captain. Ctrl plus Space adds selected heroes as hero troops, or removes a captain. "
                         + "Left and Right change a formation's troop type, or a type's percentage. "
-                        + "Period reads details. End then Enter begins the battle.",
+                        + "{Period} reads details. End then Enter begins the battle.",
                     CustomListSource = CreateOrderOfBattleSource,
                     AnnounceCurrentAfterActivate = true,
                     // U is the campaign fleet key inside missions (round 70): the game

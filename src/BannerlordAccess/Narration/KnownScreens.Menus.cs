@@ -278,9 +278,9 @@ namespace BannerlordAccess.Narration
         {
             if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsASOShown", log))
             {
-                return "Up and down browse the options by category. Left and Right change the focused option, "
-                    + "Space switches a toggle or picks a random seed, Period reads its description. "
-                    + "Enter starts the game, Escape goes back to choosing a start.";
+                return Services.KeyNames.In("Up and down browse the options by category. Left and Right change the focused option, "
+                    + "Space switches a toggle or picks a random seed, {Period} reads its description. "
+                    + "Enter starts the game, Escape goes back to choosing a start.");
             }
 
             string next = ReflectionAccess.ReadProperty<bool>(viewModel, "IsDefaultStartSelected", log)

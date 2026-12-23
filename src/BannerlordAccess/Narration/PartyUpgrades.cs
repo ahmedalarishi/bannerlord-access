@@ -106,7 +106,7 @@ namespace BannerlordAccess.Narration
             return PreviewedOf(row, targets) is object previewed
                 ? UpgradeAlong(previewed, named: true, stillThere)
                 : $"This troop has {targets.Count} upgrade paths. "
-                    + "Left and Right preview them, then U upgrades along the previewed path.";
+                    + KeyNames.In("Left and Right preview them, then {U} upgrades along the previewed path.");
         }
 
         /// <summary>

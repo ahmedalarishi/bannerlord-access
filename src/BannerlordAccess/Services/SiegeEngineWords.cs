@@ -48,9 +48,9 @@ namespace BannerlordAccess.Services
         internal static IEnumerable<string> KindsOfPlaces => Places.Select(place => place.Kind);
 
         /// <summary>The list's keys. Who does not command hears of none that would do nothing.</summary>
-        internal static string Hint(bool playerCommands) => playerCommands
-            ? "Up and Down browse. Space on a place of yours chooses what is built there. Period reads more. Left goes back, Escape closes."
-            : "Up and Down browse. Period reads more. Left or Escape closes.";
+        internal static string Hint(bool playerCommands) => KeyNames.In(playerCommands
+            ? "Up and Down browse. Space on a place of yours chooses what is built there. {Period} reads more. Left goes back, Escape closes."
+            : "Up and Down browse. {Period} reads more. Left or Escape closes.");
 
         /// <summary>A place's name, with its number where there are more of its kind: "Ram's place", "Tower's place 2".</summary>
         /// <param name="kind">One of <see cref="KindsOfPlaces"/>.</param>

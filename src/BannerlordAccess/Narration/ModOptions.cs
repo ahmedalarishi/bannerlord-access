@@ -174,7 +174,7 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
             "The game starts every session in third person, where it hears from the camera behind your character. "
-            + "With this on, the mod switches to first person in the first scene of a session. R still switches at any time.",
+            + "With this on, the mod switches to first person in the first scene of a session. {R} still switches at any time.",
             InTheNextScene);
 
         public static readonly ModOption ArrowTurnStep = Choice(
@@ -190,12 +190,12 @@ namespace BannerlordAccess.Narration
 
         public static readonly ModOption FleetRefusalInScenes = Switch(
             ModSettings.SpeakFleetRefusalInScenesKey, Scenes, "Fleet key message in scenes",
-            "The game answers the U key in a scene with a line about the fleet menu. Off, the mod leaves that line unspoken.");
+            "The game answers the {U} key in a scene with a line about the fleet menu. Off, the mod leaves that line unspoken.");
 
         /// <summary>The mod's console in the place of the engine's silent window (round 149).</summary>
         public static readonly ModOption SpeakingConsole = Switch(
             ModSettings.SpeakingConsoleKey, Speech, "Speaking console",
-            "Alt plus Tilde opens a console of the mod's own, for the game's commands, and it reads their answers. "
+            "Alt plus {Tilde} opens a console of the mod's own, for the game's commands, and it reads their answers. "
             + "Off, the same keys open the game's own window. No screen reader can read that one, "
             + "and while it is open the game hears no key.",
             startsOn: true);

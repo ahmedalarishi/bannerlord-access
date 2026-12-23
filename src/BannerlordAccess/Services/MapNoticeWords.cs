@@ -73,7 +73,7 @@ namespace BannerlordAccess.Services
 
         /// <summary>The list's keys. Once the last notice is put away, only the way out is left.</summary>
         internal static string Hint(int count) =>
-            (count < 1 ? string.Empty : "Up and Down browse. Space opens a notice, U puts it away. ") + "Escape closes.";
+            (count < 1 ? string.Empty : KeyNames.In("Up and Down browse. Space opens a notice, {U} puts it away. ")) + "Escape closes.";
 
         /// <summary>The question before a notice is put away with which something is lost.</summary>
         /// <param name="whatIsLost">What putting it away does (<see cref="MapNoticeKind.PuttingItAway"/>).</param>

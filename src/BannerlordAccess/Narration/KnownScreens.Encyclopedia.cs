@@ -471,7 +471,7 @@ namespace BannerlordAccess.Narration
                     // No announce properties: HomeTitleText is literally "Encyclopedia"
                     // and doubled our screen name (field round 63).
                     AttachHint = "Up and down browse categories, Enter or Right opens one. "
-                        + "Left goes back a page, Slash searches, Escape closes.",
+                        + "Left goes back a page, {Slash} searches, Escape closes.",
                     ListPropertyName = "Lists",
                     ItemTextProperty = "Name",
                     ItemActivateMethod = "Execute",
@@ -484,7 +484,7 @@ namespace BannerlordAccess.Narration
                     ScreenNameInside = string.Empty,
                     AnnounceBody = EncyclopediaListName,
                     AttachHint = "Up and down browse entries, Enter or Right opens one. "
-                        + "Left goes back a page, Slash searches, Escape closes.",
+                        + "Left goes back a page, {Slash} searches, Escape closes.",
                     ListPropertyName = "Items",
                     ItemTextProperty = "Name",
                     // The sort column's value for this entry (relation, age, strength...).
@@ -500,7 +500,7 @@ namespace BannerlordAccess.Narration
             // for page links), then the page's own linked entities and info rows with
             // section labels. Enter or Right opens the focused entity's page.
             const string PageHint = "Up and down browse this page, Enter or Right opens an entry, "
-                + "Left goes back, Slash searches, Home reads the article text. Escape closes.";
+                + "Left goes back, {Slash} searches, Home reads the article text. Escape closes.";
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")

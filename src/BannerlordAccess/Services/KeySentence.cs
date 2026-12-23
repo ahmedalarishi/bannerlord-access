@@ -47,7 +47,7 @@ namespace BannerlordAccess.Services
             _gameKeys = gameKeys ?? Array.Empty<GameKeyId>();
         }
 
-        /// <summary>Words that name no key.</summary>
+        /// <summary>Words that name no key a player can change. One that stays is named by its place, "{H} jumps between parts" (<see cref="KeyNames.In"/>).</summary>
         internal static KeySentence Plain(string words) =>
             new KeySentence(words ?? throw new ArgumentNullException(nameof(words)), null, null, Array.Empty<KeyAction>());
 
@@ -105,7 +105,7 @@ namespace BannerlordAccess.Services
             KeySlot[] slots = _actions.Select(OutsideAMode).ToArray();
             if (_asWritten != null && slots.All(slot => !keys.Choices.TryGet(slot, out _) && keys.Of(slot).All(chord => KeyNames.IsTheManuals(chord.Key))))
             {
-                return _asWritten;
+                return KeyNames.In(_asWritten);
             }
 
             if (_withTheKey != null)
