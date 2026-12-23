@@ -35,7 +35,7 @@ Only the ones this round touched:
 
 ## 5. Before the push
 
-1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. The commits that are not pushed yet are named by `git log --reverse --format=%h origin/main..HEAD`.
+1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. It checks two side by side; `--at-once 1` in front of the folder takes one after another. The commits that are not pushed yet are named by `git log --reverse --format=%h origin/main..HEAD`.
 2. Compare the commits with each other: `tools/compare-commits.ps1`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
 3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
 4. Push.

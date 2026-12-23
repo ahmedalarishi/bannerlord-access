@@ -99,12 +99,15 @@ The tests run each of them the way a person does (`DevToolsTests`), so a script 
 stopped working is found by `dotnet test`, and the tests need Python 3 too.
 
 - `check-each-commit.py <scratch folder> <commit> ...` builds and tests each commit by
-  itself, in a checkout of its own. A commit that only works together with the next one is
-  found here, before the push. Where a commit does not pass, it names the tests that
-  failed and keeps the run's whole output, so a test that fails only now and then can be
-  found. Each line says how long that commit's build and tests took. It ends with 1 when
-  any commit did not pass. The commits that are not pushed yet
-  are named by `git log --reverse --format=%h origin/main..HEAD`.
+  itself, in a clone of its own that shares the repository's objects. A commit that only
+  works together with the next one is found here, before the push. Two commits are checked
+  side by side; `--at-once 3` in front of the folder makes it three, and `--at-once 1` takes
+  one after another. Each line says how long that commit's build and tests took: in round
+  164 between 119 and 138 seconds, and the four of them 265 seconds in all. Where a commit
+  does not pass, the tool names the tests that failed and keeps the run's whole output, so a
+  test that fails only now and then can be found. It ends with 1 when any commit did not
+  pass. The commits that are not pushed yet are named by
+  `git log --reverse --format=%h origin/main..HEAD`.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
