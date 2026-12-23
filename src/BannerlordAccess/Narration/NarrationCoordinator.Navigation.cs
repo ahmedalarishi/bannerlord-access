@@ -387,6 +387,7 @@ namespace BannerlordAccess.Narration
             if (context.Descriptor.AdjustRebuildsList && context.Source != null)
             {
                 newValueText = RestartBrowsing(context, context.Navigator.CurrentIndex, newValueText) ?? newValueText;
+                IsSaidAsItIs(context); // the answer says what the list turned into, a hero of the character sheet's too
             }
 
             _arrowStep = onAScale ? new ArrowStep(context, newValueText, gone) : null;

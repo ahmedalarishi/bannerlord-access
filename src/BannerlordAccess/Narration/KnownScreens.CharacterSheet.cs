@@ -571,6 +571,11 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "CurrentCharacterNameText" },
                     ReannounceOnPropertyChange = new[] { "CurrentCharacter" },
+                    // After each perk the game fills its list of heroes anew
+                    // (CharacterDeveloperVM.OnPerkSelection, read from the game's code,
+                    // v1.5.7): for a companion the first hero is on the sheet for a moment,
+                    // and then the companion again.
+                    SpeaksOncePerFrame = true,
                     AttachHint = "Up and down browse. Space spends a point on the focused skill or "
                         + "attribute, and picks a perk that is ready to choose. Right opens a "
                         + "skill's details and perks, Left goes back. Left and Right on the hero "

@@ -1937,10 +1937,10 @@ browses as one list:
 - Your Traits, each trait read with the hover text sighted players get: its level name,
   its explanation, and its effects.
 
-When a perk reads "ready to choose", press Space on it: the game's own chooser opens
-and reads each candidate with its full name, role, and description. Space picks one,
-and the chooser closes. On any other perk Space says its name and state alone:
-"Warrior's Diet, not chosen."
+When a perk reads "ready to choose", press Space on it. The game takes it at once, and
+you hear the perk again with its new state: "Arrow Catcher, at 125, active." The other
+perk of its pair reads "not chosen" from then on. On any other perk Space says its name
+and state alone: "Warrior's Diet, not chosen."
 
 Spent points stay pending until you leave: Enter saves and closes the screen,
 Escape cancels. The game's own reset of pending points has no key on the keyboard.

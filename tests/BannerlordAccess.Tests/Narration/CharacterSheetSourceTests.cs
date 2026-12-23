@@ -83,6 +83,15 @@ namespace BannerlordAccess.Tests.Narration
             public List<object> CharacterStats { get; } = new List<object>();
 
             public List<object> Traits { get; } = new List<object>();
+
+            public FakePerkSelection PerkSelection { get; } = new FakePerkSelection();
+        }
+
+        /// <summary>The game's chooser between two perks. It takes the perk that was asked for at once, and is never seen up.</summary>
+        [StandsFor(Developer + "PerkSelection.PerkSelectionVM")]
+        private sealed class FakePerkSelection
+        {
+            public bool IsActive { get; set; }
         }
 
         [StandsFor(Developer + "CharacterAttributeItemVM")]
@@ -214,12 +223,20 @@ namespace BannerlordAccess.Tests.Narration
 
             public int Level { get; }
 
-            public int PerkState { get; }
+            public int PerkState { get; set; }
 
             [OnlyInTheFake]
             public int SelectionsStarted { get; private set; }
 
-            public void ExecuteStartSelection() => SelectionsStarted++;
+            /// <summary>What the game does with the choice.</summary>
+            [OnlyInTheFake]
+            public Action Chosen { get; set; } = () => { };
+
+            public void ExecuteStartSelection()
+            {
+                SelectionsStarted++;
+                Chosen();
+            }
         }
 
         [StandsFor("TaleWorlds.CampaignSystem.CharacterDevelopment.PerkObject")]
@@ -660,14 +677,15 @@ namespace BannerlordAccess.Tests.Narration
         /// The sheet as a player has it, with Polmarc on it, the second of three heroes. Another
         /// one who is selected comes onto the sheet, as in the game.
         /// </summary>
-        private (ScreenInPlay Screen, FakeSheet Sheet, FakeSkill OneHanded) PolmarcAmongThree()
+        /// <param name="first">The name of the first hero.</param>
+        private (ScreenInPlay Screen, FakeSheet Sheet, FakeSkill OneHanded) PolmarcAmongThree(string first = "Gudra")
         {
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
             (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
             var heroes = new[]
             {
-                (Hero: new FakeHero(), Name: "Gudra"),
+                (Hero: new FakeHero(), Name: first),
                 (Hero: sheet.CurrentCharacter, Name: "Polmarc"),
                 (Hero: new FakeHero(), Name: "Ira"),
             };
@@ -702,10 +720,53 @@ namespace BannerlordAccess.Tests.Narration
             (ScreenInPlay screen, _, _) = PolmarcAmongThree();
             Down(screen, 1);
 
-            Assert.Equal("Hero: Gudra, 1 of 3", screen.Said(() => screen.Keys.AdjustCurrent(-1)).Last());
-            Assert.Equal("Hero: Polmarc, 2 of 3", screen.Said(() => screen.Keys.AdjustCurrent(1)).Last());
-            Assert.Equal("Hero: Ira, 3 of 3", screen.Said(() => screen.Keys.AdjustCurrent(1)).Last());
-            Assert.Equal("Level: 11, XP 340/500, 2 of 8", screen.Said(() => screen.Keys.MoveNext()).Last());
+            Assert.Equal(new[] { "Hero: Gudra, 1 of 3" }, screen.Said(() => screen.Keys.AdjustCurrent(-1)));
+            Assert.Equal(new[] { "Hero: Polmarc, 2 of 3" }, screen.Said(() => screen.Keys.AdjustCurrent(1)));
+            Assert.Equal(new[] { "Hero: Ira, 3 of 3" }, screen.Said(() => screen.Keys.AdjustCurrent(1)));
+            Assert.Equal(new[] { "Level: 11, XP 340/500, 2 of 8" }, screen.Said(() => screen.Keys.MoveNext()));
+        }
+
+        /// <summary>
+        /// With Q and E the game puts another hero on the sheet by itself, and the sheet says who:
+        /// each time, also after Left and Right, and also where two are called the same.
+        /// </summary>
+        [Theory]
+        [InlineData("Gudra")]
+        [InlineData("Polmarc")]
+        public void The_games_own_keys_for_another_hero_are_answered_by_the_name(string first)
+        {
+            (ScreenInPlay screen, FakeSheet sheet, _) = PolmarcAmongThree(first);
+            Assert.Equal(new[] { $"Character sheet. {first}" }, screen.Said(sheet.CharacterList.ExecuteSelectPreviousItem));
+            Assert.Equal(new[] { "Character sheet. Polmarc" }, screen.Said(sheet.CharacterList.ExecuteSelectNextItem));
+
+            Down(screen, 1);
+            screen.Said(() => screen.Keys.AdjustCurrent(-1));
+            Assert.Equal(new[] { "Character sheet. Polmarc" }, screen.Said(sheet.CharacterList.ExecuteSelectNextItem));
+        }
+
+        /// <summary>
+        /// Round 164. After each perk the game fills its list of heroes anew
+        /// (CharacterDeveloperVM.OnPerkSelection, read from the game's code, v1.5.7). While it is at
+        /// it the first hero is on the sheet, and then the companion again, all in one frame:
+        /// nobody sees it. A session's log had both names before every such answer.
+        /// </summary>
+        [Fact]
+        public void A_perk_chosen_for_a_companion_is_answered_by_the_perk_alone()
+        {
+            (ScreenInPlay screen, FakeSheet sheet, FakeSkill oneHanded) = PolmarcAmongThree();
+            var perk = (FakePerk)oneHanded.Perks[0];
+            perk.Chosen = () =>
+            {
+                perk.PerkState = 2;
+                sheet.CharacterList.Selected(0);
+                sheet.CharacterList.Selected(1);
+            };
+            Down(screen, 8);
+            screen.Keys.AdjustCurrent(1);
+            Down(screen, 8);
+
+            Assert.Equal(
+                new[] { "Deadly Purpose, at 25, active. Increases damage. 8 of 9" }, screen.Said(screen.Keys.ActivateCurrentItem));
         }
 
         /// <summary>A skill's details are another list: browsing starts at its top, and at the sheet's once they are closed.</summary>

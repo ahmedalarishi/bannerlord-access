@@ -1071,6 +1071,10 @@ namespace BannerlordAccess.Tests.Narration
             screen.ReannounceOnPropertyChange = new[] { "Title" };
             Assert.Empty(Problems(screen));
 
+            // It holds what the properties are now against what was said: on its own view model, and not on a part's.
+            screen.ChildViewModelProperties = new[] { "Part" };
+            Assert.Contains(Problems(screen), p => p.Contains("SpeaksOncePerFrame") && p.Contains("ChildViewModelProperties"));
+
             var nothingToWaitFor = new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,

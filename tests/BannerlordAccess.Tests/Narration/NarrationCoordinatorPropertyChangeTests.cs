@@ -309,6 +309,15 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>A screen whose parts the game sets one after another, and whose list is another one after that.</summary>
         private (FakeCultureStage Stage, NarrationCoordinator Coordinator) AStepThatSpeaksOncePerFrame(System.Func<bool>? isInPlay = null)
         {
+            var (stage, coordinator) = AStepThatJustOpened(isInPlay);
+            coordinator.Tick();
+            _screenReader.Announced.Clear();
+            return (stage, coordinator);
+        }
+
+        /// <summary>The same in the frame it opens in: it has said itself, and no upkeep has been.</summary>
+        private (FakeCultureStage Stage, NarrationCoordinator Coordinator) AStepThatJustOpened(System.Func<bool>? isInPlay = null)
+        {
             _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Story")
             {
                 AnnounceProperties = new[] { "Title", "Description" },
@@ -324,9 +333,14 @@ namespace BannerlordAccess.Tests.Narration
             stage.Cultures.Add(new FakeCulture("Farmers", string.Empty));
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("Story", stage, isInPlay);
-            coordinator.Tick();
-            _screenReader.Announced.Clear();
             return (stage, coordinator);
+        }
+
+        /// <summary>The game sets the title, and tells of it.</summary>
+        private static void Sets(NarrationCoordinator coordinator, FakeCultureStage stage, string title)
+        {
+            stage.Title = title;
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
         }
 
         [Fact]
@@ -399,6 +413,122 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.Tick();
             coordinator.Tick();
             Assert.Single(_screenReader.Announced, line => line.Text.Contains("Childhood"));
+        }
+
+        /// <summary>
+        /// Round 164. The game draws a screen once a frame. What it sets and takes back before that
+        /// is never seen, so it is no change: nothing is said, and the cursor stays on its row. The
+        /// character sheet does it after each perk chosen for a companion.
+        /// </summary>
+        [Fact]
+        public void AChangeTakenBackWithinTheFrame_IsNone()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+            coordinator.MoveNext();
+            coordinator.MoveNext();
+            _screenReader.Announced.Clear();
+
+            Sets(coordinator, stage, "Childhood");
+            Sets(coordinator, stage, "Family");
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Empty(_screenReader.Announced);
+
+            coordinator.ReadCurrent();
+            Assert.Equal("Farmers, 2 of 2", _screenReader.Announced.Single().Text);
+        }
+
+        /// <summary>It is over with that frame: what changes later under another screen is not said at the way back, as ever.</summary>
+        [Fact]
+        public void AChangeTakenBack_LeavesNothingToSayAtALaterWayBack()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+            _registry.Register(typeof(FakeMenuViewModel).FullName!, new ScreenDescriptor("Dialog"));
+            var dialog = new FakeMenuViewModel();
+            Sets(coordinator, stage, "Childhood");
+            Sets(coordinator, stage, "Family");
+            coordinator.Tick();
+
+            coordinator.OnMovieLoaded("Dialog", dialog);
+            coordinator.Tick();
+            Sets(coordinator, stage, "Youth");
+            coordinator.OnMovieReleased(dialog);
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(new[] { "Dialog", "Story" }, _screenReader.Announced.Select(line => line.Text));
+        }
+
+        /// <summary>The frame a screen opens in counts as well: it has said itself by then.</summary>
+        [Fact]
+        public void AChangeTakenBackInTheFrameTheScreenOpensIn_IsNone()
+        {
+            var (stage, coordinator) = AStepThatJustOpened();
+
+            Sets(coordinator, stage, "Childhood");
+            Sets(coordinator, stage, "Family");
+            coordinator.Tick();
+
+            Assert.Equal("Story. Family. You were born to... Space chooses.", _screenReader.Announced.Single().Text);
+        }
+
+        /// <summary>What was said last is what counts: an earlier text that comes back is news once another one was said.</summary>
+        [Fact]
+        public void AChangeThatStays_IsSaid_AlsoBackToAnEarlierText()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+
+            foreach (string title in new[] { "Childhood", "Family", "Childhood" })
+            {
+                Sets(coordinator, stage, title);
+                coordinator.Tick();
+            }
+
+            Assert.Equal(
+                new[]
+                {
+                    "Story. Childhood. You were born to...",
+                    "Story. Family. You were born to...",
+                    "Story. Childhood. You were born to...",
+                },
+                _screenReader.Announced.Select(line => line.Text));
+        }
+
+        /// <summary>
+        /// A change under another screen is not said, and from the way back on it is what the
+        /// player has before them. So the text that was said last of all is news when it comes back.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AfterAChangeUnderAnotherScreen_TheEarlierTextIsNews(bool theOtherScreenIsKnown)
+        {
+            bool isInPlay = true;
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame(() => isInPlay);
+            _registry.Register(typeof(FakeMenuViewModel).FullName!, new ScreenDescriptor("Dialog"));
+            var dialog = new FakeMenuViewModel();
+            if (theOtherScreenIsKnown)
+            {
+                coordinator.OnMovieLoaded("Dialog", dialog);
+            }
+            else
+            {
+                isInPlay = false; // the mod knows nothing of it: the game took this screen's layer out of play
+            }
+
+            coordinator.Tick();
+            Sets(coordinator, stage, "Childhood");
+            coordinator.Tick();
+            isInPlay = true;
+            coordinator.OnMovieReleased(dialog);
+            coordinator.Tick();
+            Assert.DoesNotContain(_screenReader.Announced, line => line.Text.Contains("Childhood"));
+            _screenReader.Announced.Clear();
+
+            Sets(coordinator, stage, "Family");
+            coordinator.Tick();
+
+            Assert.Equal("Story. Family. You were born to...", _screenReader.Announced.Single().Text);
         }
 
         [Fact]

@@ -161,21 +161,58 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The upkeep's part for a screen that speaks once a frame (SpeaksOncePerFrame): what
-        /// changed on it is said now, when the game has set all of it. Where something came up
-        /// over the screen in the meantime, it waits until the screen is in front again.
+        /// changed on it is said now, when the game has set all of it, unless the game has set it
+        /// back as well. Where something came up over the screen in the meantime, it waits until
+        /// the screen is in front again.
         /// </summary>
         private void SayWhatChanged()
         {
             NarrationContext? top = Top;
-            if (top != null && top.ChangeIsDue && top.IsAvailable())
+            if (top == null || !top.ChangeIsDue || !top.IsAvailable())
             {
-                SayTheChange(top);
+                return;
+            }
+
+            if (WhatItsChangesHold(top).SequenceEqual(top.HeldAsSaid))
+            {
+                top.ChangeIsDue = false;
+                return;
+            }
+
+            SayTheChange(top);
+        }
+
+        /// <summary>What the properties with a declared change hold now. Nothing for a screen that speaks at each change: it holds none against another.</summary>
+        private IReadOnlyList<object?> WhatItsChangesHold(NarrationContext context) =>
+            context.Descriptor.SpeaksOncePerFrame
+                ? context.Descriptor.ReannounceOnPropertyChange
+                    .Select(property => ReflectionAccess.ReadProperty<object?>(context.ViewModel, property, _log))
+                    .ToArray()
+                : Array.Empty<object?>();
+
+        /// <summary>All that the screen shows now has been said: a change from here on is held against it.</summary>
+        private void IsSaidAsItIs(NarrationContext context)
+        {
+            context.ChangeIsDue = false;
+            context.HeldAsSaid = WhatItsChangesHold(context);
+        }
+
+        /// <summary>
+        /// The player has this screen before them from here on, and a change is held against what
+        /// it shows now. One that still waits for its turn stays news (SayWhatChanged).
+        /// </summary>
+        private void TakesCharge(NarrationContext context)
+        {
+            context.InCharge = true;
+            if (!context.ChangeIsDue)
+            {
+                IsSaidAsItIs(context);
             }
         }
 
         private void SayTheChange(NarrationContext context)
         {
-            context.ChangeIsDue = false;
+            IsSaidAsItIs(context);
             TheScreenSaysItself();
             ScreenDescriptor descriptor = context.Descriptor;
             if ((descriptor.ReannounceRestartsList || descriptor.ReannounceRestartsScreen) && context.Source != null)

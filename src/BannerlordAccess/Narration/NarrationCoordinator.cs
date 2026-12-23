@@ -118,6 +118,9 @@ namespace BannerlordAccess.Narration
             /// <summary>A declared change that waits for the frame's upkeep (SpeaksOncePerFrame).</summary>
             public bool ChangeIsDue { get; set; }
 
+            /// <summary>What the properties with a declared change held as the screen was said last (SpeaksOncePerFrame). It is only held against what they hold now, and never spoken.</summary>
+            public IReadOnlyList<object?> HeldAsSaid { get; set; } = Array.Empty<object?>();
+
             /// <summary>The parts of the hint as the player last heard the screen: only others are news after a change (ScreenDescriptor.AttachHintParts).</summary>
             public IReadOnlyList<string> HintHeard { get; set; } = Array.Empty<string>();
 
@@ -734,7 +737,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            top.InCharge = true;
+            TakesCharge(top);
             if (popupAbove)
             {
                 return; // its popup is what the player is on
@@ -992,7 +995,7 @@ namespace BannerlordAccess.Narration
         {
             ScreenDescriptor descriptor = context.Descriptor;
             context.Announced = true;
-            context.InCharge = true;
+            TakesCharge(context);
             _wayBackIsOwed = false;
             string name = NameToOpenWith(descriptor);
             List<string> content = BuildContentParts(context);
@@ -1142,7 +1145,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The player is on this screen again: it is in charge, and says the name it goes by then.</summary>
         private void SayTheWayBackTo(NarrationContext screen, bool inside = false)
         {
-            screen.InCharge = true;
+            TakesCharge(screen);
             string? name = RestoredName(screen, inside);
             if (!string.IsNullOrWhiteSpace(name))
             {

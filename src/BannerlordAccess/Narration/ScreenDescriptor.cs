@@ -285,7 +285,9 @@ namespace BannerlordAccess.Narration
         /// each with its change event: at the first event the others still hold what they held
         /// before. A step of character creation was said with the question of the one before. So
         /// a declared change is only noted, and the screen or the overlay speaks at the frame's
-        /// upkeep, once, when all of them are set.
+        /// upkeep, once, when all of them are set. A screen says nothing where they hold by then
+        /// what they held as it was said last: it is drawn once a frame, so nobody saw a change
+        /// (round 164, the character sheet after each perk chosen for a companion).
         /// </summary>
         public bool SpeaksOncePerFrame { get; set; }
 
@@ -1131,6 +1133,12 @@ namespace BannerlordAccess.Narration
             if (SpeaksOncePerFrame && ReannounceOnPropertyChange.Count == 0)
             {
                 Problem("SpeaksOncePerFrame waits for a declared change: it needs ReannounceOnPropertyChange.");
+            }
+
+            if (SpeaksOncePerFrame && !IsOverlay && ChildViewModelProperties.Count > 0)
+            {
+                Problem("SpeaksOncePerFrame holds the declared properties of a screen against what they held as it was said last, and reads them "
+                    + "on its own view model: those of ChildViewModelProperties would never be news.");
             }
 
             if (SpeaksOncePerFrame && IsOverlay && OverlayComposer == null)
