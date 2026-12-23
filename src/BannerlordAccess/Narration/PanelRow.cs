@@ -82,7 +82,10 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public Func<string?>? ActivateForResult { get; }
 
-        /// <summary>Why Space does nothing on this enabled row (ListSource.ActivationRefusalAt).</summary>
+        /// <summary>
+        /// Why Space does nothing on this enabled row (ListSource.ActivationRefusalAt). A row that
+        /// has nothing to press and that no arrow changes needs none: it says so by itself.
+        /// </summary>
         public Func<string?>? Refusal { get; }
 
         /// <summary>What landing on this row means to the game (ListSource.FocusAt): a clan row selects itself.</summary>
@@ -115,6 +118,17 @@ namespace BannerlordAccess.Narration
 
         /// <summary>How many the row holds, where the arrows take them away and the last one takes the row with it (ListSource.StockAt).</summary>
         public RowStock? Stock { get; }
+
+        /// <summary>
+        /// What Space says where it does nothing: the row's own reason, and "No action here." on a
+        /// row that is only there to be heard (round 162). Before that, each such row had to say so
+        /// itself, and those that had forgotten were silent.
+        /// </summary>
+        private string? WhyNothingIsPressed()
+        {
+            bool isOnlyHeard = Activate == null && ActivateForResult == null && Adjust == null;
+            return Refusal?.Invoke() ?? (isOnlyHeard ? ListNavigator.NoActionHere : null);
+        }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -185,7 +199,7 @@ namespace BannerlordAccess.Narration
                 activationRefusalAt: index =>
                 {
                     var rows = buildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Refusal?.Invoke() : null;
+                    return index >= 0 && index < rows.Count ? rows[index].WhyNothingIsPressed() : null;
                 },
                 focusAt: index =>
                 {

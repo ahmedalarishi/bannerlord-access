@@ -60,7 +60,9 @@ namespace BannerlordAccess.Narration
                     foreach (object choice in ReflectionAccess.ReadList(stage, "ReviewList", log))
                     {
                         object item = choice;
-                        rows.Add(new PanelRow(() => Choice(item, log), item: () => item, identity: item));
+                        // A press does nothing in the game. The screen reads the choice again after
+                        // it, with its details (ItemActivateAnnounceProperties).
+                        rows.Add(new PanelRow(() => Choice(item, log), activate: () => { }, item: () => item, identity: item));
                     }
 
                     return rows;

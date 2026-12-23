@@ -1300,6 +1300,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2", Spoken(source)[1]);
             Assert.Same(_kingdom.GiftFief.Clans[1], _kingdom.GiftFief.CurrentSelectedClan);
+            Assert.Equal("selected", source.ActivationRefusalAt!(1)); // round 162: Space on it had no answer
         }
 
         /// <summary>One press of Right, or of Left, on the tab's selector, and what it says.</summary>

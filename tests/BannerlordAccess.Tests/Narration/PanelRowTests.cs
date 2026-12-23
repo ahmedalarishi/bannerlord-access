@@ -36,6 +36,24 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 162: Space on a row with nothing to press says so, on every screen, and no row has
+        /// to remember to. A row that the arrows change has words of its own, and so has one that
+        /// gives a reason.
+        /// </summary>
+        [Fact]
+        public void A_row_with_nothing_to_press_says_so_by_itself()
+        {
+            string? Answer(PanelRow row) => PanelRow.ToSource(() => new List<PanelRow> { row }).ActivationRefusalAt!(0);
+
+            Assert.Equal("No action here.", Answer(new PanelRow(() => "Round 1 of 4")));
+            Assert.Equal("No action here.", Answer(new PanelRow(() => "Round 1 of 4", refusal: () => null)));
+            Assert.Equal("U unequips it.", Answer(new PanelRow(() => "Sword", refusal: () => "U unequips it.")));
+            Assert.Null(Answer(new PanelRow(() => "Recruit", activate: () => { })));
+            Assert.Null(Answer(new PanelRow(() => "Randomize", activateForResult: () => null)));
+            Assert.Null(Answer(new PanelRow(() => "Share", adjust: _ => null)));
+        }
+
+        /// <summary>
         /// A list marks some of its rows once they are made, as the first of a section
         /// (PanelRow.Marked), and the marked row is a copy. A part that the copy leaves out is lost
         /// without a word, so each part is compared (round 155). A new part of a row is given here

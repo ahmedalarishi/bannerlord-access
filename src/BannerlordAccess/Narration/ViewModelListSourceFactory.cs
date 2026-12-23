@@ -170,7 +170,22 @@ namespace BannerlordAccess.Narration
                     ? null
                     : index => Guard<string?>(log, "disabled reason", null, () =>
                         ReflectionAccess.ReadPropertyAsText(
-                            ItemAt(index), descriptor.ItemDisabledDetailProperty, log)));
+                            ItemAt(index), descriptor.ItemDisabledDetailProperty, log)),
+                activationRefusalAt: _ => WhyNothingIsPressed(descriptor));
+        }
+
+        /// <summary>
+        /// What Space says where the list has nothing for it to do (round 162): that nothing is
+        /// there, or, where the game chooses a row as the cursor comes to it, that it is chosen.
+        /// </summary>
+        private static string? WhyNothingIsPressed(ScreenDescriptor descriptor)
+        {
+            if (descriptor.ItemActivateMethod != null || descriptor.ItemActivateToggleProperty != null)
+            {
+                return null;
+            }
+
+            return descriptor.ItemFocusMethod != null ? RowWords.Selected() : ListNavigator.NoActionHere;
         }
 
         /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>

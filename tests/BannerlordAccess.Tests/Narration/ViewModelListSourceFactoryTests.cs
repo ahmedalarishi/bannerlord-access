@@ -43,6 +43,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, vm.MenuOptions[0].Activations);
         }
 
+        /// <summary>
+        /// Round 162: a list whose rows do nothing at Space says so, as the champions of an arena.
+        /// Where browsing itself chooses the row in the game, as the clan that gets a fief, Space
+        /// says that it is chosen. A list with an action of its own leaves the word to it.
+        /// </summary>
+        [Fact]
+        public void WhereSpaceHasNothingToDo_TheListSaysWhatHolds()
+        {
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Derthert"));
+            string? Answer(ScreenDescriptor descriptor)
+            {
+                descriptor.ListPropertyName = "MenuOptions";
+                descriptor.ItemTextProperty = "NameText";
+                return ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!.ActivationRefusalAt?.Invoke(0);
+            }
+
+            Assert.Equal("No action here.", Answer(new ScreenDescriptor("Leaderboard")));
+            Assert.Equal("selected", Answer(new ScreenDescriptor("Give settlement") { ItemFocusMethod = "OnSelect" }));
+            Assert.Null(Answer(new ScreenDescriptor("Main menu") { ItemActivateMethod = "ExecuteAction" }));
+            Assert.Null(Answer(new ScreenDescriptor("Dialog") { ItemActivateToggleProperty = "IsSelected" }));
+        }
+
         private sealed class FakeTradeItem
         {
             public string ItemDescription { get; set; } = string.Empty;
