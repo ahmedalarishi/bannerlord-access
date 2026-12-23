@@ -840,14 +840,15 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
-- While you command the siege, the game builds no engine by itself: you choose them. An assault without any goes over ladders, with no ram and no towers. If the camp is ready and you have chosen none, you hear it that one time: "Siege camp ready. No siege engine chosen." When another lord commands, the game chooses.
+- In a siege that you began, the game builds no engine by itself: you choose them. An assault without any goes over ladders, with no ram and no towers. If the camp is ready and you have chosen none, you hear it that one time: "Siege camp ready. No siege engine chosen."
+- When another lord commands, the game chooses. If you take the command over from them, the game goes on with their plan until you put an engine on a place yourself. Until then it can also fill a place that you have just cleared.
 - The menu's last row, "Siege engines", opens the list where you choose them. The next section describes it.
 - The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
 - An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Ctrl plus M and the brackets then tell you where it is.
 
 ### The siege engines
 
-During a siege the map shows circles over the town: one for each place where an engine can stand, and one for each wall. A sighted player clicks on them. The mod reads them as a list. Space on "Siege engines", the last row of the siege's menu, opens it, and time stands still while it is open.
+During a siege the map shows, over the town, each place where an engine can stand, an empty one as a circle, and each wall with a bar for how much of it still stands. A sighted player clicks on the places. The mod reads all of it as a list. Space on "Siege engines", the last row of the siege's menu, opens it, and time stands still while it is open.
 
 The list has three parts, and H goes from one to the next: "Your siege engines", "Walls" and "Enemy siege engines".
 
@@ -870,7 +871,7 @@ To take one away, press Space on it. The game has one button for it, and Space p
 Left on the list itself, or Escape anywhere in it, closes it: "Siege engines closed." You are back in the menu.
 
 - When another lord commands the siege, you can read the list but not choose. Space on a place of your side says the game's "You are not in command of this siege."
-- Once the walls are taken and the fight goes on in the lord's hall, the row is gone from the menu, since the game takes no choice then.
+- Once the walls are taken and the fight goes on in the lord's hall, the row is gone from the menu, since the game takes no new engine then.
 
 ### Held prisoner
 
@@ -1095,7 +1096,8 @@ ones, each with its name, the time remaining where the screen shows one, and whe
 is the main quest or tracked. An old quest says whether it succeeded or failed. Right
 opens the focused quest's log entries (the story so far, with dates), Left comes back.
 An entry with a task reads the task last, with its progress, as in "Poachers defeated
-2/5". Space or Enter toggles tracking on a quest. Escape closes.
+2/5". Space or Enter toggles tracking on a quest. Escape closes. Where the mod cannot keep
+a key from the game, or the combat mode is switched off in settings.txt, Enter closes too.
 
 ## Finishing the tutorial: Radagos' hideout
 
@@ -1371,7 +1373,8 @@ to bottom as the screen shows it, and H jumps from part to part:
 - Done.
 
 Enter does the same as Space on a row. Every change holds at once, as in the game. Done and
-Escape close the screen.
+Escape close the screen. Where the mod cannot keep a key from the game, or the combat mode
+is switched off in settings.txt, Enter closes it too.
 
 The list of governors holds "None" first, then the heroes of your clan who may govern.
 Period reads what a hero would do for the town. Space chooses: the list closes, and when

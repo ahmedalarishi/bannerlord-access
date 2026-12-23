@@ -6,8 +6,8 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The engines and the walls of the player's siege on the campaign map (round 163, the owner's
-    /// choice), opened from a row of the siege's menu. The map shows them as circles over the town, for
-    /// the mouse alone, beside a menu that keeps the keyboard. So the mod reads them on a screen of its
+    /// choice), opened from a row of the siege's menu. The map draws them over the town, for the
+    /// mouse alone, beside a menu that keeps the keyboard. So the mod reads them on a screen of its
     /// own (<see cref="OwnScreen"/>): the keyboard is its alone, and the time stands still while it is
     /// open. Its rows are <see cref="SiegeEngineList"/>.
     /// </summary>

@@ -1,6 +1,6 @@
 # Siege engines on the map: what the game has, and the mod's list
 
-What the game has for choosing siege engines on the campaign map, read in rounds 158 and 162, and the list that round 163 built on it. The game builds no engine by itself for a player who commands a siege, so until then such a siege had none with this mod. The rest of the troop deployment mode is in `docs/DEPLOYMENT.md`.
+What the game has for choosing siege engines on the campaign map, read in rounds 158 and 162, and the list that round 163 built on it. The game builds no engine by itself in a siege that the player began, so until then such a siege had none with this mod. The rest of the troop deployment mode is in `docs/DEPLOYMENT.md`.
 
 Everything here is read from the game's code and its screens' files, v1.5.7. What reading cannot settle stands at the end.
 
@@ -39,13 +39,14 @@ The game's own click also plays "event:/ui/panels/siege/engine_click", and a sec
 - The click counts only while a menu is up (`SettlementVisualManager.OnMouseClick`), with a siege of the player's, and not while the fight is in the lord's hall (`MapSiegeVM.OnSelectionFromScene`). Both are asked on the mouse's way, before `ExecuteSelection()`, which asks neither. The mod asks them itself: its list opens from the menu, and not in the lord's hall.
 - Only for the one who commands: `EncounterModel.GetLeaderOfSiegeEvent(siege, side)` is the main hero, and `SiegeEvent.IsPlayerSiegeEvent`. In an army's siege that another lord commands, the game answers the click with nothing. It has words for that elsewhere, "You are not in command of this siege.", and the mod says them.
 - The game does not look at the side of the place that was clicked. On an enemy's place its choice would act on the player's own engine with the same index. So the mod opens it on the player's own places alone, by `IsPlayerSidePOI`.
-- The game has one choice for all places. A click of the mouse on another place turns it there, and its buttons then act on that place (`LatestSelectedPOI`). The mod's list looks at that before it presses, and goes back where the choice is for another place by now.
+- The game has one choice for all places. A click on another place turns it there, and its buttons then act on that place (`LatestSelectedPOI`). While the mod's list is open no click reaches the map, since the mod's screen stops the mouse. The list looks all the same before it presses.
 - A button that takes away an engine which is gone by then goes on to put no engine at all there, and fails (`MapSiegeProductionVM.OnPossibleMachineSelection`). So the mod presses a button only where the place is still what the player heard.
 - "Cancel" on an engine that is not finished throws it away, and its progress with it. The game does not ask first.
 - "Move to Reserve" keeps the engine. It takes two hours of the game to stand again. Such moves run beside the building and beside each other.
 - Some engines lie finished in the reserve from the start: a Ballista by a perk of the besiegers' leader, Ballistas and Catapults by the town's buildings, and a Catapult by a perk of its governor (`DefaultSiegeEventModel`). They stand in the reserve until somebody puts them on a place.
 - Which engines are offered (`DefaultSiegeEventModel`): attackers, close: Battering Ram, Siege Tower. Attackers, ranged: Ballista, Onager, Trebuchet, and the fire versions with the perks for them. Defenders: Ballista and Catapult, and their fire versions the same way.
-- A side that the player commands has the plan "Custom" from the start, and with it the game builds nothing by itself (`SiegeEventCampaignBehavior.SetDefaultTactics`, `DefaultSiegeStrategyActionModel`). So a player who cannot choose has no engines at all. In the assault that is fought, a tower's place without a tower has ladders (`DeploymentPoint`). When another lord takes the command, the game chooses a plan of its own again.
+- A side that the player commands as the siege begins has the plan "Custom", and with it the game builds nothing by itself (`SiegeEventCampaignBehavior.SetDefaultTactics`, `DefaultSiegeStrategyActionModel`). So a player who cannot choose has no engines at all. In the assault that is fought, a tower's place without a tower has ladders (`DeploymentPoint`). When another lord takes the command, the game chooses a plan of its own again.
+- Where the player takes the command over, from the lord who began the siege or inside a besieged town, the plan from before stays, and the game builds on by it. It can fill a place that "Cancel" has just emptied. Only an engine that the player puts on a place makes the plan "Custom" (`BesiegerCamp.ChangeSiegeStrategyIfNeeded`, `MapSiegeProductionVM.OnPossibleMachineSelection`). A sighted player has the same.
 
 ## How long it takes, and what it is worth
 

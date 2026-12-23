@@ -367,9 +367,9 @@ namespace BannerlordAccess.Narration
             ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices,
             Func<bool>? mapTurnActsAlone, FurtherList? siegeEngines)
         {
-            // The view the map draws over the player's siege (movie 'MapSiegeOverlay'): a circle
-            // for each place of an engine and for each wall, for the mouse alone. A silent
-            // companion, as the name markers of a scene are: the mod's own list reads it.
+            // The view the map draws over the player's siege (movie 'MapSiegeOverlay'): the
+            // engines on their places and the walls, for the mouse alone. A silent companion,
+            // as the name markers of a scene are: the mod's own list reads it.
             registry.Register(
                 "SandBox.ViewModelCollection.MapSiege.MapSiegeVM",
                 new ScreenDescriptor("Siege view")

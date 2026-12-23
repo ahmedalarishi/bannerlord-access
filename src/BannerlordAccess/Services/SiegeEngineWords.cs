@@ -7,7 +7,7 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// The words for the list of a siege's engines and walls on the campaign map (round 163). What
     /// stands on a place, and how, is the game's. The names of the places are the mod's: the screen
-    /// has a circle on the ground for each, and no word. Pure, with tests.
+    /// has a circle on the ground for an empty one, and no word. Pure, with tests.
     /// </summary>
     internal static class SiegeEngineWords
     {

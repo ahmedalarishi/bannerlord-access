@@ -10,7 +10,7 @@ namespace BannerlordAccess.Services
     /// the camp, and each siege engine of the player's side. The map only draws them. What was
     /// ready when the siege is first looked at, after a load or as the player joins it, is no news.
     /// With the camp the one who commands hears once if no engine is chosen (round 163): the map
-    /// shows them circles that pulse, and the game builds nothing for them by itself.
+    /// shows them circles that pulse, and in a siege that they began the game builds nothing by itself.
     /// </summary>
     /// <remarks>
     /// It compares, and does not listen for the game's event of a built engine. An event on the

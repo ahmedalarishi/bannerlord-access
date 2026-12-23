@@ -8,8 +8,9 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Two lists as one, the second behind the first (round 163): a page's controls over its own
     /// list, and a row of the mod's own behind a menu's options. Each row keeps all that its list
-    /// has for it. Where the cursor stands after a key has turned a list into another is left out:
-    /// neither of the two does that (ScreenDescriptor.Validate).
+    /// has for it. Where the cursor stands after a key has turned a list into another is left out: a
+    /// screen with such a key cannot have a row of the mod's own (ScreenDescriptor.Validate), and no
+    /// page of the encyclopedia has one.
     /// </summary>
     internal static class ListsInOne
     {

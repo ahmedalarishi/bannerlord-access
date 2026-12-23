@@ -660,11 +660,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A click of the mouse still reaches the map, and one on another place turns the game's one
-        /// choice to that place. The list's is over then: its buttons would act on the other place.
+        /// The game has one choice for all places. Where it is for another one by now, the list's is
+        /// over: its buttons would act on that place. The mod's screen stops the mouse, so no click
+        /// does this while the list is open.
         /// </summary>
         [Fact]
-        public void WhereTheMouseTurnsTheGamesChoiceToAnotherPlace_TheListGoesBack()
+        public void WhereTheGamesChoiceIsForAnotherPlace_TheListGoesBack()
         {
             StandOn("Ram's place");
             Press(Key.Space);
@@ -679,7 +680,7 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>The same while the question is asked: the button that waits for the answer would act on the other place's engine.</summary>
         [Fact]
-        public void WhereTheMouseTurnsItAwayWhileAsked_EnterThrowsNothingAway()
+        public void WhereItIsForAnotherPlaceWhileAsked_EnterThrowsNothingAway()
         {
             FakeSiegeEngine ram = PutTheRam(progress: 0.4f);
             var tower = new FakeSiegeEngine(FakeSiegeEngineType.Tower, progress: 0.2f);

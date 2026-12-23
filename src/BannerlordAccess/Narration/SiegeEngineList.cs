@@ -17,9 +17,10 @@ namespace BannerlordAccess.Narration
     /// engines for an empty place, and for an engine the one button that takes it away. Space presses a
     /// button, and the cursor is back on the place, whose row says what is there now.
     ///
-    /// The game asks two things on the mouse's way alone, so they are asked here: whether the player
-    /// commands, and whether the place is on their side. On the other side's place its choice would act
-    /// on the player's engine with the same number.
+    /// Two things are asked here before the click. Whether the player commands: the game answers
+    /// anybody else with nothing (MapSiegeVM.OnPOISelection), and the list says why. And whether the
+    /// place is on their side: the game does not look, and on the other side's place its choice would
+    /// act on the player's engine with the same number.
     /// </summary>
     internal sealed class SiegeEngineList : ScreenRows
     {
@@ -184,7 +185,11 @@ namespace BannerlordAccess.Narration
 
         // ---- the game's choice for one place ----
 
-        /// <summary>Whether the game shows its one choice, and for this place: a click of the mouse can turn it to another.</summary>
+        /// <summary>
+        /// Whether the game shows its choice, and for this place. It has one for all of them, and its
+        /// buttons act on whichever place that is for. No click can turn it while the list is open,
+        /// since the mod's screen stops the mouse; an engine is worth the second look.
+        /// </summary>
         private bool IsOpenInTheGame(object place) =>
             Is(_view, GamesChoice + ".IsEnabled") && ReferenceEquals(Read(_view, GamesChoice + ".LatestSelectedPOI"), place);
 
@@ -258,7 +263,7 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Presses the game's button, where the place is still what the player heard, and looks whether
         /// it is by then as the button says: with an engine, or without one. The game asks nothing
-        /// of the kind. Its button acts on the place that its choice is for by now, and one that takes
+        /// of the kind. Its button acts on the place that its choice is for, and one that takes
         /// away an engine that is gone goes on to put no engine at all there, which fails.
         /// </summary>
         /// <param name="engine">The engine that stood there as the player chose; null for none.</param>
@@ -284,9 +289,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The game's choice closed without a key of the list's: an answer to the question pressed its
-        /// button, the game closed it, as it does once the engine it is about is gone, or a click of
-        /// the mouse turned it to another place. The list goes back, and the row it comes to reads
-        /// itself. Null while there is nothing to tell.
+        /// button, or the game closed it, as it does once the engine it is about is gone. The list goes
+        /// back, and the row it comes to reads itself. Null while there is nothing to tell.
         /// </summary>
         private string? WhatHappened()
         {
