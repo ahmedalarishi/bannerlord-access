@@ -709,8 +709,8 @@ namespace BannerlordAccess.Tests.Narration
             registry.Register(typeof(Cover).FullName!, new ScreenDescriptor("Wait")
             {
                 GameTimeKeys = (_, _) => true,
-                MapTurn = new MapTurn(
-                    (_, _) => "not now", (_, _) => "a wait", _ => "Map.", () => "On the map.", (_, _) => throw new InvalidOperationException("planted")),
+                Shows = (_, _) => "a wait",
+                MapTurn = new MapTurn((_, _) => "not now", _ => "Map.", () => "On the map.", (_, _) => throw new InvalidOperationException("planted")),
             });
             var screens = new NarrationCoordinator(_reader, registry, Log);
             screens.OnMovieLoaded("Wait", _cover);

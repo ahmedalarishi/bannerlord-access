@@ -34,7 +34,7 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? putBackAt = null,
             Func<int, Func<string?>?>? enterAt = null,
             Func<int, RowStock?>? stockAt = null,
-            Func<bool>? hasTurnedIntoAnother = null)
+            Func<object?>? whichList = null)
         {
             Count = count;
             TextAt = textAt;
@@ -60,7 +60,7 @@ namespace BannerlordAccess.Narration
             PutBackAt = putBackAt;
             EnterAt = enterAt;
             StockAt = stockAt;
-            HasTurnedIntoAnother = hasTurnedIntoAnother;
+            WhichList = whichList;
         }
 
         public Func<int> Count { get; }
@@ -132,13 +132,16 @@ namespace BannerlordAccess.Narration
         public Func<int, int>? FocusIndexAfterRebuild { get; }
 
         /// <summary>
-        /// Whether the last key put another list in this one's place, asked just before
-        /// FocusIndexAfterRebuild (round 163). The row the cursor comes to is another one then and is
-        /// read, also where it has the place of the one it left: the third party of an army stood
-        /// sixth, and so did the first action of its popup, which was not said. Null: a row with
-        /// the same place is the same row.
+        /// Which list it shows now, where it shows one after another in the same place (round 163):
+        /// the game's name for a menu, which it turns into the next one, or what a list in another
+        /// list's place is open for. The cursor's row is one of the list it was set down in. Once
+        /// another is there, the cursor is on no row and stands above the first: a garrison that
+        /// sallied out put "Surrender." where the row under the cursor had been. And the row that a
+        /// key brings the cursor to is another one then, also where it has the same place: the third
+        /// party of an army stood sixth, and so did the first action of its popup, which was not
+        /// said. Null, the delegate or its answer: it is the same list as ever.
         /// </summary>
-        public Func<bool>? HasTurnedIntoAnother { get; }
+        public Func<object?>? WhichList { get; }
 
         /// <summary>
         /// What happened, read live after an embedded popup this row opened closed on the

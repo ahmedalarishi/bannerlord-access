@@ -27,7 +27,7 @@ namespace BannerlordAccess.Narration
             /// <summary>The screen over the map. It has the focus meanwhile, so nothing of a panel beside it is in reach, and what the screen says by itself is heard.</summary>
             public NarrationContext Screen { get; }
 
-            /// <summary>What it showed then, by the game's name for it (MapTurn.Shows).</summary>
+            /// <summary>What it showed then, by the game's name for it (ScreenDescriptor.Shows).</summary>
             public string? Shows { get; }
 
             /// <summary>What had the keys, and gets them back: the screen, or a panel beside it.</summary>
@@ -263,6 +263,6 @@ namespace BannerlordAccess.Narration
             _log, "turn to the map", "it cannot be read", () => screen.Descriptor.MapTurn!.WhyNot(screen.ViewModel, _log));
 
         private string? WhatItShows(NarrationContext screen) => ReflectionAccess.Guard<string?>(
-            _log, "what the screen over the map shows", null, () => screen.Descriptor.MapTurn!.Shows(screen.ViewModel, _log));
+            _log, "what the screen over the map shows", null, () => screen.Descriptor.Shows!(screen.ViewModel, _log));
     }
 }

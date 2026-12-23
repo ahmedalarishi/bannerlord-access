@@ -8,7 +8,8 @@ namespace BannerlordAccess.Narration
     /// Cursor over a live item list: skips hidden items, announces "text, position of total",
     /// clamps at edges without wrapping (wrapping disorients when you cannot see the list).
     /// Re-queries the source on every call; only the cursor position itself is state, and
-    /// where the rows have identities (ListSource.Identities), which row it stands on.
+    /// where the rows have identities (ListSource.Identities), which row it stands on, and where
+    /// the source shows one list after another (ListSource.WhichList), in which of them.
     /// </summary>
     public sealed class ListNavigator
     {
@@ -28,9 +29,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Where the cursor's row stood when it was seen last, an absolute index into the
-        /// underlying list; -1 at the header.
+        /// underlying list; -1 at the header. Of the list that is there now it is only
+        /// <see cref="Place"/>.
         /// </summary>
         private int _place = -1;
+
+        /// <summary>The list the cursor was set down in (ListSource.WhichList); null where the source has only the one.</summary>
+        private object? _list;
 
         /// <summary>The identity of the row the cursor was set down on (ListSource.Identities); null where the list names none.</summary>
         private object? _identity;
@@ -47,8 +52,17 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The cursor's place in the list that is there now; -1 at the header, and where the source
+        /// shows another list than the one the cursor was set down in (round 163). Asked and not
+        /// kept: where that list comes back before a key, the cursor is on its row again.
+        /// </summary>
+        private int Place => _place >= 0 && Equals(_list, WhichList()) ? _place : -1;
+
+        private object? WhichList() => _source.WhichList?.Invoke();
+
+        /// <summary>
         /// Absolute index of the focused item; -1 when nothing is focused: at the header,
-        /// and where the row the cursor stood on is gone (round 122).
+        /// where the row the cursor stood on is gone (round 122), and in another list (round 163).
         /// </summary>
         public int CurrentIndex => FindCurrent();
 
@@ -56,7 +70,7 @@ namespace BannerlordAccess.Narration
         /// Whether the row the cursor stood on has left the list (round 158): the cursor is in the
         /// gap it left, until an arrow takes it on, or its screen does (ScreenDescriptor.GoesOnWhenItsRowGoes).
         /// </summary>
-        public bool RowIsGone => _place >= 0 && !GetVisibleIndices().Contains(FindCurrent());
+        public bool RowIsGone => Place >= 0 && !GetVisibleIndices().Contains(FindCurrent());
 
         /// <summary>
         /// True when no row stands above the cursor: at the header, on the first visible
@@ -106,6 +120,7 @@ namespace BannerlordAccess.Narration
         public void MoveToHeader()
         {
             _place = -1;
+            _list = null;
             _identity = null;
             _rowsThen = null;
         }
@@ -332,19 +347,22 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The row under the cursor, or the one given, for a key that acts on it later (round
-        /// 122): where that row stands by then, wherever the cursor went; -1 once it is gone.
+        /// 122): where that row stands by then, wherever the cursor went; -1 once it is gone, or
+        /// its list is.
         /// </summary>
         public Func<int> Remember(int? index = null)
         {
             int place = index ?? FindCurrent();
+            object? list = WhichList();
             object? identity = place < 0 ? null : IdentityAt(place);
-            return () => Find(place, identity);
+            return () => Equals(list, WhichList()) ? Find(place, identity) : -1;
         }
 
-        /// <summary>The cursor is set down on a row: its place, who stands there, and who stands around it.</summary>
+        /// <summary>The cursor is set down on a row: its list and its place, who stands there, and who stands around it.</summary>
         private void StandOn(int index)
         {
             _place = index;
+            _list = WhichList();
             _rowsThen = _source.Identities?.Invoke();
             _identity = IdentityIn(_rowsThen, index);
         }
@@ -361,8 +379,9 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private int FindCurrent()
         {
-            IReadOnlyList<object?>? rows = _place < 0 ? null : _source.Identities?.Invoke();
-            int found = Find(rows, _place, _identity);
+            int place = Place;
+            IReadOnlyList<object?>? rows = place < 0 ? null : _source.Identities?.Invoke();
+            int found = Find(rows, place, _identity);
             if (found >= 0)
             {
                 _place = found;
@@ -376,7 +395,7 @@ namespace BannerlordAccess.Narration
         /// The cursor's place in the list as it is now, from what FindCurrent has just found:
         /// its row's, or where that row is gone that of the gap it left; -1 at the header.
         /// </summary>
-        private int PlaceNow(int current) => current >= 0 || _place < 0 ? current : FindGap();
+        private int PlaceNow(int current) => current >= 0 || Place < 0 ? current : FindGap();
 
         /// <summary>
         /// Where the gap is that the cursor's row left (round 147): below the nearest of the
@@ -419,16 +438,18 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Where the row stands that was at this place; -1 when it is gone, and for the
         /// header. A list that names identities is searched for the row, so a row that moved
-        /// is followed and another one in its old place is never taken for it.
+        /// is followed and another one in its old place is never taken for it. Where the list names
+        /// nobody, the place is the row, unless that row had an identity: then it went with every
+        /// other that had one (round 163, the mod's own row behind a menu's options).
         /// </summary>
         private static int Find(IReadOnlyList<object?>? identities, int place, object? identity)
         {
-            if (identities == null || (place < identities.Count && Equals(identities[place], identity)))
+            if (identities == null)
             {
-                return place;
+                return identity == null ? place : -1;
             }
 
-            return Find(identities, identity);
+            return place < identities.Count && Equals(identities[place], identity) ? place : Find(identities, identity);
         }
 
         /// <summary>The place of the row with this identity; -1 when none has it, and for a row that has none of its own.</summary>
@@ -455,7 +476,7 @@ namespace BannerlordAccess.Narration
 
             int target;
             int current = FindCurrent();
-            if (_place < 0)
+            if (Place < 0)
             {
                 target = 0; // First interaction lands on the first visible item, in both directions.
             }

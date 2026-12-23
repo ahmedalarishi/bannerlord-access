@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using BannerlordAccess.Services;
 
@@ -171,7 +173,14 @@ namespace BannerlordAccess.Narration
                     : index => Guard<string?>(log, "disabled reason", null, () =>
                         ReflectionAccess.ReadPropertyAsText(
                             ItemAt(index), descriptor.ItemDisabledDetailProperty, log)),
-                activationRefusalAt: _ => WhyNothingIsPressed(descriptor));
+                activationRefusalAt: _ => WhyNothingIsPressed(descriptor),
+                identities: descriptor.ItemIdentity == null
+                    ? null
+                    : () => Guard<IReadOnlyList<object?>?>(log, "identities", null, () =>
+                        ReadList()?.Cast<object>().Select(item => descriptor.ItemIdentity(item, log)).ToList()),
+                whichList: descriptor.Shows == null
+                    ? null
+                    : () => Guard<object?>(log, "name of what the screen shows", null, () => descriptor.Shows(viewModel, log)));
         }
 
         /// <summary>

@@ -179,7 +179,8 @@ namespace BannerlordAccess.Tests.Input
                         CustomListSource = (vm, _) => Rows(mainRow: false),
                         GameTimeKeys = (vm, _) => true,
                         SuppressTabFocusCycle = true,
-                        MapTurn = new MapTurn((vm, _) => null, (vm, _) => "a siege", _ => "Map.", () => "On the map.", (vm, _) => null),
+                        Shows = (vm, _) => "a siege",
+                        MapTurn = new MapTurn((vm, _) => null, _ => "Map.", () => "On the map.", (vm, _) => null),
                     });
                     coordinator.OnMovieLoaded("Wait", new FakeWaitScreen());
                     break;

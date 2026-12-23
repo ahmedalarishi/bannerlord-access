@@ -20,7 +20,6 @@ namespace BannerlordAccess.Tests.Narration
         private static readonly Dictionary<string, string> LeftOut = new Dictionary<string, string>
         {
             [nameof(ListSource.FocusIndexAfterRebuild)] = "neither list turns into another at a key (ScreenDescriptor.Validate)",
-            [nameof(ListSource.HasTurnedIntoAnother)] = "the same",
         };
 
         private readonly FakeLogSink _sink = new FakeLogSink();
@@ -54,7 +53,7 @@ namespace BannerlordAccess.Tests.Narration
             putBackAt: row => $"{name} back {row}",
             enterAt: row => () => $"{name} enter {row}",
             stockAt: row => new RowStock(() => row, gone => $"{name} {gone} gone"),
-            hasTurnedIntoAnother: () => false);
+            whichList: () => $"{name} list");
 
         /// <summary>A list with nothing but what each has to have.</summary>
         private ListSource Bare(string name, int rows) => new ListSource(
@@ -123,6 +122,23 @@ namespace BannerlordAccess.Tests.Narration
 
             Join(Full("first", rows: 1), Full("second", rows: 1)).Leave!();
             Assert.Equal(new[] { "first leave", "second leave" }, _done);
+        }
+
+        /// <summary>Where either of them turns into another list, the joined one is another: the options of a menu do, with the mod's own row behind them.</summary>
+        [Fact]
+        public void WhereEitherIsAnotherList_TheJoinedOneIsAnotherToo()
+        {
+            string? turned = "a menu";
+            ListSource turns = new ListSource(() => 2, _ => "row", _ => false, _ => false, _ => { }, whichList: () => turned);
+            foreach (ListSource joined in new[] { Join(turns, Bare("second", rows: 2)), Join(Bare("first", rows: 2), turns) })
+            {
+                turned = "a menu";
+                object? before = joined.WhichList!();
+                Assert.Equal(before, joined.WhichList!());
+
+                turned = "the next";
+                Assert.NotEqual(before, joined.WhichList!());
+            }
         }
 
         /// <summary>Two plain lists make a plain list: what neither has is not there, for much is asked by its being there.</summary>

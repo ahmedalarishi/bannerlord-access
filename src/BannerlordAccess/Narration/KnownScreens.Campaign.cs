@@ -331,11 +331,24 @@ namespace BannerlordAccess.Narration
             : mapTurnActsAlone?.Invoke() != true ? "the turn has no key that the mod alone would act on"
             : null;
 
+        /// <summary>Which of the game's menus is up, by the game's own name for it. The game puts one in the place of another in the same view model (GameMenuVM.Refresh, v1.5.7).</summary>
+        private static string? MenuShown(object viewModel, Services.LogService log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log);
+
+        /// <summary>
+        /// Who an option of a menu is: the game's own object for it. The row that shows it does not
+        /// tell, for the game takes its rows from a pool and uses them again (GameMenuVM.Refresh,
+        /// v1.5.7). An option that has a row for each of several people, such as those the player can
+        /// ask to meet, goes by the person's name as well.
+        /// </summary>
+        private static object OptionBehind(object row, Services.LogService log) => (
+            ReflectionAccess.ReadProperty<object>(row, "GameMenuOption", log),
+            ReflectionAccess.ReadProperty<bool>(row, "GameMenuOption.IsRepeatable", log) ? ReflectionAccess.ReadProperty<string>(row, "Item", log) : null);
+
         /// <summary>The menu of a siege the player is in, on either side of it (SiegeEventCampaignBehavior, v1.5.7).</summary>
         private const string SiegeMenu = "menu_siege_strategies";
 
         private static bool IsTheSiegesMenu(object viewModel, Services.LogService log) =>
-            ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log) == SiegeMenu;
+            MenuShown(viewModel, log) == SiegeMenu;
 
         /// <summary>
         /// What the siege menu's text ends with while the camp is being built (round 158): how far
@@ -402,7 +415,6 @@ namespace BannerlordAccess.Narration
             // it has none (encounters, sieges, waiting). The name below is for the logs.
             var toTheMap = new MapTurn(
                 whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, mapTurnActsAlone, log),
-                shows: (viewModel, log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log),
                 onTheMap: timeRuns => Services.MenuHint.OnTheMap(keys, timeRuns),
                 atRest: () => Services.MenuHint.AtRestOnTheMap(keys),
                 noTurn: (viewModel, log) => LeavesTheMapItsKeys(viewModel, log) ? Services.MenuHint.TheMapHasItsKeys : null);
@@ -442,12 +454,16 @@ namespace BannerlordAccess.Narration
                     AddedRow = siegeEngines == null ? null : new AddedRow(
                         (viewModel, log) => IsTheSiegesMenu(viewModel, log) ? siegeEngines.NameNow : null, siegeEngines.Open),
                     MapTurn = toTheMap,
+                    // Round 163: another menu is another list, and the cursor is on an option of
+                    // it only once an arrow has named one.
+                    Shows = MenuShown,
                     GameTimeKeys = WaitRunsTime,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The
                     // game keeps Tab; the panel lives on Slash.
                     SuppressTabFocusCycle = true,
                     ListPropertyName = "ItemList",
                     ItemTextProperty = "Item",
+                    ItemIdentity = OptionBehind,
                     ItemEnabledProperty = "IsEnabled",
                     // The game refreshes ItemHint.HintText with the live tooltip — the
                     // WHY behind a disabled option ("You are not strong enough to

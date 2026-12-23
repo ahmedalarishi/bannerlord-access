@@ -137,7 +137,7 @@ namespace BannerlordAccess.Narration
         /// holds something of the game's open passes what it lets go of once the player's
         /// focus has left it (ListSource.Leave). One whose press can end in a question of the
         /// game's passes what came of it (ListSource.WhatHappened), and one that puts another list
-        /// in its place says when it has (ListSource.HasTurnedIntoAnother).
+        /// in its place says which one is there (ListSource.WhichList).
         /// </summary>
         internal static ListSource ToSource(
             Func<List<PanelRow>> buildRows,
@@ -145,7 +145,7 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? headerAdjust = null,
             Action? leave = null,
             Func<string?>? whatHappened = null,
-            Func<bool>? hasTurnedIntoAnother = null)
+            Func<object?>? whichList = null)
         {
             return new ListSource(
                 count: () => buildRows().Count,
@@ -255,7 +255,7 @@ namespace BannerlordAccess.Narration
                 },
                 whatHappened: whatHappened,
                 allMarks: () => buildRows().ConvertAll(row => row.Marks),
-                hasTurnedIntoAnother: hasTurnedIntoAnother);
+                whichList: whichList);
         }
     }
 }

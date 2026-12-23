@@ -85,21 +85,43 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A row of the other list is another row, also where it has the same place. So the list says
-        /// at both turns that it is another, until the cursor has found its row there.
+        /// A row of the other list is another row, also where it has the same place: a cursor that was
+        /// set down before a turn is on no row after it.
         /// </summary>
         [Fact]
-        public void AtBothTurns_TheListSaysThatItIsAnother()
+        public void AtBothTurns_TheListIsAnother()
         {
-            Assert.False(_source.HasTurnedIntoAnother!());
+            var cursor = new ListNavigator(_source);
+            Assert.True(cursor.TryFocusIndex(1));
 
-            foreach (Action turn in new Action[] { () => _list.Open("second"), () => _list.Close() })
-            {
-                turn();
-                Assert.True(_source.HasTurnedIntoAnother!());
-                Assert.Equal(1, CursorAfter(1));
-                Assert.False(_source.HasTurnedIntoAnother!());
-            }
+            _list.Open("second");
+            Assert.Equal(-1, cursor.CurrentIndex);
+            Assert.True(cursor.TryFocusIndex(CursorAfter(-1)));
+
+            _list.Close();
+            Assert.Equal(-1, cursor.CurrentIndex);
+            Assert.True(cursor.TryFocusIndex(CursorAfter(-1)));
+            Assert.Equal("second, 2 of 3", cursor.ReadCurrent());
+        }
+
+        /// <summary>The same where no row has a name of its own: by its place alone, a row of one list would be taken for one of the other's.</summary>
+        [Fact]
+        public void WhereNoRowHasAName_TheListIsAnotherAllTheSame()
+        {
+            ListSource nameless = _list.ToSource(
+                () => _own.Select(name => new PanelRow(() => name)).ToList(),
+                _ => new List<PanelRow> { new PanelRow(() => "choice") },
+                _ => 0,
+                _ => null);
+            var cursor = new ListNavigator(nameless);
+            Assert.True(cursor.TryFocusIndex(0));
+
+            _list.Open("first");
+            Assert.Equal(-1, cursor.CurrentIndex);
+            Assert.True(cursor.TryFocusIndex(0));
+
+            _list.Close();
+            Assert.Equal(-1, cursor.CurrentIndex);
         }
 
         /// <summary>At the header Left is the screen's own while its list is there, and closes this one while it is open.</summary>

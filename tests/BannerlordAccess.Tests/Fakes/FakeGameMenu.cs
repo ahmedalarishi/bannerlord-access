@@ -46,6 +46,14 @@ namespace BannerlordAccess.Tests.Fakes
         Encounter,
     }
 
+    /// <summary>One option of a menu in the campaign, behind the row that shows it.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.GameMenus.GameMenuOption")]
+    public sealed class FakeGameMenuOption
+    {
+        /// <summary>It has a row for each of several people, such as those whom the player can ask to meet.</summary>
+        public bool IsRepeatable { get; set; }
+    }
+
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuItemVM")]
     public sealed class FakeGameMenuItemVM
     {
@@ -56,6 +64,9 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public string Item { get; set; }
+
+        /// <summary>The option itself. The game takes its rows from a pool, so one row can stand for another option later (GameMenuVM.Refresh).</summary>
+        public FakeGameMenuOption GameMenuOption { get; set; } = new FakeGameMenuOption();
 
         /// <summary>The key's sign beside the option. The game gives it to the option it marks as leaving, and to no other.</summary>
         public object? ShortcutKey { get; set; }

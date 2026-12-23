@@ -187,6 +187,21 @@ namespace BannerlordAccess.Narration
         public bool GoesOnWhenItsRowGoes { get; set; }
 
         /// <summary>
+        /// What the screen shows now, by the game's own name for it, where one view model shows one
+        /// thing after another in place: a game's menu and the next (round 163). The list under
+        /// another name is another list, above which the cursor then stands (ListSource.WhichList),
+        /// and a turn to the map ends with what it began in (MapTurn).
+        /// </summary>
+        public Func<object, LogService, string?>? Shows { get; set; }
+
+        /// <summary>
+        /// Who an item of ListPropertyName is, whatever place it stands at (ListSource.Identities,
+        /// round 163), where the game fills the list anew while the player is on it. The cursor then
+        /// follows its item, and takes no other one in its place for it.
+        /// </summary>
+        public Func<object, LogService, object?>? ItemIdentity { get; set; }
+
+        /// <summary>
         /// The list of an embedded popup, built with the popup's view model and that of the
         /// screen under it (round 122: a choice in one of the smithy's popups changes the
         /// weapon of that screen, and the choice says how). In place of CustomListSource.
@@ -917,7 +932,7 @@ namespace BannerlordAccess.Narration
                 || ItemDisabledDetailProperty != null || ItemActivateMethod != null
                 || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
                 || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null
-                || ItemSelectedProperty != null || ItemDetailProperties.Count > 0
+                || ItemSelectedProperty != null || ItemDetailProperties.Count > 0 || ItemIdentity != null
                 || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null
                 || ItemInspect != null || ItemAlternateAction != null
                 || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
@@ -1264,11 +1279,21 @@ namespace BannerlordAccess.Narration
                 Problem("FurtherList is the screen's; it is dead on an overlay and on a side panel.");
             }
 
+            if (Shows != null && ListPropertyName == null && MapTurn == null)
+            {
+                Problem("Shows tells one list of the screen from the next, and what a MapTurn began in: it needs ListPropertyName or MapTurn.");
+            }
+
             if (MapTurn != null)
             {
                 if (IsOverlay || IsAuxiliary)
                 {
                     Problem("MapTurn is the screen's; it is dead on an overlay and on a side panel.");
+                }
+
+                if (Shows == null)
+                {
+                    Problem("MapTurn ends once the screen shows something else: it needs Shows.");
                 }
 
                 if (GameTimeKeys == null)

@@ -475,17 +475,18 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// Round 158: the turn to the map is the screen's too. What is said on the map, and what the
         /// game's time keys do there, depends on whether the game runs time in the screen, so the
-        /// screen has to tell (round 159).
+        /// screen has to tell (round 159). And it has to tell what it shows: the turn ends with that.
         /// </summary>
         [Fact]
         public void ATurnToTheMapBelongsToAScreenThatTellsWhetherTimeRuns()
         {
-            var toTheMap = new MapTurn((vm, log) => null, (vm, log) => "a menu", _ => "Map.", () => "On the map.", (vm, log) => null);
+            var toTheMap = new MapTurn((vm, log) => null, _ => "Map.", () => "On the map.", (vm, log) => null);
             ScreenDescriptor AMenu()
             {
                 ScreenDescriptor menu = ListScreen();
                 menu.MapTurn = toTheMap;
                 menu.GameTimeKeys = (vm, log) => false;
+                menu.Shows = (vm, log) => "a menu";
                 return menu;
             }
 
@@ -493,14 +494,49 @@ namespace BannerlordAccess.Tests.Narration
             panel.SidePanelOf = "Menu";
             ScreenDescriptor tellsNothingOfTime = AMenu();
             tellsNothingOfTime.GameTimeKeys = null;
+            ScreenDescriptor tellsNotWhatItShows = AMenu();
+            tellsNotWhatItShows.Shows = null;
             var overlay = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, MapTurn = toTheMap };
             var companion = new ScreenDescriptor("X") { CompanionName = "Bar", MapTurn = toTheMap };
 
             Assert.Contains(Problems(panel), p => p.Contains("MapTurn is the screen's"));
             Assert.Contains(Problems(overlay), p => p.Contains("MapTurn is the screen's"));
             Assert.Contains(Problems(tellsNothingOfTime), p => p.Contains("MapTurn") && p.Contains("GameTimeKeys"));
+            Assert.Contains(Problems(tellsNotWhatItShows), p => p.Contains("MapTurn") && p.Contains("needs Shows"));
             Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
             Assert.Empty(Problems(AMenu()));
+        }
+
+        /// <summary>
+        /// Round 163: what a screen shows tells one of its lists from the next, and what a turn to the
+        /// map began in. A list built by hand names its own (ListSource.WhichList), so on such a screen
+        /// without a turn nobody would ask.
+        /// </summary>
+        [Fact]
+        public void WhatAScreenShows_IsAskedOfAListByName_OrOfATurnToTheMap()
+        {
+            ScreenDescriptor byName = ListScreen();
+            byName.Shows = (vm, log) => "a menu";
+            var byHand = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, Shows = (vm, log) => "a menu" };
+
+            Assert.Empty(Problems(byName));
+            Assert.Contains(Problems(byHand), p => p.Contains("Shows") && p.Contains("ListPropertyName"));
+
+            byHand.GameTimeKeys = (vm, log) => false;
+            byHand.MapTurn = new MapTurn((vm, log) => null, _ => "Map.", () => "On the map.", (vm, log) => null);
+            Assert.Empty(Problems(byHand));
+        }
+
+        /// <summary>Round 163: who an item is, is asked by the cursor of a list by name.</summary>
+        [Fact]
+        public void WhoAnItemIs_IsAskedWhereThereIsAList()
+        {
+            ScreenDescriptor list = ListScreen();
+            list.ItemIdentity = (item, log) => item;
+            var noList = new ScreenDescriptor("X") { ItemIdentity = (item, log) => item };
+
+            Assert.Empty(Problems(list));
+            Assert.Contains(Problems(noList), p => p.Contains("no list"));
         }
 
         /// <summary>Round 163: a row of the mod's own stands behind the list of a screen, and nowhere else is it put there.</summary>

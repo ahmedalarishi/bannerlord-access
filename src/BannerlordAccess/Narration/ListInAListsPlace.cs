@@ -91,7 +91,7 @@ namespace BannerlordAccess.Narration
                 headerAdjust: direction => _opener == null ? headerAdjust?.Invoke(direction) : CloseOnLeft(direction),
                 leave: LetGo,
                 whatHappened: whatHappened,
-                hasTurnedIntoAnother: () => _hasJustOpened || _backTo != null);
+                whichList: () => _opener);
         }
 
         private int FocusAfterRebuild(

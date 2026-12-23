@@ -1261,6 +1261,9 @@ the encounter panel, and where the map has notices or you are in an army (see "N
 the map").
 When one menu turns into another, as when you go from the town into its keep, you
 hear the new text and then only the keys that changed: "Tab chooses Back to town center."
+You stand on that text, wherever you were in the menu before: the arrows begin at the first
+option, and until one of them has named an option Space chooses none. So a Space that comes a
+moment too late, as when a garrison attacks your siege camp, does nothing in the new menu.
 The panel starts with the settlement's name, as the top of the screen shows it. A
 village that is being raided or has been looted says so beside its name: "Ulbas
 (Being Raided)". The numbers sighted players see as icons follow, left to right as

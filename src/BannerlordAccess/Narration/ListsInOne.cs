@@ -70,6 +70,7 @@ namespace BannerlordAccess.Narration
                     }
                     : null,
                 identities: Has(list => list.Identities) ? Identities : null,
+                whichList: Has(list => list.WhichList) ? () => (first.WhichList?.Invoke(), second.WhichList?.Invoke()) : null,
                 soundAt: Of<string>(list => list.SoundAt),
                 whatHappened: Has(list => list.WhatHappened) ? () => first.WhatHappened?.Invoke() ?? second.WhatHappened?.Invoke() : null,
                 allMarks: Has(list => list.MarksAt) ? () => AllMarks(first).Concat(AllMarks(second)).ToList() : null,
