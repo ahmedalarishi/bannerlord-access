@@ -2762,6 +2762,8 @@ The game's own keys stand here as the game sets them at first. Where you gave on
 
 The mod's keys stand here as they are at first too. Where you chose another on the Controls tab of the mod's options, yours acts in its place: "Choosing your own keys" says how.
 
+Every key has its name on a US keyboard here. On another one the mod says it as that keyboard has it: "Another keyboard", in the same chapter, says where each key is.
+
 ### Anywhere
 
 - F11: the sound check.
