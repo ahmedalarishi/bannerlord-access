@@ -77,7 +77,7 @@ namespace BannerlordAccess.Services
         /// circumflex that waits for a letter, and the minus, which is a dash where it is typed; the
         /// rest by the mod's words for the signs of a US keyboard. None for a sign without one.
         /// </summary>
-        private static string? WordOf(char sign, bool isDead) => sign switch
+        internal static string? WordOf(char sign, bool isDead) => sign switch
         {
             '-' => "minus",
             '^' when isDead => "circumflex",

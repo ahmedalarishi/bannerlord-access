@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
@@ -9,11 +10,14 @@ namespace BannerlordAccess.Services
     /// What the Controls tab says on a row of the game's own keys (round 156, stage three of
     /// docs/INPUT-SYSTEM.md), in the words of the mod's own rows (<see cref="KeyChoiceWords"/>).
     /// The names are the game's, as its own key tab shows them; the tab reads them and hands
-    /// them in. A key is said as the game's tab says it, by the keyboard's layout, and a lone
-    /// sign by its name, as every sign said alone is (round 154).
+    /// them in. A key is said as the game's tab says it, by the keyboard's layout, and a sign by
+    /// its name, as every sign said alone is (round 154): alone, or beside a word, as "Numpad -".
     /// </summary>
     internal static class GameKeyChoiceWords
     {
+        /// <summary>A sign with nothing right beside it. The game's German text for the numpad's minus has an empty character behind it, which goes with it.</summary>
+        private static readonly Regex SignByItself = new Regex(@"(?<!\S)(?<sign>[\p{P}\p{S}])\u200B?(?!\S)", RegexOptions.Compiled);
+
         internal const string TheGamesScreenIsOpen = "Close the game's own options first: their Done puts back every key they show.";
 
         internal const string NotTaken = "The game did not take the key.";
@@ -114,24 +118,16 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// A key as the game's tab says it, from the game's text for it: a lone sign by its name,
-        /// such as "backslash". Where the game's texts have nothing, the mod's own name for it;
-        /// none where neither has one.
+        /// A key as the game's tab says it, from the game's text for it: a sign by its name as a
+        /// key, such as "backslash", and "Numpad minus" for "Numpad -". Where the game's texts
+        /// have nothing, the mod's own name for it; none where neither has one.
         /// </summary>
         internal static string? KeyName(Key key, string? gamesText)
         {
-            string text = gamesText?.Trim() ?? string.Empty;
-            if (text.Length == 1 && SignWords.Of(text[0]) is string sign)
-            {
-                return sign;
-            }
-
-            if (text.Length > 0)
-            {
-                return text;
-            }
-
-            return Enum.IsDefined(typeof(Key), key) ? KeyNames.Of(key) : null;
+            string text = SignByItself.Replace(
+                gamesText?.Trim() ?? string.Empty,
+                match => LayoutKeyNames.WordOf(match.Groups["sign"].Value[0], isDead: false) ?? match.Value);
+            return text.Length > 0 ? text : Enum.IsDefined(typeof(Key), key) ? KeyNames.Of(key) : null;
         }
     }
 }

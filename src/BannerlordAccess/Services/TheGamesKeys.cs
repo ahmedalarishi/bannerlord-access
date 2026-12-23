@@ -6,9 +6,9 @@ namespace BannerlordAccess.Services
     /// A key of the game's as the player hears it (round 156, stage three of
     /// docs/INPUT-SYSTEM.md): the key the game binds now, said as the game's own options say it,
     /// so that what the mod says follows a key the player moved, on the Controls tab or in the
-    /// game's own options. The game's word for a key follows the keyboard's layout; a sign alone
-    /// is said by the mod's word for it, and where the game's texts have no word, the mod's name
-    /// stands. Read afresh at every call.
+    /// game's own options. The game's word for a key follows the keyboard's layout; a sign that
+    /// stands by itself in it is said by the mod's word for it, and where the game's texts have no
+    /// word, the mod's name stands. Read afresh at every call.
     /// </summary>
     internal static class TheGamesKeys
     {

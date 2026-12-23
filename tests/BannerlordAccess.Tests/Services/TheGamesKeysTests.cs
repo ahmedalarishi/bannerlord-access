@@ -35,6 +35,30 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("backslash", TheGamesKeys.Said(_game, Unnamed));
         }
 
+        /// <summary>
+        /// A sign beside the game's word for the numpad is said by its name too (round 164): NVDA
+        /// keeps the minus quiet at its default level, and "Numpad -" was heard as "Numpad". The
+        /// word is the one of the mod's own rows. The game's languages have the sign behind the
+        /// word or before it, and the German one has an empty character after its minus.
+        /// </summary>
+        [Theory]
+        [InlineData("Numpad -", "Numpad minus")]
+        [InlineData("Numpad .", "Numpad period")]
+        [InlineData("Numpad *", "Numpad star")]
+        [InlineData("Ziffernblock -\u200B", "Ziffernblock minus")]
+        [InlineData("- (clavier num.)", "minus (clavier num.)")]
+        [InlineData("数字键 /", "数字键 slash")]
+        [InlineData("-", "minus")]
+        [InlineData("_", "underscore")]
+        [InlineData("Page Up", "Page Up")]
+        [InlineData("7 (clavier num.)", "7 (clavier num.)")]
+        public void ASignByItself_IsSaidByItsName_AlsoBesideAWord(string gamesText, string said)
+        {
+            _game.KeyTexts[Key.NumpadMinus] = gamesText;
+
+            Assert.Equal(said, TheGamesKeys.Said(_game, Key.NumpadMinus));
+        }
+
         [Fact]
         public void WhereTheGamesTextsHaveNone_TheModsNameStands_AndNoneWhereNeitherHasOne()
         {

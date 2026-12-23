@@ -217,7 +217,8 @@ keyboard has it: "Another keyboard" below.
 - **After the mod's rows** come the game's own keys, as its own options list them for the
   keyboard, under its headings: "Action, the game's keys", then the campaign map's and
   the others. A row says the game's name for the action and its key, as the game's
-  options say them: "Drop Weapon: G". Every answer about a row says a key the same way.
+  options say them: "Drop Weapon: G", and a sign by its name: "Character Zoom Out: Numpad
+  minus". Every answer about a row says a key the same way.
   **Period** reads the game's explanation, and the default: "The default is G."
 - **Enter or Space** waits for the new key, as on a row of the mod's. **A key nobody has**
   holds at once: "Drop Weapon: V."
