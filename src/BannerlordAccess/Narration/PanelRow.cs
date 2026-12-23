@@ -136,14 +136,16 @@ namespace BannerlordAccess.Narration
         /// and Right mean at the header position, where no row is focused. A source that
         /// holds something of the game's open passes what it lets go of once the player's
         /// focus has left it (ListSource.Leave). One whose press can end in a question of the
-        /// game's passes what came of it (ListSource.WhatHappened).
+        /// game's passes what came of it (ListSource.WhatHappened), and one that puts another list
+        /// in its place says when it has (ListSource.HasTurnedIntoAnother).
         /// </summary>
         internal static ListSource ToSource(
             Func<List<PanelRow>> buildRows,
             Func<int, int>? focusIndexAfterRebuild = null,
             Func<int, string?>? headerAdjust = null,
             Action? leave = null,
-            Func<string?>? whatHappened = null)
+            Func<string?>? whatHappened = null,
+            Func<bool>? hasTurnedIntoAnother = null)
         {
             return new ListSource(
                 count: () => buildRows().Count,
@@ -252,7 +254,8 @@ namespace BannerlordAccess.Narration
                     return index >= 0 && index < rows.Count ? rows[index].Sound : null;
                 },
                 whatHappened: whatHappened,
-                allMarks: () => buildRows().ConvertAll(row => row.Marks));
+                allMarks: () => buildRows().ConvertAll(row => row.Marks),
+                hasTurnedIntoAnother: hasTurnedIntoAnother);
         }
     }
 }

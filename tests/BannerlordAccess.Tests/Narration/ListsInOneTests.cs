@@ -20,6 +20,7 @@ namespace BannerlordAccess.Tests.Narration
         private static readonly Dictionary<string, string> LeftOut = new Dictionary<string, string>
         {
             [nameof(ListSource.FocusIndexAfterRebuild)] = "neither list turns into another at a key (ScreenDescriptor.Validate)",
+            [nameof(ListSource.HasTurnedIntoAnother)] = "the same",
         };
 
         private readonly FakeLogSink _sink = new FakeLogSink();
@@ -52,7 +53,8 @@ namespace BannerlordAccess.Tests.Narration
             allMarks: () => Enumerable.Range(0, rows).Select(row => row == 0 ? RowMarks.Heading : RowMarks.Submenu).ToList(),
             putBackAt: row => $"{name} back {row}",
             enterAt: row => () => $"{name} enter {row}",
-            stockAt: row => new RowStock(() => row, gone => $"{name} {gone} gone"));
+            stockAt: row => new RowStock(() => row, gone => $"{name} {gone} gone"),
+            hasTurnedIntoAnother: () => false);
 
         /// <summary>A list with nothing but what each has to have.</summary>
         private ListSource Bare(string name, int rows) => new ListSource(

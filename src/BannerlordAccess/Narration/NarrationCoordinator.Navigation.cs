@@ -405,13 +405,15 @@ namespace BannerlordAccess.Narration
         /// row to stand on (Left out of a clan panel returns to the row it opened from).
         /// Returns what to say: an outcome changed in place speaks for itself, an empty
         /// one reads the row landed on, and a move to another row reads that row after
-        /// whatever the source said. Null when there is no outcome and the cursor stayed.
+        /// whatever the source said. A row of another list is another row, also in the same
+        /// place. Null when there is no outcome and the cursor stayed.
         /// </summary>
         /// <param name="previous">The row that brought the other level up.</param>
         private string? RestartBrowsing(NarrationContext context, int previous, string? outcome)
         {
             ListSource source = context.Source!;
             context.Navigator = new ListNavigator(source);
+            bool isAnotherList = source.HasTurnedIntoAnother?.Invoke() == true;
             int focus = source.FocusIndexAfterRebuild == null
                 ? -1
                 : ReflectionAccess.Guard(_log, "focus after rebuild", -1, () => source.FocusIndexAfterRebuild(previous));
@@ -420,12 +422,13 @@ namespace BannerlordAccess.Narration
                 return outcome;
             }
 
+            bool stayed = focus == previous && !isAnotherList;
             if (string.IsNullOrEmpty(outcome))
             {
-                return outcome == null && focus == previous ? null : context.Navigator.ReadCurrent();
+                return outcome == null && stayed ? null : context.Navigator.ReadCurrent();
             }
 
-            return focus == previous
+            return stayed
                 ? outcome
                 : Sentences.Join(new List<string> { outcome!, context.Navigator.ReadCurrent() });
         }

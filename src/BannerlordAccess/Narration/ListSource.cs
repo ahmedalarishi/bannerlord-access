@@ -33,7 +33,8 @@ namespace BannerlordAccess.Narration
             Func<IReadOnlyList<RowMarks>>? allMarks = null,
             Func<int, string?>? putBackAt = null,
             Func<int, Func<string?>?>? enterAt = null,
-            Func<int, RowStock?>? stockAt = null)
+            Func<int, RowStock?>? stockAt = null,
+            Func<bool>? hasTurnedIntoAnother = null)
         {
             Count = count;
             TextAt = textAt;
@@ -59,6 +60,7 @@ namespace BannerlordAccess.Narration
             PutBackAt = putBackAt;
             EnterAt = enterAt;
             StockAt = stockAt;
+            HasTurnedIntoAnother = hasTurnedIntoAnother;
         }
 
         public Func<int> Count { get; }
@@ -128,6 +130,15 @@ namespace BannerlordAccess.Narration
         /// wage limit), or -1 for the header — the default when absent.
         /// </summary>
         public Func<int, int>? FocusIndexAfterRebuild { get; }
+
+        /// <summary>
+        /// Whether the last key put another list in this one's place, asked just before
+        /// FocusIndexAfterRebuild (round 163). The row the cursor comes to is another one then and is
+        /// read, also where it has the place of the one it left: the third party of an army stood
+        /// sixth, and so did the first action of its popup, which was not said. Null: a row with
+        /// the same place is the same row.
+        /// </summary>
+        public Func<bool>? HasTurnedIntoAnother { get; }
 
         /// <summary>
         /// What happened, read live after an embedded popup this row opened closed on the

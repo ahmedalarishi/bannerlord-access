@@ -84,7 +84,8 @@ namespace BannerlordAccess.Narration
                 () => _opener == null ? ownRows() : rowsFor(_opener),
                 previous => FocusAfterRebuild(previous, ownRows, landingFor, standsFor),
                 headerAdjust: direction => _opener == null ? null : CloseOnLeft(direction),
-                leave: LetGo);
+                leave: LetGo,
+                hasTurnedIntoAnother: () => _hasJustOpened || _backTo != null);
         }
 
         private int FocusAfterRebuild(

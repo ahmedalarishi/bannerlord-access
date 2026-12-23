@@ -228,6 +228,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_screen.IsOpen);
         }
 
+        /// <summary>
+        /// Round 163: the third party of an army stands sixth on the panel, and so does the first
+        /// action of a popup with five lines. It is another row all the same, and is read.
+        /// </summary>
+        [Fact]
+        public void WhereTheActionHasThePlaceThatThePartyHad_ItIsReadToo()
+        {
+            _game.Late.IsMergedWithArmy = true;
+            _game.Late.LocationText = string.Empty;
+            OpenAt(6);
+
+            Assert.Equal(
+                new[] { "Aldric's Party. Following Derthert's Army. Food: 12. Speed: 4.50. View Distance: 9. Show in encyclopedia, 6 of 7" },
+                SaidBy(Key.Space));
+        }
+
         /// <summary>The way back is to the party itself, wherever its row stands by then, and not to the place it had.</summary>
         [Fact]
         public void WhereTheListChangedUnderAPopup_LeftStillLeadsBackToItsParty()
