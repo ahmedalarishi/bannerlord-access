@@ -497,6 +497,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Offered Masterwork Spatha.", Space(source, 6));
             Assert.Equal("Offered Sumpter Horse. They would accept.", Space(source, 5));
+            Assert.Equal("Sumpter Horse, offered", source.TextAt(5));
             Assert.Equal("Took back Masterwork Spatha. They would accept.", Space(source, 6));
             Assert.Equal("Took back Sumpter Horse. They would not accept.", Space(source, 5));
         }
@@ -519,6 +520,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Denars, 6000 of 9000 to offer", SaidAtTyped(play, "6000"));
             Assert.Equal(new[] { "Offered 6000 Denars. They would accept." }, play.SaidAt(Key.Space));
             Assert.Equal("101 of 1500 to offer", Table(barter).AdjustAt!(3, +100));
+            Assert.Equal("Denars, 101 of 1500 to offer", Table(barter).TextAt(3));
             Assert.Equal(new[] { "5000 of 9000 to offer, they would accept" }, play.SaidAt(Key.Left, Key.LeftControl));
             Assert.Equal(new[] { "4900 of 9000 to offer, they would not accept" }, play.SaidAt(Key.Left, Key.LeftShift));
             Assert.Equal(new[] { "4800 of 9000 to offer" }, play.SaidAt(Key.Left, Key.LeftShift));
