@@ -35,7 +35,7 @@ namespace BannerlordAccess.Services
             return true;
         }
 
-        /// <summary>Forget dedup state, e.g. when the active screen changes.</summary>
+        /// <summary>Forgets the last words: what follows is no repeat of them.</summary>
         public void Reset()
         {
             _lastSpokenText = null;

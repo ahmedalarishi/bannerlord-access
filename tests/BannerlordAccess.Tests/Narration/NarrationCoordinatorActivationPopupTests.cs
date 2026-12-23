@@ -296,6 +296,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(("Canceled.", AnnouncementPriority.Interrupt), _screenReader.Announced.Last());
         }
 
+        /// <summary>
+        /// Round 162: what the game says as it takes the choice is heard before the popup's own
+        /// word. What it said before the key does not hold that word up.
+        /// </summary>
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void ThePopupsWord_WaitsBehindWhatTheGameSaysOfTheKey(bool isEnter, bool atTheKey)
+        {
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(rowOutcome: null);
+            coordinator.SayMessage("Something from before.");
+
+            if (isEnter)
+            {
+                coordinator.Activate();
+            }
+            else
+            {
+                coordinator.NoteEscapePressed();
+            }
+
+            if (atTheKey)
+            {
+                coordinator.SayMessage("Aldric joined the party.");
+            }
+
+            clan.CardSelectionPopup.IsVisible = false;
+            coordinator.Tick();
+
+            Assert.Equal(
+                (isEnter ? "Done." : "Canceled.", atTheKey ? AnnouncementPriority.High : AnnouncementPriority.Interrupt),
+                _screenReader.Announced.Last());
+        }
+
         [Fact]
         public void EnterThatClosesThePopup_SpeaksWhatTheRowItOpenedFromSaysNow()
         {

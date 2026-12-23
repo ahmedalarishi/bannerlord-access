@@ -46,6 +46,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.Single(_provider.Spoken);
         }
 
+        /// <summary>
+        /// Round 162: what was cut off may not have been heard. The same words right after are no
+        /// repeat then, as where two quick presses bring the same line of the game's.
+        /// </summary>
+        [Fact]
+        public void TheSameWordsAfterAStop_AreSaidAgain()
+        {
+            var service = CreateService();
+            service.Announce("You have no influence left.");
+            service.Stop();
+            service.Announce("You have no influence left.");
+            service.Announce("You have no influence left.");
+
+            Assert.Equal(2, _provider.Spoken.Count);
+            Assert.Equal(1, _provider.SilenceCalls);
+        }
+
         /// <summary>Round 158: the log tells a warning that waited from one that cut in.</summary>
         [Fact]
         public void AWarningBehindAnAnswer_IsHandedOver_AndTheLogSaysThatItWaits()

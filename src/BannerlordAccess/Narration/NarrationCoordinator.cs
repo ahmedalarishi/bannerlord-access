@@ -772,6 +772,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            TheGameActsNow(cutsOff: false);
             context.PendingClose = context.Descriptor.PopupCanceledAnnouncement != null
                 ? PopupClose.Canceled
                 : PopupClose.None;

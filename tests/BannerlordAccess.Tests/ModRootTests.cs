@@ -1258,14 +1258,30 @@ namespace BannerlordAccess.Tests
             Assert.Contains(_speech.Spoken, line => line.Text == "Your relation with the town rose." && !line.Interrupt);
         }
 
-        /// <summary>Round 162: what the game says of a press in its message log is heard whole, and what the mod says of it comes behind.</summary>
-        [Fact]
-        public void A_message_about_a_press_is_not_cut_off_by_the_mods_answer()
+        /// <summary>
+        /// Round 162: what the game says of a press, in its message log or with a notice on its map,
+        /// is heard whole, and what the mod says of it comes behind. A notice of a proposal was cut
+        /// off 35 milliseconds after it began.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void What_the_game_says_about_a_press_is_not_cut_off_by_the_mods_answer(bool asANotice)
         {
             OpenTheShortList(goDown: 2);
             var army = (FakeArmyOverlay)_army.OnTheMap!;
             army.LedByThePlayer();
-            army.AsItIsTaken = _ => Root.OnMessage("Derthert's Party has left Ira's Army.");
+            army.AsItIsTaken = _ =>
+            {
+                if (asANotice)
+                {
+                    Root.OnMapNotice(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
+                }
+                else
+                {
+                    Root.OnMessage("Derthert's Party has left Ira's Army.");
+                }
+            };
             Tap(Key.Space);
             Tap(Key.Home);
             for (int row = 0; row < 5; row++)
@@ -1283,7 +1299,7 @@ namespace BannerlordAccess.Tests
             List<(string Text, bool Interrupt)> said = _speech.Spoken.Skip(before).ToList();
             Assert.Equal(cutOff + 1, _speech.SilenceCalls);
             Assert.Equal(2, said.Count);
-            Assert.Equal(("Derthert's Party has left Ira's Army.", false), said[0]);
+            Assert.Equal((asANotice ? "Peace Offer. A courier has arrived." : "Derthert's Party has left Ira's Army.", false), said[0]);
             Assert.False(said[1].Interrupt, said[1].Text);
         }
 

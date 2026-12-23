@@ -71,24 +71,33 @@ namespace BannerlordAccess.Tests.Narration
 
         private void TheGameSaysItInItsMessageLog() => _coordinator.SayMessage(GamesLine);
 
+        private void TheGamePutsUpANotice() => _coordinator.SayNotice(GamesLine);
+
         private void TheGameShowsItAsNews()
         {
             _news.NoticeContentText = GamesLine;
             _coordinator.OnViewModelPropertyChanged(_news, "NoticeContentText");
         }
 
+        /// <summary>
+        /// The three ways the game has of saying something. A notice of the map waits as the others
+        /// do, and no warning cuts it off: no other line brings it again.
+        /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void The_games_own_line_about_a_press_is_heard_before_the_row(bool inTheMessageLog)
+        [InlineData("the message log", AnnouncementPriority.Normal)]
+        [InlineData("news on the screen", AnnouncementPriority.Normal)]
+        [InlineData("a notice of the map", AnnouncementPriority.High)]
+        public void The_games_own_line_about_a_press_is_heard_before_the_row(string way, AnnouncementPriority itsOwn)
         {
             Open(Support());
-            _theGame = inTheMessageLog ? TheGameSaysItInItsMessageLog : TheGameShowsItAsNews;
+            _theGame = way == "the message log" ? TheGameSaysItInItsMessageLog
+                : way == "news on the screen" ? TheGameShowsItAsNews
+                : TheGamePutsUpANotice;
 
             _coordinator.ActivateCurrentItem();
 
             Assert.Equal(
-                new[] { (GamesLine, AnnouncementPriority.Normal), ("Support Leonipardes, 1 of 1", AnnouncementPriority.High) },
+                new[] { (GamesLine, itsOwn), ("Support Leonipardes, 1 of 1", AnnouncementPriority.High) },
                 _screenReader.Announced);
         }
 

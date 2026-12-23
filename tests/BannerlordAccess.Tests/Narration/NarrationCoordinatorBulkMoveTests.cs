@@ -59,6 +59,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.DoesNotContain(_sink.Entries, entry => entry.Level >= LogLevel.Warning);
         }
 
+        /// <summary>Round 162: a line of the game's about the move is heard first, and one from before it holds nothing up.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhatTheGameMoved_WaitsBehindWhatTheGameSaysOfIt(bool duringTheMove)
+        {
+            NarrationCoordinator coordinator = Open(Count);
+            coordinator.SayMessage("Something from before.");
+
+            Action? sayWhatMoved = coordinator.WatchBulkMove(_screen, "ExecuteGiveAll");
+            if (duringTheMove)
+            {
+                coordinator.SayMessage("Your party is over its limit.");
+            }
+
+            _screen.Things = 2;
+            sayWhatMoved!();
+
+            Assert.Equal(
+                ("3 things given.", duringTheMove ? AnnouncementPriority.High : AnnouncementPriority.Interrupt),
+                _screenReader.Announced.Last());
+        }
+
         [Fact]
         public void AnotherMethod_AndAScreenThatIsNotNarrated_AreLeftAlone()
         {

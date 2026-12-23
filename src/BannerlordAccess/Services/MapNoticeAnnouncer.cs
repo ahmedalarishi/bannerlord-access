@@ -6,17 +6,20 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// What the mod does as the campaign map puts up a notice (round 158). The game shows a
     /// picture and plays a short sound; its text comes only with the mouse over it. The mod
-    /// writes each into its log, and says those that no other line tells, in their turn. Nothing
-    /// but a key cuts one off, as no other line would bring it again.
+    /// writes each into its log, and says those that no other line tells.
     /// </summary>
     internal sealed class MapNoticeAnnouncer
     {
         private readonly IScreenReaderService _screenReader;
+        private readonly Action<string> _sayNotice;
         private readonly LogService _log;
 
-        internal MapNoticeAnnouncer(IScreenReaderService screenReader, LogService log)
+        /// <param name="screenReader">For the line after a load, which is the mod's own.</param>
+        /// <param name="sayNotice">Says a notice as the game's own words, which what the mod says of a key waits behind (NarrationCoordinator.SayNotice).</param>
+        internal MapNoticeAnnouncer(IScreenReaderService screenReader, Action<string> sayNotice, LogService log)
         {
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
+            _sayNotice = sayNotice ?? throw new ArgumentNullException(nameof(sayNotice));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
@@ -41,7 +44,7 @@ namespace BannerlordAccess.Services
             _log.Info(MapNoticeWords.LogLine(notice, fromALoad));
             if (!fromALoad && MapNoticeKinds.Of(notice.Kind).IsSaid)
             {
-                _screenReader.Announce(MapNoticeWords.Line(notice), AnnouncementPriority.High);
+                _sayNotice(MapNoticeWords.Line(notice));
             }
         }
     }

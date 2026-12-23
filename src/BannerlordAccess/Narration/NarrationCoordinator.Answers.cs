@@ -11,21 +11,33 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
-        /// <summary>Whether the game has said something of its own since a key last made it do something.</summary>
+        /// <summary>
+        /// Whether the game has said something of its own since a key last made it do something. It
+        /// has three ways: its message log, a notice on its map, and the news of an overlay.
+        /// </summary>
         private bool _theGameHasSpoken;
 
         /// <summary>A line of the game's message log. It waits for its turn, and cuts nothing off.</summary>
-        public void SayMessage(string text)
+        public void SayMessage(string text) => SayOfTheGames(text, AnnouncementPriority.Normal);
+
+        /// <summary>
+        /// A notice that the game puts up on its map. It waits for its turn too. Nothing but a key
+        /// cuts it off, no warning either, as no other line would bring it again.
+        /// </summary>
+        public void SayNotice(string text) => SayOfTheGames(text, AnnouncementPriority.High);
+
+        private void SayOfTheGames(string text, AnnouncementPriority priority)
         {
             _theGameHasSpoken = true;
-            _screenReader.Announce(text, AnnouncementPriority.Normal);
+            _screenReader.Announce(text, priority);
         }
 
         /// <summary>A key is about to make the game do something.</summary>
         /// <param name="cutsOff">
         /// False for a key that may come to nothing, and only its answer cuts off then. A held arrow
         /// takes ten steps a second and says nothing at the end of the scale, so the last value has
-        /// to stay heard; and most rows have no second action.
+        /// to stay heard; most rows have no second action; and a key of the game's own is refused
+        /// while its button is grey.
         /// </param>
         private void TheGameActsNow(bool cutsOff = true)
         {

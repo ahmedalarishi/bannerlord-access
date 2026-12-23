@@ -197,8 +197,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The game is about to run a method of a screen's view model (BulkMovePatch). Where the
         /// screen declares it as a bulk move, the screen is looked at now, and what comes back
-        /// says, once the game is done, what was moved: at once, as every answer to a key. Null
-        /// where there is nothing to say.
+        /// says, once the game is done, what was moved: at once or behind the game's own words, as
+        /// every answer to a key. Null where there is nothing to say.
         /// </summary>
         internal Action? WatchBulkMove(object viewModel, string method)
         {
@@ -213,12 +213,13 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
+            TheGameActsNow(cutsOff: false);
             return () =>
             {
                 string? text = ReflectionAccess.Guard<string?>(_log, what, null, whatMoved);
                 if (text != null)
                 {
-                    _screenReader.Announce(text, AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(text, BehindTheGame);
                 }
             };
         }

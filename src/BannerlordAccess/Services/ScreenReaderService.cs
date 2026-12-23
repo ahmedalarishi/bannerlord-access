@@ -48,6 +48,11 @@ namespace BannerlordAccess.Services
 
         public void RepeatLast() => _controller.RepeatLast();
 
-        public void Stop() => _controller.Stop();
+        /// <summary>Silences what is being said. It may not have been heard, so the same words right after are no repeat.</summary>
+        public void Stop()
+        {
+            _scheduler.Reset();
+            _controller.Stop();
+        }
     }
 }

@@ -174,6 +174,7 @@ namespace BannerlordAccess.Narration
                 // key's release, and the close speaks it.
                 if (context.Descriptor.PopupConfirmedAnnouncement != null)
                 {
+                    TheGameActsNow(cutsOff: false);
                     context.PendingClose = PopupClose.Confirmed;
                 }
 
@@ -528,7 +529,7 @@ namespace BannerlordAccess.Narration
             _log.Debug($"Popup '{closed.Descriptor.ScreenName}' closed after {closed.PendingClose}: {text ?? "(nothing to say)"}.");
             if (!string.IsNullOrWhiteSpace(text))
             {
-                _screenReader.Announce(text!, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(text!, BehindTheGame);
             }
         }
 

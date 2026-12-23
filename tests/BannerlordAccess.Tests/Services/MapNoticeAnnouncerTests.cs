@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -14,25 +15,23 @@ namespace BannerlordAccess.Tests.Services
         private readonly FakeLogSink _sink = new FakeLogSink();
         private readonly MapNoticeAnnouncer _announcer;
 
+        /// <summary>The notices that were said, by the one way that a notice is.</summary>
+        private readonly List<string> _said = new List<string>();
+
         public MapNoticeAnnouncerTests()
         {
-            _announcer = new MapNoticeAnnouncer(_speech, new LogService(_sink));
+            _announcer = new MapNoticeAnnouncer(_speech, _said.Add, new LogService(_sink));
         }
 
         private string Logged => Assert.Single(_sink.Entries).Message;
 
-        /// <summary>
-        /// No other line tells it, so nothing but a key may cut it off: a warning, an enemy that
-        /// comes into sight, cuts off lines of the message log (AnnouncementPriority.Normal).
-        /// </summary>
         [Fact]
-        public void ANoticeThatNothingElseTells_IsSaidInItsTurnAndCutOffByNoWarning()
+        public void ANoticeThatNothingElseTells_IsSaid()
         {
             _announcer.Came(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: false);
 
-            (string text, AnnouncementPriority priority) = Assert.Single(_speech.Announced);
-            Assert.Equal("Peace Offer. A courier has arrived.", text);
-            Assert.Equal(AnnouncementPriority.High, priority);
+            Assert.Equal("Peace Offer. A courier has arrived.", Assert.Single(_said));
+            Assert.Empty(_speech.Announced);
             Assert.Equal("Map notice [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
         }
 
@@ -41,7 +40,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _announcer.Came(new MapNotice("WarMapNotification", "Declaration of War", "War was declared."), fromALoad: false);
 
-            Assert.Empty(_speech.Announced);
+            Assert.Empty(_said);
             Assert.Equal(
                 "Map notice [WarMapNotification]: Declaration of War. War was declared. Not said: the message log has every declaration of war.",
                 Logged);
@@ -53,7 +52,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _announcer.Came(new MapNotice("PeaceOfferMapNotification", "Peace Offer", "A courier has arrived."), fromALoad: true);
 
-            Assert.Empty(_speech.Announced);
+            Assert.Empty(_said);
             Assert.Equal("Map notice, put up again by the load [PeaceOfferMapNotification]: Peace Offer. A courier has arrived.", Logged);
         }
 
@@ -100,7 +99,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _announcer.Came(new MapNotice("SomethingNewMapNotification", "Something", "It came."), fromALoad: false);
 
-            Assert.Equal("Something. It came.", Assert.Single(_speech.Announced).Text);
+            Assert.Equal("Something. It came.", Assert.Single(_said));
             Assert.Equal(
                 "Map notice [SomethingNewMapNotification]: Something. It came. Said: the mod's table does not know this kind.",
                 Logged);
