@@ -85,6 +85,11 @@ namespace BannerlordAccess.Narration
         {
             object? drilledSkill = null;
 
+            // Where the cursor is after Left and Right: still on the hero's row, so that the next
+            // press goes on to the next hero. None where a skill's details open or close, as
+            // that is another list, and browsing starts at its top.
+            int cursorAfterLeftAndRight = -1;
+
             object? Hero() => ReflectionAccess.ReadProperty<object>(viewModel, "CurrentCharacter", log);
 
             List<object> ItemsOf(object? host, string property)
@@ -484,9 +489,11 @@ namespace BannerlordAccess.Narration
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Item : null;
                 },
+                focusIndexAfterRebuild: _ => cursorAfterLeftAndRight,
                 adjustAt: (index, direction) =>
                 {
                     var flat = Flatten();
+                    cursorAfterLeftAndRight = -1;
 
                     if (drilledSkill != null)
                     {
@@ -512,6 +519,7 @@ namespace BannerlordAccess.Narration
                             selector,
                             direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem",
                             log);
+                        cursorAfterLeftAndRight = index;
                         return HeroRowText();
                     }
 

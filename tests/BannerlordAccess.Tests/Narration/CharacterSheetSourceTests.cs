@@ -43,9 +43,19 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<object> ItemList { get; } = new List<object> { new object() };
 
-            public void ExecuteSelectNextItem() => SelectedIndex = Math.Min(SelectedIndex + 1, ItemList.Count - 1);
+            /// <summary>What the game does once another hero is selected: it puts them on the sheet.</summary>
+            [OnlyInTheFake]
+            public Action<int> Selected { get; set; } = index => { };
 
-            public void ExecuteSelectPreviousItem() => SelectedIndex = Math.Max(SelectedIndex - 1, 0);
+            public void ExecuteSelectNextItem() => Select(Math.Min(SelectedIndex + 1, ItemList.Count - 1));
+
+            public void ExecuteSelectPreviousItem() => Select(Math.Max(SelectedIndex - 1, 0));
+
+            private void Select(int index)
+            {
+                SelectedIndex = index;
+                Selected(index);
+            }
         }
 
         [StandsFor(Developer + "CharacterDeveloperHeroItemVM")]
@@ -642,6 +652,77 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Vigor: 4.", Refused(navigator, 5));
             Assert.Equal(0, vigor.PointsAdded);
+        }
+
+        // ---- another hero on the sheet ----
+
+        /// <summary>
+        /// The sheet as a player has it, with Polmarc on it, the second of three heroes. Another
+        /// one who is selected comes onto the sheet, as in the game.
+        /// </summary>
+        private (ScreenInPlay Screen, FakeSheet Sheet, FakeSkill OneHanded) PolmarcAmongThree()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            var heroes = new[]
+            {
+                (Hero: new FakeHero(), Name: "Gudra"),
+                (Hero: sheet.CurrentCharacter, Name: "Polmarc"),
+                (Hero: new FakeHero(), Name: "Ira"),
+            };
+            sheet.CharacterList.ItemList.Add(new object());
+            sheet.CharacterList.ItemList.Add(new object());
+            sheet.CharacterList.SelectedIndex = 1;
+            var screen = new ScreenInPlay(registry.Find(Developer + "CharacterDeveloperVM")!, sheet, Log);
+            sheet.CharacterList.Selected = index =>
+            {
+                sheet.CurrentCharacterNameText = heroes[index].Name;
+                sheet.CurrentCharacter = heroes[index].Hero;
+                screen.Report("CurrentCharacter");
+            };
+            return (screen, sheet, oneHanded);
+        }
+
+        private static void Down(ScreenInPlay screen, int times)
+        {
+            for (int i = 0; i < times; i++)
+            {
+                screen.Keys.MoveNext();
+            }
+        }
+
+        /// <summary>
+        /// Round 164. Left and Right on the hero row go on from hero to hero. The first press used to
+        /// take the cursor off the row, so a second one did nothing and said nothing.
+        /// </summary>
+        [Fact]
+        public void Left_and_Right_go_on_from_hero_to_hero()
+        {
+            (ScreenInPlay screen, _, _) = PolmarcAmongThree();
+            Down(screen, 1);
+
+            Assert.Equal("Hero: Gudra, 1 of 3", screen.Said(() => screen.Keys.AdjustCurrent(-1)).Last());
+            Assert.Equal("Hero: Polmarc, 2 of 3", screen.Said(() => screen.Keys.AdjustCurrent(1)).Last());
+            Assert.Equal("Hero: Ira, 3 of 3", screen.Said(() => screen.Keys.AdjustCurrent(1)).Last());
+            Assert.Equal("Level: 11, XP 340/500, 2 of 8", screen.Said(() => screen.Keys.MoveNext()).Last());
+        }
+
+        /// <summary>A skill's details are another list: browsing starts at its top, and at the sheet's once they are closed.</summary>
+        [Fact]
+        public void A_skills_details_and_the_way_back_start_at_the_top()
+        {
+            (ScreenInPlay screen, _, _) = PolmarcAmongThree();
+            Down(screen, 1);
+            screen.Keys.AdjustCurrent(-1);
+            screen.Keys.AdjustCurrent(1);
+            Down(screen, 7);
+
+            Assert.Equal("One Handed. 2 perks. Left goes back.", screen.Said(() => screen.Keys.AdjustCurrent(1)).Last());
+            Assert.Equal(
+                "One Handed 45, focus 2, 1 perk to choose, can add focus, 1 of 9", screen.Said(() => screen.Keys.MoveNext()).Last());
+            Assert.Equal("Skills.", screen.Said(() => screen.Keys.AdjustCurrent(-1)).Last());
+            Assert.Equal("Hero: Polmarc, 2 of 3, 1 of 14", screen.Said(() => screen.Keys.MoveNext()).Last());
         }
 
         /// <summary>What Space answers on a row where the game takes nothing.</summary>
