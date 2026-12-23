@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 162: the notices, the camera and the key to the map](round-0162-the-notices-the-camera-and-the-key-to-the-map.md)
 - [Round 161: the answers of round 160](round-0161-the-answers-of-round-160.md)
 - [Round 160: the four silent screens of the campaign](round-0160-the-four-silent-screens-of-the-campaign.md)
 - [Round 159: story notices with buttons, and the map from every menu](round-0159-story-notices-with-buttons-and-the-map-from-every-menu.md)
