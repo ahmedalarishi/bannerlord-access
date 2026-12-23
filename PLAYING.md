@@ -1414,15 +1414,18 @@ words. Then come both sides' offerable things, grouped by owner and category, an
 what each side has already put on the table ("Offered by...").
 Press Space on anything to move it in or out of the offer. It says what it did: "Offered
 Sumpter Horse.", "Took back 500 Denars."
+As soon as they would accept, you hear it behind that: "Offered Sumpter Horse. They would
+accept." When a press spoils a good offer, you hear "They would not accept."
 An item goes by its name with its quality, as in a trade: "Masterwork Spatha". Period
 reads its stats. Ctrl plus Period on a prisoner, a fief or a kingdom opens its page in
 the encyclopedia.
 For gold and stacks, press Left and Right first to choose how much or how many:
 bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands. Then press
 Space to offer that amount. An amount that is already offered is changed the same
-way, with Left and Right where the thing stands, and the appeal follows at once. Some
-things become unavailable while an incompatible thing is offered; those read as
-disabled.
+way, with Left and Right where the thing stands, and the appeal follows at once: "5000 of
+9000 to offer, they would accept". So you can turn the number up or down until they do,
+and need not go to the first row for it. Some things become unavailable while an
+incompatible thing is offered; those read as disabled.
 
 For gold, yours or theirs, you can type the amount too. Enter on the gold opens a text
 dialog named after the row: "Denars, 1 of 43125 to offer". Its box is empty. Type the

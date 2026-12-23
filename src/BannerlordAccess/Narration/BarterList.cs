@@ -10,7 +10,7 @@ namespace BannerlordAccess.Narration
     /// table behind "I have a proposal..."): both sides' offerable things flatten
     /// into one list by owner and category, the current offer tables last. Space
     /// moves the focused thing in or out of the offer (the game's own transfer),
-    /// and says what was done (round 147);
+    /// and says what was done (round 147), and that they would accept it so (round 164);
     /// Left/Right set how many of a stack or how much gold BEFORE offering (the
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
@@ -125,6 +125,18 @@ namespace BannerlordAccess.Narration
         /// <summary>The picture in words. "Would", since nothing is agreed before Enter.</summary>
         private static string TheirAnswer(bool accept) => accept ? "they would accept" : "they would not accept";
 
+        /// <summary>
+        /// Their answer behind a change of the table, as the picture turns with it (round 164).
+        /// Once they would accept, each change says so, and the one that spoils a good offer says
+        /// that. Null while they would not yet: so every offer begins.
+        /// </summary>
+        /// <param name="before">Whether they would have accepted before the change.</param>
+        private string? TheirAnswerNow(bool before)
+        {
+            bool now = TheyWouldAccept();
+            return now || before ? TheirAnswer(now) : null;
+        }
+
         private void AddPool(List<PanelRow> rows, string label, string listProperty)
         {
             var items = List(_viewModel, listProperty);
@@ -143,7 +155,7 @@ namespace BannerlordAccess.Narration
         private PanelRow BarterRow(object item, string listProperty)
         {
             return new PanelRow(
-                text: () => RowText(item),
+                text: () => RowWithTheirAnswer(item),
                 adjust: direction => Adjust(item, direction),
                 activateForResult: () => Transfer(item),
                 // Offering some things forbids others (IsCompatible — e.g. opposed
@@ -183,7 +195,7 @@ namespace BannerlordAccess.Narration
         {
             object? gold = _answered;
             _answered = null;
-            return gold == null ? null : RowText(gold);
+            return gold == null ? null : RowWithTheirAnswer(gold);
         }
 
         /// <summary>Sets how many of a stack, as the slider would: at least one, and at most as many as there are.</summary>
@@ -207,6 +219,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string Transfer(object item)
         {
+            bool acceptedBefore = TheyWouldAccept();
             bool wasOffered = Is(item, "IsOffered");
             int amount = Number(item, "CurrentOfferedAmount");
             Run(item, "ExecuteAction");
@@ -216,12 +229,24 @@ namespace BannerlordAccess.Narration
                 Write(item, "CurrentOfferedAmount", amount);
             }
 
-            return MoveWords.Did(
+            bool moved = offered != wasOffered;
+            string done = MoveWords.Did(
                 offered ? "Offered" : "Took back",
-                offered == wasOffered ? 0 : amount,
+                moved ? amount : 0,
                 NameOf(item),
                 onlyOne: !Is(item, "IsMultiple"));
+            string? answer = moved ? TheirAnswerNow(acceptedBefore) : null;
+            return Said(done, answer == null ? null : KeyChoiceWords.Capitalized(answer) + ".");
         }
+
+        /// <summary>
+        /// A row, and on the amount of a thing on the table that they would accept it so. That
+        /// number is what the player turns until they do, and the row is what is read when a held
+        /// arrow is let go and once an amount was typed (round 164).
+        /// </summary>
+        private string RowWithTheirAnswer(object item) => Listed(
+            RowText(item),
+            When(Is(item, "IsMultiple") && Is(item, "IsOffered") && TheyWouldAccept(), TheirAnswer(true)));
 
         private string RowText(object item)
         {
@@ -246,6 +271,8 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
+            bool acceptedBefore = TheyWouldAccept();
+
             // Bare arrows use the game's own one-step spinner; magnified
             // steps (Shift hundreds, Ctrl thousands — round 66, the
             // 10,000-gold slider) write the clamped amount directly.
@@ -258,7 +285,7 @@ namespace BannerlordAccess.Narration
                 SetAmount(item, Number(item, "CurrentOfferedAmount") + direction);
             }
 
-            return HowMany(item);
+            return Listed(HowMany(item), Is(item, "IsOffered") ? TheirAnswerNow(acceptedBefore) : null);
         }
     }
 }

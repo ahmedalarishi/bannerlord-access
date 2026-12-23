@@ -140,6 +140,8 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")]
         private sealed class FakeBarter
         {
+            private bool _isOfferDisabled = true;
+
             public string LeftNameLbl { get; set; } = "Minarvina";
 
             public string RightNameLbl { get; set; } = "Polmarc";
@@ -149,8 +151,16 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The button that proposes the deal, by the game's word for it.</summary>
             public string OfferLbl { get; set; } = "Confirm";
 
-            /// <summary>Up while the other side would not accept, and while nothing is on the table.</summary>
-            public bool IsOfferDisabled { get; set; } = true;
+            /// <summary>Up while the other side would not accept, and while nothing is on the table. The game sets it anew with each change of the table.</summary>
+            public bool IsOfferDisabled
+            {
+                get => TheyWant == null ? _isOfferDisabled : !TheyWant(RightOfferList);
+                set => _isOfferDisabled = value;
+            }
+
+            /// <summary>What the player's side has to have on the table for them to accept; without it the flag is as a test sets it.</summary>
+            [OnlyInTheFake]
+            public Func<List<FakeBarterItem>, bool>? TheyWant { get; set; }
 
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
@@ -462,6 +472,60 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Nothing moved.", Space(source, 4));
         }
 
+        /// <summary>
+        /// Round 164: the picture in the middle turns with the press that brings it about, and so
+        /// Space says it behind what it did. Once they would accept, each press says so. While they
+        /// would not yet, nothing is said of it, and the press that spoils a good offer says that.
+        /// </summary>
+        [Fact]
+        public void SpaceSaysWhetherTheyWouldAccept_OnceTheyWould_AndWhenAPressSpoilsIt()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightItemList.Add(Item("Spatha", "Masterwork", offer: barter.RightOfferList));
+            barter.TheyWant = offers => offers.Contains(barter.RightItemList[0]);
+            ListSource source = Table(barter);
+
+            Assert.Equal("Offered Masterwork Spatha.", Space(source, 5));
+            Assert.Equal("Offered Sumpter Horse. They would accept.", Space(source, 4));
+            Assert.Equal("Took back Masterwork Spatha. They would accept.", Space(source, 5));
+            Assert.Equal("Took back Sumpter Horse. They would not accept.", Space(source, 4));
+        }
+
+        /// <summary>
+        /// The same with the amount of what lies on the table: a step says it behind the number, and
+        /// so does the row, which is what is read when a held arrow is let go and when an amount was
+        /// typed. An amount that is not on the table yet turns nothing, and says nothing of it.
+        /// </summary>
+        [Fact]
+        public void AnAmountOnTheTableSaysWhetherTheyWouldAccept()
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = Gold(9000, barter.RightOfferList);
+            barter.RightGoldList.Add(denars);
+            barter.TheyWant = offers => offers.Contains(denars) && denars.CurrentOfferedAmount >= 5000;
+            var play = new ScreenInPlay(Screen(dialog: _dialog), barter, Log);
+            GoTo(play, 4);
+
+            Assert.Equal("Denars, 6000 of 9000 to offer", SaidAtTyped(play, "6000"));
+            Assert.Equal(new[] { "Offered 6000 Denars. They would accept." }, play.SaidAt(Key.Space));
+            Assert.Equal("101 of 1500 to offer", Table(barter).AdjustAt!(2, +100));
+            Assert.Equal(new[] { "5000 of 9000 to offer, they would accept" }, play.SaidAt(Key.Left, Key.LeftControl));
+            Assert.Equal(new[] { "4900 of 9000 to offer, they would not accept" }, play.SaidAt(Key.Left, Key.LeftShift));
+            Assert.Equal(new[] { "4800 of 9000 to offer" }, play.SaidAt(Key.Left, Key.LeftShift));
+            Assert.Equal("Denars, 7000 of 9000 to offer, offered, they would accept", SaidAtTyped(play, "7000"));
+            Assert.Equal(new[] { "Denars, 7000 of 9000 to offer, offered, they would accept, 5 of 9" }, play.Said(play.Keys.ReadCurrent));
+
+            play.SaidAtEnter();
+            Assert.Equal("Denars, 7000 of 9000 to offer, offered", _dialog.AskedTitle);
+        }
+
+        /// <summary>What is said once an amount was typed for the gold under the cursor.</summary>
+        private string SaidAtTyped(ScreenInPlay play, string amount)
+        {
+            Assert.Empty(play.SaidAtEnter());
+            return Assert.Single(play.Said(() => _dialog.Answer!(amount)));
+        }
+
         /// <summary>What a press of Space on a row says.</summary>
         private static string Space(ListSource source, int row)
         {
@@ -498,9 +562,9 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(wasAsked, play.Keys.TakesEnterFrom(barter));
                 if (wasAsked)
                 {
-                    Assert.Equal(row, _dialog.AskedTitle);
+                    Assert.StartsWith(_dialog.AskedTitle, row);
                     Assert.Equal((NameKind.Amount, string.Empty), (_dialog.AskedKind, _dialog.AskedStart));
-                    gold.Add(row);
+                    gold.Add(_dialog.AskedTitle!);
                 }
             }
 
