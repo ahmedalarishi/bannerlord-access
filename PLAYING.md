@@ -2295,8 +2295,10 @@ works like pages:
   letters the game shows no results, and its Escape closes the encyclopedia at once.
 - Escape closes the encyclopedia.
 
-A hero's page lists their traits ("Traits: Mercy 1") and all their skills ("Skills:
-One Handed 25, Bow 40...") among its rows. A troop's page has its tier and its kind,
+A hero's page says after the name what they are in their kingdom, "Vassal of the
+Southern Empire", and "Pregnant" where the game draws its sign for it. Among its rows are
+their traits ("Traits: Mercy 1") and their skills of 50 and more ("Skills: One Handed
+86", "Bow 60"): the page shows no lower ones. A troop's page has its tier and its kind,
 "Facts: Tier 3" and "Infantry", and its skills the same way, then "Upgrades to" rows
 naming the troops it grows into (with the perk needed for an alternative upgrade) and an
 "Upgrades from" row for the troop it came from; Enter or Right opens them.

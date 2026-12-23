@@ -1304,10 +1304,10 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                string? value = ReflectionAccess.ReadProperty<string>(context.ViewModel, name, _log);
-                if (!string.IsNullOrEmpty(value))
+                string? value = ReflectionAccess.ReadPropertyAsText(context.ViewModel, name, _log);
+                if (value != null)
                 {
-                    parts.Add(value!);
+                    parts.Add(value);
                 }
             }
 

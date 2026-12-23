@@ -603,8 +603,9 @@ namespace BannerlordAccess.Narration
         public bool YieldsToHigherPriority { get; set; }
 
         /// <summary>
-        /// String properties on the ViewModel itself, spoken (in order) right after the screen
+        /// Text properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
+        /// A string, or the game's own kind of text, as a hint holds it ("PregnantHint.HintText").
         /// An entry may be gated by a bool: "IsDead?DeceasedText" speaks DeceasedText only
         /// while IsDead reads true — for labels the game keeps permanently set and merely
         /// hides visually.

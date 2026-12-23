@@ -112,6 +112,13 @@ namespace BannerlordAccess.Tests.Narration
         {
             public string NameText => "Adram";
 
+            /// <summary>Nothing for someone without a kingdom, and for a notable or a wanderer.</summary>
+            public string? KingdomRankText { get; set; }
+
+            public bool IsPregnant { get; set; }
+
+            public FakeTextHint PregnantHint { get; } = new FakeTextHint();
+
             public string InfoHiddenReasonText => "You haven't met this hero yet";
 
             public bool IsDead => false;
@@ -149,6 +156,13 @@ namespace BannerlordAccess.Tests.Narration
             public List<object> Settlements { get; } = new List<object>();
 
             public List<object> History { get; } = new List<object>();
+        }
+
+        /// <summary>A hint as the game keeps it: its words are the game's own kind of text, and no string.</summary>
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.HintViewModel")]
+        private sealed class FakeTextHint
+        {
+            public FakeTextObject HintText { get; } = new FakeTextObject("Pregnant");
         }
 
         [StandsFor(Encyclopedia + "Pages.EncyclopediaSettlementPageVM")]
@@ -370,6 +384,24 @@ namespace BannerlordAccess.Tests.Narration
                 $"Encyclopedia, settlement. Abu Khih. Culture: Aserai. Abu Khih sits along a river. {PageHint}", Last);
             _keys.FocusLast();
             Assert.StartsWith("Owner: Adram,", Last);
+        }
+
+        /// <summary>
+        /// Round 164. Under a hero's name the page writes what they are in their kingdom, and draws a
+        /// sign while they are pregnant, whose word the mouse shows over it (KingdomRankText, IsPregnant
+        /// and PregnantHint, EncyclopediaHeroPage.xml, read from the game's code, v1.5.7). The mod said
+        /// neither.
+        /// </summary>
+        [Fact]
+        public void AHerosFirstLine_HasTheirRankAndTheSignUnderTheirName()
+        {
+            const string Rest = "You haven't met this hero yet. Adram is an emir of the Aserai. Never seen before. " + PageHint;
+            var first = new FakeHeroPage { KingdomRankText = "Vassal of the Aserai", IsPregnant = true };
+            Open(first);
+            Assert.Equal($"Encyclopedia, hero. Adram. Vassal of the Aserai. Pregnant. {Rest}", Last);
+
+            Turn(first, new FakeHeroPage());
+            Assert.Equal($"Hero. Adram. {Rest}", Last);
         }
 
         [Theory]

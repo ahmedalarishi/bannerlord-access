@@ -520,9 +520,11 @@ namespace BannerlordAccess.Narration
                     // PERMANENT label ("Deceased") whose visibility is the separate IsDead
                     // bool — hence the gate (field round 32: every hero sounded dead). For
                     // unmet heroes the game masks stat values with "???" (spoken "unknown").
+                    // Under the name stand their rank in a kingdom, and the sign of a pregnancy.
                     AnnounceProperties = new[]
                     {
-                        "NameText", "InfoHiddenReasonText", "IsDead?DeceasedText", "InformationText", "LastSeenText",
+                        "NameText", "KingdomRankText", "IsPregnant?PregnantHint.HintText", "InfoHiddenReasonText",
+                        "IsDead?DeceasedText", "InformationText", "LastSeenText",
                     },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
