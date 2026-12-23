@@ -76,6 +76,13 @@ namespace BannerlordAccess.Narration
         {
             if (Is(row, "IsRecruitablePrisoner"))
             {
+                // The game recruits from your prisoners alone (PartyScreenLogic
+                // .IsPrisonerRecruitable, read from the game's code, v1.5.7).
+                if (!Is(row, "IsPrisonerOfPlayer"))
+                {
+                    return "Move them to your side first.";
+                }
+
                 int recruited = Gone(stillThere, () => Run(row, "ExecuteRecruitTroop"));
                 string name = Text(row, "Name");
                 return recruited > 0

@@ -231,6 +231,40 @@ namespace BannerlordAccess.Tests.Fakes
             }
         }
 
+        /// <summary>
+        /// Prisoners of yours, some of them ready to be recruited. The flags are the game's: every
+        /// stack of prisoners is a "recruitable" one, whoever holds it, and those on your side are
+        /// "of the player" (PartyCharacterVM's constructor and UpdateRecruitable, read from the
+        /// game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public FakePartyRow AddPrisoners(string name, int number, int ready = 0) =>
+            AddPrisoners(MainPartyPrisoners, name, number, ready, areYours: true);
+
+        /// <summary>
+        /// Prisoners on the other side. The game counts on their row, too, how many of yours of
+        /// the same troop are ready (PartyScreenLogic.GetTroopRecruitableAmount), and lets nobody
+        /// recruit them there (IsPrisonerRecruitable).
+        /// </summary>
+        [OnlyInTheFake]
+        public FakePartyRow AddTheirPrisoners(string name, int number, int readyOnYourSide = 0) =>
+            AddPrisoners(OtherPartyPrisoners, name, number, readyOnYourSide, areYours: false);
+
+        private FakePartyRow AddPrisoners(List<FakePartyRow> list, string name, int number, int ready, bool areYours)
+        {
+            var row = new FakePartyRow(name, number)
+            {
+                IsPrisoner = true,
+                IsPrisonerOfPlayer = areYours,
+                IsRecruitablePrisoner = true,
+                IsTroopRecruitable = areYours && ready > 0,
+                NumOfRecruitablePrisoners = ready,
+                Screen = this,
+            };
+            list.Add(row);
+            return row;
+        }
+
         /// <summary>A companion of yours, in your party.</summary>
         [OnlyInTheFake]
         public FakePartyRow AddCompanion(string name) => AddHero(name, MainPartyTroops, isPrisoner: false);

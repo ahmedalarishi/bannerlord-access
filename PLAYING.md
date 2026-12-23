@@ -1918,7 +1918,8 @@ upgrade them then.
 Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
 one into your party right away, while "none recruitable yet" means they need more
 time in your keeping first. Prisoners become recruitable gradually as days pass and
-battles are won, a game rule called conformity; check back after traveling. Note:
+battles are won, a game rule called conformity; check back after traveling. On the other
+side's prisoners nothing is said of it: U there says "Move them to your side first." Note:
 the loot screen after battles is the same screen as trading and reads the same way.
 
 Heroes have no upgrade paths. On the row of a companion of yours, or of a lord you hold

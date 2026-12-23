@@ -424,8 +424,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyTroops[2].WoundedCount = 1;
             screen.MainPartyTroops[3].IsHero = true;
             screen.MainPartyPrisoners.Add(new FakePartyRow("Derthert", 1) { IsPrisoner = true, IsHero = true, IsHeroWounded = true });
-            screen.MainPartyPrisoners.Add(
-                new FakePartyRow("Sea Raider", 2) { IsPrisoner = true, WoundedCount = 2, IsRecruitablePrisoner = true });
+            screen.AddPrisoners("Sea Raider", 2).WoundedCount = 2;
             ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal("Imperial Archer, 5, 2 wounded, 1 ready to upgrade", source.TextAt(1));
@@ -553,12 +552,7 @@ namespace BannerlordAccess.Tests.Narration
         public void PrisonerRowSpeaksTheReadinessCounter()
         {
             var screen = new FakePartyScreen();
-            screen.MainPartyPrisoners.Add(new FakePartyRow("Bushwacker", 5)
-            {
-                IsRecruitablePrisoner = true,
-                IsTroopRecruitable = true,
-                NumOfRecruitablePrisoners = 3,
-            });
+            screen.AddPrisoners("Bushwacker", 5, ready: 3);
 
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
@@ -569,16 +563,34 @@ namespace BannerlordAccess.Tests.Narration
         public void PrisonerRowSaysNoneRecruitableYet()
         {
             var screen = new FakePartyScreen();
-            screen.MainPartyPrisoners.Add(new FakePartyRow("Freebooter", 2)
-            {
-                IsRecruitablePrisoner = true,
-                IsTroopRecruitable = false,
-                NumOfRecruitablePrisoners = 0,
-            });
+            screen.AddPrisoners("Freebooter", 2);
 
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal("Your prisoners, 2: Freebooter, 2, none recruitable yet", source.TextAt(0));
+        }
+
+        /// <summary>
+        /// Round 164: nobody recruits a prisoner of the other side's, and the screen draws no such
+        /// mark on their rows (PartyTroopTupleLeft.xml, read from the game's files, v1.5.7). The mod
+        /// said "none recruitable yet" on every one of them, 694 after a battle, and the number of
+        /// yours that are ready where you hold some of the same troop.
+        /// </summary>
+        [Fact]
+        public void APrisonerOnTheOtherSide_SaysNothingOfRecruiting_AndUSaysWhatToDoFirst()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow raiders = screen.AddTheirPrisoners("Sea Raider", 4, readyOnYourSide: 2);
+            screen.AddTheirPrisoners("Freebooter", 2);
+            screen.AddPrisoners("Sea Raider", 3, ready: 2);
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Dismiss, prisoners, 6: Sea Raider, 4", source.TextAt(0));
+            Assert.Equal("Freebooter, 2", source.TextAt(1));
+            Assert.Equal("Your prisoners, 3: Sea Raider, 3, 2 recruitable now", source.TextAt(2));
+
+            Assert.Equal("Move them to your side first.", source.AlternateAt!(0));
+            Assert.Equal(0, raiders.Recruited);
         }
 
         /// <summary>Space moves one of the focused stack to the other side, through the row's own transfer.</summary>
@@ -620,14 +632,7 @@ namespace BannerlordAccess.Tests.Narration
         public void URecruitsThePrisonersWhoAreReady_AndSaysHowMany()
         {
             var screen = new FakePartyScreen();
-            var row = new FakePartyRow("Bushwacker", 5)
-            {
-                IsRecruitablePrisoner = true,
-                IsTroopRecruitable = true,
-                NumOfRecruitablePrisoners = 3,
-                Screen = screen,
-            };
-            screen.MainPartyPrisoners.Add(row);
+            FakePartyRow row = screen.AddPrisoners("Bushwacker", 5, ready: 3);
             ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal("Recruited one Bushwacker.", source.AlternateAt!(0));
@@ -642,8 +647,7 @@ namespace BannerlordAccess.Tests.Narration
         public void URefusesHonestlyWhenNoPrisonerIsReady()
         {
             var screen = new FakePartyScreen();
-            var row = new FakePartyRow("Freebooter", 2) { IsRecruitablePrisoner = true, Screen = screen };
-            screen.MainPartyPrisoners.Add(row);
+            FakePartyRow row = screen.AddPrisoners("Freebooter", 2);
 
             Assert.Equal("None recruitable yet.", KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
             Assert.Equal(0, row.Recruited);

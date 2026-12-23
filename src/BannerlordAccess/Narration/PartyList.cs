@@ -236,7 +236,10 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            if (Is(troop, "IsRecruitablePrisoner"))
+            // Only on your side: the other side's rows have no such mark, and nobody recruits
+            // there (PartyTroopTupleLeft.xml and PartyScreenLogic.IsPrisonerRecruitable, read from
+            // the game's code, v1.5.7; round 164).
+            if (Is(troop, "IsRecruitablePrisoner") && Is(troop, "IsPrisonerOfPlayer"))
             {
                 // Mirror of the sighted "N/M" recruit counter on every prisoner
                 // stack — bare "recruitable" misled the field (a stack with zero
