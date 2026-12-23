@@ -1484,11 +1484,10 @@ other person's name.
 
 The list starts with the offer appeal: how favorably the other side values what
 they would get against what they would give, recalculated on every change. The row also
-says whether they would accept: "Offer appeal: 94 percent, they would not accept, higher
-pleases them". They do from about 100 percent on; the number is rounded, so go by the
-words. The game's button "Auto Offer" comes next, and then both sides' offerable things,
-grouped by owner and category, and finally what each side has already put on the table
-("Offered by...").
+says whether they would accept: "Offer appeal: 94 percent, they would not accept". They do
+from about 100 percent on; the number is rounded, so go by the words. The game's button
+"Auto Offer" comes next, and then both sides' offerable things, grouped by owner and
+category, and finally what each side has already put on the table ("Offered by...").
 
 Space on "Auto Offer" lets the game look for an offer that they would accept. You first put
 on the table what you want from them. The game then adds of yours what it takes: gold alone

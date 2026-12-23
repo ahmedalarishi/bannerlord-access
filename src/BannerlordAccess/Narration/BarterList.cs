@@ -109,7 +109,7 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text: () => "Offer appeal: "
                     + $"{Number(_viewModel, "ResultBarOtherPercentage")} "
-                    + $"percent, {TheirAnswer(TheyWouldAccept())}, higher pleases them",
+                    + $"percent, {TheirAnswer(TheyWouldAccept())}",
                 identity: "appeal");
         }
 

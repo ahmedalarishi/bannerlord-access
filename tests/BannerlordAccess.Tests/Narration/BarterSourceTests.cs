@@ -290,7 +290,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Offer appeal: 40 percent, they would not accept, higher pleases them",
+                    "Offer appeal: 40 percent, they would not accept",
                     "Auto Offer",
                     "Minarvina, gold",
                     "Denars, 1 of 1500 to offer",
@@ -762,7 +762,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = Table(SimpleDeal());
 
             Assert.Equal(6, source.Count());
-            Assert.Equal("Offer appeal: 40 percent, they would not accept, higher pleases them", source.TextAt(0));
+            Assert.Equal("Offer appeal: 40 percent, they would not accept", source.TextAt(0));
             Assert.Equal("Auto Offer", source.TextAt(1));
             Assert.Equal("Minarvina, gold", source.TextAt(2));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
@@ -778,8 +778,8 @@ namespace BannerlordAccess.Tests.Narration
         /// and RefreshResultBar, BarterScreen.xml, read from the game's code, v1.5.7).
         /// </summary>
         [Theory]
-        [InlineData(true, "Offer appeal: 100 percent, they would not accept, higher pleases them")]
-        [InlineData(false, "Offer appeal: 100 percent, they would accept, higher pleases them")]
+        [InlineData(true, "Offer appeal: 100 percent, they would not accept")]
+        [InlineData(false, "Offer appeal: 100 percent, they would accept")]
         public void TheAppealSaysWhetherTheyWouldAccept(bool buttonIsGrey, string row)
         {
             FakeBarter barter = SimpleDeal();
