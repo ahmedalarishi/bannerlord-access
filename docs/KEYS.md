@@ -88,7 +88,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 - The encyclopedia: Q and E go back and forward, and Backspace goes back; the three are silent while its search field has the focus. [1.4.8] Escape, or N outside the search field, first clears the search's results where they show, and closes only after that. Escape does so in the search field too. [1.5.7]
 - The save screen: Enter loads or overwrites the selected save; Delete deletes it. [1.4.8]
 - The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
-- The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
+- The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8] F1 to F9, the digits 0 to 8 and Backspace give orders there as in a battle, but not while a hero is selected or a type choice is open: the screen has the keyboard then. W, A, S and D move the camera, Space lifts it, Z lowers it. T, Y and Enter open the event log. Escape closes the order panel, then an open choice or the selected heroes, and then opens the pause menu. [1.5.7]
 - The smithy: Enter presses the tab's big button whatever the player reads, on the key's release. It forges, smelts or refines at once; in a popup it confirms. The mod's patch keeps that Enter from the game. Q and E switch the tab, also under an open popup. Escape closes the popup in front, then leaves; in the finished weapon's window it means Done. Ctrl plus C and Ctrl plus V copy a design and paste one. F1 is free there. [1.5.7]
 - A board game: Escape forfeits. [1.4.8]
 - The campaign options, from the map's pause menu: Escape closes, through its Done. The screen reads no other key. [1.5.7]

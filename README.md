@@ -85,8 +85,10 @@ The documentation, and what each part is for:
   attack's stages and speed, the game's own rule for who is attacking the player, and
   how the times that cannot be read are measured. Groundwork for sounds that warn of an
   attack.
+- [The troop deployment](docs/DEPLOYMENT.md): what the game has for placing troops and engines
+  before a battle, and a proposal for a mode of the mod's. Groundwork.
 - [Siege engines](docs/SIEGE-ENGINES.md): what the game has for choosing them on the map,
-  and a proposal for the rows. Groundwork for the troop deployment mode.
+  and a proposal for the rows. Its part for the campaign map.
 - [Where things stand](docs/STATUS.md), [what could be built](docs/BACKLOG.md), with
   [its part for the screens](docs/BACKLOG-SCREENS.md) and
   [for the languages](docs/BACKLOG-LANGUAGES.md), [the decisions](docs/DECISIONS.md):

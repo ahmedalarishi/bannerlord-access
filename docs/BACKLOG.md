@@ -121,10 +121,10 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 ## Battles
 
-- The troop deployment mode: a mode of its own beside regular play and combat, by the owner's word of round 153, for the time before a battle in which the troops are placed. The game's keys and the mod's there would each have one owner, as in a fight. [153]
-- Siege deployment in the order of battle. It belongs to that mode. [88, 158]
+- The troop deployment mode: a mode of its own beside regular play and combat, by the owner's word of round 153, for the time before a battle in which the troops are placed. The game's keys and the mod's there would each have one owner, as in a fight. What the game has for it, the rows and the keys proposed, and the steps are in `docs/DEPLOYMENT.md`. [153, 162]
+- Siege deployment in the order of battle: which engine stands on which place as an assault begins. It belongs to that mode, as its second step. [88, 158, 162]
 - On a battle's deployment screen Space presses the mod's row, and while it is held it also lifts the game's camera (its key 14, read by `MissionScreen` in the game's code, v1.5.7). For that mode to settle. [160]
-- Choosing siege engines on the map. By the owner's word it is built with that mode. What the game has for it, with its calls, its rules and a proposal for the rows, is in `docs/SIEGE-ENGINES.md`. Until then a player who commands a siege has no engines. [158]
+- Choosing siege engines on the map. By the owner's word it is built with that mode, and it is proposed as its first step. What the game has for it, with its calls, its rules and a proposal for the rows, is in `docs/SIEGE-ENGINES.md`. Until then a player who commands a siege has no engines. [158]
 - The screens that pass unspoken: the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
 - The hint, the story's notice and the news still speak at each change event, and leave a burst of changes to the scheduler's window for repeats. Whether they should wait for the frame, as the objectives, the scoreboard and the battle orders do, is not looked into. "Loading." must not wait: a load can hold the frame. [129, 149]
 - The scoreboard is read in totals: for each side who remains, who died and who is wounded. The board also counts who fled and who can be upgraded, and has the same numbers for every party and every troop. [149]
