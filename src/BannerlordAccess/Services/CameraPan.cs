@@ -5,18 +5,19 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// The map's camera as the player pans it, frame by frame: when it moves over the ground, and
-    /// when it has come to rest and the line about the point is due. A camera that follows the
-    /// party moves with every step, so it is no pan. A key that answers before that line takes its
-    /// place: the line had come 0.26 seconds into Period's answer and cut it off (found in round
-    /// 146, mended in round 158).
+    /// when the pan has ended and the line about the point is due. By the owner's word that is at
+    /// once, as the key is let go (round 162). A camera that follows the party moves with every
+    /// step, so it is no pan. A key that answers before that line takes its place: the line had come
+    /// 0.26 seconds into Period's answer and cut it off (found in round 146, mended in round 158).
     /// </summary>
     public sealed class CameraPan
     {
-        /// <summary>How long the camera must stand still after a pan before the point is read.</summary>
-        public const float RestSecondsBeforeReading = 0.35f;
-
-        /// <summary>Camera movement smaller than this, in map units, counts as standing still.</summary>
-        public const float StillEpsilon = 0.05f;
+        /// <summary>
+        /// A camera slower than this, in map units a second, stands still. A pan by keys has 8.2 at
+        /// the closest view and more farther away, and stops with its key; what eases to its rest
+        /// has an eighth of a unit left to go (MapCameraView, read from the game's code, v1.5.7).
+        /// </summary>
+        public const float StillBelow = 1f;
 
         /// <summary>
         /// How far a moving camera goes by itself once nothing drives it any more, as seconds of the
@@ -27,7 +28,7 @@ namespace BannerlordAccess.Services
         public const float EasingSeconds = 0.25f;
 
         private MapCameraPoint? _last;
-        private float _restSeconds;
+        private bool _stoodStill;
         private float _speed;
         private float _easing;
 
@@ -74,11 +75,12 @@ namespace BannerlordAccess.Services
             float dx = point.X - last.Value.X;
             float dy = point.Y - last.Value.Y;
             var moved = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
-            return moved > StillEpsilon ? Move(moved, dt) : Rest(dt);
+            return moved > StillBelow * dt ? Move(moved, dt) : Stand();
         }
 
         private Step Move(float moved, float dt)
         {
+            _stoodStill = false;
             _speed = dt > 0f ? moved / dt : 0f;
             if (moved <= _easing)
             {
@@ -87,28 +89,26 @@ namespace BannerlordAccess.Services
             }
 
             _easing = 0f;
-            _restSeconds = 0f;
             IsLineDue = true;
             return Step.Moves;
         }
 
-        private Step Rest(float dt)
+        /// <summary>
+        /// The camera stands still. One such frame may be a stutter: the game moves the camera in a
+        /// call of its own, so the way of a short frame can stand against the time of a long one.
+        /// The second in a row is the end of the pan.
+        /// </summary>
+        private Step Stand()
         {
-            _speed = 0f;
-            _easing = 0f;
-            if (!IsLineDue)
+            if (!_stoodStill)
             {
+                _stoodStill = true;
                 return Step.Nothing;
             }
 
-            _restSeconds += dt;
-            if (_restSeconds < RestSecondsBeforeReading)
-            {
-                return Step.Nothing;
-            }
-
-            IsLineDue = false;
-            return Step.Rests;
+            bool isDue = IsLineDue;
+            Settle();
+            return isDue ? Step.Rests : Step.Nothing;
         }
 
         private void Settle()

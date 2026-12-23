@@ -780,7 +780,7 @@ On the campaign map, and in every menu that waits there, the mod says by itself 
 
 ### Looking around the map
 
-Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." When you press a key of the map before that, you hear its answer, and the line is left out.
+Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. While you hold one of them, nothing is said. As soon as you let go, the point under the camera is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." When you press a key of the map before that, you hear its answer, and the line is left out.
 Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Where the game has no ground to travel on, as under a town's walls, "No open ground" stands in the terrain's place. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
 - Period, after you moved the camera: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away."
@@ -2643,7 +2643,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Right and left bracket: the next and the previous destination. With Shift: the next and the previous category.
 - M: repeats the chosen destination. G: travel to it.
 - Shift plus G: the map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.
-- W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
+- W, A, S and D: the game's keys to move the camera. When you let go, the mod says what is under it.
 - Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
 - Slash: the list of the map's notices. In an army a short list of two, the notices and the army's panel. The same key closes each.

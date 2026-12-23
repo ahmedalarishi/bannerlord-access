@@ -8,8 +8,8 @@ namespace BannerlordAccess.Input
     /// <summary>
     /// Map lookup (rounds 84 and 85, the user's design): the sighted player pans the
     /// campaign map camera with the game's own keys and looks; the blind player pans with
-    /// the same keys and hears. Whenever the camera has been panned away from the party
-    /// and comes to rest, the point under it is read in one short line: terrain, compass
+    /// the same keys and hears. As soon as a pan away from the party ends, with its key
+    /// (round 162), the point under the camera is read in one short line: terrain, compass
     /// from the party, travel time. A camera following the party stays quiet (it moves
     /// constantly while traveling).
     ///
