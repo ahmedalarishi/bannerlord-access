@@ -216,6 +216,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public string CurrentCharacterName { get; set; } = "Polmarc";
 
+            /// <summary>Over a small picture beside the character, their skills (CampaignUIHelper.GetInventoryCharacterTooltip, v1.5.7).</summary>
+            public FakeBasicTooltip? CurrentCharacterSkillsTooltip { get; set; }
+
             public FakeCharacterSelector CharacterList { get; } = new FakeCharacterSelector();
 
             public List<FakeTradeItem> LeftItemListVM { get; } = new List<FakeTradeItem>();
@@ -1061,6 +1064,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(cap, source.ItemAt!(9));
             Assert.Equal("Cape: empty", source.TextAt(10));
             Assert.Null(source.ItemAt!(10));
+        }
+
+        /// <summary>
+        /// Round 164: the screen has the character's skills over a small picture beside them
+        /// (Inventory.xml, v1.5.7), and Period on the row that names the character said "No
+        /// details." U puts nothing on there: it is no item.
+        /// </summary>
+        [Fact]
+        public void PeriodOnWhomYouEquip_ReadsTheirSkills_AndUDoesNothingThere()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.CurrentCharacterSkillsTooltip = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow($"{trade.CurrentCharacterName}'s Skills", string.Empty, title: true),
+                new FakeTooltipRow(string.Empty, string.Empty),
+                new FakeTooltipRow("One Handed", "45"),
+                new FakeTooltipRow("Two Handed", "0"),
+            });
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "Equipping: Polmarc, 3 of 21" }, play.SaidAt(Key.Down));
+            Assert.Equal(new[] { "Polmarc's Skills. One Handed: 45. Two Handed: 0" }, play.SaidAt(Key.Period));
+            Assert.Empty(play.SaidAt(Key.U));
+
+            trade.CurrentCharacterSkillsTooltip = null;
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
 
         /// <summary>

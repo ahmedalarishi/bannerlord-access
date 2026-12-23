@@ -98,6 +98,10 @@ namespace BannerlordAccess.Narration
         /// <summary>The reader of a screen whose rows carry their Period as their item (Details); null where a row has nothing more.</summary>
         internal static string? ReadDetails(object details, LogService log) => (details as RowDetails)?.Read();
 
+        /// <summary>The same for a screen where the items of other rows are things of the game's: those are read as the screen says.</summary>
+        internal static Func<object, LogService, string?> ReadDetailsOr(Func<object, LogService, string?> ofAThing) =>
+            (item, log) => IsDetails(item) ? ReadDetails(item, log) : ofAThing(item, log);
+
         /// <summary>The same for the page (ScreenDescriptor.ItemEncyclopediaLink); null where a row has none.</summary>
         internal static string? ReadPage(object details, LogService log) => (details as RowDetails)?.Page?.Invoke();
 

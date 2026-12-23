@@ -142,6 +142,8 @@ namespace BannerlordAccess.Narration
                     return null;
                 },
                 refusal: () => NoActionHere,
+                // Over a small picture beside the character (Inventory.xml, v1.5.7; round 164).
+                item: Details(() => Tooltip(_viewModel, "CurrentCharacterSkillsTooltip")),
                 identity: "equipping");
         }
 

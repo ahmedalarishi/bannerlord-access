@@ -31,23 +31,24 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The rosters in the order they are read: the mod's name for each; on the other side,
         /// whose own name goes first (<see cref="NameOf"/>), the screen's word for its kind; the
-        /// game's list, the flag that the screen shows its kind now, and how many it has room
-        /// for, zero where the game sets no limit; and of the troops, how many are of which kind.
+        /// game's list, the flag that the screen shows its kind now, how many it has room for,
+        /// zero where the game sets no limit, and the tooltip over the heading that tells what the
+        /// limit is made of; and of the troops, how many are of which kind.
         /// The game fills all four in every mode. Where
         /// only troops are handled, as when a garrison gets some, the screen hides the prisoners
         /// with their headings, and where only prisoners are, the troops
         /// (PartyVM.InitializeTroopLists and the PartyScreen prefab, v1.5.7).
         /// </summary>
-        private static readonly (string Name, string? Kind, string Property, string Shown, string Limit, string? Composition)[] Rosters =
+        private static readonly (string Name, string? Kind, string Property, string Shown, string Limit, string LimitHint, string? Composition)[] Rosters =
         {
             ("Their troops", "TroopsLabel", "OtherPartyTroops", MembersShown,
-                "PartyScreenLogic.LeftPartyMembersSizeLimit", "OtherPartyComposition"),
+                "PartyScreenLogic.LeftPartyMembersSizeLimit", "OtherPartyTroopSizeLimitHint", "OtherPartyComposition"),
             ("Their prisoners", "PrisonersLabel", "OtherPartyPrisoners", PrisonersShown,
-                "PartyScreenLogic.LeftPartyPrisonersSizeLimit", null),
+                "PartyScreenLogic.LeftPartyPrisonersSizeLimit", "OtherPartyPrisonerSizeLimitHint", null),
             ("Your troops", null, "MainPartyTroops", MembersShown,
-                "PartyScreenLogic.RightPartyMembersSizeLimit", "MainPartyComposition"),
+                "PartyScreenLogic.RightPartyMembersSizeLimit", "MainPartyTroopSizeLimitHint", "MainPartyComposition"),
             ("Your prisoners", null, "MainPartyPrisoners", PrisonersShown,
-                "PartyScreenLogic.RightPartyPrisonersSizeLimit", null),
+                "PartyScreenLogic.RightPartyPrisonersSizeLimit", "MainPartyPrisonerSizeLimitHint", null),
         };
 
         /// <summary>The four pictures under a side's name: the number beside each, and the tooltip that names it (PartyComposition.xml, v1.5.7).</summary>
@@ -92,11 +93,11 @@ namespace BannerlordAccess.Narration
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow>();
-            foreach ((string name, string? kind, string property, string shown, string limit, _) in Rosters)
+            foreach ((string name, string? kind, string property, string shown, string limit, string limitHint, _) in Rosters)
             {
                 if (Is(_viewModel, shown))
                 {
-                    AddRoster(rows, () => NameOf(name, kind), property, limit);
+                    AddRoster(rows, () => NameOf(name, kind), property, limit, limitHint);
                 }
             }
 
@@ -201,22 +202,24 @@ namespace BannerlordAccess.Narration
         private int Movable(string property) =>
             List(_viewModel, property).Where(troop => Is(troop, "IsTroopTransferrable")).Sum(troop => Number(troop, "Number"));
 
-        private void AddRoster(List<PanelRow> rows, Func<string> name, string property, string limit)
+        private void AddRoster(List<PanelRow> rows, Func<string> name, string property, string limit, string limitHint)
         {
             List<object> troops = List(_viewModel, property);
             string Named() => $"{name()}, {Size(troops, Number(_viewModel, limit))}";
+            string? MadeOf() => Tooltip(_viewModel, limitHint);
 
             // The screen keeps the heading over an empty roster. It is worth a row while it
             // says how much room there is, and a bare zero is not.
             if (troops.Count == 0 && Number(_viewModel, limit) > 0)
             {
-                rows.Add(PanelRow.Heading(Named, identity: property));
+                rows.Add(PanelRow.Heading(Named, identity: property, item: Details(MadeOf)));
             }
 
             int first = rows.Count;
             foreach (object troop in troops)
             {
-                rows.Add(TroopRow(troop, property, rows.Count == first ? Named : null));
+                bool opens = rows.Count == first;
+                rows.Add(TroopRow(troop, property, opens ? Named : null, opens ? MadeOf : null));
             }
 
             StartSection(rows, first);
@@ -234,7 +237,9 @@ namespace BannerlordAccess.Narration
             return Listed(limit > 0 ? $"{all} of {limit}" : $"{all}", When(wounded > 0, $"{wounded} wounded"));
         }
 
-        private PanelRow TroopRow(object troop, string property, Func<string>? opening)
+        /// <param name="opening">On a list's first row the list's heading, which goes first; else none.</param>
+        /// <param name="openingDetails">What the mouse shows over that heading, for Period, behind what the troop itself has (round 164).</param>
+        private PanelRow TroopRow(object troop, string property, Func<string>? opening, Func<string?>? openingDetails)
         {
             string id = Text(troop, "StringId");
             object row = (property, id);
@@ -253,7 +258,9 @@ namespace BannerlordAccess.Narration
                 },
                 alternate: () => _card.HasButtons(troop) ? _card.Press(troop, row) : _upgrades.UpgradeOrRecruit(troop, StillThere),
                 focus: _heard.Forget,
-                item: Details(() => _card.Hints(troop) ?? _upgrades.Costs(troop), page: () => _upgrades.Page(troop)),
+                item: Details(
+                    () => TooltipReader.Together(new[] { _card.Hints(troop) ?? _upgrades.Costs(troop), openingDetails?.Invoke() }),
+                    page: () => _upgrades.Page(troop)),
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.

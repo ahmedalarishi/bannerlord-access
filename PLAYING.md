@@ -1241,7 +1241,8 @@ Three control rows sit at the very top of the list:
   party's heroes, you and your companions, and the switch announces the new name
   ("Inventory. Gudra the Shieldmaiden"). The game's own Q and E keys switch the
   same selector and announce the same way. With no companions it says "No one else
-  to equip".
+  to equip". Period reads their skills: "Polmarc's Skills. One Handed: 45. Two
+  Handed: 20."
 
 After your items, an "Equipped" section reads what the selected character is wearing,
 slot by slot: head, cape, body, gloves, boots, four weapon slots, banner, mount, and
@@ -1905,9 +1906,11 @@ prisoners, then your troops and your prisoners, each section announced as you re
 Its first row says how many are in it, of how many it has room for, and how many of them
 are wounded: "Your troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets no
 limit, you hear the number alone. An empty roster that has room in it is a heading:
-"Your prisoners, 0 of 10". A roster that the screen does not show is not read either:
-there are no prisoners where you give troops to a garrison, and no troops where you only
-sell prisoners.
+"Your prisoners, 0 of 10". Period on that heading, or on a roster's first row, also says
+what the limit is made of, after what the row's own troop has to tell: "Party Troop Size
+Limit. Base size: +20. Clan Tier Bonus: +30. Total: +50." A roster that the screen does
+not show is not read either: there are no prisoners where you give troops to a garrison,
+and no troops where you only sell prisoners.
 
 The other side has the name that the screen writes over it, and the opening says it:
 "Party. Garrison of Poros." Its list begins with that name: "Garrison of Poros, 511 of
@@ -2011,8 +2014,9 @@ captive, Left, Right and U are the buttons of their card instead:
 - Period reads the hero's hit points and what their most is made of, then what the mouse
   shows over each button of the card: "Hit Points: 85/105. Max. Hit Points: 105. Base: +100.
   Well Built: +5. Talk". On a captured lord there is one more button: "Cannot recruit
-  prisoner heroes". On your own row it reads your hit points. Ctrl plus Period opens the
-  hero's page.
+  prisoner heroes". On your own row it reads your hit points, and then what the size of
+  your party is made of, since that row is the first. Ctrl plus Period opens the hero's
+  page.
 
 ## The character sheet
 

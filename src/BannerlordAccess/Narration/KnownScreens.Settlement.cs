@@ -95,8 +95,8 @@ namespace BannerlordAccess.Narration
         /// Period on a row of a panel with portraits: what the mouse shows over the portrait, or a
         /// number's breakdown (round 164).
         /// </summary>
-        internal static Func<object, Services.LogService, string?> PanelInspect(IGameTooltips tooltips) => (item, log) =>
-            ScreenRows.IsDetails(item) ? ScreenRows.ReadDetails(item, log) : PortraitTooltip(PartyPopup.PortraitOf(item), tooltips, log);
+        internal static Func<object, Services.LogService, string?> PanelInspect(IGameTooltips tooltips) =>
+            ScreenRows.ReadDetailsOr((item, log) => PortraitTooltip(PartyPopup.PortraitOf(item), tooltips, log));
 
         /// <summary>
         /// What the mouse shows over a portrait, asked with the switches the game hands over there

@@ -687,6 +687,75 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 164: the first row of a list says the list's heading as well, and over that the
+        /// screen shows what the limit is made of (PartyScreen.xml, v1.5.7). It comes behind what
+        /// the row's own troop has to tell. The rows after the first say no heading.
+        /// </summary>
+        [Fact]
+        public void PeriodOnAListsFirstRow_ReadsTheTroop_ThenWhatTheLimitIsMadeOf()
+        {
+            var screen = new FakePartyScreen
+            {
+                MainPartyTroopSizeLimitHint = new FakeBasicTooltip(() => new List<object>
+                {
+                    new FakeTooltipRow("Party Troop Size Limit", string.Empty, title: true),
+                    new FakeTooltipRow("Base size", "+20"),
+                    new FakeTooltipRow("Clan Tier Bonus", "+30"),
+                    new FakeTooltipRow(string.Empty, string.Empty),
+                    new FakeTooltipRow("Total", "+50"),
+                }),
+            };
+            FakePartyRow recruits = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
+            recruits.Upgrades[0].Hint = new FakeBasicTooltip(() => "Required gold: 25");
+            screen.MainPartyTroops.Add(new FakePartyRow("Looter", 3) { Screen = screen });
+
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            play.SaidAt(Key.Down);
+            Assert.Equal(
+                new[] { "Path 1: Required gold: 25. Party Troop Size Limit. Base size: +20. Clan Tier Bonus: +30. Total: +50" },
+                play.SaidAt(Key.Period));
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>
+        /// Each of the four lists has a tooltip of its own. A list with nobody in it is its
+        /// heading alone while it has room, and a troop may have nothing to tell itself: Period
+        /// said "No details." on both (round 164).
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void PeriodOnEachListsHeading_ReadsWhatItsOwnLimitIsMadeOf(bool withSomebodyInIt)
+        {
+            FakePartyScreen screen = Beside("Garrison of Poros", new FakePartyScreen
+            {
+                OtherPartyTroopSizeLimitHint = new FakeBasicTooltip(() => "Their troops' limit"),
+                OtherPartyPrisonerSizeLimitHint = new FakeBasicTooltip(() => "Their prisoners' limit"),
+                MainPartyTroopSizeLimitHint = new FakeBasicTooltip(() => "Your troops' limit"),
+                MainPartyPrisonerSizeLimitHint = new FakeBasicTooltip(() => "Your prisoners' limit"),
+            });
+            FakePartyLogic logic = screen.PartyScreenLogic;
+            logic.LeftPartyMembersSizeLimit = logic.LeftPartyPrisonersSizeLimit = 20;
+            logic.RightPartyMembersSizeLimit = logic.RightPartyPrisonersSizeLimit = 60;
+            if (withSomebodyInIt)
+            {
+                foreach (List<FakePartyRow> list in new[]
+                    { screen.OtherPartyTroops, screen.OtherPartyPrisoners, screen.MainPartyTroops, screen.MainPartyPrisoners })
+                {
+                    list.Add(new FakePartyRow("Looter", 3) { Screen = screen });
+                }
+            }
+
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            foreach (string limit in new[] { "Their troops' limit", "Their prisoners' limit", "Your troops' limit", "Your prisoners' limit" })
+            {
+                play.SaidAt(Key.Down);
+                Assert.Equal(new[] { limit }, play.SaidAt(Key.Period));
+            }
+        }
+
+        /// <summary>
         /// Round 147: a path can be open while the gold or the horse for it is missing. The
         /// game's button then does nothing, and the mod said "Upgraded one." all the same. Now
         /// the button's own tooltip says why (UpgradeTargetVM.ExecuteUpgrade, v1.5.7).

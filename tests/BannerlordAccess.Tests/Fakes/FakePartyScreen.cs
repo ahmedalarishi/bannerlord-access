@@ -51,6 +51,15 @@ namespace BannerlordAccess.Tests.Fakes
 
         public List<FakePartyRow> MainPartyPrisoners { get; } = new List<FakePartyRow>();
 
+        /// <summary>Over each list's heading, what its limit is made of; none where no party owns the side (PartyVM.UpdateLabelHints, v1.5.7).</summary>
+        public FakeBasicTooltip? OtherPartyTroopSizeLimitHint { get; set; }
+
+        public FakeBasicTooltip? OtherPartyPrisonerSizeLimitHint { get; set; }
+
+        public FakeBasicTooltip? MainPartyTroopSizeLimitHint { get; set; }
+
+        public FakeBasicTooltip? MainPartyPrisonerSizeLimitHint { get; set; }
+
         public bool IsDoneDisabled { get; set; }
 
         public string DoneLbl => "Done";

@@ -58,8 +58,9 @@ namespace BannerlordAccess.Narration
         /// A heading over the rows that follow: read with "heading", a stop for the heading key
         /// (round 95). In a list whose rows have identities, it gives its own (round 130).
         /// </summary>
-        internal static PanelRow Heading(Func<string> text, Func<string?>? refusal = null, object? identity = null) =>
-            new PanelRow(text, refusal: refusal, marks: RowMarks.Heading, identity: identity);
+        internal static PanelRow Heading(
+            Func<string> text, Func<string?>? refusal = null, object? identity = null, Func<object?>? item = null) =>
+            new PanelRow(text, refusal: refusal, item: item, marks: RowMarks.Heading, identity: identity);
 
         public Func<string> Text { get; }
 
