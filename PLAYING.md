@@ -2017,7 +2017,8 @@ hear what happened: "Done." after Enter (a role says who now holds it) and
 "Canceled." after Escape. A disabled candidate says why right after its name.
 
 Enter does the same as Space on a row. In the selection popup it stays the game's Done.
-Escape closes the clan screen itself.
+Escape closes the clan screen itself. Where the mod cannot keep a key from the game, or the
+combat mode is switched off in settings.txt, Enter is the game's and closes the screen too.
 
 ## The kingdom screen
 
@@ -2114,7 +2115,8 @@ What each category holds:
 
 Space or Enter acts on the focused row. A line of a panel has nothing to press, and
 the key says "No action here." there. On the category row and on a selector it says
-"Left and Right change it." Escape closes the kingdom screen.
+"Left and Right change it." Escape closes the kingdom screen. Where the mod cannot keep a
+key from the game, or the combat mode is switched off in settings.txt, Enter closes it too.
 
 ### Kingdom decisions and elections
 
