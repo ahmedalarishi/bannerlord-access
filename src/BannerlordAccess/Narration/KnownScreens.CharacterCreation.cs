@@ -20,8 +20,8 @@ namespace BannerlordAccess.Narration
             // Campaign character creation, culture stage (movie 'CharacterCreationCultureStage').
             // The stage view's own tick maps Enter->OnNextStage (gated on CanAdvance) and
             // Escape->OnPreviousStage (verified) — so Enter/Escape stay native and selection
-            // lives on Space, consistent with the Options keymap. Selecting announces the
-            // culture's description.
+            // lives on Space, consistent with the Options keymap. Selecting announces what the
+            // screen shows of the culture: its description, and its strengths and weaknesses.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM",
                 new ScreenDescriptor("Character creation")
@@ -41,6 +41,7 @@ namespace BannerlordAccess.Narration
                     ItemSelectedProperty = "IsSelected",
                     ItemActivateMethod = "ExecuteSelectCulture",
                     ItemDetailProperties = new[] { "DescriptionText" },
+                    ItemDetailList = ("Feats", "Description"), // what the culture is good at, then what it is bad at
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                     DoneButton = WayOn("Description"), // "Choose your character's culture:"

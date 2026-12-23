@@ -480,6 +480,15 @@ options the game puts the campaign start screen up again, in front of the menu. 
 hear "Campaign start" and its keys once more. Choose a start again, or press Escape to
 close it: the main menu then speaks.
 
+## Character creation: your culture
+
+Character creation begins with your culture. Up and Down browse the cultures by their
+names. Space chooses one and reads what the screen then shows of it: what it is, what it is
+good at, and last what it is bad at, such as "20% less garrison troop wage. Being in army
+brings 25% more influence. Village hearths increase 20% less." You hear it all again when
+you come back to the chosen one. Enter goes on to your appearance. Before you have chosen,
+it says what the page asks for.
+
 ## The appearance screen
 
 Press V on the campaign map, or reach the appearance stage of character creation. Both are the same screen with the same keys. It opens with its title, "Character Customization".

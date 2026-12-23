@@ -27,7 +27,8 @@ namespace BannerlordAccess.Tests.Narration
                 Cultures = new List<FakeCulture>
                 {
                     new FakeCulture("Vlandians", "They fight on horseback.", Choose),
-                    new FakeCulture("Empire", "The Empire is in decline.", Choose),
+                    new FakeCulture(
+                        "Empire", "The Empire is in decline.", Choose, "20% less garrison troop wage.", "Village hearths increase 20% less."),
                 };
             }
 
@@ -60,20 +61,30 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             private readonly Action<FakeCulture> _onSelection;
 
-            public FakeCulture(string name, string description, Action<FakeCulture> onSelection)
+            public FakeCulture(string name, string description, Action<FakeCulture> onSelection, params string[] feats)
             {
                 NameText = name;
                 DescriptionText = description;
                 _onSelection = onSelection;
+                Feats = feats.Select(feat => new FakeFeat { Description = feat }).ToList();
             }
 
             public string NameText { get; }
 
             public string DescriptionText { get; }
 
+            /// <summary>What it is good at, and then what it is bad at.</summary>
+            public List<FakeFeat> Feats { get; }
+
             public bool IsSelected { get; set; }
 
             public void ExecuteSelectCulture() => _onSelection(this);
+        }
+
+        [StandsFor(Creation + "CharacterCreationCultureFeatVM")]
+        private sealed class FakeFeat
+        {
+            public string? Description { get; set; }
         }
 
         private ScreenInPlay Open(FakeStage stage)
@@ -96,6 +107,27 @@ namespace BannerlordAccess.Tests.Narration
             screen.SaidAt(Key.Down);
             Assert.Equal(new[] { "Vlandians, selected, 1 of 2. They fight on horseback." }, screen.SaidAt(Key.Space));
             Assert.Empty(screen.SaidAtEnter());
+        }
+
+        /// <summary>
+        /// Round 164. Under what the chosen culture is the page writes what it is good at, in green, and
+        /// what it is bad at, in red. The mod left them out, and only the review told of them, after the
+        /// choice. A culture that is not chosen shows neither, and says its name alone.
+        /// </summary>
+        [Fact]
+        public void A_chosen_culture_says_what_it_is_good_and_bad_at()
+        {
+            ScreenInPlay screen = Open(new FakeStage());
+            screen.SaidAt(Key.Down);
+
+            Assert.Equal(new[] { "Empire, 2 of 2" }, screen.SaidAt(Key.Down));
+            Assert.Equal(
+                new[]
+                {
+                    "Empire, selected, 2 of 2. The Empire is in decline. "
+                    + "20% less garrison troop wage. Village hearths increase 20% less.",
+                },
+                screen.SaidAt(Key.Space));
         }
     }
 }

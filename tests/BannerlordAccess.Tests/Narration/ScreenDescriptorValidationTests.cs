@@ -71,8 +71,11 @@ namespace BannerlordAccess.Tests.Narration
         {
             var descriptor = ListScreen();
             descriptor.ItemDetailProperties = new[] { "DescriptionText" };
-
             Assert.Contains(Problems(descriptor), p => p.Contains("ItemDetailProperties") && p.Contains("ItemSelectedProperty"));
+
+            var withAList = ListScreen();
+            withAList.ItemDetailList = ("Feats", "Description");
+            Assert.Contains(Problems(withAList), p => p.Contains("ItemDetailList") && p.Contains("ItemSelectedProperty"));
         }
 
         [Fact]

@@ -123,6 +123,31 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// A list whose entries the screen shows with the selected item (ScreenDescriptor.ItemDetailList,
+        /// round 164): the list is looked for on the item, and the text on what the list holds.
+        /// </summary>
+        [Theory]
+        [InlineData("Feats", "Description", null)]
+        [InlineData("NoSuchList", "Description", "NoSuchList")]
+        [InlineData("Feats", "NoSuchText", "NoSuchText")]
+        public void AListOfDetailsIsLookedForOnTheItem_AndItsTextOnWhatTheListHolds(string list, string text, string? missing)
+        {
+            var problems = new List<string>();
+            Type host = FindType("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM")!;
+
+            CheckDescriptor(host, new ScreenDescriptor("Probe")
+            {
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ItemSelectedProperty = "IsSelected",
+                ItemDetailList = (list, text),
+            }, problems);
+
+            Assert.Equal(missing == null ? 0 : 1, problems.Count);
+            Assert.All(problems, problem => Assert.Contains($"'{missing}'", problem));
+        }
+
+        /// <summary>
         /// A popup's flag that stands on the screen under it (ScreenDescriptor.PopupFlagOnHost,
         /// round 152) is looked for there, and not on the popup.
         /// </summary>
@@ -467,6 +492,21 @@ namespace BannerlordAccess.Tests.Narration
             foreach (string property in descriptor.ItemDetailProperties)
             {
                 CheckPath(item, property, "item detail", missing);
+            }
+
+            if (descriptor.ItemDetailList is (string details, string text))
+            {
+                Type? list = ResolvePath(item, details, out bool verifiable);
+                if (list == null && verifiable)
+                {
+                    missing("item's list of details", details);
+                }
+
+                Type? detail = list == null ? null : ElementType(list);
+                if (detail != null)
+                {
+                    CheckPath(detail, text, "item detail", missing);
+                }
             }
 
             foreach (string property in descriptor.ItemActivateAnnounceProperties)

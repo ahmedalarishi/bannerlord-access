@@ -932,7 +932,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string ComposeItemAnnouncement(NarrationContext context, int index, string baseText)
         {
-            if (context.Descriptor.ItemDetailProperties.Count == 0
+            if ((context.Descriptor.ItemDetailProperties.Count == 0 && context.Descriptor.ItemDetailList == null)
                 || context.Descriptor.ItemSelectedProperty == null
                 || context.Source?.ItemAt == null
                 || index < 0)
@@ -949,6 +949,12 @@ namespace BannerlordAccess.Narration
 
             var parts = new List<string> { baseText };
             AppendItemProperties(parts, context, index, context.Descriptor.ItemDetailProperties);
+            if (context.Descriptor.ItemDetailList is (string list, string text))
+            {
+                parts.AddRange(ReflectionAccess.ReadList(item, list, _log)
+                    .ConvertAll(detail => ReflectionAccess.ReadPropertyAsText(detail, text, _log) ?? string.Empty));
+            }
+
             return Sentences.Join(parts);
         }
 

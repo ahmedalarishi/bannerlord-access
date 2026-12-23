@@ -273,6 +273,14 @@ namespace BannerlordAccess.Narration
         public IReadOnlyList<string> ItemDetailProperties { get; set; } = Array.Empty<string>();
 
         /// <summary>
+        /// A list on the item whose entries the screen shows with it while it is the current
+        /// selection, and the text of an entry (round 164): what a culture is good at and bad at,
+        /// under what it is. Said behind ItemDetailProperties, each entry a sentence. Requires
+        /// ItemSelectedProperty.
+        /// </summary>
+        public (string List, string Text)? ItemDetailList { get; set; }
+
+        /// <summary>
         /// Property names that, when changed on the live ViewModel, re-announce the screen —
         /// for screens that swap content in place on one ViewModel (the narrative stage hosts
         /// every story step via RefreshMenu). Where the game sets several of them in one go, the
@@ -935,7 +943,7 @@ namespace BannerlordAccess.Narration
                 || ItemDisabledDetailProperty != null || ItemActivateMethod != null
                 || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
                 || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null
-                || ItemSelectedProperty != null || ItemDetailProperties.Count > 0 || ItemIdentity != null
+                || ItemSelectedProperty != null || ItemDetailProperties.Count > 0 || ItemDetailList != null || ItemIdentity != null
                 || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null
                 || ItemInspect != null || ItemAlternateAction != null
                 || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
@@ -1039,9 +1047,9 @@ namespace BannerlordAccess.Narration
                 Problem("CtrlSpaceMovesTheStack and SuppressBareAlternateAction together leave the row's second action without a key.");
             }
 
-            if (ItemDetailProperties.Count > 0 && ItemSelectedProperty == null)
+            if ((ItemDetailProperties.Count > 0 || ItemDetailList != null) && ItemSelectedProperty == null)
             {
-                Problem("ItemDetailProperties need ItemSelectedProperty; details speak only for the selected item.");
+                Problem("ItemDetailProperties and ItemDetailList need ItemSelectedProperty; details speak only for the selected item.");
             }
 
             if ((ActivationPopupProperty == null) != (ActivationPopupDescriptor == null))
