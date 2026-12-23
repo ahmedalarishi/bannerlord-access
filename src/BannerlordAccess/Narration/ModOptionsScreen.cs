@@ -78,9 +78,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The keys, said when the screen opens. The heading key is named on a tab that has headings.</summary>
         public string Hint => IsOnTheControls ? _controls.Hint :
-            KeyNames.In("Tab switches tabs. Up and Down move through the options"
-                + (OptionsOfTheTab.Any(option => option.Heading != null) ? ", {H} jumps to the next heading. " : ". ")
-                + "Space switches an option on or off. Left and Right choose. {Period} explains the option. Escape closes.");
+            "Tab switches tabs. Up and Down move through the options"
+            + (OptionsOfTheTab.Any(option => option.Heading != null) ? ", {H} jumps to the next heading. " : ". ")
+            + "Space switches an option on or off. Left and Right choose. {Period} explains the option. Escape closes.";
 
         /// <summary>The tab that shows, with its place: "Sound tab, 1 of 4".</summary>
         private string TabLine => TabWords.Tab(ModOptions.Tabs[_tab], _tab + 1, ModOptions.Tabs.Count);

@@ -142,6 +142,18 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Brackets cycle targets.", targets.In(_keys));
         }
 
+        /// <summary>A key that stays is named by its place in words as written, and said by the word of this keyboard.</summary>
+        [Fact]
+        public void AKeyNamedByItsPlace_IsSaidByTheWordOfTheKeyboard()
+        {
+            KeySentence jumps = KeySentence.Plain("Tab switches tabs, {H} jumps between parts.");
+
+            Assert.Equal("Tab switches tabs, H jumps between parts.", jumps.In(_keys));
+
+            _keyboard.Layout = FakeKeyboardLayout.Dvorak();
+            Assert.Equal("Tab switches tabs, D jumps between parts.", jumps.In(_keys));
+        }
+
         [Fact]
         public void WordsAboutKeysThatAreTheSameEverywhere_StandAsWritten()
         {
