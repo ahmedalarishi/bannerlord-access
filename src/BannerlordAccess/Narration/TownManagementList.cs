@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -27,11 +28,13 @@ namespace BannerlordAccess.Narration
         private const string QueueTag = "CurrentDevelopmentQueue";
 
         private readonly object _town;
+        private readonly IGameTooltips _tooltips;
 
-        internal TownManagementList(object town, LogService log)
+        internal TownManagementList(object town, LogService log, IGameTooltips tooltips)
             : base(log)
         {
             _town = town;
+            _tooltips = tooltips;
         }
 
         private object? Projects => Read(_town, "ProjectSelection");
@@ -45,13 +48,13 @@ namespace BannerlordAccess.Narration
             if (Is(_town, "IsTown"))
             {
                 rows.Add(PanelRow.Heading(() => Text(_town, "ShopsInSettlementText"), identity: "shops"));
-                rows.AddRange(List(_town, "Shops").Select(shop => Picture(shop, "ShopName")));
+                rows.AddRange(List(_town, "Shops").Select(shop => Picture(shop, "ShopName", () => Is(shop, "IsEmpty") ? null : Read(shop, "_workshop"))));
 
                 rows.Add(Line("consumption", Consumption, Details(() => Tooltip(_town, "ConsumptionTooltip"))));
             }
 
             rows.Add(PanelRow.Heading(() => Text(_town, "VillagesText"), identity: "villages"));
-            rows.AddRange(List(_town, "Villages").Select(village => Picture(village, "Name")));
+            rows.AddRange(List(_town, "Villages").Select(village => Picture(village, "Name", () => Read(village, "_village.Settlement"))));
 
             rows.Add(GovernorRow());
             StartSection(rows, rows.Count - 1);
@@ -119,9 +122,16 @@ namespace BannerlordAccess.Narration
             return "Consumption";
         }
 
-        /// <summary>A shop or a village: a picture whose name shows in its hover, which is a tooltip of the game's own kind.</summary>
-        private PanelRow Picture(object picture, string namePath) =>
-            new PanelRow(() => Text(picture, namePath), refusal: () => NoActionHere, item: Details(() => null), identity: picture);
+        /// <summary>
+        /// A shop or a village: a picture whose name shows in its hover alone. The hover is the game's
+        /// tooltip over the workshop or the settlement itself, and there is none where no workshop
+        /// stands (ExecuteBeginHint, ExecuteShowTooltip, read from the game's code, v1.5.7).
+        /// </summary>
+        private PanelRow Picture(object picture, string namePath, Func<object?> thing) => new PanelRow(
+            () => Text(picture, namePath),
+            refusal: () => NoActionHere,
+            item: Details(() => thing() is object shown ? _tooltips.Over(shown) : null),
+            identity: picture);
 
         /// <summary>
         /// The governor's button: the name, or the game's "None", the list's first choice, where

@@ -1418,9 +1418,11 @@ the game asks first when you have chosen somebody.
 in a castle's menu. It opens with the game's title, "Manage". One list holds everything, top
 to bottom as the screen shows it, and H jumps from part to part:
 
-- A town's shops, under "Shops in Settlement", each by its name, and then its consumption.
-  Period on the consumption reads what the town uses up. A castle has neither.
-- The villages, under "Bound village(s)", each by its name.
+- A town's shops, under "Shops in Settlement", each by its name. Period reads whose it is and
+  what it makes of what. A place where no shop stands is the game's "Empty". Then the town's
+  consumption, where Period reads what the town uses up. A castle has neither.
+- The villages, under "Bound village(s)", each by its name. Period reads what the mouse shows
+  over it, as on the map: its owner, its hearths, the town it belongs to.
 - The governor: "Governor: Aldric", or "Governor: None". Period reads what the governor does
   for the town. Space opens the game's list of governors. While a new governor is on the way,
   the row is greyed out and says so.
@@ -1458,9 +1460,6 @@ The list of governors holds "None" first, then the heroes of your clan who may g
 Period reads what a hero would do for the town. Space chooses: the list closes, and when
 the choice changes the governor, the game asks you to confirm. Escape closes the list and
 says "Canceled."
-
-Period on a shop or a village says "No details." for now: the game's tooltip over them is
-not read yet.
 
 ## Bartering: proposals and deals
 

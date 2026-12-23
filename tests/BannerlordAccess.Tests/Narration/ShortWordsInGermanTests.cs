@@ -72,6 +72,29 @@ namespace BannerlordAccess.Tests.Narration
             return ViewModelListSourceFactory.TryCreate(menu, descriptor, Log)!;
         }
 
+        /// <summary>
+        /// Round 164: the town's list of governors has no title on the screen, and it opened with
+        /// the mod's English. The game's word stands over the button that it opens from.
+        /// </summary>
+        [Fact]
+        public void TheListOfGovernors_OpensWithTheGamesWord()
+        {
+            using (SpokenLanguage spoken = SpokenLanguage.German())
+            {
+                spoken.Language.Translations[spoken.Language.ActiveLanguage]["Fa2nKXxI"] = "Statthalter";
+                var registry = new ScreenDescriptorRegistry();
+                KnownScreens.RegisterAll(registry);
+                var town = new FakeTownManagement();
+                var play = new ScreenInPlay(
+                    registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementVM")!, town, Log);
+                town.Reports = play.Report;
+
+                string opening = Assert.Single(play.Said(() => town.IsSelectingGovernor = true));
+
+                Assert.StartsWith("Statthalter. Up and down browse", opening, StringComparison.Ordinal);
+            }
+        }
+
         private static List<string> Warnings(SpokenLanguage spoken) =>
             spoken.Sink.Entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message).ToList();
 

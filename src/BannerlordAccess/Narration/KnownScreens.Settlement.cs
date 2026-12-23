@@ -381,7 +381,7 @@ namespace BannerlordAccess.Narration
         /// once, so Enter has nothing to confirm: it is taken from the game for the row, by the
         /// owner's word (round 163).
         /// </summary>
-        private static readonly ScreenDescriptor TownManagement = new ScreenDescriptor("Town management")
+        private static ScreenDescriptor TownManagement(IGameTooltips tooltips) => new ScreenDescriptor("Town management")
         {
             ScreenNameSpeech = ScreenNameSpeech.Never,
             AnnounceProperties = new[] { "ManageText" },
@@ -389,29 +389,38 @@ namespace BannerlordAccess.Narration
                 + "{U} makes it the active one, and in the queue Left and Right move it. "
                 + "On the gold for the reserve, Left and Right set the amount, and Space adds it. "
                 + "{Period} reads more. Every change holds at once; Escape closes.",
-            CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
+            CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log, tooltips).BuildRows),
             SuppressEnterActivation = true,
             TakesScreenKeys = true,
             ItemInspect = ScreenRows.ReadDetails,
             AdjustMagnitudes = true,
-            AutoPopups = new[] { ("GovernorSelection", "IsSelectingGovernor", GovernorList) },
+            AutoPopups = new[] { ("GovernorSelection", "IsSelectingGovernor", GovernorList(tooltips)) },
         };
+
+        /// <summary>
+        /// The word over the governor's button (TownManagementVM.GovernorText, the game's
+        /// str_sort_by_governor_label, v1.5.7). The list that the button opens knows its choices alone.
+        /// </summary>
+        private static readonly Services.GameText GovernorWord = new Services.GameText("Fa2nKXxI", "Governor");
 
         /// <summary>
         /// The town's list of governors, a popup over the town management screen while the
         /// screen's IsSelectingGovernor is up (GovernorSelectionPopup, v1.5.7). It has no title
-        /// on the screen. The game's Enter would close the whole screen from here, and is taken from
+        /// on the screen: it opens with the word over the button that it came from (round 164).
+        /// The game's Enter would close the whole screen from here, and is taken from
         /// it as on the screen (round 163); its Escape closes the list.
         /// The list shuts itself in its first frame unless the last click was on the governor's
         /// button, its PopupParentWidget, or inside the list (AutoClosePopupWidget.OnLateUpdate,
         /// read from the game's code, v1.5.7); the button's Id is the prefab's (TownManagement.xml).
         /// </summary>
-        private static ScreenDescriptor GovernorList => new ScreenDescriptor("Governor")
+        private static ScreenDescriptor GovernorList(IGameTooltips tooltips) => new ScreenDescriptor("Governor")
         {
+            ScreenNameSpeech = ScreenNameSpeech.Never,
+            AnnounceBody = (_, _) => Services.Words.Say(GovernorWord),
             PopupFlagOnHost = true,
             PopupButton = "GovernorSelectionButton",
             AttachHint = "Up and down browse, Space chooses. Escape closes the list.",
-            PopupListSource = (_, town, log) => PanelRow.ToSource(new TownManagementList(town, log).GovernorRows),
+            PopupListSource = (_, town, log) => PanelRow.ToSource(new TownManagementList(town, log, tooltips).GovernorRows),
             SuppressEnterActivation = true,
             TakesScreenKeys = true,
             ItemInspect = ScreenRows.ReadDetails,
@@ -447,7 +456,7 @@ namespace BannerlordAccess.Narration
 
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementVM",
-                TownManagement);
+                TownManagement(tooltips));
 
             // The settlement menu's people panel (movie 'SettlementOverlay'): the
             // notables and parties at this location — the tutorial's "click the

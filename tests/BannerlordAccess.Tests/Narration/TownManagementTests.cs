@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -59,7 +60,8 @@ namespace BannerlordAccess.Tests.Narration
         private static ScreenDescriptor Descriptor()
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, tooltips: new FakeGameTooltips());
             return registry.Find(Screen)!;
         }
 
@@ -201,18 +203,33 @@ namespace BannerlordAccess.Tests.Narration
 
         // ---- the shops, the villages, the consumption ----
 
-        /// <summary>The game's hover over a shop or a village is a tooltip of its own, which the mod does not read yet.</summary>
+        /// <summary>
+        /// Round 164: the mouse shows the game's tooltip over a shop, whose it is and what it makes of
+        /// what, and over a village, the one the map shows. Both are pictures with nothing to press.
+        /// </summary>
         [Fact]
-        public void AShopOrAVillage_HasNothingToPress_AndNoDetails()
+        public void PeriodOnAShopOrAVillage_ReadsTheGamesTooltipOverIt_AndThereIsNothingToPress()
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
             MoveTo(play, "Brewery");
 
-            Assert.Equal(new[] { "No details." }, play.Said(play.Keys.InspectCurrentItem));
+            Assert.Equal(new[] { "The workshop Brewery ()" }, play.SaidAt(Key.Period));
             MoveTo(play, "Ilvia");
-            Assert.Equal(new[] { "No details." }, play.Said(play.Keys.InspectCurrentItem));
+            Assert.Equal(new[] { "The settlement Ilvia ()" }, play.SaidAt(Key.Period));
             Assert.Equal("No action here.", Press(Source(town), "Brewery").Announcement);
+        }
+
+        /// <summary>A place where no workshop stands: the game has no tooltip over it, and asks for none.</summary>
+        [Fact]
+        public void PeriodOnAnEmptyShop_HasNoDetails()
+        {
+            var town = new FakeTownManagement();
+            town.Shops[0].IsEmpty = true;
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Brewery");
+
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
 
         [Fact]

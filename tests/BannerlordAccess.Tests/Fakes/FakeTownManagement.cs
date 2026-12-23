@@ -157,10 +157,16 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementShopItemVM")]
     internal sealed class FakeTownShop
     {
+        private readonly NamedThing _workshop;
+
         public FakeTownShop(string name)
         {
             ShopName = name;
+            _workshop = new NamedThing("The workshop " + name);
         }
+
+        /// <summary>No workshop stands there: the game shows no tooltip over it (TownManagementShopItemVM.ExecuteBeginHint, v1.5.7).</summary>
+        public bool IsEmpty { get; set; }
 
         public string ShopName { get; set; }
     }
@@ -169,12 +175,39 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementVillageItemVM")]
     internal sealed class FakeTownVillage
     {
+        private readonly VillageThing _village;
+
         public FakeTownVillage(string name)
         {
             Name = name;
+            _village = new VillageThing(new NamedThing("The settlement " + name));
         }
 
         public string Name { get; set; }
+
+        /// <summary>The village itself, whose settlement is what the game's tooltip is about.</summary>
+        private sealed class VillageThing
+        {
+            public VillageThing(NamedThing settlement)
+            {
+                Settlement = settlement;
+            }
+
+            public NamedThing Settlement { get; }
+        }
+    }
+
+    /// <summary>A thing of the campaign that a tooltip is about, by the name the tests' tooltips say.</summary>
+    internal sealed class NamedThing
+    {
+        private readonly string _name;
+
+        public NamedThing(string name)
+        {
+            _name = name;
+        }
+
+        public override string ToString() => _name;
     }
 
     /// <summary>
