@@ -14,6 +14,9 @@ namespace BannerlordAccess.Narration
         private const BindingFlags InstanceMembers =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
+        private const BindingFlags StaticMembers =
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
         /// <summary>
         /// Reads a property, warning and returning default when it is absent. Dotted paths
         /// walk nested ViewModels ("DialogController.DialogText"); a null value anywhere
@@ -305,11 +308,38 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private static MethodInfo? FindCompatibleMethod(Type declaringType, string methodName, object?[] args)
+        /// <summary>
+        /// Calls a static function of a helper of the game's (round 163), found as
+        /// <see cref="TryInvokeCompatibleMethod"/> finds a method, and gives back what it gives.
+        /// Null where it is not there or throws, which is logged once: a row asks at every key.
+        /// </summary>
+        internal static object? InvokeStaticFunction(Type helper, string methodName, object?[] args, LogService log)
+        {
+            MethodInfo? method = FindCompatibleMethod(helper, methodName, args, StaticMembers);
+            if (method == null)
+            {
+                log.ErrorOnce($"Type {helper.FullName} has no static method '{methodName}' accepting "
+                    + $"({string.Join(", ", Array.ConvertAll(args, a => a?.GetType().Name ?? "null"))}).");
+                return null;
+            }
+
+            try
+            {
+                return method.Invoke(null, args);
+            }
+            catch (Exception exception)
+            {
+                log.ErrorOnce($"Calling '{methodName}' on {helper.Name} failed.", exception);
+                return null;
+            }
+        }
+
+        private static MethodInfo? FindCompatibleMethod(
+            Type declaringType, string methodName, object?[] args, BindingFlags members = InstanceMembers)
         {
             for (Type? type = declaringType; type != null; type = type.BaseType)
             {
-                foreach (MethodInfo candidate in type.GetMethods(InstanceMembers | BindingFlags.DeclaredOnly))
+                foreach (MethodInfo candidate in type.GetMethods(members | BindingFlags.DeclaredOnly))
                 {
                     if (candidate.Name != methodName)
                     {

@@ -64,6 +64,28 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 163: a row of the siege's list says some of a tooltip's lines and not all, so they
+        /// are had one by one, read as the whole tooltip is. The title is left out where the row has
+        /// a name of its own.
+        /// </summary>
+        [Fact]
+        public void TheLinesOfATooltip_AreHadOneByOne_AlsoWithoutItsTitle()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Wall"),
+                new FakeTooltipRow(" ", " "),
+                new FakeTooltipRow("Hidden math", "42", onlyExtended: true),
+                new FakeTooltipRow("Hit Points", "85% (425 / 500)"),
+                new FakeTooltipRow("Breached", " "),
+            };
+
+            Assert.Equal(new[] { "Wall", "Hit Points: 85% (425 / 500)", "Breached" }, TooltipReader.Lines(rows, _log));
+            Assert.Equal(new[] { "Hit Points: 85% (425 / 500)", "Breached" }, TooltipReader.Lines(rows, _log, withoutTitle: true));
+            Assert.Empty(TooltipReader.Lines(new List<object>(), _log));
+        }
+
+        /// <summary>
         /// Round 159: with the game's key for more held, a tooltip shows its further rows, and leaves
         /// out those that only stand in for them. A story notice's button has the clans that would
         /// turn on the player in a short list and in a whole one (SceneNotificationVM, v1.5.7).

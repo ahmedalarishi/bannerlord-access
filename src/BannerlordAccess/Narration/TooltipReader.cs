@@ -106,6 +106,20 @@ namespace BannerlordAccess.Narration
             System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null,
             bool longerView = false)
         {
+            List<string> lines = Lines(rows, log, title, inWords, longerView);
+            return lines.Count == 0 ? null : Sentences.Join(lines);
+        }
+
+        /// <summary>
+        /// The same, line by line, for a row that says some of a tooltip and not all (round 163, how
+        /// a siege's engine stands). Empty where nothing is read. The parameters are those of
+        /// <see cref="ComposeRows"/>.
+        /// </summary>
+        /// <param name="withoutTitle">Leaves the tooltip's title row out, for a row that has a name of its own.</param>
+        internal static List<string> Lines(
+            System.Collections.IEnumerable rows, LogService log, string? title = null, Func<string, string, string>? inWords = null,
+            bool longerView = false, bool withoutTitle = false)
+        {
             string isOnlyInTheOtherView = longerView ? "OnlyShowWhenNotExtended" : "OnlyShowWhenExtended";
             string name = Clean(title);
             bool named = name.Length == 0; // nothing to put in a title's place
@@ -115,6 +129,11 @@ namespace BannerlordAccess.Narration
             {
                 if (row == null
                     || ReflectionAccess.ReadProperty<bool>(row, isOnlyInTheOtherView, log))
+                {
+                    continue;
+                }
+
+                if (withoutTitle && IsTitle(row, log))
                 {
                     continue;
                 }
@@ -151,17 +170,12 @@ namespace BannerlordAccess.Narration
             }
 
             sides?.AddTo(lines);
-            if (lines.Count == 0)
+            if (!named && lines.Count > 0)
             {
-                return null; // nothing was read, and a name is not put in front of nothing
+                lines.Insert(0, name); // and never in front of nothing
             }
 
-            if (!named)
-            {
-                lines.Insert(0, name);
-            }
-
-            return Sentences.Join(lines);
+            return lines;
         }
 
         /// <summary>

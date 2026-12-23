@@ -17,13 +17,17 @@ namespace BannerlordAccess.Tests.Narration
     /// other. A member marked as only in the fake is passed over, and so is a field the
     /// compiler makes for a property. A base of the fake that stands for no game type of its
     /// own is a part of the fake: its members are held to the fake's type too (round 153, where
-    /// six game types have the same members and share no type of the game's).
+    /// six game types have the same members and share no type of the game's). A fake that is a
+    /// static class stands for a helper of the game's, and its public functions are held to that
+    /// one (round 163); on any other fake a static member is the fake's own.
     /// </summary>
     internal static class FakeContract
     {
         private const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
         private const BindingFlags Kept = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        private const BindingFlags Functions = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         private const BindingFlags Every =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -39,10 +43,12 @@ namespace BannerlordAccess.Tests.Narration
                 return problems;
             }
 
-            IEnumerable<MemberInfo> members = PartsOf(fake).SelectMany(part => part.GetProperties(Declared).Cast<MemberInfo>()
+            bool isAHelper = fake.IsAbstract && fake.IsSealed; // a static class
+            IEnumerable<MemberInfo> functions = isAHelper ? fake.GetMethods(Functions) : Enumerable.Empty<MemberInfo>();
+            IEnumerable<MemberInfo> members = functions.Concat(PartsOf(fake).SelectMany(part => part.GetProperties(Declared).Cast<MemberInfo>()
                 .Concat(part.GetFields(Declared))
                 .Concat(part.GetFields(Kept).Where(field => field.GetCustomAttribute<CompilerGeneratedAttribute>() == null))
-                .Concat(part.GetMethods(Declared).Where(method => !method.IsSpecialName)))
+                .Concat(part.GetMethods(Declared).Where(method => !method.IsSpecialName))))
                 .Where(member => member.GetCustomAttribute<OnlyInTheFakeAttribute>() == null);
 
             foreach (MemberInfo member in members)

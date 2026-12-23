@@ -35,7 +35,7 @@ namespace BannerlordAccess.Tests.Narration
                 .ToList();
 
             // A moved attribute must not pass as "every fake is fine".
-            Assert.True(fakes.Count >= 176, $"Only {fakes.Count} fakes that stand for a game type were found.");
+            Assert.True(fakes.Count >= 180, $"Only {fakes.Count} fakes that stand for a game type were found.");
 
             Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType)));
         }
@@ -107,6 +107,30 @@ namespace BannerlordAccess.Tests.Narration
                 _hintProperty = null;
                 _noSuchFieldOnTooltips = null;
             }
+        }
+
+        /// <summary>A helper of the game's with static functions alone, and one it does not have.</summary>
+        [StandsFor("SandBox.ViewModelCollection.SandBoxUIHelper")]
+        private static class PlantedHelper
+        {
+            public static string GetSiegeEngineTooltip() => string.Empty;
+
+            public static string NoSuchFunctionOnTheHelper() => string.Empty;
+
+            [OnlyInTheFake]
+            public static string Counted() => string.Empty;
+        }
+
+        /// <summary>
+        /// Round 163: a fake of a helper with static functions alone has nothing else to be held to.
+        /// On a fake of an object a static member is the fake's own, such as a way to make one.
+        /// </summary>
+        [Fact]
+        public void The_functions_of_a_static_helper_are_held_to_the_game_as_well()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedHelper), FindGameType));
+
+            Assert.Contains("NoSuchFunctionOnTheHelper", problem);
         }
 
         [Fact]
