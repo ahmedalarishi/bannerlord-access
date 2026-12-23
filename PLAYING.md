@@ -314,8 +314,9 @@ keyboard has it: "Another keyboard" below.
   listed in settlement panels, and the prisoners and fiefs of a barter; anywhere else
   it says "No encyclopedia entry here".
   On a party in a settlement panel it does what a right click on the portrait
-  does: a lord's party opens its leader's page, and a caravan, a garrison, militia
-  or villagers have none, so the key only clicks.
+  does, and in the encounter panel what a click does: a lord's party opens its
+  leader's page, and a caravan, a garrison, militia or villagers have none, so the
+  key only clicks.
   This is the sighted "click the name" affordance made into a key.
   On the campaign map it opens the page of the destination you chose.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
@@ -1003,9 +1004,10 @@ The panel reads as the screen has it, from left to right:
 - Army Management, while you lead the army. Space opens it (see "Managing an army"). When
   it is greyed out, you hear the game's reason.
 
-Press Right on a number to hear what the mouse shows over its picture: what changes the
-cohesion, for how many days the food of each party lasts, and what kinds of troops the army
-has.
+Press Right or Period on a number to hear what the mouse shows over its picture: what changes
+the cohesion, for how many days the food of each party lasts, and what kinds of troops the
+army has. Period on a party reads what the mouse shows over its portrait: its clan and its
+kingdom, its speed, and its troops with their kinds.
 
 Space on a party opens its popup, as a click on its portrait does. It works as on a
 settlement's panel: the party's name, its lines, its actions in the game's order, and
@@ -1287,8 +1289,13 @@ comes its power, "Power 67%": its part of both sides' strength, which the screen
 a bar. Its parties follow, each with its men, for example "Looters, 30". At sea you hear
 the ships as well. In a siege each side also has its morale and its days of food, and the
 defenders have what is left of their walls. Where a party hides its numbers, the screen
-shows a question mark for them, and you hear no power. Press Right on a number for what
-the mouse shows over it, such as the men by their kinds.
+shows a question mark for them, and you hear no power. Press Right or Period on a number
+for what the mouse shows over it, such as the men by their kinds.
+
+Period on a party reads what the mouse shows over its portrait: its clan and its kingdom,
+its speed, and its troops with their kinds. Ctrl plus Period opens the page of its leader,
+as a click on the portrait does. "Has Blood Feud" behind a party's name stands for the
+picture of a blood feud between its clan and yours.
 
 In settlement menus, a side panel holds the settlement's name, its numbers, its people
 and the parties there: press Slash to move between the menu and the settlement panel,
@@ -1319,10 +1326,10 @@ village that is being raided or has been looted says so beside its name: "Ulbas
 on the screen: walls level, shipyard, garrison, militia, food, prosperity (Hearth for
 a village), loyalty, security, and your Criminal Rating when you have one. Each is
 read with its live value and its change as the screen writes it beside the number,
-for example "Loyalty 54 (-1)". Press Right on a number to hear its full breakdown,
-the same explanation sighted players get by hovering the icon: what is raising it,
-what is lowering it, and by how much. Space on the name or a number says "No action
-here."
+for example "Loyalty 54 (-1)". Press Right or Period on a number to hear its full
+breakdown, the same explanation sighted players get by hovering the icon: what is
+raising it, what is lowering it, and by how much. Space on the name or a number says
+"No action here."
 
 The people at the location come next (the headman, merchants, notables): press Space
 on a person to talk to them. This is how you reach the headman during the tutorial,
@@ -1350,6 +1357,15 @@ lists them: "quest available" marks a notable with work to offer (the colored ma
 sighted players see on their portrait), "your quest giver" someone whose quest you
 are already on, and "part of your quest" someone one of your quests points at. For
 example: "Ector, Merchant in Pravend, quest available: Army of Poachers".
+
+Two more pictures on a portrait are said right behind the name, in the game's words.
+"Prisoner" is on somebody who is held prisoner there. "Has Blood Feud" is on a person or
+a party whose clan has a blood feud with yours.
+
+Period on a portrait reads what the mouse shows over it. Of a person that is their clan,
+what they own, how they stand to you, their home, where they are, and their quests with
+you. Of a party it is its clan and its kingdom, its speed, and its troops with their
+kinds, for example "Troops: 97. Infantry: 86. Ranged: 8. Cavalry: 3."
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.

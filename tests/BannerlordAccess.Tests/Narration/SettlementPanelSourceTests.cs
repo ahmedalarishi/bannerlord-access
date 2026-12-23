@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -704,7 +705,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(merchant, source.ItemAt!(8));
             Assert.Same(panel.CharacterList[2], source.ItemAt!(10));
             Assert.Null(source.ItemAt!(0));
-            Assert.Null(source.ItemAt!(1));
         }
 
         [Fact]
@@ -764,6 +764,109 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(before, Spoken(source));
         }
 
+        // ---- a portrait's pictures, and what the mouse shows over it (round 164) ----
+
+        /// <summary>
+        /// The bars of the dungeon and a feud are pictures on a portrait, without a word beside them
+        /// (GameMenuPartyItem.xml, v1.5.7). What is said is what the game calls them elsewhere.
+        /// </summary>
+        [Fact]
+        public void The_bars_and_a_feud_on_a_portrait_are_said_behind_the_name()
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            merchant.HasBloodFeud = true;
+            panel.CharacterList.Add(new FakePortrait(panel, "Calatild", "Noble in Pravend") { IsCharacterInPrison = true });
+            panel.CharacterList.Add(new FakePortrait(panel, "Ergeon", string.Empty) { IsCharacterInPrison = true, HasBloodFeud = true });
+            panel.PartyList.Add(new FakePortrait(panel, "Furnhard's Party", PartyDescription) { PartySizeLbl = "84", HasBloodFeud = true });
+            string[] rows = Spoken(KnownScreens.CreateSettlementPeopleSource(panel, Log)!);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Ector, Has Blood Feud, Merchant in Pravend, quest available: Army of Poachers",
+                    "Calatild, Prisoner, Noble in Pravend",
+                    "Ergeon, Prisoner, Has Blood Feud",
+                    "Furnhard's Party, Has Blood Feud, 84",
+                },
+                new[] { rows[8], rows[11], rows[12], rows[15] });
+        }
+
+        /// <summary>
+        /// The mouse over a portrait shows the person's tooltip or the party's, with the switches the
+        /// game hands over there (GameMenuPartyItemVM.ExecuteOpenTooltip, read from the game's
+        /// code, v1.5.7): a person's quests with them, and a party's numbers also where the map
+        /// would hide them.
+        /// </summary>
+        [Fact]
+        public void Period_on_a_portrait_reads_what_the_mouse_shows_over_it()
+        {
+            (FakePanel panel, FakePortrait merchant) = Town();
+            merchant.Character = new FakeCharacterOfAHero("The hero Ector");
+            var caravan = (FakePortrait)panel.PartyList[0];
+            caravan.Party = new FakePartyBase("The party of the caravan");
+            ScreenInPlay play = Play(panel);
+
+            StandOn(play, 8);
+            Assert.Equal(new[] { "The hero Ector (True)" }, play.SaidAt(Key.Period));
+
+            play.Said(play.Keys.FocusLast);
+            Assert.Equal(new[] { "The party of the caravan (True, False)" }, play.SaidAt(Key.Period));
+
+            _mouse.ShowsNothing.Add("The party of the caravan");
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>In a party's popup the mouse has something to show over a button only while the button is greyed out: the game's reason (OverlayPopup.xml, v1.5.7).</summary>
+        [Fact]
+        public void Period_on_an_action_of_the_popup_reads_what_the_mouse_shows_over_the_button()
+        {
+            (FakePanel panel, _, _) = TownWithALordsParty(leaderHere: false);
+            ScreenInPlay play = Play(panel);
+            StandOn(play, 13);
+            play.SaidAt(Key.Space);
+
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+            play.SaidAt(Key.Down);
+            Assert.Equal(new[] { LeaderNotHere }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>A number's breakdown stood behind Right alone, and Period, which reads more of a row on every other screen, was silent on it.</summary>
+        [Fact]
+        public void Period_on_a_number_reads_its_breakdown_as_Right_does()
+        {
+            (FakePanel panel, _) = Town();
+            panel.WallsHint = null;
+            ScreenInPlay play = Play(panel);
+
+            StandOn(play, 5);
+            Assert.Equal(new[] { "Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3" }, play.SaidAt(Key.Period));
+            Assert.Equal(new[] { "Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3" }, play.SaidAt(Key.Right));
+
+            StandOn(play, 1);
+            Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
+        }
+
+        private readonly FakeGameTooltips _mouse = new FakeGameTooltips();
+
+        /// <summary>The panel as the player browses it, with the tooltips of the test's game behind it.</summary>
+        private ScreenInPlay Play(FakePanel panel)
+        {
+            var catalog = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(catalog, new ModSettings(), noGame, noGame, noGame, noGame, tooltips: _mouse);
+            return new ScreenInPlay(catalog.Find(Overlay + "SettlementMenuOverlayVM")!, panel, Log);
+        }
+
+        /// <summary>The cursor goes to the n-th row, counted from the panel's name.</summary>
+        private static void StandOn(ScreenInPlay play, int row) => play.Said(() =>
+        {
+            play.Keys.FocusHeader();
+            for (int step = 0; step <= row; step++)
+            {
+                play.Keys.MoveNext();
+            }
+        });
+
         /// <summary>Both panels beside a menu end their hint with where Slash goes from there (round 158).</summary>
         [Theory]
         [InlineData(false, "Slash returns to the menu.")]
@@ -778,9 +881,11 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Browse the settlement's numbers, people, and parties. Right reads a number's breakdown. "
-                    + "Space talks to the focused person, or opens a party's popup, which Left closes. " + slash,
+                    + "Space talks to the focused person, or opens a party's popup, which Left closes. Period reads more. " + slash,
                 Hint("SettlementMenuOverlayVM"));
-            Assert.Equal("Browse the sides of this encounter. Right reads a number's breakdown. " + slash, Hint("EncounterMenuOverlayVM"));
+            Assert.Equal(
+                "Browse the sides of this encounter. Right reads a number's breakdown. Period reads more. " + slash,
+                Hint("EncounterMenuOverlayVM"));
         }
     }
 }

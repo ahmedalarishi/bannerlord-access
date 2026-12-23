@@ -47,7 +47,8 @@ namespace BannerlordAccess.Narration
         /// says that the mod alone would act on a press of the key for it (rounds 158 and 162).
         /// The siege's menu has a row that opens <paramref name="siegeEngines"/>, the list of its
         /// engines (round 163). Recruiting's Period reads a volunteer's popup through
-        /// <paramref name="troops"/> (round 164).
+        /// <paramref name="troops"/>, and over a portrait or a picture Period reads what the mouse
+        /// shows there through <paramref name="tooltips"/> (round 164).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -63,15 +64,17 @@ namespace BannerlordAccess.Narration
             FurtherList? notices = null,
             System.Func<bool>? mapTurnActsAlone = null,
             FurtherList? siegeEngines = null,
-            ITroopPopup? troops = null)
+            ITroopPopup? troops = null,
+            IGameTooltips? tooltips = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
+            tooltips ??= new NoGame();
             RegisterMenus(registry);
             RegisterCharacterCreation(registry, names);
             RegisterAppearance(registry);
             RegisterConversations(registry);
             RegisterTrade(registry, itemPopup, names);
-            RegisterSettlement(registry, notices, troops ?? new NoGame());
+            RegisterSettlement(registry, notices, troops ?? new NoGame(), tooltips);
             RegisterJournal(registry);
             RegisterClan(registry);
             RegisterDynasty(registry);
@@ -91,11 +94,13 @@ namespace BannerlordAccess.Narration
         /// nothing. No board game runs, so the board game screen asks nothing more of it. The
         /// tests hand in this same one where no board game runs (round 142).
         /// </summary>
-        internal sealed class NoGame : IItemPopup, ITroopPopup, ISmithyGame, IBoardGame, INameDialog
+        internal sealed class NoGame : IItemPopup, ITroopPopup, ISmithyGame, IBoardGame, INameDialog, IGameTooltips
         {
             string? IItemPopup.Stats(object itemRow) => null;
 
             string? ITroopPopup.Stats(object? troop) => null;
+
+            public string? Over(object thing, params object[] switches) => null;
 
             public string? TradeRumors(object itemRow) => null;
 

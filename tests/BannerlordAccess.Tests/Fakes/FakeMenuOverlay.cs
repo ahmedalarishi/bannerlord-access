@@ -109,17 +109,31 @@ namespace BannerlordAccess.Tests.Fakes
     {
         private readonly Action<FakePortrait> _onSetAsContextMenuActiveItem;
 
-        public FakePortrait(FakeMenuOverlay panel, string name, string description, params (int Flag, string Title)[] markers)
+        /// <param name="panel">The panel whose popup a click opens. Null on the encounter's, where a click opens the page (v1.5.7).</param>
+        public FakePortrait(FakeMenuOverlay? panel, string name, string description, params (int Flag, string Title)[] markers)
         {
-            _onSetAsContextMenuActiveItem = panel.ExecuteOnSetAsActiveContextMenuItem;
+            _onSetAsContextMenuActiveItem = panel == null ? _ => { } : (Action<FakePortrait>)panel.ExecuteOnSetAsActiveContextMenuItem;
             NameText = name;
             DescriptionText = description;
             Quests.AddRange(markers.Select(marker => new FakeQuestMarker(marker.Flag, marker.Title)));
         }
 
+        /// <summary>What stands behind the portrait: a party, a settlement or a person, and only the one (v1.5.7). The game asks them for its tooltip.</summary>
+        public FakePartyBase? Party { get; set; }
+
+        public object? Settlement { get; set; }
+
+        public FakeCharacterOfAHero? Character { get; set; }
+
         public string NameText { get; }
 
         public string DescriptionText { get; }
+
+        /// <summary>A picture on the portrait, of a person and of a party, except in the army's panel.</summary>
+        public bool HasBloodFeud { get; set; }
+
+        /// <summary>The bars of a dungeon on the portrait. The game sets it for a person alone.</summary>
+        public bool IsCharacterInPrison { get; set; }
 
         /// <summary>How far a party is, shown in its popup: empty while it is near, as one in the same settlement is.</summary>
         public string LocationText { get; set; } = string.Empty;
@@ -150,8 +164,32 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void ExecuteSetAsContextMenuItem() => _onSetAsContextMenuActiveItem(this);
 
-        /// <summary>The right click on a portrait of the settlement's panel (v1.5.7). The army's panel has no such click; its popup opens the same page.</summary>
+        /// <summary>The right click on a portrait of the settlement's panel, and the click on one of the encounter's (v1.5.7). The army's panel has neither; its popup opens the same page.</summary>
         public void ExecuteOpenEncyclopedia() => AsItsPageOpens?.Invoke();
+    }
+
+    /// <summary>What the game holds a party in: over a portrait it asks the tooltip of the party inside.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Party.PartyBase")]
+    internal sealed class FakePartyBase
+    {
+        public FakePartyBase(object? mobileParty)
+        {
+            MobileParty = mobileParty;
+        }
+
+        public object? MobileParty { get; }
+    }
+
+    /// <summary>The character behind a person's portrait, with the hero inside.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.CharacterObject")]
+    internal sealed class FakeCharacterOfAHero
+    {
+        public FakeCharacterOfAHero(object? heroObject)
+        {
+            HeroObject = heroObject;
+        }
+
+        public object? HeroObject { get; }
     }
 
     /// <summary>One marker on a portrait: the game keeps one for each kind of quest, with the first such quest's title.</summary>

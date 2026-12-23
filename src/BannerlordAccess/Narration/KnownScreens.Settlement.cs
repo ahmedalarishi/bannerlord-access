@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Narration
 {
@@ -70,26 +71,60 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// One number of a panel beside a menu, or beside the map. Right reads its hover tooltip,
-        /// the same breakdown sighted players get on the picture (parity rule: they see it, the mod reads it).
+        /// the same breakdown sighted players get on the picture (parity rule: they see it, the mod reads it),
+        /// and so does Period (round 164).
         /// </summary>
         /// <param name="inWords">What puts the breakdown's cells into words, where the game writes them in signs (TooltipReader.ComposeRows).</param>
         internal static PanelRow NumberRow(
             object viewModel, string? hintProperty, Services.LogService log, Func<string> text, RowMarks marks = RowMarks.None,
-            Func<string, string, string>? inWords = null) =>
-            new PanelRow(
-                text: text,
-                adjust: direction =>
-                {
-                    if (direction <= 0)
-                    {
-                        return null;
-                    }
+            Func<string, string, string>? inWords = null)
+        {
+            string? Breakdown() => hintProperty == null
+                ? null
+                : TooltipReader.ReadBasicTooltip(ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log), log, inWords: inWords);
 
-                    object? hint = hintProperty == null ? null : ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
-                    return TooltipReader.ReadBasicTooltip(hint, log, inWords: inWords) ?? ListNavigator.NoDetails;
-                },
+            return new PanelRow(
+                text: text,
+                adjust: direction => direction <= 0 ? null : Breakdown() ?? ListNavigator.NoDetails,
                 refusal: () => NoActionHere,
+                item: ScreenRows.Details(Breakdown),
                 marks: marks);
+        }
+
+        /// <summary>
+        /// Period on a row of a panel with portraits: what the mouse shows over the portrait, or a
+        /// number's breakdown (round 164).
+        /// </summary>
+        internal static Func<object, Services.LogService, string?> PanelInspect(IGameTooltips tooltips) => (item, log) =>
+            ScreenRows.IsDetails(item) ? ScreenRows.ReadDetails(item, log) : PortraitTooltip(PartyPopup.PortraitOf(item), tooltips, log);
+
+        /// <summary>
+        /// What the mouse shows over a portrait, asked with the switches the game hands over there
+        /// (GameMenuPartyItemVM.ExecuteOpenTooltip, read from the game's code, v1.5.7): a party as a
+        /// menu shows it, with its numbers also where the map would hide them, a besieged place,
+        /// or a person with their quests.
+        /// </summary>
+        private static string? PortraitTooltip(object portrait, IGameTooltips tooltips, Services.LogService log)
+        {
+            object? Behind(string path) => ReflectionAccess.ReadProperty<object>(portrait, path, log);
+
+            if (Behind("Party.MobileParty") is object party)
+            {
+                return tooltips.Over(party, true, false);
+            }
+
+            if (Behind("Settlement") is object settlement)
+            {
+                return tooltips.Over(settlement);
+            }
+
+            return Behind("Character.HeroObject") is object person ? tooltips.Over(person, true) : null;
+        }
+
+        /// <summary>The pictures on a portrait of the panels beside a menu, in words; those of its quests are read apart.</summary>
+        private static IEnumerable<string> PicturesOn(object portrait, Services.LogService log) => Services.PortraitWords.Marks(
+            isPrisoner: ReflectionAccess.ReadProperty<bool>(portrait, "IsCharacterInPrison", log),
+            hasBloodFeud: ReflectionAccess.ReadProperty<bool>(portrait, "HasBloodFeud", log));
 
         /// <summary>
         /// The quest markers on a portrait (field round 62), each with its quest's title,
@@ -202,7 +237,10 @@ namespace BannerlordAccess.Narration
                 foreach (object party in ReflectionAccess.ReadList(viewModel, side + "PartyList", log))
                 {
                     object item = party;
-                    rows.Add(new PanelRow(text: () => PartyText(item, log), refusal: () => NoActionHere));
+                    rows.Add(new PanelRow(
+                        text: () => PartyText(item, log, PicturesOn(item, log)),
+                        item: () => item,
+                        refusal: () => NoActionHere));
                 }
             }
 
@@ -252,11 +290,16 @@ namespace BannerlordAccess.Narration
 
             string PersonText(object person)
             {
-                string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
+                var parts = new List<string> { ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone" };
+                parts.AddRange(PicturesOn(person, log));
                 string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
                     ?? string.Empty;
-                string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
-                return text + QuestLines(person, log);
+                if (!string.IsNullOrWhiteSpace(description))
+                {
+                    parts.Add(description);
+                }
+
+                return string.Join(", ", parts) + QuestLines(person, log);
             }
 
             void TalkTo(object person)
@@ -353,7 +396,7 @@ namespace BannerlordAccess.Narration
                     foreach (object party in parties)
                     {
                         object item = party;
-                        rows.Add(popup.RowOf(item, () => PartyText(item, log)));
+                        rows.Add(popup.RowOf(item, () => PartyText(item, log, PicturesOn(item, log))));
                     }
                 }
 
@@ -409,7 +452,8 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>Settlement surfaces: the people panel, recruitment, the encounter panel, and the arena leaderboard.</summary>
-        private static void RegisterSettlement(ScreenDescriptorRegistry registry, FurtherList? notices, Abstractions.ITroopPopup troops)
+        private static void RegisterSettlement(
+            ScreenDescriptorRegistry registry, FurtherList? notices, ITroopPopup troops, IGameTooltips tooltips)
         {
             // Recruitment popup (movie 'RecruitmentPopup'): the volunteers, those chosen, the
             // numbers and the button for everybody, as one list. Period reads what the mouse
@@ -451,8 +495,9 @@ namespace BannerlordAccess.Narration
                     SidePanelOf = "Menu",
                     DynamicAttachHint = (viewModel, log) => "Browse the settlement's numbers, people, and parties. "
                         + "Right reads a number's breakdown. Space talks to the focused person, "
-                        + "or opens a party's popup, which Left closes. " + Services.MenuHint.FromThePanel(notices?.NameNow),
+                        + "or opens a party's popup, which Left closes. {Period} reads more. " + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateSettlementPeopleSource,
+                    ItemInspect = PanelInspect(tooltips),
                     AdjustRebuildsList = true,
                     ActivateRebuildsList = true,
                     // Round 158, the owner's answer to Q56: Enter acts on the row here, and the
@@ -468,8 +513,9 @@ namespace BannerlordAccess.Narration
                 {
                     SidePanelOf = "Menu",
                     DynamicAttachHint = (viewModel, log) => "Browse the sides of this encounter. Right reads a number's breakdown. "
-                        + Services.MenuHint.FromThePanel(notices?.NameNow),
+                        + "{Period} reads more. " + Services.MenuHint.FromThePanel(notices?.NameNow),
                     CustomListSource = CreateEncounterSource,
+                    ItemInspect = PanelInspect(tooltips),
                     TakesScreenKeys = true, // as on the settlement panel
                 });
 

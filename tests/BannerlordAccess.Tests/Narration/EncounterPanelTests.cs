@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -11,7 +13,7 @@ namespace BannerlordAccess.Tests.Narration
     /// The encounter panel beside a menu (round 158): the two sides of an encounter or a siege,
     /// each with the numbers the screen draws for it and then its parties as their portraits show
     /// them (EncounterOverlay.xml and GameMenuPartyItem.xml, v1.5.7). It had counted the parties,
-    /// and read what only a party's popup shows.
+    /// and read what only a party's popup shows. Period reads what the mouse shows (round 164).
     /// </summary>
     public class EncounterPanelTests : ScreenBuilderTests
     {
@@ -85,27 +87,17 @@ namespace BannerlordAccess.Tests.Narration
             public double DefenderBattlePower { get; }
         }
 
-        [StandsFor(Overlay + "GameMenuPartyItemVM")]
-        private sealed class FakeParty
-        {
-            public FakeParty(string name, string size, int ships = 0)
+        /// <summary>What the party is doing, its food, its speed and how far it sees. The portrait shows none of it.</summary>
+        private const string BeforeTheWalls = "Besieging Vostrum\nFood : 412\nSpeed : 2.10\nView Distance : 9";
+
+        /// <summary>A party's portrait on the panel, with the party behind it that the game asks for its tooltip.</summary>
+        private static FakePortrait Party(string name, string size, int ships = 0) =>
+            new FakePortrait(null, name, BeforeTheWalls)
             {
-                NameText = name;
-                PartySizeLbl = size;
-                ShipCount = ships;
-            }
-
-            public string NameText { get; }
-
-            public string PartySizeLbl { get; }
-
-            public int ShipCount { get; }
-
-            /// <summary>What the party is doing, its food, its speed and how far it sees. The portrait shows none of it.</summary>
-            public string DescriptionText { get; } = "Besieging Vostrum\nFood : 412\nSpeed : 2.10\nView Distance : 9";
-
-            public List<object> Quests { get; } = new List<object>();
-        }
+                PartySizeLbl = size,
+                ShipCount = ships,
+                Party = new FakePartyBase("The men of " + name),
+            };
 
         private static FakeBasicTooltip Hover(string label, string value) =>
             new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow(label, value) });
@@ -132,10 +124,10 @@ namespace BannerlordAccess.Tests.Narration
                 DefenderFoodHint = Hover("Settlement Food Stocks", "210"),
                 DefenderWallHint = Hover("Wall Level", "2"),
             };
-            siege.AttackerPartyList.Add(new FakeParty("The avenger's Party", "120"));
-            siege.AttackerPartyList.Add(new FakeParty("Derthert's Party", "4314"));
-            siege.DefenderPartyList.Add(new FakeParty("Garrison of Vostrum", "512"));
-            siege.DefenderPartyList.Add(new FakeParty("Militia of Vostrum", "300"));
+            siege.AttackerPartyList.Add(Party("The avenger's Party", "120"));
+            siege.AttackerPartyList.Add(Party("Derthert's Party", "4314"));
+            siege.DefenderPartyList.Add(Party("Garrison of Vostrum", "512"));
+            siege.DefenderPartyList.Add(Party("Militia of Vostrum", "300"));
             return siege;
         }
 
@@ -148,8 +140,8 @@ namespace BannerlordAccess.Tests.Narration
                 DefenderPartyCountLbl = "30",
                 PowerComparer = new FakePowerLevels(attackers: 50, defenders: 25),
             };
-            meeting.AttackerPartyList.Add(new FakeParty("The avenger's Party", "40"));
-            meeting.DefenderPartyList.Add(new FakeParty("Looters", "30"));
+            meeting.AttackerPartyList.Add(Party("The avenger's Party", "40"));
+            meeting.DefenderPartyList.Add(Party("Looters", "30"));
             return meeting;
         }
 
@@ -209,7 +201,7 @@ namespace BannerlordAccess.Tests.Narration
             meeting.IsNaval = true;
             meeting.AttackerShipCount = 3;
             meeting.AttackerShipNumHint = Hover("Light Ship", "3");
-            meeting.AttackerPartyList[0] = new FakeParty("The avenger's Party", "40", ships: 3);
+            meeting.AttackerPartyList[0] = Party("The avenger's Party", "40", ships: 3);
             ListSource panel = Panel(meeting);
 
             Assert.Equal(
@@ -279,6 +271,66 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(panel.AdjustAt!(1, -1));
         }
 
+        /// <summary>
+        /// Round 164: the portraits are the settlement panel's own (GameMenuPartyItem.xml, v1.5.7),
+        /// with the picture of a feud on them, and the mouse shows the party's tooltip over each. A
+        /// besieged place stands among the parties, and has its own.
+        /// </summary>
+        [Fact]
+        public void Period_ReadsWhatTheMouseShowsOverAPortraitAndANumber()
+        {
+            FakeEncounter siege = Siege();
+            ((FakePortrait)siege.AttackerPartyList[1]).HasBloodFeud = true;
+            siege.DefenderPartyList.Insert(0, new FakePortrait(null, "Vostrum", string.Empty) { Settlement = "The town Vostrum" });
+            ScreenInPlay play = Play(siege);
+
+            Assert.Equal(new[] { "Derthert's Party, Has Blood Feud, 4314, 6 of 14" }, StandOn(play, 5));
+            Assert.Equal(new[] { "The men of Derthert's Party (True, False)" }, play.SaidAt(Key.Period));
+            Assert.Equal(new[] { "Vostrum, 12 of 14" }, StandOn(play, 11));
+            Assert.Equal(new[] { "The town Vostrum ()" }, play.SaidAt(Key.Period));
+            StandOn(play, 2);
+            Assert.Equal(new[] { "Average Morale: 100.0" }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>
+        /// A click on a portrait of this panel opens the page of the party's leader
+        /// (EncounterOverlay.xml, v1.5.7), as a right click does on the settlement's. The mod has
+        /// one key for pages.
+        /// </summary>
+        [Fact]
+        public void CtrlPeriod_OpensThePageThatAClickOnThePortraitOpens()
+        {
+            FakeEncounter meeting = Meeting();
+            int opened = 0;
+            ((FakePortrait)meeting.AttackerPartyList[0]).AsItsPageOpens = () => opened++;
+            ScreenInPlay play = Play(meeting);
+            StandOn(play, 2);
+
+            play.SaidAt(Key.Period, Key.LeftControl);
+
+            Assert.Equal(1, opened);
+        }
+
+        private ScreenInPlay Play(FakeEncounter encounter)
+        {
+            var registry = new ScreenDescriptorRegistry();
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, tooltips: new FakeGameTooltips());
+            return new ScreenInPlay(registry.Find(Overlay + "EncounterMenuOverlayVM")!, encounter, Log);
+        }
+
+        /// <summary>The cursor goes to the n-th row, and what is said as it lands there.</summary>
+        private static string[] StandOn(ScreenInPlay play, int row)
+        {
+            play.Said(play.Keys.FocusHeader);
+            for (int step = 0; step < row; step++)
+            {
+                play.Said(play.Keys.MoveNext);
+            }
+
+            return play.Said(play.Keys.MoveNext);
+        }
+
         /// <summary>The game counts anew while the panel is up.</summary>
         [Fact]
         public void TheNumbers_AreReadAsTheyAreThen()
@@ -300,7 +352,7 @@ namespace BannerlordAccess.Tests.Narration
             KnownScreens.RegisterAll(registry);
 
             Assert.Equal(
-                "Browse the sides of this encounter. Right reads a number's breakdown. Slash returns to the menu.",
+                "Browse the sides of this encounter. Right reads a number's breakdown. Period reads more. Slash returns to the menu.",
                 registry.Find(Overlay + "EncounterMenuOverlayVM")!.DynamicAttachHint!(new object(), Log));
         }
 

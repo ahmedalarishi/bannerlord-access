@@ -169,6 +169,7 @@ namespace BannerlordAccess
             IGameActions game,
             IItemPopup itemPopup,
             ITroopPopup troopPopup,
+            IGameTooltips tooltips,
             ISmithyGame smithy,
             IBoardGame boardGame,
             INameDialog names,
@@ -246,13 +247,13 @@ namespace BannerlordAccess
             var siegeEngines = new FurtherList(() => _siegeEngines!.NameNow(), () => _siegeEngines!.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
-                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap), siegeEngines, troopPopup);
+                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap), siegeEngines, troopPopup, tooltips);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             registry.Register(typeof(MapNoticesScreen).FullName!, MapNoticesScreen.CreateDescriptor());
-            registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor());
+            registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor(tooltips));
             registry.Register(typeof(NoticesOrArmyScreen).FullName!, NoticesOrArmyScreen.CreateDescriptor());
             registry.Register(typeof(SiegeEnginesScreen).FullName!, SiegeEnginesScreen.CreateDescriptor());
             Catalog = registry;

@@ -20,7 +20,7 @@ namespace BannerlordAccess.Tests.Narration
     public class ArmyPanelScreenTests : ScreenBuilderTests
     {
         private const string TheHint = "Browse the army's numbers and parties. Right reads a number's breakdown. "
-            + "Space opens a party's popup, which Left closes. Escape closes the panel.";
+            + "Space opens a party's popup, which Left closes. Period reads more. Escape closes the panel.";
 
         private readonly FakeScreenReader _speech = new FakeScreenReader();
         private readonly FakeModalHost _host = new FakeModalHost();
@@ -37,7 +37,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _army.OnTheMap = _game;
             var registry = new ScreenDescriptorRegistry();
-            registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor());
+            registry.Register(typeof(ArmyPanelScreen).FullName!, ArmyPanelScreen.CreateDescriptor(new FakeGameTooltips()));
             registry.Register(typeof(AScreenOfTheGames).FullName!, new ScreenDescriptor("Army dispersed"));
             _coordinator = new NarrationCoordinator(_speech, registry, Log);
             _keys = KeyTables.Navigation(_coordinator, _input);
@@ -190,6 +190,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { breakdown }, SaidBy(Key.Right));
             Assert.Empty(SaidBy(Key.Left));
             Assert.Equal(new[] { "No action here." }, SaidBy(Key.Space));
+        }
+
+        /// <summary>Round 164: Period reads more of a row here too, a number's breakdown and a party's tooltip.</summary>
+        [Fact]
+        public void Period_ReadsWhatTheMouseShowsOverAPartyAndANumber()
+        {
+            _game.Leader.Party = new FakePartyBase("The king's men");
+            OpenAt(4);
+
+            Assert.Equal(new[] { "The king's men (True, False)" }, SaidBy(Key.Period));
+            Assert.True(_screen.IsOpen);
+
+            GoTo(1);
+            Assert.Equal(new[] { "Cohesion: 64.37. Number of Parties: -1.5. Expected Change: -3.5" }, SaidBy(Key.Period));
         }
 
         [Fact]

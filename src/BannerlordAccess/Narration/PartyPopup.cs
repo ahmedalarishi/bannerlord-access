@@ -80,11 +80,10 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>What stands behind a row of the panel: for a party the game's own.</summary>
-        private static object? ItemOf(PanelRow row)
-        {
-            object? item = row.Item?.Invoke();
-            return item is PartyWhosePageWaits waits ? waits.Party : item;
-        }
+        private static object? ItemOf(PanelRow row) => row.Item?.Invoke() is object item ? PortraitOf(item) : null;
+
+        /// <summary>The game's own portrait behind a party's item, whether its page waits or not. Any other item is itself.</summary>
+        internal static object PortraitOf(object item) => item is PartyWhosePageWaits waits ? waits.Party : item;
 
         /// <summary>
         /// The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
@@ -218,7 +217,8 @@ namespace BannerlordAccess.Narration
                     adjust: _popup.CloseOnLeft,
                     activateForResult: () => Take(party, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log)));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log),
+                    item: ScreenRows.Details(() => TooltipReader.ReadHint(entry, "Hint.HintText", _log))));
             }
 
             // The popup's X button (Q54).

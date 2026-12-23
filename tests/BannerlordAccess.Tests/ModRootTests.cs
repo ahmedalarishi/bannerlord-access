@@ -100,6 +100,7 @@ namespace BannerlordAccess.Tests
             _game,
             new FakeItemPopup(),
             _troops,
+            new FakeGameTooltips(),
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
             new FakeNameDialog(),

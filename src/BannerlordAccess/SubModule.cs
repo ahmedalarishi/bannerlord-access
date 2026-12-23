@@ -158,6 +158,7 @@ namespace BannerlordAccess
                     new Hooks.GameActions(_log, searchField),
                     new Abstractions.Adapters.ItemPopupAdapter(_log),
                     new Abstractions.Adapters.TroopPopupAdapter(_log),
+                    new Abstractions.Adapters.GameTooltips(_log),
                     new Abstractions.Adapters.SmithyGameAdapter(_log),
                     new Abstractions.Adapters.BoardGameAdapter(_log),
                     new Abstractions.Adapters.NameDialogAdapter(_log),

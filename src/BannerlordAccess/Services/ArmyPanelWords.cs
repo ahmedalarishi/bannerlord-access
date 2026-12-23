@@ -14,7 +14,7 @@ namespace BannerlordAccess.Services
 
         /// <summary>The panel's keys.</summary>
         internal const string Hint = "Browse the army's numbers and parties. Right reads a number's breakdown. "
-            + "Space opens a party's popup, which Left closes. Escape closes the panel.";
+            + "Space opens a party's popup, which Left closes. {Period} reads more. Escape closes the panel.";
 
         internal const string Closed = "Army panel closed.";
 

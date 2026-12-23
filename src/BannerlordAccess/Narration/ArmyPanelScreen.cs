@@ -54,10 +54,12 @@ namespace BannerlordAccess.Narration
 
         protected override string SaidAsItCloses => ArmyPanelWords.Closed;
 
-        public static ScreenDescriptor CreateDescriptor() => new ScreenDescriptor(ArmyPanelWords.Panel)
+        /// <param name="tooltips">What the mouse shows over a party's portrait, for Period.</param>
+        public static ScreenDescriptor CreateDescriptor(IGameTooltips tooltips) => new ScreenDescriptor(ArmyPanelWords.Panel)
         {
             AttachHint = ArmyPanelWords.Hint,
             CustomListSource = (screen, log) => ((ArmyPanelScreen)screen).List(),
+            ItemInspect = KnownScreens.PanelInspect(tooltips),
             AdjustRebuildsList = true,
             ActivateRebuildsList = true,
         };

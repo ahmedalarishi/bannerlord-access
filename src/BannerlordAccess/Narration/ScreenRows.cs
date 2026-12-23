@@ -92,6 +92,9 @@ namespace BannerlordAccess.Narration
         /// <param name="page">The game's link to the page. Left out, the row has none.</param>
         internal static Func<object?> Details(Func<string?> read, Func<string?>? page = null) => () => new RowDetails(read, page);
 
+        /// <summary>Whether a row's item is such a reader, on a screen where others are things of the game's.</summary>
+        internal static bool IsDetails(object item) => item is RowDetails;
+
         /// <summary>The reader of a screen whose rows carry their Period as their item (Details); null where a row has nothing more.</summary>
         internal static string? ReadDetails(object details, LogService log) => (details as RowDetails)?.Read();
 
