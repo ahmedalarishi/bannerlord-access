@@ -1337,7 +1337,10 @@ raising it, what is lowering it, and by how much. Space on the name or a number 
 
 The people at the location come next (the headman, merchants, notables): press Space
 on a person to talk to them. This is how you reach the headman during the tutorial,
-since entering the village on foot is locked at that point. The parties at the place
+since entering the village on foot is locked at that point. Where the game does not let
+you, as at the very start of the story, you hear the button of that person's popup with
+the game's reason: "Visit, disabled: This feature is disabled". The game has no button for
+somebody held prisoner, and Space says "No action here." The parties at the place
 come last, under the heading "Parties". Each reads as its portrait shows it: its
 name, the number of its healthy members, or a question mark where it hides them, its
 ships where it has any, and its quests.

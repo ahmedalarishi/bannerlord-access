@@ -302,41 +302,8 @@ namespace BannerlordAccess.Narration
                 return string.Join(", ", parts) + QuestLines(person, log);
             }
 
-            void TalkTo(object person)
-            {
-                // Setting the context item fires OnCharacterPortraitPopUpOpened, which
-                // PAUSES AND LOCKS campaign time (decompile-verified — the field rounds'
-                // leaked "Time is locked by the game"). Every close path in
-                // GameMenuOverlay — the action tail, ExecuteOnOverlayClosed, OnFinalize —
-                // is gated on _closedHandled, and ONLY ExecuteOnOverlayOpened clears that
-                // gate; in the sighted flow the widget popup calls it on open. Round 55
-                // added the bail-path closes without it, so they were no-ops and every
-                // successful talk still leaked one lock (round 59's climbing balance).
-                // Driving the game's own open call makes all three closes real.
-                ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
-                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayOpened", log);
-                if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
-                    is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
-                {
-                    log.Info("People panel: no context actions for the focused person.");
-                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
-                    return;
-                }
-
-                object talk = actions[0]!;
-                string actionText = ReflectionAccess.ReadProperty<string>(talk, "ActionText", log) ?? "action";
-                if (!ReflectionAccess.ReadProperty<bool>(talk, "IsEnabled", log))
-                {
-                    log.Info($"People panel: '{actionText}' is disabled for this person.");
-                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
-                    return;
-                }
-
-                ReflectionAccess.InvokeParameterlessMethod(talk, "ExecuteAction", log);
-                log.Debug($"People panel: invoked '{actionText}'.");
-            }
-
-            // Space on a party opens the game's own popup in the panel's place.
+            // Space on a party opens the game's own popup in the panel's place, and on a person
+            // takes the first action of theirs.
             var popup = new PartyPopup(viewModel, log);
 
             List<PanelRow> BuildRows()
@@ -380,7 +347,7 @@ namespace BannerlordAccess.Narration
                     object item = person;
                     rows.Add(new PanelRow(
                         text: () => PersonText(item),
-                        activate: () => TalkTo(item),
+                        activateForResult: () => popup.TakeTheFirstAction(item),
                         item: () => item,
                         marks: firstPerson ? RowMarks.SectionStart : RowMarks.None));
                     firstPerson = false;

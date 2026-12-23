@@ -722,24 +722,47 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(panel.TimeHeld);
         }
 
+        /// <summary>
+        /// The popup of somebody whom the game does not let you visit has that button greyed out, with
+        /// the game's reason on it, as at the start of the story (StoryModePermissionsSystem, read
+        /// from the game's code, v1.5.7). The mod closed the popup again and said nothing (round 164).
+        /// The game offers a prisoner no action at all.
+        /// </summary>
         [Fact]
-        public void Space_closes_the_popup_again_where_the_talk_is_refused_or_there_is_no_action()
+        public void Space_says_why_the_game_refuses_a_visit_and_closes_the_popup_again()
         {
             (FakePanel panel, _) = Town();
             var refused = new FakePortrait(panel, "Erwyna", "Artisan in Pravend");
-            refused.Actions.Add(new FakePopupAction("Conversation", enabled: false));
+            refused.Actions.Add(new FakePopupAction("Visit", enabled: false, hint: "This feature is disabled."));
             panel.CharacterList.Add(refused);
+            panel.CharacterList.Add(new FakePortrait(panel, "Derthert", "King of the Vlandians") { IsCharacterInPrison = true });
+            ScreenInPlay play = Play(panel);
 
-            // The game offers a prisoner no action.
-            panel.CharacterList.Add(new FakePortrait(panel, "Derthert", "Prisoner"));
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
-
-            new ListNavigator(source).Activate(11);
+            StandOn(play, 11);
+            Assert.Equal(new[] { "Visit, disabled: This feature is disabled" }, play.SaidAt(Key.Space));
             Assert.Equal(0, ((FakePopupAction)refused.Actions[0]).Runs);
             Assert.Equal((1, 1), (panel.Openings, panel.Closings));
+            Assert.False(panel.TimeHeld);
 
-            new ListNavigator(source).Activate(12);
+            Assert.Equal(new[] { "Derthert, Prisoner, King of the Vlandians, 13 of 15" }, play.SaidAt(Key.Down));
+            Assert.Equal(new[] { "No action here." }, play.SaidAt(Key.Space));
             Assert.Equal((2, 2), (panel.Openings, panel.Closings));
+            Assert.False(panel.TimeHeld);
+        }
+
+        /// <summary>A visit that the game could not begin leaves its popup open, and the time held with it.</summary>
+        [Fact]
+        public void Space_says_so_where_the_visit_failed_and_lets_the_time_go()
+        {
+            (FakePanel panel, _) = Town();
+            panel.AsItIsTaken = _ => throw new InvalidOperationException("no location");
+            ScreenInPlay play = Play(panel);
+
+            StandOn(play, 8);
+
+            Assert.Equal(new[] { "That did not work." }, play.SaidAt(Key.Space));
+            Assert.False(panel.TimeHeld);
+            Assert.Contains("ExecuteAction", Assert.Single(TakeErrors()));
         }
 
         // ---- each person's quests ----

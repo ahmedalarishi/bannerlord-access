@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -12,7 +13,8 @@ namespace BannerlordAccess.Narration
     /// Space on a party opens the game's own popup, reads its name and its lines, and stands on its
     /// first action. Left, its Close row, one of its actions, or the focus leaving the panel closes
     /// it again (<see cref="ListInAListsPlace"/>): the game holds its time still while a portrait's
-    /// popup is open.
+    /// popup is open. A person has the same popup, and Space takes its first action at once
+    /// (<see cref="TakeTheFirstAction"/>).
     ///
     /// A panel that is a screen of the mod's own has to be gone before an action can open something
     /// of the game's (round 160). It passes what runs the action once it has closed.
@@ -118,15 +120,40 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The game's click on a party's portrait. Choosing it holds the game's time, and only the
-        /// game's own open call makes every close let it go again
-        /// (KnownScreens.CreateSettlementPeopleSource, TalkTo).
+        /// The game's click on a portrait. Choosing it holds the game's time
+        /// (OnCharacterPortraitPopUpOpened). Every close, the end of an action among them, goes
+        /// through a gate (_closedHandled) that only the game's own open call opens, and which its
+        /// popup makes as it comes up (GameMenuOverlay, read from the game's code, v1.5.7). Without
+        /// that call the time stayed held for good (round 59).
         /// </summary>
-        private void Click(object party)
+        private void Click(object portrait)
         {
-            ReflectionAccess.InvokeParameterlessMethod(party, "ExecuteSetAsContextMenuItem", _log);
+            ReflectionAccess.InvokeParameterlessMethod(portrait, "ExecuteSetAsContextMenuItem", _log);
             ReflectionAccess.InvokeParameterlessMethod(_panel, "ExecuteOnOverlayOpened", _log);
         }
+
+        /// <summary>
+        /// Space on a person: the first action of their popup, which goes to them and talks, without
+        /// the popup being read first. Null where the game did it, and what comes speaks for itself.
+        /// Otherwise what keeps it from being done, as the popup's button has it (round 164): greyed
+        /// out with the game's reason, or no button at all, as for somebody held prisoner.
+        /// </summary>
+        internal string? TakeTheFirstAction(object person)
+        {
+            Click(person);
+            object? first = ReflectionAccess.ReadList(_panel, "ContextList", _log).FirstOrDefault();
+            if (first != null && ReflectionAccess.ReadProperty<bool>(first, "IsEnabled", _log))
+            {
+                return Run(first) ? null : QuestionWords.DidNotWork;
+            }
+
+            CloseInTheGame();
+            return first == null ? ListNavigator.NoActionHere : ListNavigator.DisabledRow(TextOf(first), WhyDisabled(first));
+        }
+
+        private string TextOf(object action) => ReflectionAccess.ReadProperty<string>(action, "ActionText", _log) ?? "Action";
+
+        private string? WhyDisabled(object action) => ReflectionAccess.ReadPropertyAsText(action, "Hint.HintText", _log);
 
         private string Open(object party)
         {
@@ -177,14 +204,14 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private bool Run(object action)
         {
-            string actionText = ReflectionAccess.ReadProperty<string>(action, "ActionText", _log) ?? "action";
+            string text = TextOf(action);
             bool ran = ReflectionAccess.InvokeParameterlessMethod(action, "ExecuteAction", _log);
             if (!ran)
             {
                 CloseInTheGame();
             }
 
-            _log.Debug($"A party's popup: took '{actionText}'.");
+            _log.Debug($"A portrait's popup: took '{text}'.");
             return ran;
         }
 
@@ -213,11 +240,11 @@ namespace BannerlordAccess.Narration
             {
                 object entry = action;
                 rows.Add(new PanelRow(
-                    text: () => ReflectionAccess.ReadProperty<string>(entry, "ActionText", _log) ?? "Action",
+                    text: () => TextOf(entry),
                     adjust: _popup.CloseOnLeft,
                     activateForResult: () => Take(party, entry),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(entry, "IsEnabled", _log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(entry, "Hint.HintText", _log),
+                    disabledReason: () => WhyDisabled(entry),
                     item: ScreenRows.Details(() => TooltipReader.ReadHint(entry, "Hint.HintText", _log))));
             }
 
