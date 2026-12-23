@@ -21,11 +21,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 ## One purpose each, and one home for each fact
 
 - `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
-- `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
-- `docs/FIELD-TESTS-MAP.md`: its part for the campaign map.
-- `docs/FIELD-TESTS-SCENES.md`: its part for a scene, with the tavern's board, a horse and a fight.
-- `docs/FIELD-TESTS-KINGDOM.md`: its part for what needs a kingdom or a siege.
-- `docs/FIELD-TESTS-SPECIAL.md`: its part for what waits for something else first, such as a tournament.
+- `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is. Its first lines name its six other files, one for each kind of place.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
 - `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-KEYS.md`: its part for keys.
