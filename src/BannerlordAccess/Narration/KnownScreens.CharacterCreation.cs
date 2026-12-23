@@ -71,7 +71,7 @@ namespace BannerlordAccess.Narration
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                     DoneButton = WayOn("SelectionText"), // beside the answers until one is chosen: "Choose your Family"
-                    ScreenSummary = ChoicesPanel.OfTheHero,
+                    ScreenSummary = ChoicesPanel.OnAStep,
                 });
 
             // Clan naming stage: the clan's name is a row, and Space on it opens the game's
@@ -107,7 +107,7 @@ namespace BannerlordAccess.Narration
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                     DoneButton = WayOn("CannotAdvanceReasonHint.HintText"),
-                    ScreenSummary = ChoicesPanel.OfTheHero,
+                    ScreenSummary = ChoicesPanel.OnTheReview,
                 });
 
             // The campaign options stage, the last of character creation (round 133): the same

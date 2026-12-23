@@ -7,17 +7,20 @@ namespace BannerlordAccess.Tests.Services
     /// <summary>
     /// The line of the panel that adds up the choices, in character creation (round 150) and in a
     /// child's education (round 160): the attributes in the game's words, then the skills that
-    /// have points of their own, then those that have focus points.
+    /// have points of their own, then those that have focus points, and last the traits (round 164).
     /// </summary>
     public class ChoicesPanelWordsTests
     {
         private static readonly (string, int, bool)[] None = new (string, int, bool)[0];
 
+        private static readonly string[] NoTraits = new string[0];
+
         /// <summary>The panel as character creation has it: no numbers of the skills, and no mark said.</summary>
         private static string? Compose(string[] attributes, params (string Skill, int Points)[] focus) => ChoicesPanelWords.Compose(
             attributes.Select(attribute => (attribute, false)).ToArray(),
             None,
-            focus.Select(skill => (skill.Skill, skill.Points, false)).ToArray());
+            focus.Select(skill => (skill.Skill, skill.Points, false)).ToArray(),
+            NoTraits);
 
         [Fact]
         public void The_attributes_come_first_then_each_skill_with_its_focus_points()
@@ -55,7 +58,8 @@ namespace BannerlordAccess.Tests.Services
                 ChoicesPanelWords.Compose(
                     new[] { ("Social: 3", false) },
                     new[] { ("Charm", 15, false), ("Leadership", 30, false), ("Trade", 0, false) },
-                    new[] { ("Charm", 0, false), ("Leadership", 2, false), ("Trade", 0, false) }));
+                    new[] { ("Charm", 0, false), ("Leadership", 2, false), ("Trade", 0, false) },
+                    NoTraits));
         }
 
         /// <summary>The screen marks with an arrow what a choice has raised: an attribute, a skill's number and its focus points, each by itself.</summary>
@@ -67,14 +71,25 @@ namespace BannerlordAccess.Tests.Services
                 ChoicesPanelWords.Compose(
                     new[] { ("Vigor: 2", false), ("Social: 3 ", true) },
                     new[] { ("Charm", 15, false), ("Leadership", 30, true) },
-                    new[] { ("Charm", 5, true), ("Leadership", 5, false) }));
+                    new[] { ("Charm", 5, true), ("Leadership", 5, false) },
+                    NoTraits));
+        }
+
+        /// <summary>The pictures beside the panel, each with its level. One that has no name is left out.</summary>
+        [Fact]
+        public void The_traits_come_last()
+        {
+            Assert.Equal(
+                "Social: 3. Focus points: Charm 2. Traits: Valor 1, Mercy 1.",
+                ChoicesPanelWords.Compose(new[] { ("Social: 3", false) }, None, new[] { ("Charm", 2, false) }, new[] { "Valor 1", " ", "Mercy 1 " }));
+            Assert.Equal("Traits: Valor 1.", ChoicesPanelWords.Compose(new (string, bool)[0], None, None, new[] { "Valor 1" }));
         }
 
         /// <summary>A part without a text says nothing, marked or not.</summary>
         [Fact]
         public void A_mark_alone_is_nothing_to_say()
         {
-            Assert.Null(ChoicesPanelWords.Compose(new[] { (" ", true) }, new[] { ("Charm", 0, true) }, new[] { (" ", 1, true) }));
+            Assert.Null(ChoicesPanelWords.Compose(new[] { (" ", true) }, new[] { ("Charm", 0, true) }, new[] { (" ", 1, true) }, new[] { " " }));
         }
     }
 }

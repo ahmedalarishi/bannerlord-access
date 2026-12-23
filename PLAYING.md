@@ -532,7 +532,8 @@ Beside the answers the screen shows a panel that adds up your choices so far. F1
 What your choice on the step has raised says "increased", where the screen shows an arrow:
 "Social: 6 increased", and then "Focus points: Charm 2 increased, Leadership 1." A step on
 which you have not chosen yet still has the arrows of the step before, and the review has
-those of the last step.
+those of the last step. On the steps the line ends with the traits that your answers have
+given so far, "Traits: Valor 1", as the screen shows a picture for each.
 
 In a sandbox campaign the banner editor follows the steps, and then your clan's name:
 "Clan naming", with the name as it stands. Its one row is the name, such as "Clan Name:

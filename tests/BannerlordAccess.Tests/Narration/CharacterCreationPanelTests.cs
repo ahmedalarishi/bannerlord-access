@@ -53,6 +53,9 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeGainGroup> GainGroups { get; } = new List<FakeGainGroup>();
 
             public List<FakeGainedSkill> OtherSkills { get; } = new List<FakeGainedSkill>();
+
+            /// <summary>One for each trait that the answers so far have given, once each, and always with the level 1.</summary>
+            public List<FakeEncyclopediaTrait> GainedTraits { get; } = new List<FakeEncyclopediaTrait>();
         }
 
         [StandsFor(Creation + "CharacterCreationGainGroupItemVM")]
@@ -177,6 +180,26 @@ namespace BannerlordAccess.Tests.Narration
                 onTheReview
                     ? Summary(new FakeReview { GainedPropertiesController = panel }, "CharacterCreationReviewStageVM", "CharacterCreationReviewStage")
                     : Summary(new FakeStory { GainedPropertiesController = panel }, "CharacterCreationNarrativeStageVM", "CharacterCreationNarrativeStage"));
+        }
+
+        /// <summary>
+        /// Round 164. Beside the panel a step shows a picture for each trait that the answers so far
+        /// have given (CharacterCreationNarrativeStage.xml, read from the game's files, v1.5.7). The
+        /// review has the panel and no such pictures, though the game fills the list there too.
+        /// </summary>
+        [Fact]
+        public void On_a_step_F1_names_the_traits_as_well_and_on_the_review_it_does_not()
+        {
+            FakeGainedProperties panel = Panel();
+            panel.GainedTraits.Add(new FakeEncyclopediaTrait("Valor", "Valor", 1));
+            panel.GainedTraits.Add(new FakeEncyclopediaTrait("Calculating", "Calculating", 1));
+
+            Assert.Equal(
+                ThePanel + " Traits: Valor 1, Calculating 1.",
+                Summary(new FakeStory { GainedPropertiesController = panel }, "CharacterCreationNarrativeStageVM", "CharacterCreationNarrativeStage"));
+            Assert.Equal(
+                ThePanel,
+                Summary(new FakeReview { GainedPropertiesController = panel }, "CharacterCreationReviewStageVM", "CharacterCreationReviewStage"));
         }
 
         [Fact]
