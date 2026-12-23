@@ -5,7 +5,8 @@ namespace BannerlordAccess.Tests.Fakes
 {
     /// <summary>
     /// A kind of siege engine, with the numbers that the mouse shows of it (round 163). The kinds
-    /// below are the game's, by their names and costs of v1.5.7.
+    /// below are the game's, by their names and costs of v1.5.7. Each is one object, as in the game,
+    /// which tells them apart by that.
     /// </summary>
     [StandsFor("TaleWorlds.Core.SiegeEngineType")]
     internal sealed class FakeSiegeEngineType
@@ -19,19 +20,22 @@ namespace BannerlordAccess.Tests.Fakes
             IsRanged = isRanged;
         }
 
-        public static FakeSiegeEngineType Ram() =>
+        public static readonly FakeSiegeEngineType Ram =
             new FakeSiegeEngineType("Battering Ram", "A heavy log on wheels, for breaking a gate.", cost: 12, hitPoints: 4000);
 
-        public static FakeSiegeEngineType Tower() =>
+        public static readonly FakeSiegeEngineType Tower =
             new FakeSiegeEngineType("Siege Tower", "A tower on wheels, for getting onto a wall.", cost: 16, hitPoints: 5000);
 
-        public static FakeSiegeEngineType Ballista() =>
+        public static readonly FakeSiegeEngineType Ballista =
             new FakeSiegeEngineType("Ballista", "It shoots bolts.", cost: 8, hitPoints: 500, isRanged: true);
 
-        public static FakeSiegeEngineType Onager() =>
+        public static readonly FakeSiegeEngineType Catapult =
+            new FakeSiegeEngineType("Catapult", "It throws stones from a wall.", cost: 16, hitPoints: 800, isRanged: true);
+
+        public static readonly FakeSiegeEngineType Onager =
             new FakeSiegeEngineType("Onager", "It throws stones.", cost: 20, hitPoints: 1000, isRanged: true);
 
-        public static FakeSiegeEngineType Trebuchet() =>
+        public static readonly FakeSiegeEngineType Trebuchet =
             new FakeSiegeEngineType("Trebuchet", "It throws large stones.", cost: 24, hitPoints: 3200, isRanged: true);
 
         public string Name { get; }

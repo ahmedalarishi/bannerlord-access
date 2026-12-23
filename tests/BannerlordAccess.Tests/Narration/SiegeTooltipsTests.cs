@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         public SiegeTooltipsTests()
         {
             _log = new LogService(_sink);
-            _tooltips = new SiegeTooltips(() => typeof(FakeSiegeTooltipHelper), _log);
+            _tooltips = new SiegeTooltips(typeof(FakeSiegeTooltipHelper), _log);
         }
 
         public void Dispose() => _game.Dispose();
@@ -36,7 +36,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             Assert.Equal(
                 "Ballista. It shoots bolts. Build Cost: 8.0. Hit Points: 500. Daily Rate of Fire: 12.0. Projectile Damage: 120.0",
-                _tooltips.OfAKind(FakeSiegeEngineType.Ballista()));
+                _tooltips.OfAKind(FakeSiegeEngineType.Ballista));
         }
 
         [Fact]
@@ -45,7 +45,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Battering Ram. A heavy log on wheels, for breaking a gate. Build Cost: 12.0. Hit Points: 4000. "
                 + "In Progress: 40%. Currently Building",
-                _tooltips.OfAnEngine(new FakeSiegeEngine(FakeSiegeEngineType.Ram(), progress: 0.4f) { InQueue = 0 }));
+                _tooltips.OfAnEngine(new FakeSiegeEngine(FakeSiegeEngineType.Ram, progress: 0.4f) { InQueue = 0 }));
         }
 
         [Fact]
@@ -69,7 +69,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData(1f, 1f, -1, "Hit Points: 100% (3200 / 3200)")]
         public void HowAnEngineStands_IsTheGamesLinesForIt_WithoutThoseOfItsKind(float progress, float redeployed, int queue, string lines)
         {
-            var engine = new FakeSiegeEngine(FakeSiegeEngineType.Trebuchet(), progress, redeployed) { InQueue = queue };
+            var engine = new FakeSiegeEngine(FakeSiegeEngineType.Trebuchet, progress, redeployed) { InQueue = queue };
 
             Assert.Equal(lines.Split('|'), _tooltips.HowItStands(engine));
         }
@@ -98,14 +98,25 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void WithoutTheGamesHelper_NothingIsRead_AndTheLogSaysSoOnce()
         {
-            var tooltips = new SiegeTooltips(() => null, _log);
+            var tooltips = new SiegeTooltips(null, _log);
 
-            Assert.Null(tooltips.OfAKind(FakeSiegeEngineType.Ram()));
-            Assert.Empty(tooltips.HowItStands(new FakeSiegeEngine(FakeSiegeEngineType.Ram())));
+            Assert.Null(tooltips.OfAKind(FakeSiegeEngineType.Ram));
+            Assert.Empty(tooltips.HowItStands(new FakeSiegeEngine(FakeSiegeEngineType.Ram)));
             Assert.Null(tooltips.OfAWall(new FakeBesiegedSettlement(), 0));
 
             string error = Assert.Single(Errors());
             Assert.Contains(SiegeTooltips.GamesHelper, error);
+        }
+
+        /// <summary>The helper is looked for in the library that the game's view of a siege is from, and there it lies.</summary>
+        [Fact]
+        public void TheHelper_LiesBesideTheViewOfASiege()
+        {
+            Assert.Null(SiegeTooltips.HelperBeside(new FakeMapSiege(new FakeSiegeInTheCampaign(playerDefends: false))));
+
+            Assert.Equal(
+                _game.Find("SandBox.ViewModelCollection.MapSiege.MapSiegeVM").Assembly.FullName,
+                _game.Find(SiegeTooltips.GamesHelper).Assembly.FullName);
         }
 
         /// <summary>

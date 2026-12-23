@@ -17,18 +17,18 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's helper, by its full name.</summary>
         internal const string GamesHelper = "SandBox.ViewModelCollection.SandBoxUIHelper";
 
-        private readonly Func<Type?> _find;
+        private readonly Type? _helper;
         private readonly LogService _log;
 
-        /// <summary>The helper once it was found: the type, and nothing that it says.</summary>
-        private Type? _helper;
-
-        /// <param name="find">Finds the game's helper; null where the game has none by that name.</param>
-        internal SiegeTooltips(Func<Type?> find, LogService log)
+        /// <param name="helper">The game's helper; null where the game has none by that name.</param>
+        internal SiegeTooltips(Type? helper, LogService log)
         {
-            _find = find ?? throw new ArgumentNullException(nameof(find));
+            _helper = helper;
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
+
+        /// <summary>The game's helper, from the library that its view of a siege is from; null where it is not there.</summary>
+        internal static Type? HelperBeside(object view) => view.GetType().Assembly.GetType(GamesHelper);
 
         /// <summary>A kind of engine: its name, what it is, what it costs. Null where the game says nothing.</summary>
         internal string? OfAKind(object? kind) => Whole(KindsRows(kind));
@@ -74,7 +74,6 @@ namespace BannerlordAccess.Narration
                 return Enumerable.Empty<object>(); // a place without an engine
             }
 
-            _helper ??= _find();
             if (_helper == null)
             {
                 _log.ErrorOnce($"The game has no {GamesHelper}: how a siege's engines and walls stand is not read.");

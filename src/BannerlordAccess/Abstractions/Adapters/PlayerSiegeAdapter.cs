@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BannerlordAccess.Services;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 
@@ -35,7 +36,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                 // siege, so whoever keeps it to compare does not keep a campaign alive.
                 return engines == null
                     ? null
-                    : new PlayerSiegeState(engines, Camp(engines), Ready(engines), PlayerCommands(siege!), engines.DeployedSiegeEngines.Count > 0);
+                    : new PlayerSiegeState(
+                        engines, Camp(engines), Ready(engines), PlayerCommands(siege!), engines.DeployedSiegeEngines.Count > 0,
+                        siege!.BesiegedSettlement, siege.BesiegedSettlement.CurrentSiegeState == Settlement.SiegeState.InTheLordsHall);
             }
             catch (Exception exception)
             {

@@ -17,13 +17,16 @@ namespace BannerlordAccess.Abstractions
     public sealed class PlayerSiegeState
     {
         public PlayerSiegeState(
-            object side, SiegeCampState? camp, IReadOnlyList<SiegeEngineState> readyEngines, bool playerCommands, bool hasAnEngineOnAPlace)
+            object side, SiegeCampState? camp, IReadOnlyList<SiegeEngineState> readyEngines, bool playerCommands, bool hasAnEngineOnAPlace,
+            object settlement, bool isInTheLordsHall)
         {
             Side = side;
             Camp = camp;
             ReadyEngines = readyEngines;
             PlayerCommands = playerCommands;
             HasAnEngineOnAPlace = hasAnEngineOnAPlace;
+            Settlement = settlement;
+            IsInTheLordsHall = isInTheLordsHall;
         }
 
         /// <summary>Stands for the player's side of this one siege, and only tells it from any other: the next siege, the other side, the same siege after a load.</summary>
@@ -40,6 +43,12 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>An engine of the player's side has a place, whether it is finished or not. One in the reserve has none.</summary>
         public bool HasAnEngineOnAPlace { get; }
+
+        /// <summary>The besieged settlement, the game's own object: what the mouse shows over its walls is asked of it.</summary>
+        public object Settlement { get; }
+
+        /// <summary>The walls are taken, and the fight goes on in the lord's hall: the view takes no choice of an engine any more.</summary>
+        public bool IsInTheLordsHall { get; }
     }
 
     /// <summary>How far the siege camp is, at one moment.</summary>

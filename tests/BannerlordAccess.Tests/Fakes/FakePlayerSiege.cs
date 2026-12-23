@@ -15,6 +15,7 @@ namespace BannerlordAccess.Tests.Fakes
         private SiegeCampState? _camp;
         private bool _playerCommands;
         private bool _hasAnEngineOnAPlace;
+        private bool _isInTheLordsHall;
 
         public PlayerSiegeState? Now { get; set; }
 
@@ -39,6 +40,20 @@ namespace BannerlordAccess.Tests.Fakes
                 StandAsBefore();
             }
         }
+
+        /// <summary>The walls are taken, and the fight goes on in the lord's hall.</summary>
+        public bool IsInTheLordsHall
+        {
+            get => _isInTheLordsHall;
+            set
+            {
+                _isInTheLordsHall = value;
+                StandAsBefore();
+            }
+        }
+
+        /// <summary>The besieged settlement, for what the mouse shows over its walls.</summary>
+        internal FakeBesiegedSettlement Settlement { get; } = new FakeBesiegedSettlement();
 
         /// <summary>The read fails, as no adapter's may.</summary>
         public bool Fails { get; set; }
@@ -91,7 +106,8 @@ namespace BannerlordAccess.Tests.Fakes
         private void Stand(SiegeCampState? camp)
         {
             _camp = camp;
-            Now = new PlayerSiegeState(_side, camp, _readyEngines.ToArray(), PlayerCommands, HasAnEngineOnAPlace);
+            Now = new PlayerSiegeState(
+                _side, camp, _readyEngines.ToArray(), PlayerCommands, HasAnEngineOnAPlace, Settlement, IsInTheLordsHall);
         }
 
         private void StandAsBefore()
