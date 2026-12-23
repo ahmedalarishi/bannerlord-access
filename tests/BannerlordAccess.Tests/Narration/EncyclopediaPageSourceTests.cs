@@ -299,9 +299,13 @@ namespace BannerlordAccess.Tests.Narration
         {
             public List<FakeStringItemWithHint> PropertiesList { get; } = new List<FakeStringItemWithHint>();
 
+            public List<FakeEncyclopediaSkill> Skills { get; } = new List<FakeEncyclopediaSkill>();
+
             public FakeTreeNode? Tree { get; set; }
 
             public bool IsBookmarked { get; set; }
+
+            public FakeHint BookmarkHint { get; } = new FakeHint("Add To Bookmarks");
         }
 
         [Fact]
@@ -592,18 +596,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Age: unknown", source.TextAt(2));
         }
 
+        /// <summary>
+        /// Round 164. The page draws a troop's tier and its kind as two pictures, and the mouse over
+        /// one shows its words: the list holds the picture's file as the text and the words as the
+        /// hint (CampaignUIHelper.GetCharacterTierData and GetCharacterTypeData, EncyclopediaUnitPage.xml,
+        /// read from the game's code, v1.5.7). The mod said the file. A troop without a tier has an
+        /// empty picture there, and no row.
+        /// </summary>
         [Fact]
-        public void TextRowsReadPlainTextAndSpeakMaskedValuesAsUnknown()
+        public void ATroopsPage_SaysItsTierAndItsKindInWords()
         {
             var page = new FakeUnitPage();
-            page.PropertiesList.Add(new FakeStringItemWithHint("Tier: 3"));
-            page.PropertiesList.Add(new FakeStringItemWithHint("???"));
+            page.PropertiesList.Add(new FakeStringItemWithHint(@"General\TroopTierIcons\icon_tier_3_big", "Tier 3"));
+            page.PropertiesList.Add(new FakeStringItemWithHint(@"General\TroopTypeIcons\icon_troop_type_infantry_big", "Infantry"));
+            page.Skills.Add(new FakeEncyclopediaSkill("Bow", "Bow", 40));
+            ListSource source = Registered("EncyclopediaUnitPageVM", page);
 
-            var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, Log, new[] { Part("Facts", "PropertiesList", "text") });
+            Assert.Equal(new[] { "Facts: Tier 3", "Infantry", "Skills: Bow 40" }, Rows(source).Skip(1));
+            Assert.Equal(ListNavigator.NoActionHere, source.ActivationRefusalAt!(1));
 
-            Assert.Equal("Facts: Tier: 3", source.TextAt(1));
-            Assert.Equal("unknown", source.TextAt(2));
+            page.PropertiesList[0] = new FakeStringItemWithHint(string.Empty);
+            Assert.Equal(new[] { "Facts: Infantry", "Skills: Bow 40" }, Rows(source).Skip(1));
         }
 
         [Fact]

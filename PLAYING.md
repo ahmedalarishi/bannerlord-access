@@ -2296,10 +2296,10 @@ works like pages:
 - Escape closes the encyclopedia.
 
 A hero's page lists their traits ("Traits: Mercy 1") and all their skills ("Skills:
-One Handed 25, Bow 40...") among its rows. A troop's page lists its facts (tier,
-class) and its skills the same way, then "Upgrades to" rows naming the troops it
-grows into (with the perk needed for an alternative upgrade) and an "Upgrades
-from" row for the troop it came from; Enter or Right opens them.
+One Handed 25, Bow 40...") among its rows. A troop's page has its tier and its kind,
+"Facts: Tier 3" and "Infantry", and its skills the same way, then "Upgrades to" rows
+naming the troops it grows into (with the perk needed for an alternative upgrade) and an
+"Upgrades from" row for the troop it came from; Enter or Right opens them.
 
 The encyclopedia only tells you what your character actually knows. A hero you have
 not met announces the reason ("You haven't met this hero yet") after their name, and

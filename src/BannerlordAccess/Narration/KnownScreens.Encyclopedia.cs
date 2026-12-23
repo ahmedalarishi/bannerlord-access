@@ -13,7 +13,8 @@ namespace BannerlordAccess.Narration
         /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
         /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
         /// StatText), "skill" and "trait" (the game's name and the number, SkillsAndTraits),
-        /// "text" (a plain Text row), "sentence" (a link that the page names in a whole
+        /// "picture" (a small picture, by the words that the mouse shows over it; the row's Text is
+        /// the picture's file), "sentence" (a link that the page names in a whole
         /// sentence of its own, which is the title then). Scalar sections hold one nested VM (a
         /// hero's faction, a settlement's owner) and read as "Title: text". The title is the one
         /// that the screen writes over the section, read from the page (round 158); the label is
@@ -72,7 +73,8 @@ namespace BannerlordAccess.Narration
                     bool first = true;
                     foreach (object? item in items)
                     {
-                        if (item == null)
+                        // A picture without words is an empty one: a troop without a tier.
+                        if (item == null || (shape == "picture" && PictureWords(item, log).Length == 0))
                         {
                             continue;
                         }
@@ -159,12 +161,9 @@ namespace BannerlordAccess.Narration
                         text = SkillsAndTraits.Trait(entry.Item, log);
                         break;
 
-                    case "text":
-                    {
-                        text = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
-                            entry.Item, "Text", log) ?? string.Empty);
+                    case "picture":
+                        text = PictureWords(entry.Item, log);
                         break;
-                    }
 
                     case "upgrade":
                     case "upgradefrom":
@@ -276,6 +275,10 @@ namespace BannerlordAccess.Narration
                     return true;
             }
         }
+
+        /// <summary>What the mouse shows over a small picture of a page; empty where the page has none to show.</summary>
+        private static string PictureWords(object picture, Services.LogService log) =>
+            ReflectionAccess.ReadPropertyAsText(picture, "Hint.HintText", log) ?? string.Empty;
 
         /// <summary>A stat the game withholds, an unmet hero's age or an unvisited town's numbers, as the word every tooltip has for it too.</summary>
         private static string DescribeMaskedValue(string value) => Services.MaskedValue.InWords(value);
@@ -411,10 +414,11 @@ namespace BannerlordAccess.Narration
 
         private static readonly (string, string?, string, string, bool)[] EncyclopediaUnitSections =
         {
-            // PropertiesList rows arrive pre-formatted (tier, formation class...);
-            // Skills is the troop's skill grid (both verified v1.4.8); the troop tree's
-            // neighbours since round 87. The equipment-set selector remains future work.
-            ("Facts", null, "PropertiesList", "text", false),
+            // The two pictures under the name: the troop's tier and its kind. The skills are what
+            // the mouse shows over the troop in the tree (TooltipRefresherCollection.
+            // RefreshCharacterTooltip, EncyclopediaUnitTreeNodeItem.xml): the page's own grid of
+            // them is commented out. The tree's neighbours are read since round 87.
+            ("Facts", null, "PropertiesList", "picture", false),
             ("Skills", null, "Skills", "skill", false),
             ("Upgrades to", null, "Tree", "upgrade", false),
             ("Upgrades from", null, "Tree", "upgradefrom", false),
