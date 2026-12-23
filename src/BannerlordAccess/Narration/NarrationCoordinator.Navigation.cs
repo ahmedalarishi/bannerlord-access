@@ -377,7 +377,7 @@ namespace BannerlordAccess.Narration
             // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
             // exactly as they were.
             int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
-            TheGameActsNow(isAStep: true);
+            TheGameActsNow(cutsOff: false);
             string? newValueText = StepOfTheRow(context, step, out int gone);
             if (newValueText == null)
             {
@@ -679,7 +679,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            TheGameActsNow();
+            TheGameActsNow(cutsOff: false);
 
             // The source's own per-row handler wins — rows built in a source closure
             // can consult the HOST (the trade screen's equipment-set mode, round 66);

@@ -21,15 +21,16 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce(text, AnnouncementPriority.Normal);
         }
 
-        /// <summary>
-        /// A key is about to make the game do something. A step of an amount cuts nothing off by
-        /// itself: a held arrow takes ten of them a second, and at the end of the scale it says
-        /// nothing, so the last value has to stay heard.
-        /// </summary>
-        private void TheGameActsNow(bool isAStep = false)
+        /// <summary>A key is about to make the game do something.</summary>
+        /// <param name="cutsOff">
+        /// False for a key that may come to nothing, and only its answer cuts off then. A held arrow
+        /// takes ten steps a second and says nothing at the end of the scale, so the last value has
+        /// to stay heard; and most rows have no second action.
+        /// </param>
+        private void TheGameActsNow(bool cutsOff = true)
         {
             _theGameHasSpoken = false;
-            if (!isAStep)
+            if (cutsOff)
             {
                 _screenReader.Stop();
             }

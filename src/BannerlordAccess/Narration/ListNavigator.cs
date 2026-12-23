@@ -290,7 +290,8 @@ namespace BannerlordAccess.Narration
         public ActivationResult Activate() => Activate(FindCurrent());
 
         /// <summary>Activates a row wherever the cursor stands; the cursor stays.</summary>
-        public ActivationResult Activate(int index)
+        /// <param name="beforeThePress">Run right before the row is pressed, and not at all where none is.</param>
+        public ActivationResult Activate(int index, Action? beforeThePress = null)
         {
             if (!GetVisibleIndices().Contains(index))
             {
@@ -315,6 +316,7 @@ namespace BannerlordAccess.Narration
                 return new ActivationResult(false, refusal!);
             }
 
+            beforeThePress?.Invoke();
             if (_source.ActivateForResultAt != null)
             {
                 string? outcome = _source.ActivateForResultAt(index);

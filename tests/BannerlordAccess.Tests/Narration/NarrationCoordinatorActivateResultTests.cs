@@ -225,7 +225,9 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// Round 89, from the field log: a map event arrived just as the player pressed
         /// Space, and "Nothing focused" cut the event's description off. With nothing
-        /// focused, the answer waits its turn instead of interrupting.
+        /// focused, the answer waits its turn instead of interrupting, and nothing else cuts
+        /// that off either. A second press soon after is answered too: the key itself has
+        /// silenced the first answer.
         /// </summary>
         [Fact]
         public void SpaceWithNothingFocused_DoesNotInterruptTheScreen()
@@ -244,7 +246,8 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.ActivateCurrentItem();
 
-            Assert.Equal(("Nothing focused", AnnouncementPriority.Normal), _reader.Announced.Last());
+            Assert.Equal(("Nothing focused", AnnouncementPriority.Again), _reader.Announced.Last());
+            Assert.Equal(0, _reader.StopCalls);
             Assert.Equal(0, _plainActivations);
         }
 

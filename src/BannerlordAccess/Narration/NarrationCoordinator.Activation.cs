@@ -357,7 +357,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Activates a row, the cursor's or another; the cursor stays. What was still being read is
         /// cut off before the press, and what came of it waits behind what the game says of it
-        /// (<see cref="BehindTheGame"/>), as the smithy's "New Smithing Part Unlocked".
+        /// (<see cref="BehindTheGame"/>), as the smithy's "New Smithing Part Unlocked". Where no row
+        /// is pressed nothing is cut off but by the answer: a Space may be meant for what stood
+        /// there before, and reach a screen that has just begun to read itself (round 89).
         /// </summary>
         /// <param name="row">Where the row stands, asked again after the press: it may have moved.</param>
         private void ActivateItemOn(NarrationContext context, Func<int> row)
@@ -366,8 +368,7 @@ namespace BannerlordAccess.Narration
             NarrationContext? beneath = context.Opener ?? _contexts.ElementAtOrDefault(_contexts.IndexOf(context) - 1);
             int index = row();
             string? sound = navigator.SoundAt(index);
-            TheGameActsNow();
-            ActivationResult result = navigator.Activate(index);
+            ActivationResult result = navigator.Activate(index, () => TheGameActsNow());
             if (!result.Activated && result.NothingToActivate && IsInAWait(context))
             {
                 // Round 152, captivity, and round 158, every wait whose own text is in focus: the
@@ -380,7 +381,7 @@ namespace BannerlordAccess.Narration
             {
                 _screenReader.Announce(
                     result.Announcement,
-                    result.NothingToActivate ? AnnouncementPriority.Normal : AnnouncementPriority.Interrupt);
+                    result.NothingToActivate ? AnnouncementPriority.Again : AnnouncementPriority.Interrupt);
                 return;
             }
 

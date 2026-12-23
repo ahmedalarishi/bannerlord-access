@@ -177,6 +177,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, items.Sum(i => i.Activations));
         }
 
+        /// <summary>What has to happen before a press, happens before it, and only where a row is pressed.</summary>
+        [Theory]
+        [InlineData(0, 1)]
+        [InlineData(2, 0)]
+        [InlineData(-1, 0)]
+        public void What_comes_before_a_press_comes_only_where_a_row_is_pressed(int row, int times)
+        {
+            var items = MainMenuItems();
+            int before = 0;
+            int pressedBefore = 0;
+
+            CreateNavigator(items).Activate(row, () =>
+            {
+                before++;
+                pressedBefore += items.Sum(item => item.Activations);
+            });
+
+            Assert.Equal(times, before);
+            Assert.Equal(0, pressedBefore);
+            Assert.Equal(times, items.Sum(item => item.Activations));
+        }
+
         /// <summary>
         /// Round 89, from the field: Space on the player's own party in the clan screen
         /// did nothing and said nothing — the game shows no button there. A source can

@@ -241,6 +241,36 @@ namespace BannerlordAccess.Tests.Narration
                 _screenReader.Announced);
         }
 
+        /// <summary>
+        /// A key that presses nothing cuts nothing off. A Space may be meant for what stood there
+        /// before, and reach a screen that has just begun to read itself (round 89). In a wait it is
+        /// the game's key for time. And most rows have no second action.
+        /// </summary>
+        [Theory]
+        [InlineData("nothing in focus")]
+        [InlineData("the text of a wait")]
+        [InlineData("a row without a second action")]
+        public void A_key_that_presses_nothing_cuts_nothing_off(string where)
+        {
+            Open(Support(), screen => screen.GameTimeKeys = where == "the text of a wait" ? (_, _) => true : (Func<object, LogService, bool>?)null);
+            _screenReader.Announced.Clear();
+            if (where == "a row without a second action")
+            {
+                _coordinator.AlternateActivateCurrentItem();
+            }
+            else
+            {
+                _coordinator.FocusHeader();
+                _screenReader.Announced.Clear();
+                _coordinator.ActivateCurrentItem();
+            }
+
+            Assert.Equal(0, _screenReader.StopCalls);
+            Assert.Equal(
+                where == "nothing in focus" ? new[] { ("Nothing focused", AnnouncementPriority.Again) } : new (string, AnnouncementPriority)[0],
+                _screenReader.Announced);
+        }
+
         /// <summary>A held arrow steps ten times a second, and at the end of a scale it says nothing: the last value stays heard.</summary>
         [Fact]
         public void A_step_cuts_nothing_off_by_itself()
