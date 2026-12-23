@@ -42,9 +42,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>The mode of a camera that the game has sent to a point (MapCameraView.CameraFollowMode, v1.5.7). It lasts until the player pans, or the camera goes back to the party.</summary>
         internal const string SentToAPoint = "MoveToPosition";
 
-        /// <summary>This near to its point, in map units, such a camera is there.</summary>
-        private const float ThereWithin = 0.5f;
-
         private const string ForestConstant = "MovingAtForestEffect";
         private const string WaterConstant = "MovingAtWaterEffect";
         private const string DesertConstant = "MovingInDesertEffect";
@@ -65,27 +62,22 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return null;
             }
 
-            if (!(ReflectionAccess.ReadProperty<object>(cameraView, "_cameraTarget", _log) is Vec3 target))
-            {
-                return null;
-            }
-
             bool locked = ReflectionAccess.InvokeParameterlessFunction(screen, "IsCameraLockedToPlayerParty", _log) is bool value && value;
-            return new MapCameraPoint(target.x, target.y, locked, locked ? MapCameraFlight.None : FlightOf(cameraView, target));
-        }
-
-        private MapCameraFlight FlightOf(object cameraView, Vec3 target)
-        {
-            if (ReflectionAccess.ReadProperty<object>(cameraView, "CurrentCameraFollowMode", _log)?.ToString() != SentToAPoint)
+            if (!locked && WhereItIsSent(cameraView) is Vec3 goal)
             {
-                return MapCameraFlight.None;
+                return new MapCameraPoint(goal.x, goal.y, isLockedToParty: false, isSent: true);
             }
 
-            return ReflectionAccess.ReadProperty<object>(cameraView, "IdealCameraTarget", _log) is Vec3 goal
-                && goal.AsVec2.Distance(target.AsVec2) > ThereWithin
-                    ? MapCameraFlight.OnItsWay
-                    : MapCameraFlight.There;
+            return ReflectionAccess.ReadProperty<object>(cameraView, "_cameraTarget", _log) is Vec3 target
+                ? new MapCameraPoint(target.x, target.y, locked)
+                : (MapCameraPoint?)null;
         }
+
+        /// <summary>The point the game has sent its camera to, null where it has sent it nowhere. The point stays as it is until the player pans or the camera follows the party again.</summary>
+        private Vec3? WhereItIsSent(object cameraView) =>
+            ReflectionAccess.ReadProperty<object>(cameraView, "CurrentCameraFollowMode", _log)?.ToString() == SentToAPoint
+                ? ReflectionAccess.ReadProperty<object>(cameraView, "IdealCameraTarget", _log) as Vec3?
+                : null;
 
         public MapTerrain? DescribeTerrainAt(float x, float y)
         {

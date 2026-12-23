@@ -4,107 +4,158 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// The map's camera as the player pans it, frame by frame: when it moves over the ground, and
-    /// when the pan has ended and the line about the point is due. By the owner's word that is at
-    /// once, as the key is let go (round 162). A camera that follows the party moves with every
-    /// step, so it is no pan. A key that answers before that line takes its place: the line had come
-    /// 0.26 seconds into Period's answer and cut it off (found in round 146, mended in round 158).
+    /// The map's camera, frame by frame: when the player looks at the ground under it, and when the
+    /// line about that point is due. A camera that follows the party moves with every step, so it is
+    /// no pan.
     ///
-    /// The game sends its camera to a place too, as with its click on a notice (round 162). That
-    /// ends in the same line, and once a key has answered on the way, the rest of it is no new pan.
+    /// A pan is the key that is held, not the camera's way. By the owner's word nothing is said while
+    /// it is held, and the line comes at once as it is let go (round 162). The way cannot tell that:
+    /// at the map's edge the camera trembles or stands while the key is down, and in the middle of a
+    /// pan it stands while the game saves.
+    ///
+    /// What moves with no such key, as a camera that was zoomed, is read once it has come to rest.
+    /// Where the game sends its camera to a point, that point is read at once.
+    ///
+    /// A key that answers before a line that is due takes its place: the line had come 0.26 seconds
+    /// into Period's answer and cut it off (found in round 146, mended in round 158).
     /// </summary>
     public sealed class CameraPan
     {
+        /// <summary>How long a camera that moved with no key of the pan's must stand still before the point is read.</summary>
+        public const float RestSecondsBeforeReading = 0.35f;
+
         /// <summary>
-        /// A camera slower than this, in map units a second, stands still. A pan by keys has 8.2 at
-        /// the closest view and more farther away, and stops with its key; what eases to its rest
-        /// has an eighth of a unit left to go (MapCameraView, read from the game's code, v1.5.7).
+        /// A camera slower than this, in map units a second, stands still. What eases to its rest has
+        /// an eighth of a unit left to go then (MapCameraView, read from the game's code, v1.5.7).
         /// </summary>
         public const float StillBelow = 1f;
 
         /// <summary>
-        /// How far a moving camera goes by itself once nothing drives it any more, as seconds of the
-        /// speed it has. A pan by keys stops with the key. A camera that was zoomed eases on, by an
-        /// eighth of a second's worth (MapCameraView.GetMapCameraInput, read from the game's code,
-        /// v1.5.7). It is not quite even over the ground, so twice that is allowed.
+        /// How long the old move goes on after an answer: in seconds of the key that is still held, and
+        /// for a camera that moves by itself in seconds of the speed it has. One that was zoomed eases
+        /// on by an eighth of a second's worth (MapCameraView.GetMapCameraInput, read from the game's
+        /// code, v1.5.7). It is not quite even over the ground, so twice that is allowed.
         /// </summary>
         public const float EasingSeconds = 0.25f;
 
+        /// <summary>The game sends its camera to one point and leaves it there, so what is nearer than this is the same point.</summary>
+        private const float SamePointWithin = 0.1f;
+
         private MapCameraPoint? _last;
-        private bool _stoodStill;
-        private bool _isFlightAnswered;
+        private MapCameraPoint? _goal;
+        private bool _wasHeld;
+        private bool _isLineDue;
+        private float _heldOn;
+        private float _restSeconds;
         private float _speed;
         private float _easing;
 
         /// <summary>What a frame of the camera means for the player.</summary>
         public enum Step
         {
-            /// <summary>It stands still, follows the party, or eases to its rest after a key has answered.</summary>
+            /// <summary>It stands still, follows the party, or goes on for a moment after a key has answered.</summary>
             Nothing,
 
-            /// <summary>It is panned over the ground.</summary>
+            /// <summary>It is moved over the ground: that is what the player looks at.</summary>
             Moves,
 
-            /// <summary>It has come to rest: the line about the point is due, once.</summary>
+            /// <summary>The pan's key was let go: the line about the point is due, as the answer to that.</summary>
+            LetGo,
+
+            /// <summary>It has come to rest after a move with no key of the pan's: the line is due, and answers no key.</summary>
             Rests,
+
+            /// <summary>The game has just sent it to another point: that one is what the player looks at, and its line is due.</summary>
+            Sent,
         }
 
-        /// <summary>The camera was panned, and the line about the point is still to come.</summary>
-        public bool IsLineDue { get; private set; }
-
-        /// <summary>The camera is not the player's now, or there is none: the next frame begins anew.</summary>
+        /// <summary>
+        /// The camera is not the player's now, or there is none: the next frame begins anew. Where the
+        /// game had sent it stays known. It is there still when a menu or a screen is gone again, and
+        /// was read before.
+        /// </summary>
         public void Forget()
         {
             _last = null;
+            _wasHeld = false;
             Settle();
         }
 
-        /// <summary>A key has answered: the line that was due goes, and what the camera still eases or flies is no new pan.</summary>
+        /// <summary>A key has answered: the line that was due goes, and for a moment what goes on is the old move and no new one.</summary>
         public void Answered()
         {
-            IsLineDue = false;
-            _isFlightAnswered = _last?.Flight > MapCameraFlight.None;
-            _easing = _isFlightAnswered ? 0f : _speed * EasingSeconds;
+            _isLineDue = false;
+            _heldOn = EasingSeconds;
+            _easing = _speed * EasingSeconds;
         }
 
-        /// <summary>The game has just sent its camera to a place: the line about it is due, also where the camera is there already.</summary>
-        public void IsSent()
+        /// <summary>The player has just been told of the point that the game sends its camera to.</summary>
+        public void IsTold(MapCameraPoint goal)
         {
             Settle();
-            _stoodStill = false;
-            IsLineDue = true;
+            _goal = goal;
         }
 
-        public Step Watch(MapCameraPoint point, float dt)
+        /// <param name="isHeld">Whether a key is down that the game pans with.</param>
+        public Step Watch(MapCameraPoint point, bool isHeld, float dt)
         {
-            MapCameraPoint? last = _last;
+            float moved = _last is MapCameraPoint last ? Distance(last, point) : 0f;
+            bool wasHeld = _wasHeld;
+            _wasHeld = isHeld;
+            if (point.IsSent)
+            {
+                // Where it goes, and not where it is: no way of the camera's is measured from there.
+                _last = null;
+                return GoTo(point);
+            }
+
             _last = point;
+            _goal = null;
             if (point.IsLockedToParty)
             {
                 Settle();
                 return Step.Nothing;
             }
 
-            if (last == null)
+            _speed = dt > 0f ? moved / dt : 0f;
+            if (isHeld)
             {
-                return Step.Nothing;
+                return Hold(isNew: !wasHeld, dt);
             }
 
-            float dx = point.X - last.Value.X;
-            float dy = point.Y - last.Value.Y;
-            var moved = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
-            return moved > StillBelow * dt ? Move(moved, dt, point.Flight) : Stand(point.Flight);
+            return wasHeld ? LetGo() : moved > StillBelow * dt ? Drift(moved) : Rest(dt);
         }
 
-        private Step Move(float moved, float dt, MapCameraFlight flight)
+        private Step GoTo(MapCameraPoint goal)
         {
-            _stoodStill = false;
-            _speed = dt > 0f ? moved / dt : 0f;
-            if (_isFlightAnswered && flight != MapCameraFlight.None)
+            bool isKnown = _goal is MapCameraPoint known && Distance(known, goal) < SamePointWithin;
+            IsTold(goal);
+            return isKnown ? Step.Nothing : Step.Sent;
+        }
+
+        private Step Hold(bool isNew, float dt)
+        {
+            if (!isNew && _heldOn > 0f)
             {
+                _heldOn -= dt;
                 return Step.Nothing;
             }
 
+            _heldOn = 0f;
+            _isLineDue = true;
+            return Step.Moves;
+        }
+
+        private Step LetGo()
+        {
+            bool isDue = _isLineDue;
+            Answered();
+            return isDue ? Step.LetGo : Step.Nothing;
+        }
+
+        private Step Drift(float moved)
+        {
+            _restSeconds = 0f;
             if (moved <= _easing)
             {
                 _easing -= moved;
@@ -112,40 +163,36 @@ namespace BannerlordAccess.Services
             }
 
             _easing = 0f;
-            IsLineDue = true;
+            _isLineDue = true;
             return Step.Moves;
         }
 
-        /// <summary>
-        /// The camera stands still. One such frame may be a stutter: the game moves the camera in a
-        /// call of its own, so the way of a short frame can stand against the time of a long one.
-        /// The second in a row is the end of the pan. A camera that the game has sent somewhere, and
-        /// that is not there, is still to set off.
-        /// </summary>
-        private Step Stand(MapCameraFlight flight)
+        private Step Rest(float dt)
         {
-            if (flight == MapCameraFlight.OnItsWay)
+            _easing = 0f;
+            _restSeconds += dt;
+            if (!_isLineDue || _restSeconds < RestSecondsBeforeReading)
             {
                 return Step.Nothing;
             }
 
-            if (!_stoodStill)
-            {
-                _stoodStill = true;
-                return Step.Nothing;
-            }
-
-            bool isDue = IsLineDue;
-            Settle();
-            return isDue ? Step.Rests : Step.Nothing;
+            _isLineDue = false;
+            return Step.Rests;
         }
 
         private void Settle()
         {
-            IsLineDue = false;
-            _isFlightAnswered = false;
+            _isLineDue = false;
+            _heldOn = 0f;
             _speed = 0f;
             _easing = 0f;
+        }
+
+        private static float Distance(MapCameraPoint from, MapCameraPoint to)
+        {
+            float dx = to.X - from.X;
+            float dy = to.Y - from.Y;
+            return (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
         }
     }
 }

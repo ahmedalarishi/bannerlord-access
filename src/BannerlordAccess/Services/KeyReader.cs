@@ -150,13 +150,20 @@ namespace BannerlordAccess.Services
             return false;
         }
 
-        /// <summary>Whether one of the action's keys is down, with what belongs to it.</summary>
+        /// <summary>
+        /// Whether one of the action's keys is down, with what belongs to it. A key of the game's that
+        /// a player gave to the mod is not held for the game while the mod keeps it: the game does
+        /// nothing with it then (round 162).
+        /// </summary>
         internal bool IsHeld(KeyAction action)
         {
             IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.Held);
+            bool isTheGames = action.Owner == KeyOwner.Game;
             for (int index = 0; index < chords.Count; index++)
             {
-                if (Acts(chords[index].Chord) && _input.IsKeyDown(chords[index].Chord.Key) && chords[index].Chord.IsMetBy(Modifiers))
+                BoundChord bound = chords[index];
+                if (Acts(bound.Chord) && _input.IsKeyDown(bound.Chord.Key)
+                    && (isTheGames ? bound.Takes(Modifiers, _modes) : bound.Chord.IsMetBy(Modifiers)))
                 {
                     return true;
                 }

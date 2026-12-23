@@ -781,13 +781,25 @@ On the campaign map, and in every menu that waits there, the mod says by itself 
 
 ### Looking around the map
 
-Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. While you hold one of them, nothing is said. As soon as you let go, the point under the camera is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." When you press a key of the map before that, you hear its answer, and the line is left out.
+Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys.
+
+- W, A, S and D: pan the camera. With Shift held it pans faster. While you hold one of them, nothing is said.
+- As you let go, the point under the camera is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed. For example "Plain, east, about 2 hours away."
+- When you press a key of the map just before you let go, such as Period or a bracket, you hear its answer, and the line is left out.
+- Q and E: turn the camera around its point. The point stays the same, so nothing is read.
+
 Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Where the game has no ground to travel on, as under a town's walls, "No open ground" stands in the terrain's place. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
 - Period, after you moved the camera: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away."
 - Home, then Period: your party's own speed breakdown. The point is "Plain, your party is here", and what follows is the hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total. Last comes the nearest settlement. Where your party is at it, as at a town's gate, you hear that in place of the way there, in the words of the brackets: "Nearest settlement: Poros, your party is here."
-- Shift plus G: the map click, on whatever the camera looks at. On a spot you panned to it travels there: "Traveling there, about 2 hours away." follows the same rules as G, the pause reminder and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one), and afterwards the camera goes back to following your party, as it does after a sighted click. On your own party it is the click on your party, which the game treats as an order to stop: "Holding position." The game itself has no keyboard key for the click, so this one is the mod's.
-- PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Near the ground a step is small, so below 1 percent and above 99 the height has one decimal: one tap of PageDown from the closest view says "Camera height 0.2 percent." or so. Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
+- Shift plus G: the map click, on whatever the camera looks at. The game itself has no keyboard key for the click, so this one is the mod's.
+  - On a spot you panned to it travels there: "Traveling there, about 2 hours away." It follows the same rules as G: the pause reminder, and the game's own refusals. Those are "Cannot travel there." for open sea without a ship or ground no party can cross, and "Your party is in an encounter." during one. Afterwards the camera goes back to following your party, as it does after a sighted click.
+  - On your own party it is the click on your party, which the game treats as an order to stop: "Holding position."
+- PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming.
+  - The result is read as a height between the closest and the farthest view the game allows: "Camera height 40 percent.", "Closest view.", "Farthest view."
+  - Near the ground a step is small, so below 1 percent and above 99 the height has one decimal: one tap of PageDown from the closest view says "Camera height 0.2 percent." or so.
+  - The game zooms around the mouse pointer. That can move the camera's point a little once the camera has left your party. You then hear the point after the height, as the camera comes to rest.
+  - Zoomed out, W, A, S and D cover more ground per second. Zoomed in, fine positioning is easier.
 - Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party."). Period then reads the point your party stands on.
 
 Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them.
@@ -972,11 +984,12 @@ first line: "3 notices. Slash opens them."
   you begin at its heading "Traits". Where nothing is behind a notice, as behind a war while you
   belong to no kingdom, you hear "No action here."
 - For a siege, a rebellion or a fief that is yours now, the game turns its camera to the
-  place. Once it is there, you hear the place and then the ground under the camera:
+  place. As the list closes you hear the place, and then the ground the camera goes to:
   "Sestadaim Castle. No open ground, northwest, about 5 days away." The place is what you have
   chosen in the brackets then: Period tells more of it, G travels there, and Ctrl plus Period
   opens its encyclopedia page. For a new army the camera goes to its leader, and you hear the
-  ground there, as after a pan.
+  ground there, as after a pan. "Show on map" on the clan screen and on the kingdom screen
+  does the same, unless a menu is open over the map: then the game leaves the camera alone.
 - U: puts the notice away, as a right click does. "Put away." is said, and the notice you are
   on then. Where that refuses an offer, the mod asks first: "Putting this away declines the
   offer. Enter puts it away, Escape keeps it." Two kinds stay until they are opened, a

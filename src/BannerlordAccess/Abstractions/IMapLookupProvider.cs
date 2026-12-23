@@ -1,27 +1,18 @@
 namespace BannerlordAccess.Abstractions
 {
-    /// <summary>Whether the game itself has sent its camera to a point of the map, as its click on a notice does (round 162).</summary>
-    public enum MapCameraFlight
-    {
-        /// <summary>No: the camera follows the party, or it is where the player panned it.</summary>
-        None,
-
-        /// <summary>It is on its way there, or about to set off.</summary>
-        OnItsWay,
-
-        /// <summary>It is there, and stays until the player pans it or brings it back.</summary>
-        There,
-    }
-
-    /// <summary>Where the campaign map camera is looking, re-read live per query.</summary>
+    /// <summary>
+    /// Where the campaign map camera is looking, re-read live per query. Where the game itself has
+    /// sent its camera to a point, as its click on a notice does (round 162), that is where the camera
+    /// goes, also while it is on its way: what a sighted player looks at next, and known at once.
+    /// </summary>
     public readonly struct MapCameraPoint
     {
-        public MapCameraPoint(float x, float y, bool isLockedToParty, MapCameraFlight flight = MapCameraFlight.None)
+        public MapCameraPoint(float x, float y, bool isLockedToParty, bool isSent = false)
         {
             X = x;
             Y = y;
             IsLockedToParty = isLockedToParty;
-            Flight = flight;
+            IsSent = isSent;
         }
 
         /// <summary>The camera's focus point on the map, in map units.</summary>
@@ -32,8 +23,8 @@ namespace BannerlordAccess.Abstractions
         /// <summary>True while the camera follows the party (the game's default); false once the player panned away.</summary>
         public bool IsLockedToParty { get; }
 
-        /// <summary>Where the camera is on a way that the game sent it.</summary>
-        public MapCameraFlight Flight { get; }
+        /// <summary>True from the moment the game sends the camera to a point, until the player pans it or it follows the party again.</summary>
+        public bool IsSent { get; }
     }
 
     /// <summary>

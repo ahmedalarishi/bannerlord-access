@@ -166,6 +166,34 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(keys.IsHeld(turn));
         }
 
+        /// <summary>
+        /// A key of the game's that a player gave to the mod is the mod's alone where the mod can keep
+        /// it from the game. The game does nothing with it then, held or not: so it is no walk and no
+        /// pan of the game's (round 162).
+        /// </summary>
+        [Fact]
+        public void A_key_of_the_games_that_a_player_gave_to_the_mod_is_not_held_for_the_game()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            (KeyReader keys, _, _) = WithModes(bindings);
+            _input.Hold(Key.W);
+            Assert.True(keys.IsHeld(MapActions.MoveTheCamera));
+
+            bindings.Choose(KeyChoices.None.With(MapActions.NextDestination.Slots[0], Key.W));
+            Assert.False(keys.IsHeld(MapActions.MoveTheCamera));
+            _input.ReleaseAll();
+            _input.Hold(Key.A);
+            Assert.True(keys.IsHeld(MapActions.MoveTheCamera));
+
+            // With Ctrl, the chosen key leaves the plain one to the game.
+            bindings.Choose(KeyChoices.None.With(MapActions.NextDestination.Slots[0], KeyChord.Ctrl(Key.W)));
+            _input.ReleaseAll();
+            _input.Hold(Key.W);
+            Assert.True(keys.IsHeld(MapActions.MoveTheCamera));
+            _input.Hold(Key.LeftControl);
+            Assert.False(keys.IsHeld(MapActions.MoveTheCamera));
+        }
+
         [Fact]
         public void The_reader_says_what_is_held_and_when_Ctrl_goes_down()
         {

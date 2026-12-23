@@ -1422,23 +1422,29 @@ namespace BannerlordAccess.Tests
             Tap(Key.Slash);
         }
 
-        /// <summary>Round 162: the place of a notice reaches the map's keys, and the line at the end of the camera's way begins with its name.</summary>
-        [Fact]
-        public void A_notice_that_turns_the_camera_to_a_place_names_that_place_as_the_camera_is_there()
+        /// <summary>Round 162: the place of a notice reaches the map's keys, and is said as the list closes. A notice that gives none has the ground said where the camera goes.</summary>
+        [Theory]
+        [InlineData("castle_S5", "Sestadaim Castle. Steppe, north, about 3 hours away.")]
+        [InlineData(null, "Steppe, north, about 3 hours away.")]
+        public void A_notice_that_turns_the_camera_to_a_place_says_where_it_goes(string? placeId, string said)
         {
             _travel.Destinations.Add(new MapDestination("castle_S5", "Sestadaim Castle", 0f, 30f, MapDestinationCategories.Castles));
             _camera.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
-            _onTheMap.Then = () => _camera.Camera = new MapCameraPoint(0f, 32f, isLockedToParty: false, MapCameraFlight.There);
+            _onTheMap.Then = () => _camera.Camera = new MapCameraPoint(0f, 32f, isLockedToParty: false, isSent: true);
             OpenTheNotices();
-            _onTheMap.Add("SettlementOwnerChangedMapNotification", "New owner", "Sestadaim Castle is yours.").PlaceId = "castle_S5";
+            _onTheMap.Add("SettlementOwnerChangedMapNotification", "New owner", "Sestadaim Castle is yours.").PlaceId = placeId;
             Tap(Key.Home);
             Tap(Key.Down);
 
             Tap(Key.Space);
-            Wait(0.1f);
+            NextFrame();
 
             Assert.Equal(new[] { "New owner" }, _onTheMap.Opened);
-            Assert.Equal("Sestadaim Castle. Steppe, north, about 3 hours away.", Spoken.Last());
+            Assert.Equal(new[] { "Notices closed.", said }, Spoken.Skip(Spoken.Count - 2));
+            Assert.False(_speech.Spoken.Last().Interrupt);
+            Wait(2f);
+            Assert.Equal(said, Spoken.Last());
+            Assert.Single(Spoken, said);
         }
 
         private sealed class ASheet

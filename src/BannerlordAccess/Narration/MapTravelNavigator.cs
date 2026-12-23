@@ -53,13 +53,20 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool IsChoiceInFocus { get; private set; }
 
+        /// <summary>
+        /// How many keys of the player's have been answered here: those that choose, and the one that
+        /// travels. The map lookup looks at it (round 162): a line of its own that was due before such
+        /// an answer is not said into it.
+        /// </summary>
+        public int Answers { get; private set; }
+
         /// <summary>The camera was panned, or brought back to the party: the ground under it is what the player looks at now.</summary>
         public void LookAtTheGround() => IsChoiceInFocus = false;
 
         /// <summary>
         /// The game has turned its camera to a place, as its click on a notice does: the place is
-        /// chosen as if a bracket had named it (round 162, the owner's word). Nothing is said here,
-        /// the camera's own line names it. Null where the brackets do not list the place.
+        /// chosen as if a bracket had named it (round 162, the owner's word). Nothing is said here:
+        /// the line about where the camera goes names it. Null where the brackets do not list the place.
         /// </summary>
         internal MapChoice? TurnTo(string placeId)
         {
@@ -84,6 +91,7 @@ namespace BannerlordAccess.Narration
 
         public void AnnounceCurrent()
         {
+            Answers++;
             if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
             {
                 return;
@@ -171,6 +179,7 @@ namespace BannerlordAccess.Narration
 
         public void TravelToSelected()
         {
+            Answers++;
             if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations)
                 || SaysThatTheChosenIsOutOfSight(destinations))
             {
@@ -367,6 +376,7 @@ namespace BannerlordAccess.Narration
 
         private void Cycle(int step)
         {
+            Answers++;
             if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
             {
                 return;
@@ -427,6 +437,7 @@ namespace BannerlordAccess.Narration
 
         private void CycleCategory(int step)
         {
+            Answers++;
             MapPartyState? partyState = ReadPartySafely();
             if (partyState == null)
             {

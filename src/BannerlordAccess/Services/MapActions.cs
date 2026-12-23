@@ -55,6 +55,14 @@ namespace BannerlordAccess.Services
             "ClickUnderTheCamera", "Click under the camera",
             "The map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.", Shift(Key.G));
 
+        /// <summary>
+        /// The game's own pan (round 162, the owner's word): nothing is said while one of these keys is
+        /// held, and the point under the camera as the last one is let go.
+        /// </summary>
+        internal static readonly KeyAction MoveTheCamera = Here.Game(
+            "MoveTheCamera", "Move the camera", "The game's keys to move the camera. When you let go, the mod says what is under it.", KeyReads.Held,
+            OfTheGame(GameKeyId.MapMoveUp), OfTheGame(GameKeyId.MapMoveLeft), OfTheGame(GameKeyId.MapMoveDown), OfTheGame(GameKeyId.MapMoveRight));
+
         internal static readonly KeyAction BackToParty = Here.Mod(
             "BackToParty", "Camera to your party", "Moves the camera back to your party.", Key.Home);
 

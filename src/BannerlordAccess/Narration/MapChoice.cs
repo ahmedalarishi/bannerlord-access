@@ -9,8 +9,8 @@ namespace BannerlordAccess.Narration
     /// next.
     ///
     /// Of the row only the name is ever said again. Where the party is gone, the player knows it by
-    /// that name, and one that is no more has none to ask for. And it stands before the ground at
-    /// the end of the camera's way to a notice's place, which took a second at most (round 162).
+    /// that name, and one that is no more has none to ask for. And it stands before the ground where
+    /// the game turns its camera to a notice's place, in the moment that chose the place (round 162).
     /// Whatever else is said of the choice is read anew.
     /// </summary>
     internal sealed class MapChoice
