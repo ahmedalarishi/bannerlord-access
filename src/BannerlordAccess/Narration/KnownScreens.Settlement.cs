@@ -96,7 +96,7 @@ namespace BannerlordAccess.Narration
         /// number's breakdown (round 164).
         /// </summary>
         internal static Func<object, Services.LogService, string?> PanelInspect(IGameTooltips tooltips) =>
-            ScreenRows.ReadDetailsOr((item, log) => PortraitTooltip(PartyPopup.PortraitOf(item), tooltips, log));
+            ScreenRows.ReadDetailsOr((item, log) => PortraitTooltip(PortraitPopup.PortraitOf(item), tooltips, log));
 
         /// <summary>
         /// What the mouse shows over a portrait, asked with the switches the game hands over there
@@ -304,7 +304,7 @@ namespace BannerlordAccess.Narration
 
             // Space on a party opens the game's own popup in the panel's place, and on a person
             // takes the first action of theirs.
-            var popup = new PartyPopup(viewModel, log);
+            var popup = new PortraitPopup(viewModel, log);
 
             List<PanelRow> BuildRows()
             {

@@ -29,7 +29,7 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's panel that this one reads while it is open.</summary>
         private object? _panel;
 
-        private PartyPopup? _popup;
+        private PortraitPopup? _popup;
 
         /// <summary>What a row chose, for the moment after the panel has closed; false where the game did not do it.</summary>
         private Func<bool>? _later;
@@ -69,7 +69,7 @@ namespace BannerlordAccess.Narration
         protected override void OnOpening()
         {
             _panel = _army.Shown();
-            _popup = new PartyPopup(_panel!, _log, later: CloseAndThen);
+            _popup = new PortraitPopup(_panel!, _log, later: CloseAndThen);
         }
 
         /// <summary>The army ended, or the player's party left it: the game's panel is gone, and this one goes with it.</summary>
@@ -102,11 +102,11 @@ namespace BannerlordAccess.Narration
         private ListSource List()
         {
             object panel = _panel!;
-            PartyPopup popup = _popup!;
+            PortraitPopup popup = _popup!;
             return popup.InThePlaceOf(() => Rows(panel, popup));
         }
 
-        private List<PanelRow> Rows(object panel, PartyPopup popup)
+        private List<PanelRow> Rows(object panel, PortraitPopup popup)
         {
             bool Is(string property) => ReflectionAccess.ReadProperty<bool>(panel, property, _log);
 

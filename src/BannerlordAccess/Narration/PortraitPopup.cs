@@ -6,9 +6,9 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// A party's popup, which stands in the place of the panel it was opened from (round 118, the
-    /// owner's design: Q45, Q54 and Q55). The game's panels with portraits of parties share it, as
-    /// they share their base class (GameMenuOverlay, read from the game's code, v1.5.7).
+    /// The popup of a portrait, which stands in the place of the panel it was opened from (round 118,
+    /// the owner's design: Q45, Q54 and Q55). The game's panels with portraits share it, as they share
+    /// their base class (GameMenuOverlay, read from the game's code, v1.5.7).
     ///
     /// Space on a party opens the game's own popup, reads its name and its lines, and stands on its
     /// first action. Left, its Close row, one of its actions, or the focus leaving the panel closes
@@ -19,7 +19,7 @@ namespace BannerlordAccess.Narration
     /// A panel that is a screen of the mod's own has to be gone before an action can open something
     /// of the game's (round 160). It passes what runs the action once it has closed.
     /// </summary>
-    internal sealed class PartyPopup
+    internal sealed class PortraitPopup
     {
         /// <summary>
         /// The one action that opens nothing, as the game tells its actions apart
@@ -40,7 +40,7 @@ namespace BannerlordAccess.Narration
         /// Keeps what opens something until the panel has closed, and runs it then; what it runs
         /// says whether the game did it. Left out, all runs at once.
         /// </param>
-        internal PartyPopup(object panel, LogService log, Action<Func<bool>>? later = null)
+        internal PortraitPopup(object panel, LogService log, Action<Func<bool>>? later = null)
         {
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
             _log = log ?? throw new ArgumentNullException(nameof(log));

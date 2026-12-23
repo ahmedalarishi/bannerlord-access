@@ -98,7 +98,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 - A list of the mod's own that Slash goes on to behind a screen's panels: `Narration/FurtherList.cs`, declared with `ScreenDescriptor.FurtherList`. While it has nothing in it, neither the key nor a hint knows of it. [158]
 - What Slash opens on the map, and from a menu behind its panel: `WhatSlashOpens` in `ModRoot.cs`, for both. In an army it is the short list, `Narration/NoticesOrArmyScreen.cs`; its words, and what a hint calls it, are `Services/NoticesOrArmyWords.cs`. [160]
 - The army's panel on the map is silent, or says something wrong: `Narration/ArmyPanelScreen.cs`, a screen of the mod's own over the game's view model. `Abstractions/Adapters/ArmyPanelAdapter.cs` finds that one on the map's screen, behind `Abstractions/IArmyPanel.cs`. Its words are `Services/ArmyPanelWords.cs`. How a number and a party read is shared with the panels beside a menu, in `Narration/KnownScreens.Settlement.cs`. [160]
-- A party's popup, on the settlement's panel and on the army's: `Narration/PartyPopup.cs`. It opens and closes the game's popup, which holds the time, and runs its actions. A panel that has to close before something opens hands over `later`; the page of Ctrl plus Period waits for it too. How it takes the panel's place is `Narration/ListInAListsPlace.cs`. [160, 163]
+- A party's popup, on the settlement's panel and on the army's: `Narration/PortraitPopup.cs`. It opens and closes the game's popup, which holds the time, and runs its actions. A panel that has to close before something opens hands over `later`; the page of Ctrl plus Period waits for it too. How it takes the panel's place is `Narration/ListInAListsPlace.cs`. [160, 163]
 
 ### Lists and rows
 
