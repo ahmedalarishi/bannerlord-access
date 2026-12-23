@@ -56,14 +56,15 @@ namespace BannerlordAccess.Tests.Repository
             foreach (Match found in Catch.Matches(bare))
             {
                 int begin = found.Index + found.Length;
-                int length = LengthOfTheBlock(bare, begin);
-                string block = bare.Substring(begin, length);
+                string block = bare.Substring(begin, LengthOfWhatOpens(bare, begin, '{', '}'));
 
-                // The exception may stand in the line's own text: $"...: {exception.Message}".
+                // In the line itself, and not beside it. It may stand in the line's own text: $"...: {exception.Message}".
                 string name = found.Groups["name"].Value;
-                bool written = name.Length > 0
-                    && LineWritten.IsMatch(block)
-                    && Regex.IsMatch(withTexts.Substring(begin, length), @"\b" + name + @"\b");
+                bool written = name.Length > 0 && LineWritten.Matches(block).Cast<Match>().Any(line =>
+                {
+                    int open = begin + line.Index + line.Length - 1;
+                    return Regex.IsMatch(withTexts.Substring(open, LengthOfWhatOpens(bare, open, '(', ')')), @"\b" + name + @"\b");
+                });
                 if (!written && !Thrown.IsMatch(block))
                 {
                     quiet.Add(bare.Substring(0, found.Index).Count(letter => letter == '\n') + 1);
@@ -76,16 +77,17 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>As many blanks, on as many lines: everything behind it keeps its place.</summary>
         private static string Blank(string piece) => Regex.Replace(piece, @"[^\n]", " ");
 
-        private static int LengthOfTheBlock(string bare, int begin)
+        /// <summary>From the brace or the parenthesis at a place up to the one that closes it.</summary>
+        private static int LengthOfWhatOpens(string bare, int begin, char opens, char closes)
         {
             int depth = 0;
             for (int at = begin; at < bare.Length; at++)
             {
-                if (bare[at] == '{')
+                if (bare[at] == opens)
                 {
                     depth++;
                 }
-                else if (bare[at] == '}' && --depth == 0)
+                else if (bare[at] == closes && --depth == 0)
                 {
                     return at + 1 - begin;
                 }
@@ -118,6 +120,9 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("try { A(); } catch (Exception) { return null; }")]
         [InlineData("try { A(); } catch (Exception exception) { failure = exception.Message; }")]
         [InlineData("try { A(); } catch (Exception exception) { _log.Error(\"It failed.\"); }")]
+        [InlineData("try { A(); } catch (Exception) { _log.Error(\"It failed.\"); }")]
+        [InlineData("try { A(); } catch (Exception exception) { failure = exception.Message; _log.Error(\"It failed.\"); }")]
+        [InlineData("try { A(); } catch (Exception exception) { _log.Error(\"It failed.\"); Again(exception); }")]
         [InlineData("try { A(); } catch (Exception exception) { // _log.Error(\"It failed.\", exception);\n }")]
         [InlineData("try { A(); } catch (Exception exception) { // The exception says no more.\n _log.Error(\"It failed.\"); }")]
         [InlineData("try { A(); } catch (Exception exception) when (exception is IOException) { Say(\"_log.Error(exception)\"); }")]
@@ -130,7 +135,7 @@ namespace BannerlordAccess.Tests.Repository
         [Theory]
         [InlineData("try { A(); } catch (Exception exception) { _log.Error(\"It failed.\", exception); }")]
         [InlineData("try { A(); } catch (Exception exception) { _log?.WarnOnce($\"It failed: {exception.Message}\"); return null; }")]
-        [InlineData("try { A(); } catch (System.IO.IOException busy) when (Again(busy)) { if (B()) { C(); } PatchContext.Log.ErrorOnce(\"}\", busy); }")]
+        [InlineData("try { A(); } catch (System.IO.IOException busy) when (Again(busy)) { if (B()) { C(); } PatchContext.Log.ErrorOnce(\"})\", busy); }")]
         [InlineData("try { A(); } catch (Exception exception) { // Every frame's.\n _once.Error(@\"a folder\\\", exception); }")]
         [InlineData("try { A(); } catch { End(false); throw; }")]
         [InlineData("try { A(); } catch (Exception exception) { throw new InvalidOperationException(\"It failed.\", exception); }")]
