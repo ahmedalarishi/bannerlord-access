@@ -680,9 +680,9 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, direction > 0 ? "SelectNextCategory" : "SelectPreviousCategory", log);
                         return null;
-                    }));
-                rows.Add(new PanelRow(
-                    text: () => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText"))));
+                    },
+                    refusal: () => ListNavigator.ArrowsChangeIt));
+                rows.Add(InfoRow(() => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText"))));
 
                 switch (ActiveKingdomTab(viewModel, log))
                 {

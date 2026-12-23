@@ -235,6 +235,24 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 162: Enter is the row's on this screen, as Space is. The first two rows have
+        /// nothing to press, and they read themselves again as if they had been pressed.
+        /// </summary>
+        [Fact]
+        public void OnTheTabRowAndTheLeader_EnterAndSpaceSayThatNothingIsPressed()
+        {
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+
+            Assert.StartsWith("Clans tab, 1 of 5", Assert.Single(play.Said(play.Keys.MoveNext)));
+            Assert.Equal(new[] { "Left and Right change it." }, play.SaidAtEnter());
+            Assert.Equal(new[] { "Left and Right change it." }, play.Said(play.Keys.ActivateCurrentItem));
+
+            Assert.StartsWith("Leader: Derthert, 2 of ", Assert.Single(play.Said(play.Keys.MoveNext)));
+            Assert.Equal(new[] { "No action here." }, play.SaidAtEnter());
+            Assert.Equal(new[] { "No action here." }, play.Said(play.Keys.ActivateCurrentItem));
+        }
+
+        /// <summary>
         /// Round 147: the game's own Q and E turn the tabs too, and nothing was said then.
         /// Whatever turned the tab, it is said once, when the game has finished the switch, and
         /// the cursor stands on the tab row, as in the smithy.

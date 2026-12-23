@@ -2087,7 +2087,8 @@ What each category holds:
     "Consider making peace (Low support), Propose, costs 150 influence".
 
 Space or Enter acts on the focused row. A line of a panel has nothing to press, and
-the key says "No action here." there. Escape closes the kingdom screen.
+the key says "No action here." there. On the category row and on a selector it says
+"Left and Right change it." Escape closes the kingdom screen.
 
 ### Kingdom decisions and elections
 
