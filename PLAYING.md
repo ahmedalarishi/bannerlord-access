@@ -2273,9 +2273,9 @@ works like pages:
   begins with the title that the screen writes over it: "Info: Culture: Empire", "Clan:
   Vetranis", "Friends: Adram". A hero has their traits, skills, clan, family, companions,
   friends, enemies and history; a clan its leader, the kingdom it is part of, its members,
-  settlements and wars; a kingdom its clans, wars, alliances, trade agreements and fiefs;
-  a settlement its owner, its numbers, its notable characters and its villages. A village
-  names the town or castle it belongs to: "Bound settlement: Poros".
+  settlements, wars and blood feuds; a kingdom its clans, wars, alliances, trade agreements
+  and fiefs; a settlement its owner, its numbers, its notable characters and its villages.
+  A village names the town or castle it belongs to: "Bound settlement: Poros".
 - Anything that is a person, clan, kingdom, or settlement opens with Enter or Right:
   the encyclopedia is fully connected, so you can walk from a hero to their clan to
   its fiefs and onward.

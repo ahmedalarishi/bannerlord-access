@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -47,6 +48,11 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             public string NameText { get; }
+
+            [OnlyInTheFake]
+            public int Opened { get; private set; }
+
+            public void ExecuteLink() => Opened++;
         }
 
         [StandsFor(Items + "EncyclopediaSettlementVM")]
@@ -198,6 +204,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public string EnemiesText => "Wars";
 
+            public string? BloodFeudsText { get; set; } = "Blood Feuds";
+
             public List<FakePair> ClanInfo { get; } = new List<FakePair> { new FakePair("Clan Tier:", "4") };
 
             public FakeHeroVM Leader { get; } = new FakeHeroVM("Polmarc");
@@ -209,6 +217,8 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeSettlement> Settlements { get; } = new List<FakeSettlement> { new FakeSettlement("Poros") };
 
             public List<FakeFaction> Enemies { get; } = new List<FakeFaction> { new FakeFaction("Aserai"), new FakeFaction("Khuzait") };
+
+            public List<FakeFaction> BloodFeuds { get; } = new List<FakeFaction>();
 
             public List<FakeEvent> History { get; } = new List<FakeEvent> { new FakeEvent() };
 
@@ -377,6 +387,34 @@ namespace BannerlordAccess.Tests.Narration
                     "History: Spring 5, 1084: The war began.",
                 },
                 Rows(Registered("EncyclopediaClanPageVM", new FakeClanPage())));
+        }
+
+        /// <summary>
+        /// Round 164. Under the wars the page has a part "Blood Feuds": on the page of the player's
+        /// clan the clans that have one with it, on another clan's page the player's. With none the
+        /// part is not drawn (EncyclopediaClanPageVM.Refresh, EncyclopediaClanPage.xml and
+        /// EncyclopediaDividerButtonWidget, read from the game's code, v1.5.7). A feud opens the
+        /// clan's page, and the section keys stop at the first one.
+        /// </summary>
+        [Fact]
+        public void AClansPage_HasItsBloodFeudsUnderTheWars_AndEachOpensTheClan()
+        {
+            var page = new FakeClanPage();
+            page.BloodFeuds.Add(new FakeFaction("dey Molarn"));
+            page.BloodFeuds.Add(new FakeFaction("fen Gruffendoc"));
+            ListSource source = Registered("EncyclopediaClanPageVM", page);
+
+            Assert.Equal(
+                new[] { "Wars: Aserai", "Khuzait", "Blood Feuds: dey Molarn", "fen Gruffendoc", "History: Spring 5, 1084: The war began." },
+                Rows(source).Skip(6));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(8));
+            Assert.Equal(RowMarks.None, source.MarksAt!(9));
+
+            new ListNavigator(source).Activate(9);
+            Assert.Equal(new[] { 0, 1 }, page.BloodFeuds.Select(feud => feud.Opened));
+
+            page.BloodFeudsText = null;
+            Assert.Equal("Blood feuds: dey Molarn", source.TextAt(8));
         }
 
         /// <summary>A kingdom's settlements are "Fiefs" on the screen, and its enemies "Wars".</summary>

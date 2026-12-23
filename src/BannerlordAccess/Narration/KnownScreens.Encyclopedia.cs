@@ -393,6 +393,8 @@ namespace BannerlordAccess.Narration
             ("Members", "MembersText", "Members", "link", false),
             ("Fiefs", "SettlementsText", "Settlements", "link", false),
             ("At war with", "EnemiesText", "Enemies", "link", false),
+            // With the player's clan, or, on the page of that one, with every clan that has one.
+            ("Blood feuds", "BloodFeudsText", "BloodFeuds", "link", false),
             ("History", null, "History", "history", false),
         };
 
