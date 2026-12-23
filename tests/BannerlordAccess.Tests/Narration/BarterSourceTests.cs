@@ -171,6 +171,42 @@ namespace BannerlordAccess.Tests.Narration
 
             public void ExecuteAutoBalance() => AutoBalance!();
 
+            /// <summary>The buttons over the groups that were pressed, in order, by the list of each.</summary>
+            [OnlyInTheFake]
+            public List<List<FakeBarterItem>> WholeGroups { get; } = new List<List<FakeBarterItem>>();
+
+            public void ExecuteTransferAllLeftItem() => TransferAll(LeftItemList);
+
+            public void ExecuteTransferAllRightItem() => TransferAll(RightItemList);
+
+            public void ExecuteTransferAllLeftPrisoner() => TransferAll(LeftPrisonerList);
+
+            public void ExecuteTransferAllRightPrisoner() => TransferAll(RightPrisonerList);
+
+            public void ExecuteTransferAllLeftFief() => TransferAll(LeftFiefList);
+
+            public void ExecuteTransferAllRightFief() => TransferAll(RightFiefList);
+
+            public void ExecuteTransferAllLeftOther() => TransferAll(LeftOtherList);
+
+            public void ExecuteTransferAllRightOther() => TransferAll(RightOtherList);
+
+            /// <summary>As the game's (v1.5.7): whatever is not on the table yet goes there, and then each stack of the group is offered whole.</summary>
+            [OnlyInTheFake]
+            private void TransferAll(List<FakeBarterItem> group)
+            {
+                WholeGroups.Add(group);
+                foreach (FakeBarterItem thing in group.Where(thing => !thing.IsOffered).ToList())
+                {
+                    thing.ExecuteAction();
+                }
+
+                foreach (FakeBarterItem thing in group)
+                {
+                    thing.CurrentOfferedAmount = thing.TotalItemCount;
+                }
+            }
+
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
             public List<FakeBarterItem> RightGoldList { get; } = new List<FakeBarterItem>();
@@ -568,6 +604,116 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Offered Sumpter Horse, 12 Grain. Took back 1000 Denars. They would not accept.", Space(source, 1));
         }
 
+        /// <summary>
+        /// Round 165, the owner's answer to Q121. A button stands over each group, and puts all of it
+        /// on the table: whatever is not there yet, and the whole of each stack, also of one that lay
+        /// there in part (BarterToggleTuple.xml and BarterVM.ExecuteTransferAll, read from the game's
+        /// files, v1.5.7). Ctrl plus Space presses it from the group's heading and from any row of it.
+        /// </summary>
+        [Theory]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        public void CtrlAndSpaceOffersTheWholeGroup_FromAnyRowOfIt(int row)
+        {
+            FakeBarter barter = GrainAndHorses();
+            barter.TheyWant = offers => offers.Count == 2;
+            var play = new ScreenInPlay(Screen(), barter, Log);
+            GoTo(play, row);
+
+            Assert.Equal(new[] { "Offered 3 Sumpter Horse, 12 Grain. They would accept." }, play.SaidAt(Key.Space, Key.LeftControl));
+            Assert.Equal(new[] { 3, 12 }, barter.RightOfferList.Select(thing => thing.CurrentOfferedAmount));
+            Assert.Same(barter.RightItemList, Assert.Single(barter.WholeGroups));
+
+            Assert.Equal(new[] { "Nothing moved. They would accept." }, play.SaidAt(Key.Space, Key.LeftControl));
+        }
+
+        /// <summary>Only what the press added is named: the rest of a stack, and nothing of what lay there whole.</summary>
+        [Fact]
+        public void TheWholeGroup_NamesWhatWasNotOnTheTableYet()
+        {
+            FakeBarter barter = GrainAndHorses();
+            Offer(barter.RightItemList[0], 3);
+            Offer(barter.RightItemList[1], 4);
+            var play = new ScreenInPlay(Screen(), barter, Log);
+            GoTo(play, 5);
+
+            Assert.Equal(new[] { "Offered 8 Grain." }, play.SaidAt(Key.Space, Key.LeftControl));
+        }
+
+        /// <summary>Four groups have the button, on either side. Each presses its own.</summary>
+        [Fact]
+        public void EachGroupHasItsOwnButton()
+        {
+            var barter = new FakeBarter();
+            List<FakeBarterItem>[] groups =
+            {
+                barter.LeftItemList, barter.LeftPrisonerList, barter.LeftFiefList, barter.LeftOtherList,
+                barter.RightItemList, barter.RightPrisonerList, barter.RightFiefList, barter.RightOtherList,
+            };
+            foreach (List<FakeBarterItem> group in groups)
+            {
+                group.Add(new FakeBarterItem("Thing"));
+            }
+
+            ListSource source = Table(barter);
+            for (int group = 0; group < groups.Length; group++)
+            {
+                source.AlternateAt!(2 + (2 * group));
+                source.AlternateAt!(3 + (2 * group));
+                Assert.Equal(new[] { groups[group], groups[group] }, barter.WholeGroups);
+                barter.WholeGroups.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Gold has no such button. The one over the promises between realms calls something that the
+        /// game does not have, so it does nothing (BarterScreen.xml against BarterVM, v1.5.7). And
+        /// what lies on the table has none.
+        /// </summary>
+        [Fact]
+        public void WhatHasNoButtonForAWholeGroup_SaysSo()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightDiplomaticList.Add(new FakeBarterItem("Peace"));
+            Offer(barter.RightItemList[0], 1);
+            var play = new ScreenInPlay(Screen(), barter, Log);
+
+            int[] without = { 0, 1, 2, 3, 6, 7, 8, 9 };
+            for (int row = 0; row < 10; row++)
+            {
+                play.SaidAt(Key.Down);
+                if (without.Contains(row))
+                {
+                    Assert.Equal(new[] { "No second action here." }, play.SaidAt(Key.Space, Key.LeftControl));
+                }
+            }
+
+            Assert.Empty(barter.WholeGroups);
+        }
+
+        /// <summary>U is a second action on other screens. Here it stays the game's, which has a key on it in a scene, and a slip of the finger gives nothing away.</summary>
+        [Fact]
+        public void TheLetterForASecondAction_OffersNothing()
+        {
+            FakeBarter barter = GrainAndHorses();
+            var play = new ScreenInPlay(Screen(), barter, Log);
+            GoTo(play, 5);
+
+            Assert.Empty(play.SaidAt(Key.U));
+            Assert.Empty(barter.WholeGroups);
+        }
+
+        /// <summary>The player has three horses and twelve grain to offer, rows 5 and 6 under their heading.</summary>
+        private static FakeBarter GrainAndHorses()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightItemList.Clear();
+            barter.RightItemList.Add(Item("Sumpter Horse", count: 3, offer: barter.RightOfferList));
+            barter.RightItemList.Add(Item("Grain", count: 12, offer: barter.RightOfferList));
+            return barter;
+        }
+
         /// <summary>The game puts so many of a thing on the table.</summary>
         private static void Offer(FakeBarterItem thing, int amount)
         {
@@ -736,7 +882,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             Assert.Equal(
                 "Up and down browse both sides' offerings and the current offer. "
-                    + "Space moves the focused thing in or out of the offer. "
+                    + "Space moves the focused thing in or out of the offer, and with Ctrl it offers the whole group. "
                     + "Left and Right choose how many first, "
                     + "Shift steps by hundreds and Ctrl by thousands. "
                     + "Enter on gold lets you type the amount, and on any other row it proposes the deal. "

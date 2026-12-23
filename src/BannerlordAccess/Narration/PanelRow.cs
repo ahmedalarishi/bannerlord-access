@@ -58,9 +58,10 @@ namespace BannerlordAccess.Narration
         /// A heading over the rows that follow: read with "heading", a stop for the heading key
         /// (round 95). In a list whose rows have identities, it gives its own (round 130).
         /// </summary>
+        /// <param name="alternate">What Ctrl plus Space does with the whole group under it, as in a barter (round 165).</param>
         internal static PanelRow Heading(
-            Func<string> text, Func<string?>? refusal = null, object? identity = null, Func<object?>? item = null) =>
-            new PanelRow(text, refusal: refusal, item: item, marks: RowMarks.Heading, identity: identity);
+            Func<string> text, Func<string?>? refusal = null, object? identity = null, Func<object?>? item = null, Func<string?>? alternate = null) =>
+            new PanelRow(text, refusal: refusal, item: item, alternate: alternate, marks: RowMarks.Heading, identity: identity);
 
         public Func<string> Text { get; }
 

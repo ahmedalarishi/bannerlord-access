@@ -11,6 +11,7 @@ namespace BannerlordAccess.Narration
     /// into one list by owner and category, the current offer tables last. Space
     /// moves the focused thing in or out of the offer (the game's own transfer),
     /// and says what was done (round 147), and that they would accept it so (round 164);
+    /// with Ctrl it offers the thing's whole group (round 165, the owner's choice);
     /// Left/Right set how many of a stack or how much gold BEFORE offering (the
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
@@ -26,15 +27,20 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed class BarterList : ScreenRows
     {
-        /// <summary>The pools of offerable things, each with its spoken category and the game's list on either side.</summary>
-        private static readonly (string Category, string LeftList, string RightList)[] Pools =
+        /// <summary>
+        /// The pools of offerable things, each with its spoken category, the game's list on either
+        /// side, and what the button over that list calls to offer the whole group. Gold has no such
+        /// button. The one over the promises between realms calls something that the game does not
+        /// have, so it does nothing (BarterScreen.xml against BarterVM, v1.5.7).
+        /// </summary>
+        private static readonly (string Category, string LeftList, string RightList, string? AllLeft, string? AllRight)[] Pools =
         {
-            ("gold", "LeftGoldList", "RightGoldList"),
-            ("items", "LeftItemList", "RightItemList"),
-            ("prisoners", "LeftPrisonerList", "RightPrisonerList"),
-            ("fiefs", "LeftFiefList", "RightFiefList"),
-            ("other", "LeftOtherList", "RightOtherList"),
-            ("diplomacy", "LeftDiplomaticList", "RightDiplomaticList"),
+            ("gold", "LeftGoldList", "RightGoldList", null, null),
+            ("items", "LeftItemList", "RightItemList", "ExecuteTransferAllLeftItem", "ExecuteTransferAllRightItem"),
+            ("prisoners", "LeftPrisonerList", "RightPrisonerList", "ExecuteTransferAllLeftPrisoner", "ExecuteTransferAllRightPrisoner"),
+            ("fiefs", "LeftFiefList", "RightFiefList", "ExecuteTransferAllLeftFief", "ExecuteTransferAllRightFief"),
+            ("other", "LeftOtherList", "RightOtherList", "ExecuteTransferAllLeftOther", "ExecuteTransferAllRightOther"),
+            ("diplomacy", "LeftDiplomaticList", "RightDiplomaticList", null, null),
         };
 
         /// <summary>The game's word for the kind of a thing that is an item (ItemBarterable.StringID, read from the game's code, v1.5.7).</summary>
@@ -62,14 +68,14 @@ namespace BannerlordAccess.Narration
             var rows = new List<PanelRow> { AppealRow(), AutoOfferRow() };
             string leftName = Text(_viewModel, "LeftNameLbl");
             string rightName = Text(_viewModel, "RightNameLbl");
-            foreach ((string category, string leftList, _) in Pools)
+            foreach ((string category, string leftList, _, string? allLeft, _) in Pools)
             {
-                AddPool(rows, $"{leftName}, {category}", leftList);
+                AddPool(rows, $"{leftName}, {category}", leftList, allLeft);
             }
 
-            foreach ((string category, _, string rightList) in Pools)
+            foreach ((string category, _, string rightList, _, string? allRight) in Pools)
             {
-                AddPool(rows, $"{rightName}, {category}", rightList);
+                AddPool(rows, $"{rightName}, {category}", rightList, allRight);
             }
 
             AddPool(rows, $"Offered by {leftName}", "LeftOfferList");
@@ -149,25 +155,38 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private PanelRow AutoOfferRow() => new PanelRow(
             () => Text(_viewModel, "AutoBalanceHint.HintText"),
-            activateForResult: AutoOffer,
+            activateForResult: () => PressForMany("ExecuteAutoBalance", _ => TheirAnswer(TheyWouldAccept())),
             identity: "auto offer");
 
         /// <summary>
-        /// Presses it. The game says nothing of what it did, and it can put a fief on the table: so
-        /// each thing is named that lies there now and did not before, or lies there no more.
+        /// The button over a group, from any row of it and from its heading. The game puts all of the
+        /// group on the table that is not there yet, and the whole of each stack, also of one that
+        /// lies there in part (BarterVM.ExecuteTransferAll, read from the game's code, v1.5.7).
         /// </summary>
-        private string AutoOffer()
+        /// <param name="button">What it calls; null for a group without one.</param>
+        private Func<string?>? OfferTheWholeGroup(string? button) =>
+            button == null ? null : () => PressForMany(button, TheirAnswerNow);
+
+        /// <summary>
+        /// Presses a button that can move many things at once. The game says nothing of what it did,
+        /// and it can put a fief on the table: so each thing is named that lies there now and did not
+        /// before, or lies there no more.
+        /// </summary>
+        /// <param name="theirAnswer">What is said behind it of the other side, given whether they would have accepted before.</param>
+        private string PressForMany(string button, Func<bool, string?> theirAnswer)
         {
+            bool acceptedBefore = TheyWouldAccept();
             Dictionary<object, int> before = OnTheTable();
-            Run(_viewModel, "ExecuteAutoBalance");
+            Run(_viewModel, button);
             Dictionary<object, int> after = OnTheTable();
             string? offered = MoveWords.DidWith("Offered", MoreThanIn(before, after));
             string? takenBack = MoveWords.DidWith("Took back", MoreThanIn(after, before));
+            string? answer = theirAnswer(acceptedBefore);
             return Said(
                 offered,
                 takenBack,
                 When(offered == null && takenBack == null, MoveWords.NothingMoved),
-                Sentence(TheirAnswer(TheyWouldAccept())));
+                answer == null ? null : Sentence(answer));
         }
 
         /// <summary>What both sides have on the table, each thing with how many of it.</summary>
@@ -201,7 +220,8 @@ namespace BannerlordAccess.Narration
             return things;
         }
 
-        private void AddPool(List<PanelRow> rows, string label, string listProperty)
+        /// <param name="wholeGroup">What the button over the group calls; left out for one without.</param>
+        private void AddPool(List<PanelRow> rows, string label, string listProperty, string? wholeGroup = null)
         {
             var items = List(_viewModel, listProperty);
             if (items.Count == 0)
@@ -209,19 +229,20 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            rows.Add(PanelRow.Heading(() => label, identity: listProperty));
+            rows.Add(PanelRow.Heading(() => label, identity: listProperty, alternate: OfferTheWholeGroup(wholeGroup)));
             foreach (object item in items)
             {
-                rows.Add(BarterRow(item, listProperty));
+                rows.Add(BarterRow(item, listProperty, wholeGroup));
             }
         }
 
-        private PanelRow BarterRow(object item, string listProperty)
+        private PanelRow BarterRow(object item, string listProperty, string? wholeGroup)
         {
             return new PanelRow(
                 text: () => RowWithTheirAnswer(item),
                 adjust: direction => Adjust(item, direction),
                 activateForResult: () => Transfer(item),
+                alternate: OfferTheWholeGroup(wholeGroup),
                 // Offering some things forbids others (IsCompatible — e.g. opposed
                 // diplomatic promises); the game marks them untransferable.
                 disabled: () => !Is(item, "IsItemTransferrable"),

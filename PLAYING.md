@@ -1500,6 +1500,11 @@ Press Space on anything to move it in or out of the offer. It says what it did: 
 Sumpter Horse.", "Took back 500 Denars."
 As soon as they would accept, you hear it behind that: "Offered Sumpter Horse. They would
 accept." When a press spoils a good offer, you hear "They would not accept."
+Ctrl plus Space offers a whole group at once: all the items of one side, their prisoners,
+their fiefs or their other things, with the whole of each stack. Press it on the group's
+heading or on anything in it: "Offered 3 Sumpter Horse, 12 Grain. They would accept." It
+never takes anything back. Gold and the promises between realms have no such button in the
+game, and you hear "No second action here."
 An item goes by its name with its quality, as in a trade: "Masterwork Spatha". Period
 reads its stats. Ctrl plus Period on a prisoner, a fief or a kingdom opens its page in
 the encyclopedia.

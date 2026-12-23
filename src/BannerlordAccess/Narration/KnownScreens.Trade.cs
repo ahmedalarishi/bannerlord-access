@@ -39,7 +39,7 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "LeftNameLbl" },
                     AttachHint = "Up and down browse both sides' offerings and the current offer. "
-                        + "Space moves the focused thing in or out of the offer. "
+                        + "Space moves the focused thing in or out of the offer, and with Ctrl it offers the whole group. "
                         + "Left and Right choose how many first, "
                         + "Shift steps by hundreds and Ctrl by thousands. "
                         + "Enter on gold lets you type the amount, and on any other row it proposes the deal. "
@@ -55,6 +55,9 @@ namespace BannerlordAccess.Narration
                     ItemEncyclopediaLinkProperty = "ActiveLink",
                     StackPriority = 20,
                     SuppressEnterActivation = true,
+                    // Ctrl plus Space offers a whole group, by the owner's choice (round 165). U stays
+                    // the game's, which asks for it in a scene (its fleet key, round 70).
+                    SuppressBareAlternateAction = true,
                     // Grey until the other side would accept, and without a tooltip
                     // (BarterVM.SendOffer and BarterScreen.xml, read from the game's code, v1.5.7;
                     // round 164).
