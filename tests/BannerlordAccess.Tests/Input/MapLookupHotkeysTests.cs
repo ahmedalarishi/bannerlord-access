@@ -493,11 +493,15 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("poros", Assert.Single(_travel.TravelRequests));
         }
 
-        /// <summary>A second click on the same notice: the camera goes nowhere, and the player hears what they turned to all the same.</summary>
+        /// <summary>
+        /// A second click on the same notice: the camera goes nowhere, and the player hears what they
+        /// turned to all the same. The notice of a new army names no place.
+        /// </summary>
         [Theory]
         [InlineData("poros", PorosAndItsGround)]
         [InlineData("a place of no list", GroundOfPoros)]
-        public void EachClickIsAnswered_AlsoWhereTheCameraIsThereAlready(string placeId, string said)
+        [InlineData(null, GroundOfPoros)]
+        public void EachClickIsAnswered_AlsoWhereTheCameraIsThereAlready(string? placeId, string said)
         {
             MapLookupHotkeys hotkeys = Create();
             _lookup.Camera = SentToPoros;
@@ -564,16 +568,18 @@ namespace BannerlordAccess.Tests.Input
             Assert.StartsWith(GroundInTheSouth + " Nearest settlement", Last);
         }
 
-        /// <summary>The same for a notice's place that stands in no list of the brackets.</summary>
-        [Fact]
-        public void ANoticesPlaceThatHasNoRow_IsReadAsTheGround()
+        /// <summary>The same for a notice's place that stands in no list of the brackets, and for a notice that turns the camera to no place.</summary>
+        [Theory]
+        [InlineData("a place of no list")]
+        [InlineData(null)]
+        public void ANoticesPlaceThatHasNoRow_IsReadAsTheGround(string? placeId)
         {
             MapLookupHotkeys hotkeys = Create();
             StandAt2(hotkeys);
             _navigator.CycleNext();
 
             _lookup.Camera = SentToPoros;
-            hotkeys.TheGameTurnsTheCameraTo("a place of no list");
+            hotkeys.TheGameTurnsTheCameraTo(placeId);
             StandStill(hotkeys);
 
             Assert.Equal(new[] { PorosRow, GroundOfPoros }, _reader.Announced.Select(line => line.Text));
@@ -582,13 +588,16 @@ namespace BannerlordAccess.Tests.Input
         }
 
         /// <summary>
-        /// The camera stays where the game sent it while a list, a story notice or a screen is over the
-        /// map. That is no new way: what was said of it is not said again as the map comes back.
+        /// The camera stays where the game sent it while a list or a story notice is over the map. That
+        /// is no new way: what was said of it is not said again as the map comes back. A screen in the
+        /// map's place is another matter: as the map comes back, the game turns its camera to the party
+        /// (MapScreen.OnActivate, read from the game's code, v1.5.7). One that is sent then was sent
+        /// anew, as by a second "Show on map" for somebody in the same town, and the player hears where.
         /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void AfterAScreen_TheWayThatWasSaid_IsNotSaidAgain(bool leavesTheMap)
+        [InlineData(false, 1)]
+        [InlineData(true, 2)]
+        public void AWayThatWasSaid_IsSaidAgainOnlyWhereTheMapWasGone(bool leavesTheMap, int times)
         {
             MapLookupHotkeys hotkeys = Create();
             _lookup.Camera = new MapCameraPoint(0f, -40f, isLockedToParty: false, isSent: true);
@@ -598,7 +607,7 @@ namespace BannerlordAccess.Tests.Input
             Cover(hotkeys, leavesTheMap);
             StandStill(hotkeys);
 
-            Assert.Single(_reader.Announced);
+            Assert.Equal(Enumerable.Repeat((GroundInTheSouth, AnnouncementPriority.High), times), _reader.Announced);
         }
 
         /// <summary>But a way that began under a screen is read once the map is back, as the one from the clan screen: "Show on map" closes it.</summary>

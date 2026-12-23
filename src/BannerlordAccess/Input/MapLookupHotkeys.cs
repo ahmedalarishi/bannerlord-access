@@ -88,13 +88,14 @@ namespace BannerlordAccess.Input
         /// word). The place is what the brackets have chosen from now on, so Period tells more of it
         /// and G travels there, and the line about where the camera goes begins with its name. That
         /// line comes at once: the way there takes as long as the computer needs for it, and at its end
-        /// the line would cut into what is said by then. Where nothing tells where the camera goes, the
-        /// ground is read as it comes to rest.
+        /// the line would cut into what is said by then. It comes at each click, also where the camera
+        /// is there already. Where nothing tells where the camera goes, the ground is read as it comes
+        /// to rest.
         /// </summary>
-        /// <param name="placeId">The place, by the id of its row in the brackets.</param>
-        public void TheGameTurnsTheCameraTo(string placeId)
+        /// <param name="placeId">The place, by the id of its row in the brackets. Null where the click goes to none, as to the leader of a new army.</param>
+        public void TheGameTurnsTheCameraTo(string? placeId)
         {
-            MapChoice? place = _travel.TurnTo(placeId);
+            MapChoice? place = placeId == null ? null : _travel.TurnTo(placeId);
             if (place == null)
             {
                 _travel.LookAtTheGround();
@@ -114,7 +115,15 @@ namespace BannerlordAccess.Input
             {
                 // Also under a menu or a list over the map: a line that was still due would come as
                 // that closes, into what is said then.
-                _pan.Forget();
+                if (_location.IsOnCampaignMap)
+                {
+                    _pan.Forget();
+                }
+                else
+                {
+                    _pan.TheMapIsGone();
+                }
+
                 ResetZoomHold();
                 return;
             }

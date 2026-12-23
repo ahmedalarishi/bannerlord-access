@@ -70,15 +70,26 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// The camera is not the player's now, or there is none: the next frame begins anew. Where the
-        /// game had sent it stays known. It is there still when a menu or a screen is gone again, and
-        /// was read before.
+        /// The camera is not the player's now: the next frame begins anew. Where the game had sent it
+        /// stays known. It is there still when a menu or a list over the map is gone again, and was read
+        /// before.
         /// </summary>
         public void Forget()
         {
             _last = null;
             _wasHeld = false;
             Settle();
+        }
+
+        /// <summary>
+        /// The map is gone, with a screen in its place. As it comes back the game turns its camera to
+        /// the party (MapScreen.OnActivate, read from the game's code, v1.5.7), so one that is sent
+        /// then was sent anew, be it to the same point.
+        /// </summary>
+        public void TheMapIsGone()
+        {
+            Forget();
+            _goal = null;
         }
 
         /// <summary>A key has answered: the line that was due goes, and for a moment what goes on is the old move and no new one.</summary>

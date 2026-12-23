@@ -133,6 +133,27 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Round 162: each click that turns the camera is told to the map's keys, which say where it
+        /// goes. A new army's notice has no place, and a captured relative's marks its place under a
+        /// menu too, where the camera stays.
+        /// </summary>
+        [Theory]
+        [InlineData("SettlementOwnerChangedMapNotification", "castle_S5", true)]
+        [InlineData("ArmyCreationMapNotification", null, true)]
+        [InlineData("BloodFeudClanMemberCapturedMapNotification", "castle_S5", true)]
+        [InlineData("BloodFeudClanMemberCapturedMapNotification", null, false)]
+        [InlineData("WarMapNotification", null, false)]
+        public void WhichClicksTurnTheCamera(string kind, string? placeId, bool turnsIt)
+        {
+            MapNotice notice = ANotice(kind);
+            notice.PlaceId = placeId;
+            Assert.Equal(turnsIt, MapNoticeKinds.TurnsTheCamera(notice));
+
+            notice.IsUnderAMenu = true;
+            Assert.False(MapNoticeKinds.TurnsTheCamera(notice));
+        }
+
+        /// <summary>
         /// The click of these opens the kingdom screen, which the game opens for a player with a
         /// kingdom only, and says nothing of it. A clan of its own can have a war all the same.
         /// </summary>

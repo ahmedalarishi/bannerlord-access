@@ -32,7 +32,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NavigationHotkeys _keys;
         private readonly OwnScreenHotkeys _ownKeys;
         private readonly MapNoticesScreen _screen;
-        private readonly List<string> _theCameraTurnsTo = new List<string>();
+        private readonly List<string?> _theCameraTurnsTo = new List<string?>();
         private readonly List<string> _theScreenBeginsAt = new List<string>();
         private string? _inTheWay;
 
@@ -276,6 +276,26 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "New owner", "Declaration of War" }, _notices.Opened);
             Assert.Equal(new[] { "castle_S5" }, _theCameraTurnsTo);
+        }
+
+        /// <summary>
+        /// The click on a new army's notice turns the camera too, to its leader's party, which is no
+        /// place. That is handed on as well, without one: the notice stays in the list, and a second
+        /// click on it sends the camera where it is already.
+        /// </summary>
+        [Fact]
+        public void AClickThatTurnsTheCameraToNoPlace_IsHandedOnToo_EachTime()
+        {
+            _notices.Add("ArmyCreationMapNotification", "Army", "An army gathers.");
+            for (int click = 0; click < 2; click++)
+            {
+                Press(Key.Slash);
+                Press(Key.Down);
+                Press(Key.Space);
+            }
+
+            Assert.Equal(new[] { "Army", "Army" }, _notices.Opened);
+            Assert.Equal(new string?[] { null, null }, _theCameraTurnsTo);
         }
 
         /// <summary>Where the camera does not turn, no place is turned to: the click failed, or a menu holds the camera where it is.</summary>

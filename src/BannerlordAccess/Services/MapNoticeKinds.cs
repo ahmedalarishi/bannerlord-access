@@ -126,6 +126,14 @@ namespace BannerlordAccess.Services
         };
 
         /// <summary>
+        /// Whether the game's click on a notice turns the map's camera as the map is now: to its place,
+        /// or for a new army to the leader's party, which is no place. A captured relative's notice
+        /// does so among other things, and its place tells it.
+        /// </summary>
+        internal static bool TurnsTheCamera(MapNotice notice) =>
+            !notice.IsUnderAMenu && (notice.PlaceId != null || Of(notice.Kind).Click == MapNoticeClick.TurnsTheCamera);
+
+        /// <summary>
         /// Which offer of peace this is. As the game takes its notice away, a ruler's offer is
         /// gone, and a vassal's becomes a decision of the realm (PeaceOfferNotificationItemVM,
         /// v1.5.7).
