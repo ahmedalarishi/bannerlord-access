@@ -1,6 +1,6 @@
 # The troop deployment: what a mode for it has to work with
 
-Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. Nothing of it is built, and what is proposed here waits for the owner's word. The siege engines on the campaign map belong to the same work and have a document of their own, `docs/SIEGE-ENGINES.md`.
+Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. What is proposed here waits for the owner's word, and nothing of it is built but its first step: the siege engines on the campaign map, in round 163, which have a document of their own, `docs/SIEGE-ENGINES.md`.
 
 Everything about the game here is read from its code and its screens' files, v1.5.7. "Counted" means counted in its scene files. What reading cannot settle stands at the end.
 
@@ -122,7 +122,7 @@ Space opens the choice in the list's place: "Siege Tower, 1 left", "Ladders". Le
 
 ## The steps
 
-1. The engines on the campaign map, by `docs/SIEGE-ENGINES.md`. Useful by itself. The choice in the list's place, which `src/BannerlordAccess/Narration/PartyPopup.cs` has today, becomes a part of its own first, since three lists need it.
+1. Done in round 163: the engines on the campaign map, by `docs/SIEGE-ENGINES.md`. The choice in the list's place is a part of its own since then, `src/BannerlordAccess/Narration/ListInAListsPlace.cs`, for the lists of the later steps too.
 2. The places for engines in an assault. The list of the deployment moves out of `src/BannerlordAccess/Narration/KnownScreens.Missions.cs` into a file of its own first.
 3. The Place row: hearing where each formation stands. Useful by itself.
 4. Moving a formation, first in the field, and in an assault after that.
@@ -130,7 +130,7 @@ Space opens the choice in the list's place: "Siege Tower, 1 left", "Ladders". Le
 
 ## What the owner is asked
 
-Q109 to Q115 in `docs/OPEN-QUESTIONS.md`. The first four are needed before the first step, the last three before a formation is moved.
+Q113 to Q115 in `docs/OPEN-QUESTIONS.md`, before a formation is moved. The steps before that need no answer.
 
 ## What can be tested without the game
 

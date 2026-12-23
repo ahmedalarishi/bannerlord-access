@@ -32,6 +32,7 @@ The number in brackets is the round whose record has the details.
 - From round 160: on an offer of marriage "Offer accepted." and "Offer declined.", in `src/BannerlordAccess/Narration/MarriageOfferList.cs`; "Heir" before the list of heirs, in `src/BannerlordAccess/Narration/HeirList.cs`; and what is said of the keys of both, in `src/BannerlordAccess/Narration/KnownScreens.Dynasty.cs`. Titles, labels, names and buttons are the game's, in its language. [160]
 - From round 160: the army's panel, its popup's keys and the short list, "Notices or army.", in `src/BannerlordAccess/Services/ArmyPanelWords.cs` and `src/BannerlordAccess/Services/NoticesOrArmyWords.cs`. Labels, names and what the mouse shows are the game's. [160]
 - From round 162: "Right opens its saves." on the save screen, in `src/BannerlordAccess/Narration/KnownScreens.Journal.cs`. [162]
+- From round 163: in the list of a siege's engines its name, its three parts, the places' names, "in reserve", the question before "Cancel" and what is said of the keys, in `src/BannerlordAccess/Services/SiegeEngineWords.cs`; and "No siege engine chosen." in `src/BannerlordAccess/Services/SiegeWords.cs`. "Empty", "Wall", the engines, how they stand and "You are not in command of this siege." are the game's, in its language. [163]
 
 ## What a language asks for besides
 

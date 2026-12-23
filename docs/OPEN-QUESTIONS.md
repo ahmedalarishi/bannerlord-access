@@ -42,16 +42,11 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
-- **Q108.** Enter on the quests screen and on the town management screen closes them, as Escape does, with nothing left to confirm (read from the game's code, v1.5.7). On the kingdom screen and the clan screen it presses the row since round 162. The same on these two? [162]
 
-## The troop deployment mode and the siege engines
+## The troop deployment mode
 
-What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md` and `docs/SIEGE-ENGINES.md`. The first four are needed before the first step, the last three before a formation is moved.
+What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md`. The three are needed before a formation is moved.
 
-- **Q109.** What is built first: the siege engines on the campaign map, the engines at the start of an assault, or moving the troops before a battle? The proposal: the engines on the map. While the player commands a siege the game builds none by itself. [162]
-- **Q110.** Where do the engines on the map stand: in a list of their own behind Slash, with the encounter panel one more Slash away, as a part of that panel, or as a row of the siege's menu? The proposal: the list of their own. [162]
-- **Q111.** Should the mod say once, with "Siege camp ready.", that no siege engine is chosen? The screen shows only circles that pulse. The proposal: yes. [162]
-- **Q112.** "Cancel" throws an unfinished engine away with all the work in it, and the game does not ask. Should the mod ask first? The proposal: yes. [162]
 - **Q113.** How is a formation moved: taken with Space and moved with the arrows, by two rows that Left and Right change, or on a board of squares? The proposal: the arrows. Escape would be kept from the game while a formation is in hand. [162]
 - **Q114.** From where is a formation's place measured: the front border, the player, or the infantry? The screen shows no number. The proposal: the front border. [162]
 - **Q115.** The order "Move to Position" sends the troops before a battle to where the mouse points. Should it begin the moving with the arrows, stay as it is with the new place said, or be kept back? The proposal: it begins the moving. [162]
