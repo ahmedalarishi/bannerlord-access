@@ -74,7 +74,7 @@ namespace BannerlordAccess.Services
             int yours = solvedWithoutAQuest + givenHere.Count(given => given);
             return Join(
                 available == 0 ? null : available == 1 ? QuestMarkerWords.Available : $"{available} quests available",
-                yours == 0 ? null : yours == 1 ? "your quest here" : $"{yours} of your quests here",
+                yours == 0 ? null : yours == 1 ? QuestMarkerWords.Here : $"{yours} of your quests here",
                 pointsAtThePlace || givenHere.Contains(false) ? QuestMarkerWords.PartOfQuest : null);
         }
 

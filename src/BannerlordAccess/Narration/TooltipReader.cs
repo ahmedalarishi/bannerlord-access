@@ -43,6 +43,17 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// What the mouse shows over something with a hint of plain text (HintViewModel), each of
+        /// its lines a sentence (round 164). Null where the hint is empty.
+        /// </summary>
+        /// <param name="path">The way from the owner to the hint's text, such as "ItemHint.HintText".</param>
+        internal static string? ReadHint(object? owner, string path, LogService log)
+        {
+            string text = LabelValue.Tidy(Sentences.OfLines(ReflectionAccess.ReadPropertyAsText(owner, path, log)));
+            return text.Length == 0 ? null : text;
+        }
+
+        /// <summary>
         /// The words of a tooltip's title row alone: what the game calls a picture that has no
         /// words of its own on the screen (round 152, the town management screen's consumption
         /// icon). Null where the tooltip has no title row.
@@ -249,10 +260,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A tooltip cell without its full stop, the game's own in Japanese and Chinese too (round
-        /// 132), and without the dash that stands before a name in a list.
+        /// 132), and without the sign that stands before a name in a list.
         /// </summary>
         private static string Clean(string? cell) =>
-            Sentences.WithoutTheListsDash(SentenceMarks.TrimFullStops((cell ?? string.Empty).Trim(), ' '));
+            Sentences.WithoutTheListsSign(SentenceMarks.TrimFullStops((cell ?? string.Empty).Trim(), ' '));
 
         private static object? InvokeDelegate(object target, string fieldName, LogService log)
         {

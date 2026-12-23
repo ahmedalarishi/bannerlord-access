@@ -71,6 +71,6 @@ namespace BannerlordAccess.Services
 
         /// <summary>The panel prefixes every text with a bullet ("• "); speech drops it.</summary>
         private static string Clean(string? text) =>
-            text == null ? string.Empty : text.Trim().TrimStart('•').Trim();
+            text == null ? string.Empty : Sentences.WithoutTheListsSign(text.Trim());
     }
 }

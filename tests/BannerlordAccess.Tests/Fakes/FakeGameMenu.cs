@@ -75,6 +75,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHint ItemHint { get; } = new FakeHint();
 
+        /// <summary>The markers of the quests at the option's end, one for each of its flags and none with a title.</summary>
+        public List<object> Quests { get; } = new List<object>();
+
         [OnlyInTheFake]
         public int Runs { get; private set; }
 

@@ -102,28 +102,19 @@ namespace BannerlordAccess.Narration
         private static string QuestLines(object portrait, Services.LogService log)
         {
             string lines = string.Empty;
-            if (ReflectionAccess.ReadProperty<object>(portrait, "Quests", log)
-                is System.Collections.IList markers)
+            foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(QuestMarkersOf(portrait, log)))
             {
-                var quests = new List<(int, string?)>();
-                foreach (object? marker in markers)
-                {
-                    if (marker != null)
-                    {
-                        quests.Add((
-                            ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
-                            ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
-                    }
-                }
-
-                foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(quests))
-                {
-                    lines += $", {line}";
-                }
+                lines += $", {line}";
             }
 
             return lines;
         }
+
+        /// <summary>The quest markers that the game draws on something, a portrait or a menu's option (QuestMarkerVM, v1.5.7).</summary>
+        private static List<(int Flag, string? Title)> QuestMarkersOf(object owner, Services.LogService log) =>
+            ReflectionAccess.ReadList(owner, "Quests", log).ConvertAll(marker => (
+                ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
+                ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
 
         /// <summary>
         /// A party's portrait (GameMenuPartyItem.xml, v1.5.7), in the settlement panel, in the

@@ -137,8 +137,7 @@ namespace BannerlordAccess.Narration
         internal static string? Inspect(object item, LogService log)
         {
             // The game's texts here put a reason on a line of its own, after an empty one.
-            string text = Sentences.OfLines(ReflectionAccess.ReadPropertyAsText(item, "Hint.HintText", log));
-            return text.Length == 0 ? null : text;
+            return TooltipReader.ReadHint(item, "Hint.HintText", log);
         }
     }
 }

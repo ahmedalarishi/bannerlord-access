@@ -69,7 +69,7 @@ namespace BannerlordAccess.Narration
         private static string WithItsSign(int relation) => relation > 0 ? $"+{relation}" : $"{relation}";
 
         /// <summary>The game sets each consequence behind a dash.</summary>
-        private string WhatItBrings(object consequence) => Sentences.WithoutTheListsDash(Text(consequence, "Item"));
+        private string WhatItBrings(object consequence) => Sentences.WithoutTheListsSign(Text(consequence, "Item"));
 
         /// <summary>
         /// One of the two buttons. The game takes the window away while the press runs, and says

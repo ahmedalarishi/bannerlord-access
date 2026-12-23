@@ -46,9 +46,11 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>
         /// Round 159: what the game writes in lines, a list with a dash before each entry too, is one
         /// line with a sentence for each. A line that begins with a small letter is one as well: many
-        /// of its clans are written so. A number keeps its sign.
+        /// of its clans are written so. A number keeps its sign. Round 164: a bullet goes as a dash does.
         /// </summary>
         [Theory]
+        [InlineData("Forest Battle. Infantry gain minor bonus. Archers suffer medium penalty.",
+            "Forest Battle\n\n\u2022 Infantry gain minor bonus.\n \u2022 Archers suffer medium penalty.")]
         [InlineData("Hurts your reputation. Starts a blood feud", "- Hurts your reputation\n- Starts a blood feud")]
         [InlineData("Relation Changes: dey Tihr: -20. dey Meroc: -10", "Relation Changes:\ndey Tihr: -20\ndey Meroc: -10")]
         [InlineData("The option is off. Start a new campaign.", "The option is off.\r\n\r\n  Start a new campaign.  ")]

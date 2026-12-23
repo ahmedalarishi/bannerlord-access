@@ -131,6 +131,14 @@ namespace BannerlordAccess.Narration
                         }
                     }
 
+                    if (item != null && descriptor.ItemPictures != null)
+                    {
+                        foreach (string picture in descriptor.ItemPictures(item, log))
+                        {
+                            rest += $", {picture}";
+                        }
+                    }
+
                     return Sentences.GoOn(named, rest);
                 }),
                 isDisabledAt: index => Guard(log, "disabled flag", false, () =>
@@ -171,8 +179,7 @@ namespace BannerlordAccess.Narration
                 disabledReasonAt: descriptor.ItemDisabledDetailProperty == null
                     ? null
                     : index => Guard<string?>(log, "disabled reason", null, () =>
-                        ReflectionAccess.ReadPropertyAsText(
-                            ItemAt(index), descriptor.ItemDisabledDetailProperty, log)),
+                        TooltipReader.ReadHint(ItemAt(index), descriptor.ItemDisabledDetailProperty, log)),
                 activationRefusalAt: _ => WhyNothingIsPressed(descriptor),
                 identities: descriptor.ItemIdentity == null
                     ? null

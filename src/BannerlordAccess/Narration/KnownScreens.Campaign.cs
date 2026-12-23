@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Narration
@@ -363,6 +364,13 @@ namespace BannerlordAccess.Narration
                 ? Services.SiegeWords.CampBeingBuilt(camp.Title, camp.Progress)
                 : null;
 
+        /// <summary>What the mouse shows over a menu's option, whether it can be chosen or not (GameMenuItem.xml, v1.5.7).</summary>
+        private const string MenuOptionHint = "ItemHint.HintText";
+
+        /// <summary>The quests' markers at the end of a menu's option (GameMenuItem.xml, v1.5.7), by their flag alone: there the game gives them no title.</summary>
+        private static IEnumerable<string> QuestsBesideTheOption(object option, Services.LogService log) =>
+            Services.QuestMarkerWords.BesideAnOption(QuestMarkersOf(option, log).Select(marker => marker.Flag));
+
         private static void RegisterCampaign(
             ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices,
             Func<bool>? mapTurnActsAlone, FurtherList? siegeEngines)
@@ -468,10 +476,14 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "Item",
                     ItemIdentity = OptionBehind,
                     ItemEnabledProperty = "IsEnabled",
-                    // The game refreshes ItemHint.HintText with the live tooltip — the
+                    // The game refreshes the option's hint with the live tooltip — the
                     // WHY behind a disabled option ("You are not strong enough to
                     // attack..."), which a blind player cannot hover for.
-                    ItemDisabledDetailProperty = "ItemHint.HintText",
+                    ItemDisabledDetailProperty = MenuOptionHint,
+                    // Round 164: an option that can be chosen has one too, such as which
+                    // troops fare better in the fight that "Send troops" sends them to.
+                    ItemInspect = (option, log) => TooltipReader.ReadHint(option, MenuOptionHint, log),
+                    ItemPictures = QuestsBesideTheOption,
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                     // The game loads its menu under the surface that keeps the input: a

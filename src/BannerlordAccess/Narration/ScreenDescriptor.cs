@@ -137,6 +137,13 @@ namespace BannerlordAccess.Narration
         public (string Property, Func<string, string?> Word)? ItemKindWord { get; set; }
 
         /// <summary>
+        /// The pictures that the screen draws beside an item's words, each in a word or a few that
+        /// go on behind them, read live: the markers of the quests beside a menu's option (round
+        /// 164). An item without a picture adds nothing.
+        /// </summary>
+        public Func<object, LogService, IEnumerable<string>>? ItemPictures { get; set; }
+
+        /// <summary>
         /// A search session's: the companion's flag under which the game's own Escape only clears
         /// the search (round 150). The encyclopedia's Escape clears its shown results, and with
         /// none shown it closes the whole encyclopedia (EncyclopediaData.OnTick, decompile-verified
@@ -973,7 +980,7 @@ namespace BannerlordAccess.Narration
                 || ItemEnabledProperty != null || ItemHiddenProperty != null
                 || ItemDisabledDetailProperty != null || ItemActivateMethod != null
                 || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
-                || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null
+                || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null || ItemPictures != null
                 || ItemSelectedProperty != null || ItemDetailProperties.Count > 0 || ItemDetailList != null || ItemIdentity != null
                 || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null
                 || ItemInspect != null || ItemAlternateAction != null
