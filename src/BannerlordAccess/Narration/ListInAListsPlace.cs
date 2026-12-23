@@ -34,6 +34,9 @@ namespace BannerlordAccess.Narration
             _closeInTheGame = closeInTheGame ?? throw new ArgumentNullException(nameof(closeInTheGame));
         }
 
+        /// <summary>What the list was opened from; null while it is not open.</summary>
+        internal object? Opener => _opener;
+
         /// <summary>The game has opened its side: the list takes the place of the screen's own.</summary>
         /// <param name="opener">What it is open for, as a row of the screen's own list stands for it.</param>
         internal void Open(object opener)
@@ -77,14 +80,18 @@ namespace BannerlordAccess.Narration
         /// <param name="rowsFor">The rows of this one, for what it is open for.</param>
         /// <param name="landingFor">The row of these that the cursor comes to.</param>
         /// <param name="standsFor">What a row of the screen's own list stands for, by which the opener's is found again.</param>
+        /// <param name="headerAdjust">What Left and Right do above the first row while the screen's own list is there. Left out, nothing.</param>
+        /// <param name="whatHappened">What the screen has to say of a press that the player answered since (ListSource.WhatHappened).</param>
         internal ListSource ToSource(
-            Func<List<PanelRow>> ownRows, Func<object, List<PanelRow>> rowsFor, Func<object, int> landingFor, Func<PanelRow, object?> standsFor)
+            Func<List<PanelRow>> ownRows, Func<object, List<PanelRow>> rowsFor, Func<object, int> landingFor, Func<PanelRow, object?> standsFor,
+            Func<int, string?>? headerAdjust = null, Func<string?>? whatHappened = null)
         {
             return PanelRow.ToSource(
                 () => _opener == null ? ownRows() : rowsFor(_opener),
                 previous => FocusAfterRebuild(previous, ownRows, landingFor, standsFor),
-                headerAdjust: direction => _opener == null ? null : CloseOnLeft(direction),
+                headerAdjust: direction => _opener == null ? headerAdjust?.Invoke(direction) : CloseOnLeft(direction),
                 leave: LetGo,
+                whatHappened: whatHappened,
                 hasTurnedIntoAnother: () => _hasJustOpened || _backTo != null);
         }
 
@@ -97,7 +104,7 @@ namespace BannerlordAccess.Narration
             _backTo = null;
             if (opened && _opener != null)
             {
-                _openersPlace = previous;
+                _openersPlace = PlaceOf(_opener, ownRows(), standsFor);
                 return landingFor(_opener);
             }
 
@@ -107,8 +114,11 @@ namespace BannerlordAccess.Narration
             }
 
             List<PanelRow> rows = ownRows();
-            int row = rows.FindIndex(candidate => ReferenceEquals(standsFor(candidate), backTo));
+            int row = PlaceOf(backTo, rows, standsFor);
             return row >= 0 ? row : Math.Min(_openersPlace, rows.Count - 1);
         }
+
+        private static int PlaceOf(object opener, List<PanelRow> rows, Func<PanelRow, object?> standsFor) =>
+            rows.FindIndex(row => ReferenceEquals(standsFor(row), opener));
     }
 }
