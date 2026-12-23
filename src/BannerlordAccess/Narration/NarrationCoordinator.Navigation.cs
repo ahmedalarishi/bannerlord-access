@@ -268,9 +268,39 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            line = ReadAfterTheGamesChoice(context!, line);
+            SayWhereItBegins(context!, line);
+        }
+
+        /// <summary>
+        /// The cursor begins at the row the screen names, where it names one (ScreenDescriptor.RowToBeginAt,
+        /// round 164). A row that is gone, as after a talk that took somebody out of the party, leaves
+        /// the screen at its top.
+        /// </summary>
+        private void BeginAtItsRow(NarrationContext context)
+        {
+            object? row = ReflectionAccess.Guard<object?>(
+                _log, "row to begin at", null, () => context.Descriptor.RowToBeginAt?.Invoke(context.ViewModel, _log));
+            if (row == null)
+            {
+                return;
+            }
+
+            string? line = ReflectionAccess.Guard<string?>(_log, "move to a row by its identity", null, () => context.Navigator?.MoveToRow(row));
+            if (line == null)
+            {
+                _log.Debug($"The screen '{context.Descriptor.ScreenName}' has no row {row} any more: it begins at its top.");
+                return;
+            }
+
+            SayWhereItBegins(context, line);
+        }
+
+        /// <summary>The row or the heading that a screen begins at, said behind its introduction.</summary>
+        private void SayWhereItBegins(NarrationContext context, string line)
+        {
+            line = ReadAfterTheGamesChoice(context, line);
             _screenReader.Announce(
-                ComposeItemAnnouncement(context!, context!.Navigator!.CurrentIndex, line), AnnouncementPriority.High);
+                ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, line), AnnouncementPriority.High);
         }
 
         /// <summary>The screen on top, whether it has the keyboard or not.</summary>

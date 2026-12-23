@@ -33,7 +33,8 @@ namespace BannerlordAccess.Narration
                 (card, hero) => card.Text(hero, "TalkHint.HintText"),
                 "CanTalk",
                 "ExecuteTalk",
-                (card, hero) => card.Text(card._viewModel, "TalkLbl")),
+                (card, hero) => card.Text(card._viewModel, "TalkLbl"),
+                leavesTheScreen: true),
             new Button("IsPrisonerOfPlayer", (card, hero) => card.Tooltip(hero, "RecruitPrisonerHint")),
             new Button(
                 "IsHeroPrisonerOfPlayer",
@@ -47,14 +48,18 @@ namespace BannerlordAccess.Narration
 
         private readonly HeardChoice _heard;
 
+        private readonly RowToComeBackTo? _left;
+
         /// <param name="viewModel">The party screen's, which says whose card is the current one.</param>
         /// <param name="heard">Where the button heard last is kept.</param>
+        /// <param name="left">Where the row is kept that a talk begins on; null where nobody comes back to it.</param>
         /// <param name="log">Where a failed read or press is told.</param>
-        internal PartyHeroCard(object viewModel, HeardChoice heard, LogService log)
+        internal PartyHeroCard(object viewModel, HeardChoice heard, RowToComeBackTo? left, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
             _heard = heard;
+            _left = left;
         }
 
         /// <summary>One button of the card, by the game's names.</summary>
@@ -65,18 +70,21 @@ namespace BannerlordAccess.Narration
             /// <param name="enabled">The flag that it can be pressed. Null, with the next two, where it never can on a hero.</param>
             /// <param name="method">What a press of it runs.</param>
             /// <param name="name">What it is called. The button itself is a picture.</param>
+            /// <param name="leavesTheScreen">Whether what it opens covers the screen, which the game makes anew after it.</param>
             public Button(
                 string shown,
                 Func<PartyHeroCard, object, string?> hint,
                 string? enabled = null,
                 string? method = null,
-                Func<PartyHeroCard, object, string>? name = null)
+                Func<PartyHeroCard, object, string>? name = null,
+                bool leavesTheScreen = false)
             {
                 Shown = shown;
                 Hint = hint;
                 Enabled = enabled;
                 Method = method;
                 Name = name;
+                LeavesTheScreen = leavesTheScreen;
             }
 
             public string Shown { get; }
@@ -88,6 +96,8 @@ namespace BannerlordAccess.Narration
             public string? Method { get; }
 
             public Func<PartyHeroCard, object, string>? Name { get; }
+
+            public bool LeavesTheScreen { get; }
         }
 
         /// <summary>Whether this row's card has a button for Left, Right and U. Yours has none, and nor has a hero's on the other side.</summary>
@@ -107,7 +117,9 @@ namespace BannerlordAccess.Narration
         /// that worked it says nothing, so that it does not talk over what comes up: the talk, a
         /// question of the game's before it, or the question before an execution.
         /// </summary>
-        internal string Press(object hero)
+        /// <param name="hero">Whose card it is.</param>
+        /// <param name="row">The identity of their row, where the cursor is again after a talk (round 164).</param>
+        internal string Press(object hero, object row)
         {
             List<Button> offered = Offered(hero);
             int place = offered.Count == 1 ? 0 : PlaceHeard(hero, offered);
@@ -134,9 +146,19 @@ namespace BannerlordAccess.Narration
                 return Words(chosen, hero);
             }
 
-            return ReflectionAccess.InvokeParameterlessMethod(hero, chosen.Method, Log)
-                ? string.Empty
-                : HeroCardWords.DidNotWork(NameOf(chosen, hero));
+            if (!Run(hero, chosen.Method!))
+            {
+                return HeroCardWords.DidNotWork(NameOf(chosen, hero));
+            }
+
+            if (chosen.LeavesTheScreen)
+            {
+                // The game makes the screen anew over the same logic when the talk is over
+                // (GauntletPartyScreen.OnDeactivate and OnReady, read from the game's code, v1.5.7).
+                _left?.Keep(Read(_viewModel, "PartyScreenLogic"), row);
+            }
+
+            return string.Empty;
         }
 
         /// <summary>

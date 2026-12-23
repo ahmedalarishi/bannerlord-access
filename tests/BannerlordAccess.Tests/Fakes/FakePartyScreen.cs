@@ -14,7 +14,17 @@ namespace BannerlordAccess.Tests.Fakes
     {
         private FakePartyRow? _currentCharacter;
 
-        public FakePartyLogic PartyScreenLogic { get; } = new FakePartyLogic();
+        /// <param name="logic">
+        /// What the game keeps of a party screen while a talk covers it. It makes the screen anew over
+        /// the same one after the talk (GauntletPartyScreen.OnReady, read from the game's code, v1.5.7).
+        /// Left out, the screen was opened for the first time.
+        /// </param>
+        public FakePartyScreen(FakePartyLogic? logic = null)
+        {
+            PartyScreenLogic = logic ?? new FakePartyLogic();
+        }
+
+        public FakePartyLogic PartyScreenLogic { get; }
 
         /// <summary>
         /// What the screen writes over the other side: the party's name, or else what the

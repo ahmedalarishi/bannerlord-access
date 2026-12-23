@@ -953,10 +953,15 @@ namespace BannerlordAccess.Narration
             OpenWith(context);
         }
 
-        /// <summary>A screen's opening: its introduction, and an auto popup that may already be showing (a map notification opens the kingdom screen straight onto a decision).</summary>
+        /// <summary>
+        /// A screen's opening: its introduction, the row it begins at where it names one, and an
+        /// auto popup that may already be showing (a map notification opens the kingdom screen
+        /// straight onto a decision).
+        /// </summary>
         private void OpenWith(NarrationContext context)
         {
             Introduce(context);
+            BeginAtItsRow(context);
             CheckAutoPopups(context);
         }
 

@@ -26,17 +26,19 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>What U says where it did something: a click, and no words. What comes up reads itself.</summary>
         private static readonly string[] AClickAlone = { string.Empty };
 
-        private readonly FakePartyScreen _screen = new FakePartyScreen();
+        private readonly FakePartyScreen _screen = Opened(null);
 
         /// <summary>As the game opens the screen: you are first in your list, and the current one.</summary>
-        public PartyHeroCardTests()
+        private static FakePartyScreen Opened(FakePartyLogic? logic)
         {
+            var screen = new FakePartyScreen(logic);
             var you = new FakePartyRow("Polmarc", 1)
             {
-                IsHero = true, IsTroopTransferrable = false, HeroHealthHint = FakePartyRow.HitPoints(40, 100, ("Base", "+100")), Screen = _screen,
+                IsHero = true, IsTroopTransferrable = false, HeroHealthHint = FakePartyRow.HitPoints(40, 100, ("Base", "+100")), Screen = screen,
             };
-            _screen.MainPartyTroops.Add(you);
-            _screen.CurrentCharacter = you;
+            screen.MainPartyTroops.Add(you);
+            screen.CurrentCharacter = you;
+            return screen;
         }
 
         private static ScreenDescriptor Descriptor()
@@ -145,6 +147,89 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("dey Tervagne", warning);
             Assert.Contains("dey Meroc", warning);
         }
+
+        // ---- after a talk (round 164) ----
+
+        /// <summary>
+        /// The game makes the screen anew when the talk is over, with other rows over the same party.
+        /// The mod began at its top, and the player had to look for the hero again.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AfterATalk_TheCursorIsBackOnTheHerosRow(bool isCaptive)
+        {
+            ScreenInPlay play = On(isCaptive ? _screen.AddCapturedLord("dey Meroc") : _screen.AddCompanion("Gudra"));
+            play.SaidAt(Key.Right);
+            Assert.Equal(AClickAlone, play.SaidAt(Key.U));
+
+            FakePartyScreen after = Opened(_screen.PartyScreenLogic);
+            after.AddCompanion("Ellea");
+            after.AddCompanion("Gudra");
+            after.AddCapturedLord("dey Meroc");
+            string[] said = OpensAnew(play, _screen, after);
+
+            Assert.Equal(play.Opening.Single(), said[0]);
+            Assert.Equal(new[] { isCaptive ? "Your prisoners, 1: dey Meroc, 1, 4 of 4" : "Gudra, 1, 3 of 4" }, said.Skip(1));
+
+            // Only that once: the next time nobody left the screen for a talk.
+            Assert.Equal(play.Opening, OpensAnew(play, after, Opened(_screen.PartyScreenLogic)));
+        }
+
+        /// <summary>The talk can take a hero out of the party: then the screen begins at its top, as ever.</summary>
+        [Fact]
+        public void AfterATalk_WithTheHeroGone_TheScreenBeginsAtItsTop()
+        {
+            ScreenInPlay play = On(_screen.AddCompanion("Gudra"));
+            play.SaidAt(Key.U);
+
+            Assert.Equal(play.Opening, OpensAnew(play, _screen, Opened(_screen.PartyScreenLogic)));
+            Assert.Contains("Polmarc, 1, 1 of 1", play.SaidAt(Key.Down).Single());
+        }
+
+        /// <summary>
+        /// A companion can open a party screen of another kind in the talk. That one begins at its
+        /// top, and the one the talk began on still finds the hero's row.
+        /// </summary>
+        [Fact]
+        public void AnotherPartyScreen_BeginsAtItsTop()
+        {
+            ScreenInPlay play = On(_screen.AddCompanion("Gudra"));
+            play.SaidAt(Key.U);
+
+            FakePartyScreen other = Opened(null);
+            other.AddCompanion("Gudra");
+            Assert.Equal(play.Opening, OpensAnew(play, _screen, other));
+
+            FakePartyScreen after = Opened(_screen.PartyScreenLogic);
+            after.AddCompanion("Gudra");
+            Assert.Equal("Gudra, 1, 2 of 2", OpensAnew(play, other, after).Last());
+        }
+
+        /// <summary>A talk that did not open leaves nothing to come back from, and nor does the question before an execution.</summary>
+        [Theory]
+        [InlineData(Key.Right)]
+        [InlineData(Key.Left)]
+        public void WithoutATalk_TheScreenBeginsAtItsTop(Key arrow)
+        {
+            _screen.TalksFail = true;
+            ScreenInPlay play = On(_screen.AddCapturedLord("dey Meroc"));
+            play.SaidAt(arrow);
+            play.SaidAt(Key.U);
+            TakeErrors();
+
+            FakePartyScreen after = Opened(_screen.PartyScreenLogic);
+            after.AddCapturedLord("dey Meroc");
+
+            Assert.Equal(play.Opening, OpensAnew(play, _screen, after));
+        }
+
+        /// <summary>The game takes one party screen away and puts another in its place: everything said then.</summary>
+        private static string[] OpensAnew(ScreenInPlay play, FakePartyScreen before, FakePartyScreen after) => play.Said(() =>
+        {
+            play.Keys.OnMovieReleased(before);
+            play.Keys.OnMovieLoaded("PartyScreen", after);
+        });
 
         // ---- what the arrows go through ----
 

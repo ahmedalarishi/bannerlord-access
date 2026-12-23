@@ -258,6 +258,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(silentMove), p => p.Contains("PopupClosedRow"));
         }
 
+        /// <summary>The row a screen begins at is told by its identity, which only a hand-built list gives its rows.</summary>
+        [Fact]
+        public void ARowToBeginAt_NeedsAListOfTheScreensOwn()
+        {
+            var built = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, RowToBeginAt = (vm, log) => null };
+            var declared = ListScreen();
+            declared.RowToBeginAt = (vm, log) => null;
+
+            Assert.Empty(Problems(built));
+            Assert.Contains(Problems(declared), p => p.Contains("RowToBeginAt"));
+        }
+
         [Fact]
         public void APopupsListSource_IsItsOnlyList()
         {

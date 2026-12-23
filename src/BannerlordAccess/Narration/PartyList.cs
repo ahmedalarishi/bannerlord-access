@@ -77,12 +77,15 @@ namespace BannerlordAccess.Narration
 
         private readonly PartyHeroCard _card;
 
-        internal PartyList(object viewModel, LogService log)
+        /// <param name="viewModel">The party screen's.</param>
+        /// <param name="log">Where a failed read or press is told.</param>
+        /// <param name="left">Where the row is kept that a talk begins on (round 164); left out where the list is made for one answer.</param>
+        internal PartyList(object viewModel, LogService log, RowToComeBackTo? left = null)
             : base(log)
         {
             _viewModel = viewModel;
             _upgrades = new PartyUpgrades(_heard, log);
-            _card = new PartyHeroCard(viewModel, _heard, log);
+            _card = new PartyHeroCard(viewModel, _heard, left, log);
         }
 
         /// <summary>The rows, made anew from the screen at each read: the rosters that it shows now.</summary>
@@ -234,6 +237,7 @@ namespace BannerlordAccess.Narration
         private PanelRow TroopRow(object troop, string property, Func<string>? opening)
         {
             string id = Text(troop, "StringId");
+            object row = (property, id);
             int StillThere() => HowMany(property, id);
             return new PanelRow(
                 text: () => opening == null ? TroopText(troop) : $"{opening()}: {TroopText(troop)}",
@@ -247,14 +251,14 @@ namespace BannerlordAccess.Narration
                     int moved = Gone(StillThere, () => Run(troop, "ExecuteTransferSingle"));
                     return MoveWords.Did("Moved", moved, Text(troop, "Name"), onlyOne: Is(troop, "IsHero"));
                 },
-                alternate: () => _card.HasButtons(troop) ? _card.Press(troop) : _upgrades.UpgradeOrRecruit(troop, StillThere),
+                alternate: () => _card.HasButtons(troop) ? _card.Press(troop, row) : _upgrades.UpgradeOrRecruit(troop, StillThere),
                 focus: _heard.Forget,
                 item: Details(() => _card.Hints(troop) ?? _upgrades.Costs(troop), page: () => _upgrades.Page(troop)),
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.
                 refusal: () => Is(troop, "IsTroopTransferrable") ? null : NoActionHere,
-                identity: (property, id));
+                identity: row);
         }
 
         /// <summary>

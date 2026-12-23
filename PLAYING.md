@@ -1951,7 +1951,8 @@ captive, Left, Right and U are the buttons of their card instead:
 - Talk begins the talk. If you have changed something on the screen, the game first asks
   whether to apply your changes. When it cannot apply them, as when your upgrades cost
   more gold than you have, it asks whether to reset them. Yes does only that, so go to
-  Talk once more. After the talk the party screen opens anew, and you start at its top.
+  Talk once more. After the talk the party screen opens anew, and the cursor is on the
+  hero's row again. Where the talk took them out of your party, you start at its top.
 - Execute Prisoner executes nobody yet. The game asks once more, in a story notice, and
   Escape there is its "Forget It". The button works on the screen that you open with P
   while you travel. In a town, a castle or a village, and right after a battle, it is

@@ -205,6 +205,23 @@ namespace BannerlordAccess.Narration
             return ComposeAnnouncement(visible, position);
         }
 
+        /// <summary>
+        /// Focus the row with this identity, wherever the cursor stands, and compose its
+        /// announcement (round 164). Null when no row that shows has it; the cursor stays.
+        /// </summary>
+        public string? MoveToRow(object identity)
+        {
+            List<int> visible = GetVisibleIndices();
+            int position = visible.IndexOf(Find(_source.Identities?.Invoke() ?? Array.Empty<object?>(), identity));
+            if (position < 0)
+            {
+                return null;
+            }
+
+            StandOn(visible[position]);
+            return ComposeAnnouncement(visible, position);
+        }
+
         private static bool IsNamed(string heading, string name) =>
             heading == name || heading.StartsWith(name + ", ", StringComparison.Ordinal);
 

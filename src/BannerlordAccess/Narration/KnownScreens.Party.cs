@@ -9,12 +9,16 @@ namespace BannerlordAccess.Narration
     public static partial class KnownScreens
     {
         /// <summary>The list of the party screen: <see cref="PartyList"/>, made anew at each read of the screen.</summary>
-        internal static ListSource CreatePartyRosterSource(object viewModel, LogService log) =>
-            PanelRow.ToSource(new PartyList(viewModel, log).BuildRows);
+        internal static ListSource CreatePartyRosterSource(object viewModel, LogService log, RowToComeBackTo? left = null) =>
+            PanelRow.ToSource(new PartyList(viewModel, log, left).BuildRows);
 
         /// <summary>The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, and what a hero's card offers.</summary>
         private static void RegisterParty(ScreenDescriptorRegistry registry)
         {
+            // A talk covers the screen, and the game makes it anew after it: the cursor is then
+            // on the row the talk began on (round 164).
+            var left = new RowToComeBackTo();
+
             // The party screen (movie 'PartyScreen'): troop and prisoner management,
             // including the post-battle "take prisoners and rescued troops" flow. All
             // four rosters browse as one list, the other side's under the name the screen
@@ -39,7 +43,8 @@ namespace BannerlordAccess.Narration
                         + "the row says recruitable now. Period reads details, "
                         + "Ctrl and Period opens the encyclopedia page. "
                         + "Enter confirms, Escape cancels.",
-                    CustomListSource = CreatePartyRosterSource,
+                    CustomListSource = (viewModel, log) => CreatePartyRosterSource(viewModel, log, left),
+                    RowToBeginAt = (viewModel, log) => left.Take(ReflectionAccess.ReadProperty<object>(viewModel, "PartyScreenLogic", log)),
                     ItemEncyclopediaLink = ScreenRows.ReadPage,
                     ItemInspect = ScreenRows.ReadDetails,
                     // F1: what the changes do, and how many of each kind of troop there are (round 164).

@@ -468,6 +468,15 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? ScreenSummary { get; set; }
 
         /// <summary>
+        /// The identity of the row at which the cursor begins, and which is said behind the
+        /// introduction (round 164). It is for a screen that the game makes anew when the player
+        /// comes back from something that began on one of its rows, as the party screen after a
+        /// talk. Null, the function or its answer, and the screen begins at its top. It is asked
+        /// once at each opening.
+        /// </summary>
+        public Func<object, LogService, object?>? RowToBeginAt { get; set; }
+
+        /// <summary>
         /// Leave bare Space to the game too (conversations bind it as a continue key —
         /// activating on it would skip the NPC's voiced reply).
         /// </summary>
@@ -1452,6 +1461,11 @@ namespace BannerlordAccess.Narration
             if (PopupClosedRow != null && PopupClosedText == null)
             {
                 Problem("PopupClosedRow needs PopupClosedText: the cursor must not move without a word.");
+            }
+
+            if (RowToBeginAt != null && CustomListSource == null)
+            {
+                Problem("RowToBeginAt needs a CustomListSource, whose rows have identities.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0
