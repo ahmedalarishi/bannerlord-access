@@ -114,7 +114,7 @@ namespace BannerlordAccess.Tests.Input
             MapLookupHotkeys lookup = KeyTables.MapLookup(
                 reader, new FakeMapLookupProvider(), travel, () => coordinator.MapKeysReach, input, location, log, bindings, modes);
             var list = new MapNoticesScreen(
-                new FakeMapNotices(), new KeyQuestion(input, modes), reader, log, new FakeModalHost(), _ => { }, _ => { });
+                new FakeMapNotices(), new KeyQuestion(input, modes), _ => { }, reader, log, new FakeModalHost(), _ => { }, _ => { });
             OwnScreenHotkeys notices = KeyTables.MapNotices(
                 input, list, OwnScreenHotkeys.OnTheOpenMap(location, () => coordinator.MapKeysReach), bindings, modes);
             SceneHotkeys? scene = where == Where.InAScene

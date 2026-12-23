@@ -51,6 +51,9 @@ namespace BannerlordAccess.Input
         private readonly HoldRepeatTracker _zoomOut = new HoldRepeatTracker(ZoomHoldDelaySeconds);
         private readonly CameraPan _pan = new CameraPan();
 
+        /// <summary>The choice that the game's click on a notice made last. While it stands, the camera's way there is no pan of the player's.</summary>
+        private MapChoice? _turnedTo;
+
         private bool _zoomHeldMoved;
 
         /// <param name="openPage">Opens an encyclopedia page by the game's link to it. Without a link it says that there is no entry.</param>
@@ -79,6 +82,23 @@ namespace BannerlordAccess.Input
                 { MapActions.EncyclopediaPage, OpenThePage },
                 { MapActions.ClickUnderTheCamera, () => WhereTheMapMoves(ClickWhereTheCameraLooks) },
             };
+        }
+
+        /// <summary>
+        /// The game's click on a notice has just sent its camera to a place (round 162, the owner's
+        /// word). The place is what the brackets have chosen from now on, so Period tells more of it
+        /// and G travels there, and the line at the end of the camera's way begins with its name.
+        /// </summary>
+        /// <param name="placeId">The place, by the id of its row in the brackets.</param>
+        public void TheGameTurnsTheCameraTo(string placeId)
+        {
+            _turnedTo = _travel.TurnTo(placeId);
+            if (_turnedTo == null)
+            {
+                _travel.LookAtTheGround();
+            }
+
+            _pan.IsSent();
         }
 
         public void Tick(float dt)
@@ -131,20 +151,24 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (_pan.IsLineDue && _travel.IsChoiceInFocus)
+            bool isTheNotices = _turnedTo != null && _turnedTo == _travel.Choice && _travel.IsChoiceInFocus;
+            if (_pan.IsLineDue && _travel.IsChoiceInFocus && !isTheNotices)
             {
-                // A pan turns to the ground. The player has turned to a place since then, so a
-                // bracket, a category key or M has answered.
+                // A pan turns to the ground, and a click on a notice to its own place. The player
+                // has turned to a place since then, so a bracket, a category key or M has answered.
                 _pan.Answered();
             }
 
+            // The player's own pan ends the way that the game sent the camera.
+            string? place = isTheNotices && camera.Value.Flight != MapCameraFlight.None ? _turnedTo!.Destination.Name : null;
             switch (_pan.Watch(camera.Value, dt))
             {
-                case CameraPan.Step.Moves:
+                case CameraPan.Step.Moves when place == null:
+                    _turnedTo = null;
                     _travel.LookAtTheGround();
                     break;
                 case CameraPan.Step.Rests:
-                    ReadGlance();
+                    ReadGlance(place);
                     break;
             }
         }
@@ -166,7 +190,8 @@ namespace BannerlordAccess.Input
         }
 
         /// <summary>The resting camera's one line: terrain, compass from the party, travel time.</summary>
-        private void ReadGlance()
+        /// <param name="place">The place that the game turned the camera to, said first; null for none.</param>
+        private void ReadGlance(string? place)
         {
             if (!TryReadPoint(out float x, out float y, out MapPartyState? party, out MapTerrain? terrain))
             {
@@ -177,7 +202,8 @@ namespace BannerlordAccess.Input
                 ? MapLookupComposer.Ground(terrain?.Name)
                 : MapLookupComposer.ComposeGlance(
                     terrain?.Name, x, y, party.Value.X, party.Value.Y, party.Value.SpeedPerHour);
-            _screenReader.Announce(text, AnnouncementPriority.Interrupt);
+            _screenReader.Announce(
+                place == null ? text : MapLookupComposer.AtThePlace(place, text), AnnouncementPriority.Interrupt);
         }
 
         /// <summary>The details of what the player turned to last: the chosen place or party, or the ground under the camera (round 158).</summary>

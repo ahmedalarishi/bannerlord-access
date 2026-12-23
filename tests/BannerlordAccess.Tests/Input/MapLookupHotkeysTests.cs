@@ -294,6 +294,196 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(GroundAt20, Last);
         }
 
+        // ---- the game turns its camera to a place, as its click on a notice does (round 162) ----
+
+        /// <summary>The middle of Poros: the click turns the camera there, while the brackets measure to the gate beside it.</summary>
+        private const float MiddleX = 13f, MiddleY = 21f;
+
+        private const string PorosAndItsGround = "Poros. Steppe, northeast, about 2 hours away.";
+
+        /// <summary>The game has just been told to turn the camera to Poros. It stands where it stood, and sets off with the map's next frame.</summary>
+        private void TheClickOnANotice(MapLookupHotkeys hotkeys, string placeId = "poros")
+        {
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false, MapCameraFlight.OnItsWay);
+            hotkeys.TheGameTurnsTheCameraTo(placeId);
+        }
+
+        /// <summary>Frames of its way: ten times the way that is left in a second (MapCameraView.OnBeforeTick, read from the game's code, v1.5.7).</summary>
+        private void Fly(MapLookupHotkeys hotkeys, int frames)
+        {
+            for (int frame = 0; frame < frames; frame++)
+            {
+                MapCameraPoint at = _lookup.Camera!.Value;
+                float x = at.X + (MiddleX - at.X) * 0.2f;
+                float y = at.Y + (MiddleY - at.Y) * 0.2f;
+                bool isThere = MiddleX - x < 0.3f && MiddleY - y < 0.3f;
+                _lookup.Camera = new MapCameraPoint(x, y, isLockedToParty: false, isThere ? MapCameraFlight.There : MapCameraFlight.OnItsWay);
+                Tick(hotkeys, 0.02f);
+            }
+        }
+
+        /// <summary>By the owner's word the place's name comes before the ground, and the place is what the brackets have chosen: Period, Ctrl plus Period and G act on it.</summary>
+        [Fact]
+        public void WhereTheGameTurnsTheCameraToAPlace_ItsNameComesFirst_AndItIsChosen()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 15);
+            Assert.Empty(_reader.Announced);
+            Fly(hotkeys, 45);
+
+            Assert.Equal((PorosAndItsGround, AnnouncementPriority.Interrupt), Assert.Single(_reader.Announced));
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.Equal(PorosDetails, Last);
+            CtrlPeriod(hotkeys);
+            Assert.Equal(PorosLink, Assert.Single(_pagesAskedFor));
+            _navigator.TravelToSelected();
+            Assert.Equal("poros", Assert.Single(_travel.TravelRequests));
+        }
+
+        /// <summary>The camera stands still where it was before it sets off: that is no end of its way.</summary>
+        [Fact]
+        public void BeforeTheCameraSetsOff_NothingIsSaid()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+
+            TheClickOnANotice(hotkeys);
+            StandStill(hotkeys);
+            StandStill(hotkeys);
+            Assert.Empty(_reader.Announced);
+
+            Fly(hotkeys, 60);
+            Assert.Equal(PorosAndItsGround, Assert.Single(_reader.Announced).Text);
+        }
+
+        /// <summary>A second click, or the first one where the camera is at the place: it goes nowhere, and the player hears what they turned to.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhereTheCameraIsThereAlready_TheLineComesAllTheSame(bool wasSeenBefore)
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(MiddleX, MiddleY, isLockedToParty: false, MapCameraFlight.There);
+            if (wasSeenBefore)
+            {
+                StandStill(hotkeys);
+            }
+
+            Assert.Empty(_reader.Announced);
+
+            hotkeys.TheGameTurnsTheCameraTo("poros");
+            StandStill(hotkeys);
+            StandStill(hotkeys);
+
+            Assert.Equal(PorosAndItsGround, Assert.Single(_reader.Announced).Text);
+        }
+
+        /// <summary>A key that answers on the way takes the line's place. The rest of the way is the game's and no pan, however far it is.</summary>
+        [Fact]
+        public void AKeyOnTheWay_TakesTheLinesPlace_AndWhatItTurnedToStays()
+        {
+            foreach (bool byABracket in new[] { false, true })
+            {
+                _reader.Announced.Clear();
+                _travel.Destinations.Clear();
+                MapLookupHotkeys hotkeys = Create();
+                _travel.Destinations.Add(new MapDestination("sagora", "Sagora", 0f, 50f, MapDestinationCategories.Towns));
+                _travel.Tooltips["sagora"] = "Sagora. Owner";
+                _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+                StandStill(hotkeys);
+                TheClickOnANotice(hotkeys);
+                Fly(hotkeys, 2);
+
+                if (byABracket)
+                {
+                    _navigator.CycleNext();
+                }
+                else
+                {
+                    Tick(hotkeys, 0.02f, Key.Period);
+                }
+
+                Fly(hotkeys, 60);
+                string answer = byABracket ? "Sagora, north, about 5 hours away, 2 of 2." : PorosDetails;
+                Assert.Equal(answer, Assert.Single(_reader.Announced).Text);
+                Tick(hotkeys, 0.016f, Key.Period);
+                Assert.Equal(byABracket ? "Sagora. Owner." : PorosDetails, Last);
+            }
+        }
+
+        /// <summary>The player's own pan ends the game's: the ground where they let go is read as after any pan, and Period reads it.</summary>
+        [Fact]
+        public void APanOnTheWay_IsAPan()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 2);
+
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.02f);
+            StandStill(hotkeys);
+
+            Assert.Equal(GroundAt20, Assert.Single(_reader.Announced).Text);
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith(GroundAt20 + " Nearest settlement", Last);
+        }
+
+        /// <summary>And a pan after the camera was there leaves the place, as it leaves one that a bracket chose.</summary>
+        [Fact]
+        public void APanAwayFromThePlace_TurnsToTheGround()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 60);
+
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.02f);
+            StandStill(hotkeys);
+
+            Assert.Equal(new[] { PorosAndItsGround, GroundAt20 }, _reader.Announced.Select(line => line.Text));
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith(GroundAt20 + " Nearest settlement", Last);
+        }
+
+        /// <summary>
+        /// The game sends its camera from other places too, such as the kingdom screen's armies, and a
+        /// place may stand in no list of the brackets. Nothing names it then: the ground is read, and
+        /// is what Period reads, as after a pan.
+        /// </summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("a place of no list")]
+        public void AWayToAPlaceThatHasNoRow_EndsAtTheGround(string? placeId)
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            _navigator.CycleNext();
+            if (placeId == null)
+            {
+                _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false, MapCameraFlight.OnItsWay);
+            }
+            else
+            {
+                TheClickOnANotice(hotkeys, placeId);
+            }
+
+            Fly(hotkeys, 60);
+
+            Assert.Equal(new[] { PorosRow, "Steppe, northeast, about 2 hours away." }, _reader.Announced.Select(line => line.Text));
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith("Steppe, northeast, about 2 hours away. Nearest settlement", Last);
+        }
+
         [Fact]
         public void ACameraFollowingThePartyStaysQuiet()
         {

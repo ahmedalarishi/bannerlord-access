@@ -8,9 +8,10 @@ namespace BannerlordAccess.Narration
     /// new one, also for the same place: what is said once for a choice may be said again for the
     /// next.
     ///
-    /// Of the row only the name is ever said again, and only where the party is gone: the player
-    /// knows it by that name, and one that is no more has none to ask for. Whatever else is said of
-    /// the choice is read anew.
+    /// Of the row only the name is ever said again. Where the party is gone, the player knows it by
+    /// that name, and one that is no more has none to ask for. And it stands before the ground at
+    /// the end of the camera's way to a notice's place, which took a second at most (round 162).
+    /// Whatever else is said of the choice is read anew.
     /// </summary>
     internal sealed class MapChoice
     {

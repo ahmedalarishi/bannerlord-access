@@ -9,6 +9,9 @@ namespace BannerlordAccess.Services
     /// once, as the key is let go (round 162). A camera that follows the party moves with every
     /// step, so it is no pan. A key that answers before that line takes its place: the line had come
     /// 0.26 seconds into Period's answer and cut it off (found in round 146, mended in round 158).
+    ///
+    /// The game sends its camera to a place too, as with its click on a notice (round 162). That
+    /// ends in the same line, and once a key has answered on the way, the rest of it is no new pan.
     /// </summary>
     public sealed class CameraPan
     {
@@ -29,6 +32,7 @@ namespace BannerlordAccess.Services
 
         private MapCameraPoint? _last;
         private bool _stoodStill;
+        private bool _isFlightAnswered;
         private float _speed;
         private float _easing;
 
@@ -55,33 +59,52 @@ namespace BannerlordAccess.Services
             Settle();
         }
 
-        /// <summary>A key has answered: the line that was due goes, and what the camera still eases is no new pan.</summary>
+        /// <summary>A key has answered: the line that was due goes, and what the camera still eases or flies is no new pan.</summary>
         public void Answered()
         {
             IsLineDue = false;
-            _easing = _speed * EasingSeconds;
+            _isFlightAnswered = _last?.Flight > MapCameraFlight.None;
+            _easing = _isFlightAnswered ? 0f : _speed * EasingSeconds;
+        }
+
+        /// <summary>The game has just sent its camera to a place: the line about it is due, also where the camera is there already.</summary>
+        public void IsSent()
+        {
+            Settle();
+            _stoodStill = false;
+            IsLineDue = true;
         }
 
         public Step Watch(MapCameraPoint point, float dt)
         {
             MapCameraPoint? last = _last;
             _last = point;
-            if (last == null || point.IsLockedToParty)
+            if (point.IsLockedToParty)
             {
                 Settle();
+                return Step.Nothing;
+            }
+
+            if (last == null)
+            {
                 return Step.Nothing;
             }
 
             float dx = point.X - last.Value.X;
             float dy = point.Y - last.Value.Y;
             var moved = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
-            return moved > StillBelow * dt ? Move(moved, dt) : Stand();
+            return moved > StillBelow * dt ? Move(moved, dt, point.Flight) : Stand(point.Flight);
         }
 
-        private Step Move(float moved, float dt)
+        private Step Move(float moved, float dt, MapCameraFlight flight)
         {
             _stoodStill = false;
             _speed = dt > 0f ? moved / dt : 0f;
+            if (_isFlightAnswered && flight != MapCameraFlight.None)
+            {
+                return Step.Nothing;
+            }
+
             if (moved <= _easing)
             {
                 _easing -= moved;
@@ -96,10 +119,16 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// The camera stands still. One such frame may be a stutter: the game moves the camera in a
         /// call of its own, so the way of a short frame can stand against the time of a long one.
-        /// The second in a row is the end of the pan.
+        /// The second in a row is the end of the pan. A camera that the game has sent somewhere, and
+        /// that is not there, is still to set off.
         /// </summary>
-        private Step Stand()
+        private Step Stand(MapCameraFlight flight)
         {
+            if (flight == MapCameraFlight.OnItsWay)
+            {
+                return Step.Nothing;
+            }
+
             if (!_stoodStill)
             {
                 _stoodStill = true;
@@ -114,6 +143,7 @@ namespace BannerlordAccess.Services
         private void Settle()
         {
             IsLineDue = false;
+            _isFlightAnswered = false;
             _speed = 0f;
             _easing = 0f;
         }

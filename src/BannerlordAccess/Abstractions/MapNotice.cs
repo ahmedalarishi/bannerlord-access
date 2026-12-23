@@ -37,5 +37,11 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>The player belongs to no kingdom: the game opens no kingdom screen for them.</summary>
         public bool IsWithoutAKingdom { get; set; }
+
+        /// <summary>
+        /// The settlement that the game's click turns the map's camera to, by the id the map's
+        /// brackets have for it (<see cref="MapDestination.Id"/>). Null for every other notice.
+        /// </summary>
+        public string? PlaceId { get; set; }
     }
 }

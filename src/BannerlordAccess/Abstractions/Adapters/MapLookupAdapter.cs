@@ -18,7 +18,9 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// by name — the mod keeps zero SandBox.View references) exposes its MapCameraView,
     /// whose private _cameraTarget is the point the camera looks at, whose protected
     /// TargetCameraDistance is the zoom the camera eases toward (clamped by the game
-    /// every tick between 2.5 and the map's maximum height), and whose public
+    /// every tick between 2.5 and the map's maximum height), whose protected
+    /// CurrentCameraFollowMode and IdealCameraTarget say that the game has sent it to a
+    /// point, and which (FastMoveCameraToPosition, v1.5.7), and whose public
     /// IsCameraLockedToPlayerParty / FastMoveCameraToMainParty / SetCameraMode are the
     /// calls the game itself makes. Terrain comes from the campaign's own map scene:
     /// GetFaceIndex needs to know whether the point is on land or at sea, so land is
@@ -36,6 +38,12 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         /// <summary>The game's zoom floor (MapCameraView.OnBeforeTick clamps TargetCameraDistance to 2.5 at least).</summary>
         private const float ClosestCameraDistance = 2.5f;
+
+        /// <summary>The mode of a camera that the game has sent to a point (MapCameraView.CameraFollowMode, v1.5.7). It lasts until the player pans, or the camera goes back to the party.</summary>
+        internal const string SentToAPoint = "MoveToPosition";
+
+        /// <summary>This near to its point, in map units, such a camera is there.</summary>
+        private const float ThereWithin = 0.5f;
 
         private const string ForestConstant = "MovingAtForestEffect";
         private const string WaterConstant = "MovingAtWaterEffect";
@@ -63,7 +71,20 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
 
             bool locked = ReflectionAccess.InvokeParameterlessFunction(screen, "IsCameraLockedToPlayerParty", _log) is bool value && value;
-            return new MapCameraPoint(target.x, target.y, locked);
+            return new MapCameraPoint(target.x, target.y, locked, locked ? MapCameraFlight.None : FlightOf(cameraView, target));
+        }
+
+        private MapCameraFlight FlightOf(object cameraView, Vec3 target)
+        {
+            if (ReflectionAccess.ReadProperty<object>(cameraView, "CurrentCameraFollowMode", _log)?.ToString() != SentToAPoint)
+            {
+                return MapCameraFlight.None;
+            }
+
+            return ReflectionAccess.ReadProperty<object>(cameraView, "IdealCameraTarget", _log) is Vec3 goal
+                && goal.AsVec2.Distance(target.AsVec2) > ThereWithin
+                    ? MapCameraFlight.OnItsWay
+                    : MapCameraFlight.There;
         }
 
         public MapTerrain? DescribeTerrainAt(float x, float y)

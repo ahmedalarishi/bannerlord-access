@@ -24,23 +24,26 @@ namespace BannerlordAccess.Narration
     {
         private readonly IMapNotices _notices;
         private readonly KeyQuestion _question;
+        private readonly Action<string> _theCameraTurnsTo;
         private readonly IScreenReaderService _speech;
 
         /// <summary>The notice that Space was pressed on, for the moment after the list has closed.</summary>
         private MapNotice? _toOpen;
 
         /// <param name="question">Asks before U puts an offer away.</param>
+        /// <param name="theCameraTurnsTo">Hears the place, by its id, that the game's click on a notice turns the map's camera to.</param>
         /// <param name="show">Puts the screen on the mod's screen stack, as a screen of the game is put there.</param>
         /// <param name="hide">Takes it off again.</param>
         /// <param name="refuseToOpen">A sentence when something else of the mod's is in the way, else null.</param>
         /// <param name="isOnTop">Whether the screen is still the last one on the mod's screen stack: false once the game has brought up a screen of its own over it.</param>
         public MapNoticesScreen(
-            IMapNotices notices, KeyQuestion question, IScreenReaderService speech, LogService log, IModalHost host,
+            IMapNotices notices, KeyQuestion question, Action<string> theCameraTurnsTo, IScreenReaderService speech, LogService log, IModalHost host,
             Action<OwnScreen> show, Action<OwnScreen> hide, Func<string?>? refuseToOpen = null, Func<bool>? isOnTop = null)
             : base(speech, log, host, show, hide, refuseToOpen, isOnTop)
         {
             _notices = notices ?? throw new ArgumentNullException(nameof(notices));
             _question = question ?? throw new ArgumentNullException(nameof(question));
+            _theCameraTurnsTo = theCameraTurnsTo ?? throw new ArgumentNullException(nameof(theCameraTurnsTo));
             _speech = speech;
         }
 
@@ -80,9 +83,18 @@ namespace BannerlordAccess.Narration
 
         protected override void AfterItsRowClosedIt()
         {
-            if (_toOpen is MapNotice notice && !_notices.Open(notice))
+            if (!(_toOpen is MapNotice notice))
+            {
+                return;
+            }
+
+            if (!_notices.Open(notice))
             {
                 _speech.Announce(MapNoticeWords.NotOpened, AnnouncementPriority.High);
+            }
+            else if (notice.PlaceId is string place && !notice.IsUnderAMenu)
+            {
+                _theCameraTurnsTo(place);
             }
         }
 

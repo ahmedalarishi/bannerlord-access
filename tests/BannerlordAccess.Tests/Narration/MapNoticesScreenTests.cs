@@ -32,6 +32,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NavigationHotkeys _keys;
         private readonly OwnScreenHotkeys _ownKeys;
         private readonly MapNoticesScreen _screen;
+        private readonly List<string> _theCameraTurnsTo = new List<string>();
         private string? _inTheWay;
 
         public MapNoticesScreenTests()
@@ -44,6 +45,7 @@ namespace BannerlordAccess.Tests.Narration
             _screen = new MapNoticesScreen(
                 _notices,
                 new KeyQuestion(_input, _modes),
+                _theCameraTurnsTo.Add,
                 _speech,
                 log,
                 _host,
@@ -91,6 +93,9 @@ namespace BannerlordAccess.Tests.Narration
         private MapNotice ARansom() => _notices.Add("RansomOfferMapNotification", "Ransom Offer", "A courier waits.");
 
         private MapNotice AWar() => _notices.Add("WarMapNotification", "Declaration of War", "War was declared.");
+
+        /// <summary>A castle is the player's now: the game's click turns the camera to it.</summary>
+        private void AFief() => _notices.Add("SettlementOwnerChangedMapNotification", "New owner", "Sestadaim Castle is yours.").PlaceId = "castle_S5";
 
         private MapNotice ASiege() => _notices.Add("SettlementUnderSiegeMapNotification", "Siege", "Your castle is besieged.");
 
@@ -245,6 +250,50 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Ransom Offer" }, _notices.Opened);
             Assert.Equal(new[] { false }, asItOpened);
             Assert.Equal("Notices closed.", LastSpoken);
+        }
+
+        /// <summary>Round 162: the place that the game's click turns the camera to is handed on, after that click. A notice that opens a screen has none.</summary>
+        [Fact]
+        public void ThePlaceThatTheClickTurnsTheCameraTo_IsHandedOn_AfterTheClick()
+        {
+            AFief();
+            _notices.Then = () => Assert.Empty(_theCameraTurnsTo);
+            Press(Key.Slash);
+            Press(Key.Down);
+
+            Press(Key.Space);
+
+            Assert.Equal(new[] { "New owner" }, _notices.Opened);
+            Assert.Equal(new[] { "castle_S5" }, _theCameraTurnsTo);
+
+            _notices.Then = null;
+            AWar();
+            Press(Key.Slash);
+            Press(Key.Down);
+            Press(Key.Space);
+
+            Assert.Equal(new[] { "New owner", "Declaration of War" }, _notices.Opened);
+            Assert.Equal(new[] { "castle_S5" }, _theCameraTurnsTo);
+        }
+
+        /// <summary>Where the camera does not turn, no place is turned to: the click failed, or a menu holds the camera where it is.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhereTheCameraStays_NoPlaceIsHandedOn(bool underAMenu)
+        {
+            MapNotice notice = _notices.Add("BloodFeudClanMemberCapturedMapNotification", "Captured", "They hold one of yours.");
+            notice.PlaceId = "castle_S5";
+            notice.IsUnderAMenu = underAMenu;
+            _notices.TheGameActs = underAMenu;
+            Press(Key.Slash);
+            Press(Key.Down);
+
+            Press(Key.Space);
+
+            Assert.False(_screen.IsOpen);
+            Assert.Equal(underAMenu ? 1 : 0, _notices.Opened.Count);
+            Assert.Empty(_theCameraTurnsTo);
         }
 
         [Fact]

@@ -30,6 +30,9 @@ namespace BannerlordAccess.Services
 
         public const string BackOnParty = "Camera back on your party.";
 
+        /// <summary>The short line where the game itself has turned the camera to a place (round 162, the owner's word): the place's name, then the ground as anywhere.</summary>
+        public static string AtThePlace(string placeName, string glance) => Sentences.Finish(placeName) + " " + glance;
+
         /// <summary>The short line a resting camera speaks: terrain, compass from the party, travel time.</summary>
         public static string ComposeGlance(
             string? terrainName, float x, float y, float partyX, float partyY, float speedPerHour)

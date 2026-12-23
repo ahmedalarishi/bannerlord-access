@@ -64,6 +64,7 @@ namespace BannerlordAccess.Services
             new MapNoticeKind("AlleyLeaderDiedMapNotification", true, "no other line says that an alley is without a leader"),
             new MapNoticeKind("EducationMapNotification", true, "no other line says that a child waits for a choice"),
             new MapNoticeKind("ConspiracyQuestMapNotification", true, "the game's top line has the quest's name alone"),
+            // Its click turns the camera too, and marks the place for the player: that it does under a menu as well.
             new MapNoticeKind("BloodFeudClanMemberCapturedMapNotification", true, TheFeud),
 
             // ---- news that only the notice brings ----

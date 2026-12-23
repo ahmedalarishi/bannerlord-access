@@ -965,10 +965,14 @@ first line: "3 notices. Slash opens them."
 - Up and Down: browse.
 - Space: opens the notice, as a click on its picture does. The list closes first. For a
   decision, a war or a peace the kingdom screen opens, for an offer the game's question, for a
-  birth or a death its scene. For a siege, a new army or a fief that is yours now, the game
-  moves the camera there, and the mod reads the point under it, as after a pan. Where nothing
-  is behind a notice, as behind a war while you belong to no kingdom, you hear "No action
-  here."
+  birth or a death its scene. Where nothing is behind a notice, as behind a war while you
+  belong to no kingdom, you hear "No action here."
+- For a siege, a rebellion or a fief that is yours now, the game turns its camera to the
+  place. Once it is there, you hear the place and then the ground under the camera:
+  "Sestadaim Castle. No open ground, northwest, about 5 days away." The place is what you have
+  chosen in the brackets then: Period tells more of it, G travels there, and Ctrl plus Period
+  opens its encyclopedia page. For a new army the camera goes to its leader, and you hear the
+  ground there, as after a pan.
 - U: puts the notice away, as a right click does. "Put away." is said, and the notice you are
   on then. Where that refuses an offer, the mod asks first: "Putting this away declines the
   offer. Enter puts it away, Escape keeps it." Two kinds stay until they are opened, a

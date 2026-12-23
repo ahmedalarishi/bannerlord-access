@@ -6,6 +6,7 @@ using BannerlordAccess.Services;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.MapNotificationTypes;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Map;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Map.MapNotificationTypes;
 using TaleWorlds.Core;
@@ -115,7 +116,32 @@ namespace BannerlordAccess.Abstractions.Adapters
             notice.HasNoClick = Part(notice.Kind, "click", false, () => HasNoClick(item));
             notice.IsUnderAMenu = underAMenu;
             notice.IsWithoutAKingdom = Part(notice.Kind, "player's kingdom", false, () => !Hero.MainHero.MapFaction.IsKingdomFaction);
+            notice.PlaceId = Part(notice.Kind, "place", null, () => PlaceOf(item.Data)?.StringId);
             return notice;
+        }
+
+        /// <summary>
+        /// The settlement that a click on a notice turns the camera to (each kind's own view model
+        /// calls GoToMapPosition with its position, v1.5.7). A new army's notice turns it to the
+        /// leader's party, which is no place, and which the player may not see.
+        /// </summary>
+        internal static Settlement? PlaceOf(InformationData data)
+        {
+            switch (data)
+            {
+                case SettlementOwnerChangedMapNotification changed:
+                    return changed.Settlement;
+                case SettlementUnderSiegeMapNotification siege:
+                    return siege.BesiegedSettlement;
+                case SettlementRebellionMapNotification rebellion:
+                    return rebellion.RebelliousSettlement;
+                case AlleyUnderAttackMapNotification attack:
+                    return attack.Alley?.Settlement;
+                case BloodFeudClanMemberCapturedMapNotification captured:
+                    return captured.Settlement;
+                default:
+                    return null;
+            }
         }
 
         /// <summary>

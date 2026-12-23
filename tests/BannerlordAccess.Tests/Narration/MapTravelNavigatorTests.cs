@@ -51,6 +51,45 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 162: a place that the game turned its camera to is chosen as if a bracket had named
+        /// it, without a word of its own. The brackets go on from there, in that place's category.
+        /// </summary>
+        [Fact]
+        public void APlaceTurnedToByItsId_IsChosen_AndTheBracketsGoOnFromIt()
+        {
+            AddTowns();
+            _provider.Destinations.Add(new MapDestination("castle_1", "Sestadaim Castle", 0f, 30f, MapDestinationCategories.Castles));
+            _provider.Destinations.Add(new MapDestination("castle_2", "Mecalovea Castle", 0f, 40f, MapDestinationCategories.Castles));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            MapChoice? turnedTo = navigator.TurnTo("castle_1");
+
+            Assert.Same(navigator.Choice, turnedTo);
+            Assert.Equal("Sestadaim Castle", turnedTo?.Destination.Name);
+            Assert.True(navigator.IsChoiceInFocus);
+            Assert.Single(_reader.Announced);
+
+            navigator.CycleNext();
+            Assert.Equal("Mecalovea Castle, north, about 4 hours away, 2 of 2.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void APlaceThatIsInNoList_IsNotTurnedTo_AndTheChoiceStays()
+        {
+            AddTowns();
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            MapChoice? before = navigator.Choice;
+            navigator.LookAtTheGround();
+
+            Assert.Null(navigator.TurnTo("castle_1"));
+
+            Assert.Same(before, navigator.Choice);
+            Assert.False(navigator.IsChoiceInFocus);
+        }
+
+        /// <summary>
         /// Round 147: what was chosen belongs to the campaign it was chosen in. After a load the
         /// cursor had stood where it stood in the game before, and G would have set off for it.
         /// A town stands in the first category, where the cursor begins anew; a village in another.

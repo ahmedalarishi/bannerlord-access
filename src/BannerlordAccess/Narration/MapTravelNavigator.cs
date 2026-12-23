@@ -56,6 +56,24 @@ namespace BannerlordAccess.Narration
         /// <summary>The camera was panned, or brought back to the party: the ground under it is what the player looks at now.</summary>
         public void LookAtTheGround() => IsChoiceInFocus = false;
 
+        /// <summary>
+        /// The game has turned its camera to a place, as its click on a notice does: the place is
+        /// chosen as if a bracket had named it (round 162, the owner's word). Nothing is said here,
+        /// the camera's own line names it. Null where the brackets do not list the place.
+        /// </summary>
+        internal MapChoice? TurnTo(string placeId)
+        {
+            MapDestination? place = ReadDestinations().Find(destination => destination.Id == placeId);
+            if (place == null)
+            {
+                _log.Info($"The place '{placeId}' is not among the map's destinations: it is not chosen.");
+                return null;
+            }
+
+            Choose(place);
+            return Choice;
+        }
+
         public void CycleNext() => Cycle(+1);
 
         public void CyclePrevious() => Cycle(-1);
