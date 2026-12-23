@@ -93,6 +93,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public Action? WhenForgotten { get; set; }
 
+        /// <summary>What the game does as the right button is pressed. The notice is still up then.</summary>
+        [OnlyInTheFake]
+        public Action? WhenAffirmed { get; set; }
+
         /// <summary>The game shows a notice. Its picture is there from the next frame on.</summary>
         [OnlyInTheFake]
         public void ComesUp(Words words, bool withItsPicture = true)
@@ -141,6 +145,7 @@ namespace BannerlordAccess.Tests.Fakes
             FailWhereTheGameWould(Scene);
             _affirmed = true;
             Did.Add("affirmed");
+            WhenAffirmed?.Invoke();
         }
 
         public void ExecuteNegativeProcess()

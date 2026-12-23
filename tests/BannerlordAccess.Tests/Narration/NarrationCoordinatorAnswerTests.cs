@@ -22,6 +22,14 @@ namespace BannerlordAccess.Tests.Narration
         private sealed class FakeKingdom
         {
             public string Title { get; set; } = "Vlandia";
+
+            public FakeQuestion Question { get; } = new FakeQuestion();
+        }
+
+        /// <summary>A popup of the screen, which a choice in it takes away.</summary>
+        private sealed class FakeQuestion
+        {
+            public bool IsVisible { get; set; }
         }
 
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
@@ -144,6 +152,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("Enter")]
         [InlineData("Enter of the row's own")]
         [InlineData("U")]
+        [InlineData("U of the screen's")]
         [InlineData("Right")]
         public void Every_key_that_acts_waits_behind_the_games_line(string key)
         {
@@ -153,12 +162,16 @@ namespace BannerlordAccess.Tests.Narration
                 return "Done.";
             }
 
-            Open(new PanelRow(
-                () => "Support Leonipardes",
-                adjust: _ => Answer(),
-                alternate: Answer,
-                activateForResult: Answer,
-                enter: key == "Enter of the row's own" ? Answer : (Func<string?>?)null));
+            bool isTheScreens = key == "U of the screen's";
+            Open(
+                new PanelRow(
+                    () => "Support Leonipardes",
+                    adjust: _ => Answer(),
+                    item: () => _kingdom,
+                    alternate: isTheScreens ? (Func<string?>?)null : Answer,
+                    activateForResult: Answer,
+                    enter: key == "Enter of the row's own" ? Answer : (Func<string?>?)null),
+                screen => screen.ItemAlternateAction = isTheScreens ? (_, _) => Answer() : (Func<object, LogService, string?>?)null);
 
             foreach (Action theGame in new Action[] { TheGameSaysItInItsMessageLog, () => { } })
             {
@@ -181,6 +194,7 @@ namespace BannerlordAccess.Tests.Narration
                     _coordinator.ActivateCurrentItem();
                     break;
                 case "U":
+                case "U of the screen's":
                     _coordinator.AlternateActivateCurrentItem();
                     break;
                 case "Right":
@@ -191,6 +205,40 @@ namespace BannerlordAccess.Tests.Narration
                     _coordinator.NoteEnterReleased();
                     break;
             }
+        }
+
+        /// <summary>A choice that takes its own popup away is answered over the screen that is back, and there too the game's line comes first.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_choice_that_closes_its_popup_waits_behind_the_games_line_too(bool theGameSaysALine)
+        {
+            _kingdom.Question.IsVisible = true;
+            Open(Support(), screen => screen.AutoPopups = new[]
+            {
+                ("Question", "IsVisible", new ScreenDescriptor("Question")
+                {
+                    CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+                    {
+                        new PanelRow(() => "Yes", activateForResult: () =>
+                        {
+                            _kingdom.Question.IsVisible = false;
+                            _coordinator.OnViewModelPropertyChanged(_kingdom, "Question");
+                            _theGame();
+                            return "Supported.";
+                        }),
+                    }),
+                }),
+            });
+            _theGame = theGameSaysALine ? TheGameSaysItInItsMessageLog : () => { };
+
+            _coordinator.ActivateCurrentItem();
+
+            Assert.Equal(
+                theGameSaysALine
+                    ? new[] { (GamesLine, AnnouncementPriority.Normal), ("Supported.", AnnouncementPriority.High) }
+                    : new[] { ("Supported.", AnnouncementPriority.Interrupt) },
+                _screenReader.Announced);
         }
 
         /// <summary>A held arrow steps ten times a second, and at the end of a scale it says nothing: the last value stays heard.</summary>

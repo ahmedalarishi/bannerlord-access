@@ -171,6 +171,18 @@ namespace BannerlordAccess.Tests.Input
             Assert.Single(_reader.Announced);
         }
 
+        /// <summary>Nor are two of them, with a move between: the pan ends with two still frames in a row.</summary>
+        [Fact]
+        public void TwoStuttersInAPan_AreNotItsEnd()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+
+            MoveOn(hotkeys, 0f, 1f, 0f, 1f, 0f, 1f);
+
+            Assert.Empty(_reader.Announced);
+        }
+
         /// <summary>A camera that eases to its rest, as after a zoom, is read once, where next to nothing is left of its way.</summary>
         [Fact]
         public void ACameraThatEasesToItsRest_IsReadOnce_NearItsEnd()
@@ -294,28 +306,57 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(GroundAt20, Last);
         }
 
+        /// <summary>Home in the middle of a pan: the camera is with the party from then on, and nothing of the pan's speed is held against the next one.</summary>
+        [Fact]
+        public void APanAfterHomeInTheMiddleOfOne_IsRead()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+            Tick(hotkeys, 0.016f, Key.Home);
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+            StandStill(hotkeys);
+            Assert.Equal("Camera back on your party.", Assert.Single(_reader.Announced).Text);
+
+            PanTo20(hotkeys);
+            StandStill(hotkeys);
+
+            Assert.Equal(GroundAt20, Last);
+        }
+
         // ---- the game turns its camera to a place, as its click on a notice does (round 162) ----
 
         /// <summary>The middle of Poros: the click turns the camera there, while the brackets measure to the gate beside it.</summary>
         private const float MiddleX = 13f, MiddleY = 21f;
 
-        private const string PorosAndItsGround = "Poros. Steppe, northeast, about 2 hours away.";
+        private const string GroundOfPoros = "Steppe, northeast, about 2 hours away.";
+        private const string PorosAndItsGround = "Poros. " + GroundOfPoros;
 
         /// <summary>The game has just been told to turn the camera to Poros. It stands where it stood, and sets off with the map's next frame.</summary>
-        private void TheClickOnANotice(MapLookupHotkeys hotkeys, string placeId = "poros")
+        private void TheClickOnANotice(MapLookupHotkeys hotkeys, string placeId = "poros", float y = 0f)
         {
-            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false, MapCameraFlight.OnItsWay);
+            _lookup.Camera = new MapCameraPoint(2f, y, isLockedToParty: false, MapCameraFlight.OnItsWay);
             hotkeys.TheGameTurnsTheCameraTo(placeId);
         }
 
-        /// <summary>Frames of its way: ten times the way that is left in a second (MapCameraView.OnBeforeTick, read from the game's code, v1.5.7).</summary>
+        /// <summary>The game sends its camera on a way that no notice of a place began, such as to an army of the kingdom screen: nobody tells the mod.</summary>
+        private void TheGameSendsItsCameraFromElsewhere() =>
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false, MapCameraFlight.OnItsWay);
+
+        /// <summary>
+        /// Frames of its way: ten times the way that is left in a second, but in one frame never more
+        /// than 3.35 units from the distance it flies at. So a long way goes at one speed, and only its
+        /// end is slower (MapCameraView.OnBeforeTick, read from the game's code, v1.5.7).
+        /// </summary>
         private void Fly(MapLookupHotkeys hotkeys, int frames)
         {
+            const float MostInAFrame = 3.35f;
             for (int frame = 0; frame < frames; frame++)
             {
                 MapCameraPoint at = _lookup.Camera!.Value;
-                float x = at.X + (MiddleX - at.X) * 0.2f;
-                float y = at.Y + (MiddleY - at.Y) * 0.2f;
+                var left = (float)System.Math.Sqrt((MiddleX - at.X) * (MiddleX - at.X) + (MiddleY - at.Y) * (MiddleY - at.Y));
+                float part = left * 0.2f > MostInAFrame ? MostInAFrame / left : 0.2f;
+                float x = at.X + (MiddleX - at.X) * part;
+                float y = at.Y + (MiddleY - at.Y) * part;
                 bool isThere = MiddleX - x < 0.3f && MiddleY - y < 0.3f;
                 _lookup.Camera = new MapCameraPoint(x, y, isLockedToParty: false, isThere ? MapCameraFlight.There : MapCameraFlight.OnItsWay);
                 Tick(hotkeys, 0.02f);
@@ -383,7 +424,7 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(PorosAndItsGround, Assert.Single(_reader.Announced).Text);
         }
 
-        /// <summary>A key that answers on the way takes the line's place. The rest of the way is the game's and no pan, however far it is.</summary>
+        /// <summary>A key that answers on the way takes the line's place, and what the key turned to stays.</summary>
         [Fact]
         public void AKeyOnTheWay_TakesTheLinesPlace_AndWhatItTurnedToStays()
         {
@@ -414,6 +455,82 @@ namespace BannerlordAccess.Tests.Input
                 Tick(hotkeys, 0.016f, Key.Period);
                 Assert.Equal(byABracket ? "Sagora. Owner." : PorosDetails, Last);
             }
+        }
+
+        /// <summary>The rest of the way is the game's and no pan, however far it is: farther here than any camera eases on after a key.</summary>
+        [Fact]
+        public void AKeyAtTheStartOfALongWay_TakesTheLinesPlaceToo()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, -300f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys, y: -300f);
+            Fly(hotkeys, 2);
+            Tick(hotkeys, 0.02f, Key.Period);
+
+            Fly(hotkeys, 200);
+
+            Assert.Equal(MapCameraFlight.There, _lookup.Camera!.Value.Flight);
+            Assert.Equal(PorosDetails, Assert.Single(_reader.Announced).Text);
+        }
+
+        /// <summary>The game flies far faster than any pan. Nothing of that speed is held against a pan of the player's after the answer: it is read, however short it is.</summary>
+        [Fact]
+        public void AShortPanAfterTheAnswerOnTheWay_IsRead()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 2);
+            Tick(hotkeys, 0.02f, Key.Period);
+
+            MapCameraPoint at = _lookup.Camera!.Value;
+            _lookup.Camera = new MapCameraPoint(at.X + 0.5f, at.Y, isLockedToParty: false);
+            Tick(hotkeys, 0.02f);
+            StandStill(hotkeys);
+
+            Assert.Equal(2, _reader.Announced.Count);
+            Assert.StartsWith("Steppe, ", Last);
+        }
+
+        /// <summary>The answer was for that way alone: where the game sends its camera again, the end of the new way is read.</summary>
+        [Fact]
+        public void AfterAnAnswerOnTheWay_TheNextWayIsReadAgain()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 2);
+            Tick(hotkeys, 0.02f, Key.Period);
+            Fly(hotkeys, 60);
+            Assert.Single(_reader.Announced);
+
+            TheGameSendsItsCameraFromElsewhere();
+            Fly(hotkeys, 60);
+
+            Assert.Equal(new[] { PorosDetails, GroundOfPoros }, _reader.Announced.Select(line => line.Text));
+        }
+
+        /// <summary>Home turns to the ground, and the notice's place is left with that: a later way of the camera's has no name.</summary>
+        [Fact]
+        public void AfterHome_ALaterWayOfTheCamera_NamesNoPlace()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            StandStill(hotkeys);
+            TheClickOnANotice(hotkeys);
+            Fly(hotkeys, 60);
+            Assert.Equal(PorosAndItsGround, Last);
+            Tick(hotkeys, 0.016f, Key.Home);
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+            StandStill(hotkeys);
+
+            TheGameSendsItsCameraFromElsewhere();
+            Fly(hotkeys, 60);
+
+            Assert.Equal(GroundOfPoros, Last);
         }
 
         /// <summary>The player's own pan ends the game's: the ground where they let go is read as after any pan, and Period reads it.</summary>
@@ -479,9 +596,26 @@ namespace BannerlordAccess.Tests.Input
 
             Fly(hotkeys, 60);
 
-            Assert.Equal(new[] { PorosRow, "Steppe, northeast, about 2 hours away." }, _reader.Announced.Select(line => line.Text));
+            Assert.Equal(new[] { PorosRow, GroundOfPoros }, _reader.Announced.Select(line => line.Text));
             Tick(hotkeys, 0.016f, Key.Period);
-            Assert.StartsWith("Steppe, northeast, about 2 hours away. Nearest settlement", Last);
+            Assert.StartsWith(GroundOfPoros + " Nearest settlement", Last);
+        }
+
+        /// <summary>The same where the camera is there already: the place that a bracket chose before is left, and the ground is read.</summary>
+        [Fact]
+        public void AClickThatTurnsToNoRow_WithTheCameraThereAlready_EndsAtTheGround()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(MiddleX, MiddleY, isLockedToParty: false, MapCameraFlight.There);
+            StandStill(hotkeys);
+            _navigator.CycleNext();
+
+            hotkeys.TheGameTurnsTheCameraTo("a place of no list");
+            StandStill(hotkeys);
+
+            Assert.Equal(new[] { PorosRow, GroundOfPoros }, _reader.Announced.Select(line => line.Text));
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith(GroundOfPoros + " Nearest settlement", Last);
         }
 
         [Fact]
@@ -841,6 +975,25 @@ namespace BannerlordAccess.Tests.Input
             Tick(hotkeys, 0.016f, Key.Period);
 
             Assert.Equal(new[] { "Steppe", "Steppe" }, _reader.Announced.Select(line => line.Text));
+        }
+
+        /// <summary>A screen or a scene ends a pan that had not ended: neither that pan nor where the camera stands after it is read.</summary>
+        [Theory]
+        [InlineData(20f)] // where it was
+        [InlineData(50f)] // the game has put it elsewhere meanwhile
+        public void AfterAScreenOverAPan_NothingIsRead(float where)
+        {
+            MapLookupHotkeys hotkeys = Create();
+            PanTo20(hotkeys);
+
+            _location.IsOnCampaignMap = false;
+            Tick(hotkeys, 0.016f);
+            _location.IsOnCampaignMap = true;
+            _lookup.Camera = new MapCameraPoint(where, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            StandStill(hotkeys);
+
+            Assert.Empty(_reader.Announced);
         }
 
         [Fact]

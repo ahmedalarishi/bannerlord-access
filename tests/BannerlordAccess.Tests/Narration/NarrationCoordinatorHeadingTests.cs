@@ -45,7 +45,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource Source(bool withMarks) => new ListSource(
             count: () => Rows.Length,
-            textAt: i => _noParties && i == 3 ? "Parties, none" : Rows[i].Text,
+            textAt: i => (_noParties && i == 3 ? "Parties, none" : Rows[i].Text) + (_theGameFollows && _focused.Contains(i) ? ", selected" : string.Empty),
             isDisabledAt: _ => false,
             isHiddenAt: _ => false,
             activateAt: _ => { },
@@ -59,12 +59,16 @@ namespace BannerlordAccess.Tests.Narration
                 CustomListSource = (vm, log) => Source(withMarks),
             });
             var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(_log));
-            coordinator.OnMovieLoaded("Clan", new FakeClanScreen(), () => _isInFront);
+            coordinator.OnMovieLoaded("Clan", new FakeClanScreen(), () => _isInFront, () => _isUp);
             return coordinator;
         }
 
         private bool _isInFront = true;
+        private bool _isUp = true;
         private bool _noParties;
+
+        /// <summary>The game selects the row that the cursor stands on, and shows it there (round 152).</summary>
+        private bool _theGameFollows;
 
         /// <summary>
         /// Round 162: a screen that was opened for one of its parts begins at that part's heading. The
@@ -91,6 +95,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.StartsWith(Rows[focused - 1].Text, _reader.Announced.Last().Text);
         }
 
+        /// <summary>The heading is read as it stands once the game has followed the cursor, as after every other key that moves it.</summary>
+        [Fact]
+        public void TheHeadingAScreenBeginsAt_IsReadAfterTheGameHasFollowed()
+        {
+            _theGameFollows = true;
+            NarrationCoordinator coordinator = Open();
+
+            coordinator.BeginAtTheHeading("Parties");
+
+            Assert.Equal("Parties, selected, heading, 4 of 5", _reader.Announced.Last().Text);
+        }
+
         /// <summary>No part of that name, only a row or a longer heading that begins like it: the screen stays at its top, nothing more is said, and the log has it.</summary>
         [Theory]
         [InlineData("Current Gold: 4021", true)]
@@ -104,7 +120,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Single(_reader.Announced);
             Assert.Empty(_focused);
-            Assert.Contains(_log.Entries, entry => entry.Message.Contains($"no heading '{heading}'"));
+            Assert.Contains(_log.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains($"no heading '{heading}'"));
             coordinator.MoveNext();
             Assert.StartsWith("Leader: Polmarc", _reader.Announced.Last().Text);
         }
@@ -117,6 +133,19 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.BeginAtTheHeading("Finances");
 
             Assert.Empty(_reader.Announced);
+        }
+
+        /// <summary>The screen before it may have closed a moment ago: a click that opened nothing does not begin there.</summary>
+        [Fact]
+        public void OnAScreenThatHasClosed_NothingBegins()
+        {
+            NarrationCoordinator coordinator = Open();
+            _isUp = false;
+
+            coordinator.BeginAtTheHeading("Finances");
+
+            Assert.Single(_reader.Announced);
+            Assert.Empty(_focused);
         }
 
         [Fact]

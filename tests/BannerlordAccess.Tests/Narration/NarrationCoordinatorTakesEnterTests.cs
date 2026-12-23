@@ -92,10 +92,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(coordinator.TakesEnterFrom(_smithy));
         }
 
-        [Fact]
-        public void TheGameKeepsEnter_WhereTheModLeavesItToTheGame_AndOnAScreenTheModDoesNotKnow()
+        /// <summary>That keys can be kept from the game gives Enter to no other screen: it is asked of those alone that take it (round 162).</summary>
+        [Theory]
+        [InlineData("a screen that leaves it to the game", true)]
+        [InlineData("a screen that leaves it to the game", false)]
+        [InlineData("the options screen", true)]
+        [InlineData("the options screen", false)]
+        public void TheGameKeepsEnter_WhereTheModLeavesItToTheGame_AndOnAScreenTheModDoesNotKnow(string screen, bool canBeKept)
         {
-            NarrationCoordinator coordinator = Open(new ScreenDescriptor("Smithy") { SuppressEnterActivation = true });
+            NarrationCoordinator coordinator = Open(
+                screen == "the options screen"
+                    ? new ScreenDescriptor("Options") { TabbedOptions = new TabbedOptionsDescriptor() }
+                    : new ScreenDescriptor("Smithy") { SuppressEnterActivation = true },
+                () => canBeKept);
 
             Assert.False(coordinator.TakesEnterFrom(_smithy));
             Assert.False(coordinator.TakesEnterFrom(new FakeSmithy()));

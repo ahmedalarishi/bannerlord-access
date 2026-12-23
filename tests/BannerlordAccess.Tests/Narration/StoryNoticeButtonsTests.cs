@@ -207,6 +207,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(AnnouncementPriority.Interrupt, Last(() => Tap(Key.Enter)));
         }
 
+        /// <summary>
+        /// The right button leaves the notice up. What the game says while it is pressed is heard
+        /// first, and what the notice says by then waits behind it (round 162).
+        /// </summary>
+        [Fact]
+        public void What_the_game_says_of_a_button_is_heard_before_the_notices_new_words()
+        {
+            const string GamesLine = "Your relation is decreased by 20 to -20 with dey Tihr.";
+            ComesUp(BeforeAnExecution());
+            Tap(Key.End);
+            _notice.WhenAffirmed = () => _screens.SayMessage(GamesLine);
+            int before = _reader.Announced.Count;
+
+            Tap(Key.Enter);
+
+            Assert.Equal(
+                new[] { (GamesLine, AnnouncementPriority.Normal), (Executed, AnnouncementPriority.High) },
+                _reader.Announced.Skip(before));
+        }
+
         /// <summary>The owner's choice: an Enter out of habit executes nobody.</summary>
         [Theory]
         [InlineData(Key.Enter)]
