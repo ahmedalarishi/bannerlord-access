@@ -42,6 +42,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
+- **Q108.** Enter on the quests screen and on the town management screen closes them, as Escape does, with nothing left to confirm (read from the game's code, v1.5.7). On the kingdom screen and the clan screen it presses the row since round 162. The same on these two? [162]
 
 ## The troop deployment mode and the siege engines
 

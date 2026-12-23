@@ -33,6 +33,8 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 ## The campaign map
 
 - W, A, S, D pan the camera; Shift pans faster; Q and E rotate it. Zoom is the mouse wheel only. [1.4.8]
+- The pan stops in the frame in which its last key comes up, with no easing: the point is final then. At the map's edge the camera trembles for as long as the key is down, since the game sets it back and moves it again in each frame. A zoom goes around the mouse pointer once the camera has left the party, so it moves the point. [1.5.7]
+- The kingdom screen and the clan screen close with Enter as with Escape, and so do the quests screen and the town management screen. Over a popup of the first two Enter is Done. [1.5.7]
 - The arrow keys steer the party directly. Time runs while one is held. Once it is let go the party waits, and in that time mode the world then stands by itself, without a press of Space. [1.5.7]
 - Space pauses; 1, 2 and 3 set the speed. [1.4.7]
 - The same four are read under a menu that waits, such as a siege's, with options or without: only a lock on the time mode stops them there, or a wait that has not begun (`MapScreen.BeforeTick`). In any other menu none of them is read, and time stands. The game also stops time in a wait by itself: as an event comes up, and when another party leaves a siege the player is in. [1.5.7]

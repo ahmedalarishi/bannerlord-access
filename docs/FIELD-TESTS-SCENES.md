@@ -39,6 +39,7 @@ The part of `docs/FIELD-TESTS.md` for the places you walk in: a town, a tavern a
 
 - **B1.** A board with two dimensions (Tablut, Seega, Bagh Chal). Expect ", edge" at the border on both axes. [78]
 - **B2.** Period reads the whole board. Home's line, "Board game. Your Turn", is in round 144's log. [78, 116, 144]
+- **B11.** Space on a row that is only there to be heard. Expect "No action here.": on the turn at a board game, on the prize and on a fighter in a tournament's lobby, on a champion of the arena's leaderboard, on an entry of a quest's log, on a fact in the encyclopedia. On a slider or a selector of the game's options: "Left and Right change it." On a campaign of the saved games: "Right opens its saves." [162]
 - **B3.** A game with dice: Enter rolls. [78]
 - **B4.** Konane: the opening where a pawn is removed, marked "removable". [78]
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]

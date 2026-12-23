@@ -29,6 +29,7 @@ The part of `docs/DECISIONS.md` for keys: the owner's rulings and the proposals 
 - An arrow that is held goes on: through the rows, and along an amount or a slider, also in a trade. The owner's wish. The assistant's, and easily undone: the pace, which rows take one step a press, Up that stops at the first row, and the row read again on letting go. [149]
 - While a battle's deployment screen is shown, Enter is the mod's alone, kept from the game by the filter: the Enter that began the battle also opened the game's event log. T and Y still open it. [150]
 - On the settlement panel and the encounter panel Enter is the mod's alone, and acts on the row as Space does. The game's event log no longer opens with it there; T and Y still open it: the owner's answer to Q56. [119, 158]
+- On the kingdom screen and the clan screen Enter acts on the row as Space does, and Escape closes. The game closes both with either key. The owner's answer. The assistant's within it: over their popups Enter stays the game's Done, and where no key can be kept from the game it stays the game's on these two screens. [162]
 - Escape in a barter calls it off in a scene too, as on the map: the owner's word. [155]
 - Enter on a barter's gold asks for the amount, which is typed; the steps stay 1, 100 and 1000, without one of 10,000. The owner's word. The assistant's within it: the game's own text dialog, an empty box, the row's words as its title, and both numbers in full, "43125 of 9550000", where the row had the screen's short ones. [158]
 
