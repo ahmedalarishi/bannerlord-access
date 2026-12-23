@@ -35,6 +35,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeGameScreens _screens = new FakeGameScreens();
         private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
         private readonly FakeGameActions _game = new FakeGameActions();
+        private readonly FakeTroopPopup _troops = new FakeTroopPopup();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly FakeMapLookupProvider _camera = new FakeMapLookupProvider();
         private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
@@ -98,7 +99,7 @@ namespace BannerlordAccess.Tests
             _timing,
             _game,
             new FakeItemPopup(),
-            new FakeTroopPopup(),
+            _troops,
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
             new FakeNameDialog(),
@@ -2781,6 +2782,23 @@ namespace BannerlordAccess.Tests
             TheGameLoads("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM", new FakeOrderBar());
 
             Assert.StartsWith("Battle orders. 1: Infantry 5, morale 60. F1 Movement.", Spoken.Last());
+            Assert.Empty(Logged(LogLevel.Warning));
+        }
+
+        /// <summary>Round 164: no part of the recruiting screen holds the popup of a troop. It is the game's to make, and the start hands in who asks for it.</summary>
+        [Fact]
+        public void The_popup_of_a_volunteer_is_asked_of_the_game()
+        {
+            var recruiting = new FakeRecruitment();
+            var notable = new FakeNotable(recruiting, "Bryn the Smith", "Imperial Recruit");
+            recruiting.VolunteerList.Add(notable);
+            _troops.StatsOf[notable.Troops[0].Character!] = "Tier 1";
+            TheGameLoads("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment.RecruitmentVM", recruiting);
+
+            Tap(Key.Down);
+            Tap(Key.Period);
+
+            Assert.Equal("Infantry. Tier 1", Spoken.Last());
             Assert.Empty(Logged(LogLevel.Warning));
         }
 
