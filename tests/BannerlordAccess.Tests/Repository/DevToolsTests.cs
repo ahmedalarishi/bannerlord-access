@@ -348,9 +348,11 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// Two at once where nothing else is asked for (round 164), each in a repository of its own: no
         /// run then takes anything away that another one uses. The repository here is as bare as one
-        /// can be of files under refs, on no branch and with its branches packed, and a clone of it is
-        /// too, until the tool gives it a branch. A commit may go by any name that it has in the
-        /// repository, and the lines come in the order of the names, though the first run ends last.
+        /// can be of files under refs, with its branches packed and on a commit that no branch ends
+        /// at: git makes the branch in a clone where one does. So the clone has no such file either,
+        /// until the tool gives it a branch. A commit may go by any name that it has in the
+        /// repository, also by one that its clone does not know, such as the branch here. The lines
+        /// come in the order of the names, though the first run ends last.
         /// </summary>
         [Fact]
         public void The_check_of_each_commit_runs_two_side_by_side_each_in_a_repository_of_its_own()
@@ -359,10 +361,10 @@ namespace BannerlordAccess.Tests.Repository
             GitRepository git = SmallRepository(repository);
             string first = CommitTheProbe(git, repository, runs: 2);
             string second = Commit(git, repository, "a note on the probe", "notes.txt", "it is quick\n");
-            git.Run("checkout", "-q", "--detach");
+            git.Run("checkout", "-q", "--detach", first);
             git.Run("pack-refs", "--all");
 
-            (int exitCode, string output) = Python(repository, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD~1", "main");
+            (int exitCode, string output) = Python(repository, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
 
             Assert.True(exitCode == 0, output);
             Assert.Matches("(?s)" + first + @" the probe \| \d+ s \| Passed!  - the run of " + first
