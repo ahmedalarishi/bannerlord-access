@@ -826,6 +826,7 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 
 - Your side builds its siege camp first. The map draws that as a bar, and the menu's text ends with it, for example "You are besieging Vostrum. You are commanding the besiegers. Building Siege Camp: 40%." Home reads the text again, with the number as it is then. A new number is never said by itself. Once the camp is ready, that part is gone.
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
+- Which siege engines are built is chosen with the mouse, on circles around the town, and the mod has no way to it yet. While you command the siege the game builds none by itself. So an assault that you lead goes over ladders, without a ram and without towers. When another lord commands, the game chooses.
 - The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
 - An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Shift plus Tab and the brackets then tell you where it is.
 
@@ -1622,12 +1623,13 @@ and the winner announcement plus the prize are read.
 
 ## Battle deployment
 
-Once your party has twenty or more troops, every battle opens with a deployment
+Once you lead twenty or more healthy troops, a battle opens with a deployment
 screen: the order of battle. It announces itself as the game shows it and reads as
 one list, and every row ends with a short hint saying what its keys do right now,
-computed from the current selection. With fewer troops, or in a battle someone
-else leads, the game skips it and the battle begins at once; you hear nothing of
-it.
+computed from the current selection. With fewer troops the game skips it and the
+battle begins at once; you hear nothing of it. The same holds when you help in the
+battle of a lord whose army you are not in, and when you sally out of a besieged
+place. In an army that someone else leads, the screen comes.
 
 - A status line first: whether you command this battle. When you are not the
   general (fighting in someone else's army), you can only place yourself.
@@ -1686,6 +1688,13 @@ How shares work, in the game's own model:
   formation selected") stays quiet, because the screen rewrites the game's formation
   selection every time you pick a hero. It resumes as soon as the battle begins.
 
+Where the troops stand is not read yet, and the mod cannot move them. The game places
+them itself, for example the infantry in front, the archers behind it and the riders at
+the sides. In an assault it also puts your siege engines on their places. The game's order
+keys work on this screen too, as long as no hero is selected. Take care with "Move to
+Position": before a battle it sends the troops to where the mouse points, and nothing tells
+you where that is. "Reset Deployment" puts them back.
+
 ## Battles: commanding your troops
 
 When a battle starts with troops under your command, the order system announces itself:
@@ -1710,12 +1719,13 @@ options or on the mod's Controls tab, is named as you set it.
   Infantry 24, Ranged 12." The numbers are the cards' own: you are counted where you stand
   in a formation yourself, and a formation that holds only you is not named.
 - **F1 to F8 open an order group** or give a single order. An opened group reads its
-  orders with their keys, and marks what the selected formations are doing: "Movement.
-  F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9
-  Return." When no formation was selected, the game selects them all as the group
+  orders with their keys, and marks what the selected formations are doing: "Charge.
+  F1 Move to Position, F2 Follow Me, F3 Charge, active, F4 Engage, F5 Fallback, F6 Stop,
+  F7 Retreat, F9 Return." When no formation was selected, the game selects them all as the group
   opens, and "Commanding" follows the group's orders without cutting them off.
 - **Pressing an order's key gives the order**, and the mod says the game's own line
-  for it, which names the formations: "Infantry, Archers: Charge".
+  for it, which names the formations: "Infantry, Archers: Charge". "Move to Position"
+  sends them to the ground that you look at.
 - **F9 goes back a level** inside a group, and the groups are read again. Escape
   closes the panel.
 - **Ctrl plus O reads the formations and the order groups at any time**, without
@@ -2572,8 +2582,10 @@ If the game seems to hang at its start, before any speech: after it was closed b
 
 ## What is not done yet
 
-- The deployment screen's per-formation troop filters (shield users, spearmen,
-  thrown weapons, heavy armor); everything else on that screen is narrated.
+- The siege engines: choosing them on the campaign map while you command a siege, and
+  their places as an assault begins.
+- On the deployment screen, where each formation stands and moving it, and the
+  per-formation troop filters (shield users, spearmen, thrown weapons, heavy armor).
 - The encyclopedia's filters and sorting, and the full troop tree beyond a troop's
   direct neighbours.
 - In board games: Seega's blocked-pawn removal stage and Puluc's stacked pawns.
