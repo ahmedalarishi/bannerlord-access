@@ -90,11 +90,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Whether the key for the turn is asked for now, which is its claim: on every screen that
-        /// declares a turn, and on the panels beside it, also while it offers none. The game's own
-        /// Tab takes no notice of Shift and leaves a menu, and one menu follows another: the
-        /// question behind a siege's "Leave" has a way out of its own, which ends the siege
-        /// (SiegeEventCampaignBehavior, read from the game's code, v1.5.7). So the key that a
-        /// player knows from the camp leaves no menu.
+        /// declares a turn, and on the panels beside it, also while it offers none. One menu follows
+        /// another, and the game can read the key that a player chose for the turn: so the key they
+        /// know from the last menu does nothing of the game's in the next one either.
         /// </summary>
         public bool TakesTheMapTurn => ScreenWithATurn() != null;
 

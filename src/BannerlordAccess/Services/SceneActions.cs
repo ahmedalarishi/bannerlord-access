@@ -32,7 +32,11 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction TurnToPath = Here.Mod(
             "TurnToPath", "Turn to the path", "Turns you onto the path to the chosen target. On horseback it also turns the horse.", Key.M);
 
-        /// <summary>Round 108. M is no key of the game's in a mission, with Ctrl or without.</summary>
+        /// <summary>
+        /// Round 108. M is no key of the game's in a mission, with Ctrl or without. In a menu over
+        /// the map the same key turns to the map (<see cref="MapActions.TurnToTheMap"/>, round 162):
+        /// the keys of a scene and those of a menu never act in one place.
+        /// </summary>
         internal static readonly KeyAction ToggleBeacon = Here.Mod(
             "ToggleBeacon", "Path beacon", "Switches the path beacon on and off.", Ctrl(Key.M));
 

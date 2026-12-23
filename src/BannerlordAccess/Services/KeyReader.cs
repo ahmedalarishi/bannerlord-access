@@ -97,11 +97,11 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// Whether the action was pressed and the press is the mod's alone (round 158): the game
-        /// has not seen it and will not. For a key that the game would act on as well, where that
-        /// does harm: Shift plus Tab in a menu of the map, where the game's Tab leaves the menu
-        /// and takes no notice of Shift. False where no key can be kept from the game, so such a
-        /// press is then the game's, as without the mod.
+        /// Whether the action was pressed and the mod alone acts on the press: the game has not
+        /// seen it and will not (round 158), or it does nothing with that key where the action
+        /// works (round 162). For an action that must not act together with the game, whatever key
+        /// a player gives it: the turn from a menu to the map can be on the key of the quick save.
+        /// A press that the game acts on is then the game's, as without the mod.
         /// </summary>
         internal bool WentDownAlone(KeyAction action)
         {
@@ -112,7 +112,27 @@ namespace BannerlordAccess.Services
             }
 
             KeyChord chord = _bindings.Of(action)[which].Chord;
-            return _modes.IsTaken(chord) && _claims?.Keep(chord.Key) == true;
+            return (_modes.IsTaken(chord) && _claims?.Keep(chord.Key) == true) || !TheGameActsOn(chord, action);
+        }
+
+        /// <summary>
+        /// Whether the mod alone would act on a press of one of the action's keys now (round 162),
+        /// judged as <see cref="WentDownAlone"/> judges the press. So such an action is offered, and
+        /// its key named, only where the press will be taken.
+        /// </summary>
+        internal bool ActsAlone(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = _bindings.Of(action);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                KeyChord chord = chords[index].Chord;
+                if (_modes.IsLive(chord) && (_modes.IsTaken(chord) || !TheGameActsOn(chord, action)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Whether one of the action's keys came up in this frame, whatever is held: a hand lets go of two keys in either order.</summary>
@@ -181,6 +201,9 @@ namespace BannerlordAccess.Services
 
             return false;
         }
+
+        /// <summary>Whether the game acts on a press of the chord that it sees, where the action works, with its keys as it binds them now.</summary>
+        private bool TheGameActsOn(KeyChord chord, KeyAction action) => GameKeyReads.ActOn(chord, action.Place, _bindings);
 
         /// <summary>Whether the chord acts now. One whose key the mod has for itself now is claimed anew with the question.</summary>
         private bool Acts(KeyChord chord)

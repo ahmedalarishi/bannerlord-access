@@ -243,7 +243,7 @@ namespace BannerlordAccess
                 () => NoticesOrArmyWords.InAHint(mapNotices.Standing()?.Count ?? 0, IsInAnArmy), () => WhatSlashOpens.Toggle());
             KnownScreens.RegisterAll(
                 registry, settings, itemPopup, smithy, boardGame, names, game.ReadOrderPanel, game.ReadAreaEdge, bindings,
-                playerSiege.Read, notices, keepsTheMapTurn: () => Keys.IsTheModsAlone(MapActions.TurnToTheMap));
+                playerSiege.Read, notices, mapTurnActsAlone: () => Keys.ActsAlone(MapActions.TurnToTheMap));
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());

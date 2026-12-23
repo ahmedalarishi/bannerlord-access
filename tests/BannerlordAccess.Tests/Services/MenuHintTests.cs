@@ -152,12 +152,12 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 new[]
                 {
-                    "Up and down browse options, Space selects.", "1 pauses time, 2 and 3 run it.", "Shift plus Tab turns to the map.",
+                    "Up and down browse options, Space selects.", "1 pauses time, 2 and 3 run it.", "Ctrl plus M turns to the map.",
                     "Slash opens the settlement panel.", "Tab chooses Stop waiting.",
                 },
                 MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true, turnsToTheMap: true));
             Assert.Equal(
-                new[] { "Up and down browse options, Space selects.", "Shift plus Tab turns to the map.", "Tab chooses Leave." },
+                new[] { "Up and down browse options, Space selects.", "Ctrl plus M turns to the map.", "Tab chooses Leave." },
                 MenuHint.Parts(null, "Leave", hasOptions: true, timeRuns: false, turnsToTheMap: true));
             Assert.DoesNotContain(
                 MenuHint.Parts("settlement panel", "Stop waiting", hasOptions: true, timeRuns: true), part => part.Contains("map"));
@@ -169,12 +169,12 @@ namespace BannerlordAccess.Tests.Services
         {
             var asTheyCome = new KeyBindings(KeyActions.All);
             Assert.Equal(
-                "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
+                "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Ctrl plus M returns to the menu.",
                 MenuHint.OnTheMap(asTheyCome, timeRuns: true));
             Assert.Equal(
-                "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu.",
+                "Map. The brackets, M and Period read the map around you. Time stands still. Ctrl plus M returns to the menu.",
                 MenuHint.OnTheMap(asTheyCome, timeRuns: false));
-            Assert.Equal("On the map. Shift plus Tab returns to the menu.", MenuHint.AtRestOnTheMap(asTheyCome));
+            Assert.Equal("On the map. Ctrl plus M returns to the menu.", MenuHint.AtRestOnTheMap(asTheyCome));
             Assert.Equal("The map's keys work here already.", MenuHint.TheMapHasItsKeys);
 
             var game = new Fakes.FakeGameKeyBindings();

@@ -18,8 +18,10 @@ namespace BannerlordAccess.Tests.Services
 
         private readonly FakeInputSource _input = new FakeInputSource();
 
-        private static KeyAction An(string id, KeyReads reads, params KeyChord[] keys) =>
-            new KeyAction(KeyPlace.Scene, id, "a sample", "A sample.", KeyOwner.Mod, reads, keys);
+        private static KeyAction An(string id, KeyReads reads, params KeyChord[] keys) => An(KeyPlace.Scene, id, reads, keys);
+
+        private static KeyAction An(KeyPlace place, string id, KeyReads reads, params KeyChord[] keys) =>
+            new KeyAction(place, id, "a sample", "A sample.", KeyOwner.Mod, reads, keys);
 
         private KeyReader Reader(params KeyAction[] actions) => new KeyReader(_input, new KeyBindings(actions));
 
@@ -191,9 +193,10 @@ namespace BannerlordAccess.Tests.Services
         // ---- the modes ----
 
         /// <summary>A reader with modes in use, over the actions of a scene with a fight, and the claims that the game is held to.</summary>
-        private (KeyReader Keys, KeyModes Modes, KeyClaims Claims) WithModes(params KeyAction[] actions)
+        private (KeyReader Keys, KeyModes Modes, KeyClaims Claims) WithModes(params KeyAction[] actions) => WithModes(new KeyBindings(actions));
+
+        private (KeyReader Keys, KeyModes Modes, KeyClaims Claims) WithModes(KeyBindings bindings)
         {
-            var bindings = new KeyBindings(actions);
             var modes = new KeyModes { Use = KeyModeUse.InUse };
             var claims = new KeyClaims(_input, bindings.OfAMode, new LogService(new FakeLogSink()));
             return (new KeyReader(_input, bindings, modes, claims), modes, claims);
@@ -266,10 +269,12 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(keys.IsTheModsAlone(swing));
         }
 
+        // ---- a press that must not act twice (rounds 158 and 162) ----
+
         /// <summary>
-        /// Round 158: Shift plus Tab turns from a menu that waits to the map, and the game's Tab
-        /// leaves that menu, with Shift as without. So the mod acts on a press that is its own
-        /// alone, or not at all.
+        /// Shift plus Tab stands here for a key that the game reads as well: its Tab leaves a menu
+        /// and a scene, with Shift as without. So the mod acts on a press that is its own alone,
+        /// or not at all.
         /// </summary>
         [Fact]
         public void A_press_that_must_not_act_twice_is_taken_only_where_the_game_does_not_see_it()
@@ -311,14 +316,14 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void Of_several_keys_the_one_that_went_down_has_to_be_the_mods_alone()
         {
-            KeyAction turn = An("Turn", AnyWay, KeyChord.Shift(Key.Home), KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
+            KeyAction turn = An("Turn", AnyWay, KeyChord.Shift(Key.G), KeyChord.TakenIn(KeyMode.Always, KeyChord.Shift(Key.Tab)));
             (KeyReader keys, _, _) = WithModes(turn);
             _input.Hold(Key.LeftShift);
 
             _input.Press(Key.Tab);
             Assert.True(keys.WentDownAlone(turn));
 
-            _input.Press(Key.Home);
+            _input.Press(Key.G); // the game drops a weapon with it
             Assert.False(keys.WentDownAlone(turn));
         }
 
@@ -343,6 +348,110 @@ namespace BannerlordAccess.Tests.Services
             KeyAction both = An("Both", AnyWay, KeyChord.Shift(Key.Tab));
             (KeyReader shared, _, _) = WithModes(both);
             Assert.False(shared.WentDownAlone(both));
+        }
+
+        /// <summary>
+        /// Round 162: such a press is taken where the game does not see it, and where the game does
+        /// nothing with it. So an action on a key that the game does not read works without a
+        /// filter in front of the game's keys too, and one on a key that the game reads does not.
+        /// What is said of the action before the press is what comes of the press.
+        /// </summary>
+        [Theory]
+        [InlineData("Map", Key.M, Key.LeftControl, false)] // the game reads M nowhere there
+        [InlineData("Map", Key.F5, Key.LeftControl, true)] // its quick save takes no notice of Ctrl
+        [InlineData("Map", Key.Tab, Key.RightShift, true)]
+        [InlineData("Map", Key.I, null, true)]
+        [InlineData("Map", Key.I, Key.RightControl, false)] // its panel keys rest there while Ctrl is down
+        [InlineData("Map", Key.G, null, false)] // in a scene it drops a weapon
+        [InlineData("Scene", Key.G, null, true)]
+        public void A_press_that_must_not_act_twice_is_taken_where_the_game_does_nothing_with_it(string place, Key key, Key? held, bool theGameActs)
+        {
+            var chord = new KeyChord(key, held == null ? KeyModifiers.None : KeyReader.ModifierOf(held.Value));
+            KeyAction turn = An(KeyPlace.All.Single(each => each.Id == place), "Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, chord));
+            foreach (KeyModeUse use in new[] { KeyModeUse.InUse, KeyModeUse.SwitchedOff, KeyModeUse.NotAvailable })
+            {
+                bool isKept = use == KeyModeUse.InUse;
+                (KeyReader keys, KeyModes modes, KeyClaims claims) = WithModes(turn);
+                modes.Use = use;
+                _input.ReleaseAll();
+                Assert.Equal((isKept || !theGameActs, false), (keys.ActsAlone(turn), keys.WentDownAlone(turn)));
+
+                claims.NextFrame();
+                _input.Hold(held == null ? Array.Empty<Key>() : new[] { held.Value });
+                _input.Press(key);
+                Assert.Equal((!isKept, isKept || !theGameActs), (GameSees(claims, key), keys.WentDownAlone(turn)));
+            }
+        }
+
+        /// <summary>A key that the mod shares with the game by its entry in the catalog is judged the same way: what the game does with it decides.</summary>
+        [Fact]
+        public void A_key_the_mod_does_not_take_acts_alone_where_the_game_reads_nothing_on_it()
+        {
+            KeyAction beacon = An("Beacon", AnyWay, KeyChord.Ctrl(Key.M));
+            KeyAction drop = An("Drop", AnyWay, KeyChord.Ctrl(Key.G));
+            (KeyReader keys, _, _) = WithModes(beacon, drop);
+            Assert.Equal((true, false), (keys.ActsAlone(beacon), keys.ActsAlone(drop)));
+
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.M, Key.G);
+            Assert.Equal((true, false), (keys.WentDownAlone(beacon), keys.WentDownAlone(drop)));
+        }
+
+        /// <summary>
+        /// A player can move a key of the game's onto the mod's in the game's own options, at any
+        /// time: so the game is asked at every question. With the filter in place the press is the
+        /// mod's alone even then.
+        /// </summary>
+        [Fact]
+        public void Where_the_player_moved_a_key_of_the_games_onto_it_only_the_filter_keeps_it_from_acting_twice()
+        {
+            var game = new FakeGameKeyBindings();
+            KeyAction turn = An(KeyPlace.Map, "Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.M)));
+            (KeyReader keys, KeyModes modes, _) = WithModes(new KeyBindings(new[] { turn }, game));
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.M);
+            (bool, bool) Acts(KeyModeUse use)
+            {
+                modes.Use = use;
+                return (keys.ActsAlone(turn), keys.WentDownAlone(turn));
+            }
+
+            Assert.Equal((true, true), Acts(KeyModeUse.NotAvailable));
+            game.Keys[GameKeyId.QuickSave] = Key.M;
+            Assert.Equal((false, false), Acts(KeyModeUse.NotAvailable));
+            Assert.Equal((true, true), Acts(KeyModeUse.InUse));
+            game.Keys[GameKeyId.QuickSave] = null;
+            Assert.Equal((true, true), Acts(KeyModeUse.NotAvailable));
+        }
+
+        /// <summary>The game can have a press before the claim on it stands. Where it reads nothing on the key, that costs the player nothing.</summary>
+        [Fact]
+        public void A_press_that_the_game_saw_first_is_taken_where_the_game_reads_nothing_on_its_key()
+        {
+            KeyAction turn = An(KeyPlace.Map, "Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.M)));
+            (KeyReader keys, _, KeyClaims claims) = WithModes(turn);
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.M);
+            Assert.True(GameSees(claims, Key.M));
+
+            Assert.True(keys.WentDownAlone(turn));
+        }
+
+        /// <summary>An action without a key, or one whose keys all rest now, acts on nothing. The game reads M nowhere in a scene either: only the mode keeps the second one from acting.</summary>
+        [Fact]
+        public void An_action_that_has_no_key_now_does_not_act_alone()
+        {
+            KeyAction turn = An(KeyPlace.Map, "Turn", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.M)));
+            KeyAction swing = An("Swing", AnyWay, KeyChord.OnlyIn(KeyMode.Combat, Key.M));
+            var bindings = new KeyBindings(new[] { turn, swing });
+            (KeyReader keys, KeyModes modes, _) = WithModes(bindings);
+            Assert.Equal((true, false), (keys.ActsAlone(turn), keys.ActsAlone(swing)));
+
+            modes.Set(KeyMode.Combat, on: true);
+            Assert.True(keys.ActsAlone(swing));
+
+            bindings.Choose(KeyChoices.None.WithNoKey(turn.Slots[0]));
+            Assert.False(keys.ActsAlone(turn));
         }
 
         [Fact]

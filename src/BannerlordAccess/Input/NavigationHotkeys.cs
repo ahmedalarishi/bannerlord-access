@@ -255,9 +255,9 @@ namespace BannerlordAccess.Input
                 return TypeIntoTheSearch();
             }
 
-            // From a menu to the map's keys, and back (round 158). The game's own Tab
-            // is the same key and leaves the menu: so this one is asked, which is its claim, in
-            // every menu, and acts on a press that the game does not see.
+            // From a menu to the map's keys, and back (round 158). A player can give the turn a
+            // key that the game reads there too: so it is asked for, which is its claim, in every
+            // menu, and takes only a press that the mod alone acts on.
             if (_coordinator.TakesTheMapTurn && _keys.WentDownAlone(MapActions.TurnToTheMap))
             {
                 _coordinator.TurnToTheMapOrBack();

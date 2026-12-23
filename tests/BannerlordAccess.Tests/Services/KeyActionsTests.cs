@@ -163,6 +163,27 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Round 162: one key with two uses. In a menu over the map it turns to the map, and in a
+        /// scene it switches the path beacon. The rule above lets it pass only because nothing of
+        /// the map is live in a scene: were both in one place, it would name the two, though the
+        /// turn has the key for the mod alone and the beacon shares it with the game.
+        /// </summary>
+        [Fact]
+        public void Ctrl_plus_M_belongs_to_the_turn_and_the_beacon_and_their_places_never_meet()
+        {
+            Assert.Equal(
+                new[] { MapActions.TurnToTheMap, SceneActions.ToggleBeacon },
+                KeyActions.All.Where(action => action.Defaults.Any(chord => chord.ToString() == "Ctrl+M")));
+            Assert.False(MapActions.TurnToTheMap.Place.CanMeet(SceneActions.ToggleBeacon.Place));
+
+            var theBeaconOnTheMap = new KeyAction(
+                KeyPlace.Map, "ToggleBeacon", "a sample", "A sample.", KeyOwner.Mod, KeyReads.WentDown, SceneActions.ToggleBeacon.Defaults.ToArray());
+            Assert.Equal(
+                new[] { "Map.TurnToTheMap and Map.ToggleBeacon both have Ctrl+M." },
+                SharedChords(new[] { MapActions.TurnToTheMap, theBeaconOnTheMap }));
+        }
+
+        /// <summary>
         /// Every key of the game's, where a player can change keys, names the game's own key it
         /// stands for (round 153), so that it follows the game's options; and only a key of the
         /// game's names one.

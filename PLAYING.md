@@ -797,7 +797,7 @@ Snow on the ground costs nothing by itself, but snowy weather slows everyone by 
 
 Some menus let time run while they are open: your siege camp, waiting in a town or a village, an army you march with, a raid on a village. The game's time keys work there, and the mod says what time does then, as on the map: "Paused.", "Playing." or "Fast forward."
 
-- 1 pauses time, 2 plays and 3 is fast forward. The menu names them after its text, for example "You are besieging Vostrum. You are commanding the besiegers. Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map."
+- 1 pauses time, 2 plays and 3 is fast forward. The menu names them after its text, for example "You are besieging Vostrum. You are commanding the besiegers. Up and down browse options, Space selects. 1 pauses time, 2 and 3 run it. Ctrl plus M turns to the map."
 - Space on an option only chooses it, or says why it cannot be chosen. Time stays as it is, for the game does not see that press. The same holds on a row of the panel beside the menu.
 - Space on the menu's own text is the game's time key, as on the map. Home takes you to that text.
 - Time can stop there by itself, for example after an event, or when another party leaves a siege you are in. The mod does not say so by itself: F1 tells you whether time runs, and 2 or 3 starts it again.
@@ -805,21 +805,22 @@ Some menus let time run while they are open: your siege camp, waiting in a town 
 
 ### From a menu to the map, and back
 
-In every menu over the map, such as a town's, your siege camp's or an encounter's, Shift plus Tab takes you to the map's keys. The menu stays open, nothing in it is chosen, and it keeps your place. It works from the panel beside the menu as well.
+In every menu over the map, such as a town's, your siege camp's or an encounter's, Ctrl plus M takes you to the map's keys. The menu stays open, nothing in it is chosen, and it keeps your place. It works from the panel beside the menu as well.
 
-In a menu that waits you hear "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu." In any other menu, such as a town's first one, time stands still, and the words say so: "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu." So you can hear who is near before you leave a town.
+In a menu that waits you hear "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Ctrl plus M returns to the menu." In any other menu, such as a town's first one, time stands still, and the words say so: "Map. The brackets, M and Period read the map around you. Time stands still. Ctrl plus M returns to the menu." So you can hear who is near before you leave a town.
 
 - The brackets, M, Period and Ctrl plus Period, PageUp and PageDown, and F1 to F4 do what they do on the map. Slash opens the list of the map's notices, and in an army the short list with the army's panel.
 - Space, 1, 2 and 3 are the game's time keys there, if the menu waits. In any other menu the game takes none of them, and you hear "Time stands still in this menu."
 - In a menu that waits you hear who comes into sight, as in the menu itself. To hear where they are, use the brackets here.
 - G, Shift plus G and Home would move your party or the camera, which the game does not do while a menu is open. They say the game's reason, for example "You cannot perform this action while you are in a siege." Where the game gives none, as in a town, they say "Not while a menu is open."
-- The arrows, End, H and U belong to the menu and do nothing meanwhile. They say "On the map. Shift plus Tab returns to the menu."
-- Shift plus Tab again brings you back to the option or the panel's row that you were on, and reads it. If you were on the menu's own text, you hear the menu's title, or its text where it has no title.
+- The arrows, End, H and U belong to the menu and do nothing meanwhile. They say "On the map. Ctrl plus M returns to the menu."
+- Ctrl plus M again brings you back to the option or the panel's row that you were on, and reads it. If you were on the menu's own text, you hear the menu's title, or its text where it has no title.
 - The turn ends by itself when the menu closes or becomes another one, and when a screen, a talk, a question or the event log comes up. You then hear what is in front of you, and in the menu you stand on its text.
-- The game can put another menu in place by itself, for example when a raid is over, or when the army you march with reaches a town. If Shift plus Tab is the first key you press after that, it reads you the new menu. Press it again to turn to the map.
-- Tab alone stays the game's key for the menu's way out, such as Leave in a siege. Shift plus Tab never leaves a menu, although the game itself takes no notice of Shift. On the question that the game asks before you leave a siege, too, it only takes you to the map and back. While you are held prisoner it says "The map's keys work here already."
-- Steam has the same key for its overlay, unless you chose another one in Steam's settings or switched the overlay off there. If that is in your way, give the turn another key: on the Controls tab of the mod's options its row is "Turn to the map". Shift plus Tab is then the game's again, and leaves a menu as Tab does.
-- Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, there is no such turn. The menu does not name the key, and Shift plus Tab leaves the menu as Tab does.
+- The game can put another menu in place by itself, for example when a raid is over, or when the army you march with reaches a town. If Ctrl plus M is the first key you press after that, it reads you the new menu. Press it again to turn to the map.
+- While you are held prisoner the key says "The map's keys work here already." In a scene Ctrl plus M is the path beacon's key.
+- Shift plus Tab, the key that earlier builds had for this, is the game's Tab again: it leaves the menu, also while you are on the map that you turned to. In a siege that you lead, the game then asks whether to leave it, and a second press answers with "Go on." and gives up the siege. In a siege that another lord leads, one press takes you out of it at once, and out of their army if you are in it.
+- You can give the turn another key: on the Controls tab of the mod's options its row is "Turn to the map". If the game has that key too, as it has F5 for its quick save, the mod keeps your press from the game.
+- Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, there is no turn on such a key: the menu does not name it, and the press is the game's. Ctrl plus M works there all the same, since the game does nothing with M.
 
 ### Besieging a town or a castle
 
@@ -829,7 +830,7 @@ While you besiege a town or a castle, you wait in the siege's menu, and time run
 - What becomes ready is said by itself, once: "Siege camp ready.", and then each siege engine of your side by the game's name, such as "Battering Ram ready." While you are inside a town or a castle that is besieged, you hear of the engines on its walls the same way. What was ready before you loaded the game, or before you joined the siege, is not said.
 - Which siege engines are built is chosen with the mouse, on circles around the town, and the mod has no way to it yet. While you command the siege the game builds none by itself. So an assault that you lead goes over ladders, without a ram and without towers. When another lord commands, the game chooses.
 - The panel beside the menu, one press of Slash away, reads both sides as the screen shows them, for example "Defenders: 812, heading", "Power 16%", "Morale 48.5", "Food 12 days", "Walls 20000", and then the parties. The section "Meeting a party, and the panel of a settlement" says more of it.
-- An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Shift plus Tab and the brackets then tell you where it is.
+- An enemy who comes into sight is said there too, for example an army that comes to relieve the town: "Hostile Derthert's Army in sight." Ctrl plus M and the brackets then tell you where it is.
 
 ### Held prisoner
 
@@ -1211,11 +1212,12 @@ out, and the game shows the key beside that option. In a town it is Leave; in it
 its backstreet and its arena it is Back to town center. The menu's hint names it, for
 example "Tab chooses Leave." If you gave the game's Leave another key, it names that one.
 Where a menu has no such option, as when bandits block your way, Tab does nothing, and
-the hint leaves it out. With Shift it is another key, which turns to the map: "From a menu
-to the map, and back" says more. While the panel has the keys, Tab chooses the menu's way
-out just the same; Slash is the key back to the menu. The hint names Slash only where a
-panel stands beside the menu, the settlement panel or in an encounter the encounter panel,
-and where the map has notices or you are in an army (see "Notices on the map").
+the hint leaves it out. Shift plus Tab is the same key to the game. Ctrl plus M turns to
+the map: "From a menu to the map, and back" says more. While the panel has the keys, Tab
+chooses the menu's way out just the same; Slash is the key back to the menu. The hint names
+Slash only where a panel stands beside the menu, the settlement panel or in an encounter
+the encounter panel, and where the map has notices or you are in an army (see "Notices on
+the map").
 When one menu turns into another, as when you go from the town into its keep, you
 hear the new text and then only the keys that changed: "Tab chooses Back to town center."
 The panel starts with the settlement's name, as the top of the screen shows it. A
@@ -2641,7 +2643,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
-- Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave", and in every menu over the map Shift plus Tab turns to the map.
+- Tab and Shift plus Tab: the next and the previous tab or category. On a menu over the map, such as a town's, both are the game's own "leave".
 - H and Shift plus H: the next and the previous heading.
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
 - Slash: moves between a screen's panels, and from a menu on to the map's notices, in an army also to the army's panel. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
@@ -2667,7 +2669,7 @@ The mod's keys stand here as they are at first too. Where you chose another on t
 - Period: details of the destination you chose last, or of the spot under the camera after you moved the camera. Ctrl plus Period: the destination's encyclopedia page.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
 - Slash: the list of the map's notices. In an army a short list of two, the notices and the army's panel. The same key closes each.
-- Shift plus Tab, in a menu: to the map's keys, and back to the menu.
+- Ctrl plus M, in a menu: to the map's keys, and back to the menu.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result. In a menu that waits, Space on an option only chooses it.
 - F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character, and in character creation the panel of your choices.

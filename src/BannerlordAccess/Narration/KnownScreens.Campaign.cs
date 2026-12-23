@@ -319,13 +319,13 @@ namespace BannerlordAccess.Narration
         /// Why the player cannot turn from the menu to the map's keys now, for the log; null where
         /// they can: in every menu, also in one that does not wait (round 159, the owner's answer
         /// to Q101), for a sighted player's mouse reads the map under each (MapScreen, read from
-        /// the game's code, v1.5.7). One that leaves the map its keys has nothing to turn from. The
-        /// game's own Tab leaves the menu, with Shift as without: where that key cannot be kept
-        /// from the game, no turn is offered, for the press would do both.
+        /// the game's code, v1.5.7). One that leaves the map its keys has nothing to turn from. And
+        /// no turn is offered on a key that the game acts on there too and that cannot be kept from
+        /// it, for the press would do both (round 158).
         /// </summary>
-        private static string? WhyNotToTheMap(object viewModel, Func<bool>? keepsTheMapTurn, Services.LogService log) =>
+        private static string? WhyNotToTheMap(object viewModel, Func<bool>? mapTurnActsAlone, Services.LogService log) =>
             LeavesTheMapItsKeys(viewModel, log) ? "the wait has nothing to choose, and leaves the map its keys"
-            : keepsTheMapTurn?.Invoke() != true ? "their key cannot be kept from the game"
+            : mapTurnActsAlone?.Invoke() != true ? "the turn has no key that the mod alone would act on"
             : null;
 
         /// <summary>The menu of a siege the player is in, on either side of it (SiegeEventCampaignBehavior, v1.5.7).</summary>
@@ -346,7 +346,7 @@ namespace BannerlordAccess.Narration
 
         private static void RegisterCampaign(
             ScreenDescriptorRegistry registry, Services.KeyBindings keys, Func<PlayerSiegeState?>? readSiege, FurtherList? notices,
-            Func<bool>? keepsTheMapTurn)
+            Func<bool>? mapTurnActsAlone)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
             // when a mission takes only part of the party — the hideout assault. Enter
@@ -385,7 +385,7 @@ namespace BannerlordAccess.Narration
             // name outside its walls, the army waited in) and only the description where
             // it has none (encounters, sieges, waiting). The name below is for the logs.
             var toTheMap = new MapTurn(
-                whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, keepsTheMapTurn, log),
+                whyNot: (viewModel, log) => WhyNotToTheMap(viewModel, mapTurnActsAlone, log),
                 shows: (viewModel, log) => ReflectionAccess.ReadProperty<string>(viewModel, "MenuId", log),
                 onTheMap: timeRuns => Services.MenuHint.OnTheMap(keys, timeRuns),
                 atRest: () => Services.MenuHint.AtRestOnTheMap(keys),

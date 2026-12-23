@@ -152,7 +152,8 @@ namespace BannerlordAccess.Services
         /// The mod is about to act on the press of a key that went down, and the press must not
         /// act twice (round 158): it is the mod's from now on until the key is up. False where
         /// the game has it already, having asked before the claim stood, and where nothing can
-        /// be kept from the game: the mod then leaves the press alone.
+        /// be kept from the game: the press is then the game's, if it does anything with that key
+        /// (<see cref="KeyReader.WentDownAlone"/>).
         /// </summary>
         internal bool Keep(Key key)
         {

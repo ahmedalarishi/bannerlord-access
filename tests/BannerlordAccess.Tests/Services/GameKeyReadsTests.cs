@@ -139,7 +139,6 @@ namespace BannerlordAccess.Tests.Services
             "Map.NextCategory on Shift+CloseBraces holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
             "Map.PreviousCategory on Shift+OpenBraces holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
             "Map.ClickUnderTheCamera on Shift+G holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
-            "Map.TurnToTheMap on Shift+Tab holds LeftShift, which sets off MapHotKeyCategory MapFastMove in Map",
 
             // Q97: the camera's zoom on Left Shift.
             "Scene.NextCategory on Shift+CloseBraces holds LeftShift, which sets off CombatHotKeyCategory Zoom in Scene",

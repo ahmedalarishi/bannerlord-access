@@ -391,8 +391,8 @@ namespace BannerlordAccess.Tests.Services
         // ---- a press the mod acts on alone (round 158) ----
 
         /// <summary>
-        /// In a menu that waits Shift plus Tab turns to the map, and Tab alone is the game's: it
-        /// leaves the menu. A Shift that comes after the Tab changes nothing.
+        /// Shift plus Tab is the mod's here, and Tab alone the game's, which leaves a menu with
+        /// it. A Shift that comes after the Tab changes nothing.
         /// </summary>
         [Fact]
         public void A_key_claimed_with_Shift_that_goes_down_alone_is_the_games_and_not_the_mods_to_act_on()

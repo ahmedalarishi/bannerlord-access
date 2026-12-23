@@ -28,7 +28,7 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 - **Home and End jump only while a clock runs.** Home jumps to the start only while the field's clock for a held key runs: within half a second of an arrow's press, or within 30 milliseconds of its own last move. So, at more than about 66 frames a second, it moves one letter and then jumps; at 60 or fewer it moves one letter at every second frame for as long as it is down, and even a tap lasts a few frames. End the same toward the end. Read from the game's code, not seen in the game. [1.5.7]
 - **A focused text field silences only the keys of a screen that asks for it.** The game has no rule for every screen: each asks for itself whether a text field has the focus. The inventory, the smithy, the save screen, the switch between panels and the event log ask; the encyclopedia's Escape does not. Whether the engine hides keys from the game while such a field has the focus is not readable in the managed code. Real focus on the field is how typing survives there. [1.5.7]
 - **The numpad belongs to NVDA while NumLock is off.** [observed]
-- **Steam's overlay has a key of its own in every game**, Shift plus Tab, unless the player chose another one or switched the overlay off in Steam's settings (Valve's documentation, partner.steamgames.com/doc/features/overlay). What the game and the mod see of that press is not known. The mod has the same chord for the tab before, and for the turn to the map. [158]
+- **Steam's overlay has a key of its own in every game**, Shift plus Tab, unless the player chose another one or switched the overlay off in Steam's settings (Valve's documentation, partner.steamgames.com/doc/features/overlay). What the game and the mod see of that press is not known. The mod has the same chord for the tab before. [158]
 
 ## The campaign map
 
@@ -40,11 +40,11 @@ What the game reads in each place is also a table in the code, `src/BannerlordAc
 - The map click is the mouse button only. [1.5.7]
 - The notices at the screen's edge have no key of the game's. A click on the picture opens one; a right click, its X or a button of the gamepad puts it away, but for the two kinds that have to be opened. While the mouse is over one, their layer has the keyboard. [1.5.7]
 - The army's panel takes no focus and has no key of the game's. It is on the screen whenever the player's party is in an army, beside the open map and under every menu of it. A click on a portrait opens a popup, and time stands still until that closes. A click on the bar of the cohesion opens the army's management, as the panel's button does, for the army's leader alone. [1.5.7]
-- Tab is the way out of a menu that is open: as the key goes down, the map's screen runs the option that the menu marks as leaving, "Leave" in a town. It takes no notice of Shift, so Shift plus Tab does the same. Since round 158 the mod keeps that chord from the game, in every menu of the map. [1.5.7]
+- Tab is the way out of a menu that is open: as the key goes down, the map's screen runs the option that the menu marks as leaving, "Leave" in a town. It takes no notice of Shift, so Shift plus Tab does the same, and since round 162 the mod leaves both to the game. [1.5.7]
 - While a menu is open the game moves neither the party nor the camera: the arrows and W, A, S and D do nothing, and a click on the ground travels nowhere. The camera still turns with Q and E, the zoom works, and the mouse reads whatever it is over. In a wait the time keys work too. [1.5.7]
 - The panel keys: B banner, C character, I inventory, N encyclopedia, K kingdom, L clan, J quests, P party, V face. They open nothing while Shift or Ctrl is down. U, the fleet's key, is not read on the map. [1.5.7]
 - T, Y and Enter open the event log, on the key's release. [1.5.7]
-- Free of the game on the map, read from its code: the brackets, M, G, F1 to F4, Period, PageUp, PageDown, Home, Equals, Slash. [1.5.7]
+- Free of the game on the map, read from its code: the brackets, M, G, F1 to F4, Period, PageUp, PageDown, Home, Equals, Slash. M is free in a menu over the map too, with Ctrl or without: the mod turns to the map with Ctrl plus M there. [1.5.7]
 
 ## A scene or a battle
 
@@ -109,7 +109,7 @@ Each of these cost a round. They are why this list exists.
 - T and Y: they open the event log, which then holds the keyboard. [2026-07-18, 96]
 - The arrow keys on the map: they steer the party and leave a flag that undoes every travel order until it is cleared. [23]
 - Tab on settlement menus: it leaves the settlement. [53]
-- Shift plus Tab there: the same, by the game. Since round 158 the mod keeps it from the game. [158]
+- Shift plus Tab there: the same, by the game. The turn to the map had it until round 162. [158]
 - U on screens inside a mission: it is the fleet panel's key. [70]
 - Enter after a screen closes: its release opens the event log. [96]
 - Backspace in battles: it is the order panel's key. [109]

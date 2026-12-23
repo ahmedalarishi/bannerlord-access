@@ -108,10 +108,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             _menu.MenuContext.GameMenu.OverlayType = FakeMenuOverlayType.SettlementWithBoth;
             TheMenuBecomes("Town Center", "You have arrived at your fief of Lycaron.", "Go to the keep", "Leave");
-            var play = new ScreenInPlay(Declaration(keepsTheMapTurn: () => true), _menu, Log);
+            var play = new ScreenInPlay(Declaration(mapTurnActsAlone: () => true), _menu, Log);
             Assert.Equal(
                 "Town Center. You have arrived at your fief of Lycaron. Up and down browse options, Space selects. "
-                + "Shift plus Tab turns to the map. Slash opens the settlement panel. Tab chooses Leave.",
+                + "Ctrl plus M turns to the map. Slash opens the settlement panel. Tab chooses Leave.",
                 Assert.Single(play.Opening));
 
             TheMenuBecomes("Keep", "You are in your town of Lycaron.", "Go to the dungeon", "Back to town center");
@@ -150,12 +150,12 @@ namespace BannerlordAccess.Tests.Narration
             _menu.ContextText = text;
         }
 
-        /// <param name="keepsTheMapTurn">Whether the key for the turn to the map can be kept from the game. Left out, it cannot, and nothing of the turn is said.</param>
-        private static ScreenDescriptor Declaration(System.Func<bool>? keepsTheMapTurn = null)
+        /// <param name="mapTurnActsAlone">Whether the mod alone would act on the key for the turn to the map. Left out, it would not, and nothing of the turn is said.</param>
+        private static ScreenDescriptor Declaration(System.Func<bool>? mapTurnActsAlone = null)
         {
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, keepsTheMapTurn: keepsTheMapTurn);
+            KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, mapTurnActsAlone: mapTurnActsAlone);
             return registry.Find(Screen)!;
         }
 

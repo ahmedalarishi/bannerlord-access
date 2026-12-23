@@ -43,8 +43,8 @@ namespace BannerlordAccess.Narration
         /// The siege's menu asks <paramref name="readSiege"/> how far the camp is (round 158).
         /// From a menu Slash goes on to <paramref name="notices"/>: the map's notices (round 158), and
         /// in an army the choice between these and the army's panel (round 160).
-        /// From one that waits the player can turn to the map's keys where
-        /// <paramref name="keepsTheMapTurn"/> says that the key for it is the mod's alone (round 158).
+        /// From a menu the player can turn to the map's keys where <paramref name="mapTurnActsAlone"/>
+        /// says that the mod alone would act on a press of the key for it (rounds 158 and 162).
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -58,7 +58,7 @@ namespace BannerlordAccess.Narration
             Services.KeyBindings? keys = null,
             System.Func<PlayerSiegeState?>? readSiege = null,
             FurtherList? notices = null,
-            System.Func<bool>? keepsTheMapTurn = null)
+            System.Func<bool>? mapTurnActsAlone = null)
         {
             keys ??= new Services.KeyBindings(Services.KeyActions.All);
             RegisterMenus(registry);
@@ -75,7 +75,7 @@ namespace BannerlordAccess.Narration
             RegisterEducation(registry);
             RegisterParty(registry);
             RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge, keys);
-            RegisterCampaign(registry, keys, readSiege, notices, keepsTheMapTurn);
+            RegisterCampaign(registry, keys, readSiege, notices, mapTurnActsAlone);
             RegisterCampaignEnd(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy, names, keys);

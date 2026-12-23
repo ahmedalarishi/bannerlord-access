@@ -44,6 +44,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("Smithy.MainRow", "Space", "Screen.Activate")]
         [InlineData("Map.Resources", "Space", "Screen.Activate")]
         [InlineData("Map.Travel", "Home", "Screen.ScreenText")]
+        [InlineData("Map.TurnToTheMap", "Shift+Tab", "Screen.PreviousTab")] // the key it had until round 162
         public void A_key_that_stays_as_it_is_where_the_action_works_is_refused_with_whose_it_is(string slot, string chord, string whose)
         {
             KeyChoiceVerdict verdict = Judge(SlotNamed(slot), Chord(chord));
@@ -96,7 +97,7 @@ namespace BannerlordAccess.Tests.Services
         /// </summary>
         [Theory]
         [InlineData("Map.Spot", "Shift+PageUp", "Map.ZoomIn")]
-        [InlineData("Map.ZoomIn", "M", "Map.RepeatDestination")]
+        [InlineData("Map.ZoomIn", "M", "Map.RepeatDestination, Map.TurnToTheMap")]
         [InlineData("Map.ZoomIn", "G", "Map.Travel, Map.ClickUnderTheCamera")]
         [InlineData("Scene.SwingLeft.Combat", "Q", "Scene.ReadEquipment")]
         public void A_key_that_two_actions_would_both_answer_is_given_and_the_other_loses_it(string slot, string chord, string losers)

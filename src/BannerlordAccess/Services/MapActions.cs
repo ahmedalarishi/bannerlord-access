@@ -92,17 +92,17 @@ namespace BannerlordAccess.Services
             KeyReads.WentDown | KeyReads.CameUp, Key.Slash);
 
         /// <summary>
-        /// The owner's choice in round 158: from a menu to the map's keys, and back; since round 159
-        /// also from one that does not wait. The game reads Tab there and takes no notice of Shift:
-        /// it chooses the menu's way out, a siege's too (MapScreen.OnFrameTick, read from the game's
-        /// code, v1.5.7). So the table asks for this one in every menu, also in one that has no
-        /// turn, such as captivity's wait, and acts on a press only where the game does not see it
-        /// (<see cref="KeyReader.WentDownAlone"/>). Tab alone stays the game's. On other screens the
-        /// same key is the one to the previous tab, which a menu does not have.
+        /// From a menu to the map's keys, and back (round 158, the owner's word); since round 159
+        /// also from one that does not wait, and on Ctrl plus M since round 162. The game reads M
+        /// nowhere on the map or in a menu, with Ctrl or without (read from the game's code,
+        /// v1.5.7). A player can give the turn a key that the game does read there: so the table
+        /// takes only a press that the mod alone acts on (<see cref="KeyReader.WentDownAlone"/>),
+        /// and the key is kept from the game where that can be done, as one a player chose is. In
+        /// a scene the same key is the path beacon's (<see cref="SceneActions.ToggleBeacon"/>).
         /// </summary>
         internal static readonly KeyAction TurnToTheMap = Here.Mod(
             "TurnToTheMap", "Turn to the map", "In a menu: the map's keys, and back to the menu.",
-            TakenIn(KeyMode.Always, Shift(Key.Tab)));
+            TakenIn(KeyMode.Always, Ctrl(Key.M)));
 
         /// <summary>Each on the key the game binds to it now (round 153): a player can move one in the game's options.</summary>
         internal static readonly KeyAction Time = Here.Game(

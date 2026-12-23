@@ -481,36 +481,38 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// Shift plus Tab as the game has it: it looks for its Tab before the mod's turn comes, and
-        /// would choose the menu's way out, a siege's too. Whether it saw the key.
+        /// The key for the turn, held with Ctrl, as it goes in the game: the game looks for its own
+        /// keys before the mod's turn comes. Whether it saw this one, and what the mod said at it.
         /// </summary>
-        private bool TheGameSeesItsTabAtShiftPlusTab()
+        private (bool TheGameSawIt, string[] Said) TurnKey(Key key = Key.M)
         {
-            _input.Hold(Key.LeftShift);
-            _input.Press(Key.Tab);
+            int before = Spoken.Count;
+            _input.Hold(Key.LeftControl);
+            _input.Press(key);
             _clock.Advance(TimeSpan.FromSeconds(1));
             _filter.Frame();
-            bool sees = _filter.Judge?.Tell(Key.Tab, keyboardSays: true) ?? true;
+            bool sees = _filter.Judge?.Tell(key, keyboardSays: true) ?? true;
             Root.Tick(Frame);
             _input.ReleaseAll();
             _input.Press();
             NextFrame();
-            return sees;
+            return (sees, Spoken.Skip(before).ToArray());
         }
 
+        private const string TurnedInASiege =
+            "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Ctrl plus M returns to the menu.";
+
+        /// <summary>Each press says its one line: the map's own M, which repeats the destination, does not answer it as well.</summary>
         [Fact]
-        public void In_a_siege_Shift_plus_Tab_turns_to_the_maps_keys_and_back_and_the_game_never_sees_that_Tab()
+        public void In_a_siege_Ctrl_plus_M_turns_to_the_maps_keys_and_back()
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
             _travel.MapActionRefusalText = SiegesReason;
             OnAnOptionOfASiegeAfterAWhile();
-            Assert.Contains(Spoken, line => line.Contains("1 pauses time, 2 and 3 run it. Shift plus Tab turns to the map."));
+            Assert.Contains(Spoken, line => line.Contains("1 pauses time, 2 and 3 run it. Ctrl plus M turns to the map."));
             Assert.False(TheGameSees(Key.Space));
 
-            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
-            Assert.Equal(
-                "Map. The brackets, M and Period read the map around you. Space pauses or runs time. Shift plus Tab returns to the menu.",
-                Spoken.Last());
+            Assert.Equal(new[] { TurnedInASiege }, TurnKey().Said);
 
             Tap(Key.CloseBraces);
             Assert.Equal("Poros, north, about 2 hours away, 1 of 1.", Spoken.Last());
@@ -522,14 +524,13 @@ namespace BannerlordAccess.Tests
             }
 
             Tap(Key.Down);
-            Assert.Equal("On the map. Shift plus Tab returns to the menu.", Spoken.Last());
+            Assert.Equal("On the map. Ctrl plus M returns to the menu.", Spoken.Last());
 
             // Space is the game's time key there, and the mod says what it did.
             Assert.True(TheGameSees(Key.Space));
             Assert.Equal(new[] { "Paused." }, SpokenAfterSpaceInTheSiege());
 
-            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
-            Assert.StartsWith("Lead an assault, disabled", Spoken.Last(), StringComparison.Ordinal);
+            Assert.StartsWith("Lead an assault, disabled", Assert.Single(TurnKey().Said), StringComparison.Ordinal);
             NextFrame();
             Assert.False(TheGameSees(Key.Space));
             Assert.True(TheGameSees(Key.Tab));
@@ -537,15 +538,21 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// The game's Tab chooses the way out whatever Shift does. Where the mod cannot keep a key
-        /// from it, one press would turn to the map and leave the siege: so nothing of the turn is
-        /// there.
+        /// The game reads M nowhere there (round 162): so the turn is there without a filter in
+        /// front of the game's keys, also where the player switched it off. F5 is the game's quick
+        /// save, in a menu too and whatever is held (MapScreen.AfterTick, read from the game's code,
+        /// v1.5.7). Where the player gave the turn that key, one press would turn to the map and
+        /// save the game: so nothing of the turn is there then.
         /// </summary>
         [Theory]
-        [InlineData("the filter cannot be put in")]
-        [InlineData("the combat mode is switched off")]
-        public void Where_no_key_can_be_kept_from_the_game_the_turn_is_not_named_and_does_nothing(string why)
+        [InlineData("the filter cannot be put in", Key.M, true)]
+        [InlineData("the filter cannot be put in", Key.F5, false)]
+        [InlineData("the combat mode is switched off", Key.M, true)]
+        [InlineData("the combat mode is switched off", Key.F5, false)]
+        public void Where_no_key_can_be_kept_from_the_game_the_turn_is_there_only_on_a_key_that_the_game_does_not_read(
+            string why, Key key, bool isThere)
         {
+            _keys = $"Map.TurnToTheMap=Ctrl+{key}\r\n";
             if (why == "the filter cannot be put in")
             {
                 _filter.CannotBePutIn = true;
@@ -557,23 +564,21 @@ namespace BannerlordAccess.Tests
 
             OnAnOptionOfASiegeAfterAWhile();
             Assert.Contains(Spoken, line => line.Contains("1 pauses time, 2 and 3 run it."));
-            Assert.DoesNotContain(Spoken, line => line.Contains("turns to the map"));
-            int before = Spoken.Count;
+            Assert.Equal(isThere, Spoken.Any(line => line.Contains("turns to the map")));
 
-            Assert.True(TheGameSeesItsTabAtShiftPlusTab());
-
-            Assert.Equal(before, Spoken.Count);
-            Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
+            (bool theGameSawIt, string[] said) = TurnKey(key);
+            Assert.True(theGameSawIt);
+            Assert.Equal(isThere ? new[] { TurnedInASiege } : Array.Empty<string>(), said);
+            Assert.Equal(isThere ? MapKeysReach.TurnedTo : MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
         }
 
         /// <summary>
         /// Round 159, the owner's own example: in a town's first menu, which does not wait, they
-        /// hear who is near before they leave the town. The game's Tab would leave it, and never
-        /// sees that key. Time stands still there: the game takes no time key, and moves neither
-        /// the party nor the camera, and each of those keys says so.
+        /// hear who is near before they leave the town. Time stands still there: the game takes no
+        /// time key, and moves neither the party nor the camera, and each of those keys says so.
         /// </summary>
         [Fact]
-        public void In_a_towns_first_menu_Shift_plus_Tab_turns_to_the_map_and_time_stands_still_there()
+        public void In_a_towns_first_menu_Ctrl_plus_M_turns_to_the_map_and_time_stands_still_there()
         {
             _travel.Destinations.Add(new MapDestination("sagora", "Sagora", 0f, 20f, MapDestinationCategories.Towns));
             Root.BeforeInitialScreen();
@@ -586,12 +591,12 @@ namespace BannerlordAccess.Tests
             TheGameLoads(GameMenu, ATownsMenu());
             NextFrame();
             Assert.Equal(
-                "Town Center. You have arrived. Up and down browse options, Space selects. Shift plus Tab turns to the map. Tab chooses Leave.",
+                "Town Center. You have arrived. Up and down browse options, Space selects. Ctrl plus M turns to the map. Tab chooses Leave.",
                 Spoken.Last());
 
-            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
             Assert.Equal(
-                "Map. The brackets, M and Period read the map around you. Time stands still. Shift plus Tab returns to the menu.", Spoken.Last());
+                new[] { "Map. The brackets, M and Period read the map around you. Time stands still. Ctrl plus M returns to the menu." },
+                TurnKey().Said);
 
             Tap(Key.CloseBraces);
             Assert.Equal("Sagora, north, about 2 hours away, 1 of 1.", Spoken.Last());
@@ -616,18 +621,25 @@ namespace BannerlordAccess.Tests
             Assert.Equal("Not while a menu is open.", Spoken.Last());
             Assert.Empty(_travel.TravelRequests);
 
-            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
-            Assert.Equal("Town Center.", Spoken.Last());
+            Assert.Equal(new[] { "Town Center." }, TurnKey().Said);
             Assert.True(TheGameSees(Key.Tab));
         }
 
-        /// <summary>The game stops asking the filter for its keys, as after a fault: the way back could no longer be kept from it, so the menu's own keys are back at once.</summary>
-        [Fact]
-        public void Where_the_keys_can_be_kept_no_longer_the_player_is_back_at_the_menu()
+        /// <summary>
+        /// The game stops asking the filter for its keys, as after a fault. Where it reads the key
+        /// for the way back too, a press would act twice from then on: so the menu's own keys are
+        /// back at once. With Ctrl plus M the player stays where they are.
+        /// </summary>
+        [Theory]
+        [InlineData(Key.M)]
+        [InlineData(Key.F5)]
+        public void Where_the_keys_can_be_kept_no_longer_the_player_is_back_at_the_menu_if_the_game_reads_the_turns_key(Key key)
         {
+            _keys = $"Map.TurnToTheMap=Ctrl+{key}\r\n";
             OnAnOptionOfASiegeAfterAWhile();
-            Assert.False(TheGameSeesItsTabAtShiftPlusTab());
+            Assert.False(TurnKey(key).TheGameSawIt);
             Assert.Equal(MapKeysReach.TurnedTo, Root.Coordinator.MapKeysReach);
+            int before = Spoken.Count;
 
             for (int frame = 0; frame < 40; frame++)
             {
@@ -635,8 +647,16 @@ namespace BannerlordAccess.Tests
                 Root.Tick(Frame);
             }
 
+            if (key == Key.M)
+            {
+                Assert.Equal(before, Spoken.Count);
+                Assert.Equal(MapKeysReach.TurnedTo, Root.Coordinator.MapKeysReach);
+                return;
+            }
+
             Assert.Equal(MapKeysReach.Nothing, Root.Coordinator.MapKeysReach);
-            Assert.Contains("The map's keys are off: their key cannot be kept from the game.", Logged(LogLevel.Info));
+            Assert.Contains(
+                "The map's keys are off: the turn has no key that the mod alone would act on.", Logged(LogLevel.Info));
             Assert.StartsWith("You are besieging Vostrum.", Spoken.Last(), StringComparison.Ordinal);
         }
 
@@ -652,7 +672,7 @@ namespace BannerlordAccess.Tests
             Wait(1.5f);
             Assert.Equal("Hostile Derthert's Army in sight.", Spoken.Last());
 
-            TheGameSeesItsTabAtShiftPlusTab();
+            TurnKey();
             ComesIntoSight("looters_1", "Looters", PartyType.Enemy);
             Wait(1.5f);
             Assert.Equal("Hostile Looters in sight.", Spoken.Last());
@@ -665,7 +685,7 @@ namespace BannerlordAccess.Tests
         {
             _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
             OnAnOptionOfASiegeAfterAWhile();
-            TheGameSeesItsTabAtShiftPlusTab();
+            TurnKey();
 
             Tap(Key.Slash);
             Assert.True(_modalHost.IsHeld);
@@ -1494,7 +1514,8 @@ namespace BannerlordAccess.Tests
             _location.IsOnCampaignMap = true;
             TheGameLoads(GameMenu, ATownsMenu());
             Assert.Equal(
-                "Town Center. You have arrived. Up and down browse options, Space selects. Slash opens the notices. Tab chooses Leave.",
+                "Town Center. You have arrived. Up and down browse options, Space selects. Ctrl plus M turns to the map. "
+                    + "Slash opens the notices. Tab chooses Leave.",
                 Spoken.Last());
 
             Tap(Key.Slash);
@@ -1528,7 +1549,9 @@ namespace BannerlordAccess.Tests
         {
             _location.IsOnCampaignMap = true;
             TheGameLoads(GameMenu, ATownsMenu());
-            Assert.Equal("Town Center. You have arrived. Up and down browse options, Space selects. Tab chooses Leave.", Spoken.Last());
+            Assert.Equal(
+                "Town Center. You have arrived. Up and down browse options, Space selects. Ctrl plus M turns to the map. Tab chooses Leave.",
+                Spoken.Last());
             int spoken = Spoken.Count;
 
             Tap(Key.Slash);
@@ -1690,7 +1713,8 @@ namespace BannerlordAccess.Tests
             _location.IsOnCampaignMap = true;
             TheGameLoads(GameMenu, ATownsMenu());
             Assert.Equal(
-                "Town Center. You have arrived. Up and down browse options, Space selects. Slash opens the notices or the army. Tab chooses Leave.",
+                "Town Center. You have arrived. Up and down browse options, Space selects. Ctrl plus M turns to the map. "
+                    + "Slash opens the notices or the army. Tab chooses Leave.",
                 Spoken.Last());
 
             Tap(Key.Slash);
@@ -1870,7 +1894,7 @@ namespace BannerlordAccess.Tests
             (Key.Space, Alone), (Key.Space, WithCtrl), (Key.U, Alone), (Key.Up, Alone), (Key.Down, Alone), (Key.Left, Alone), (Key.Right, Alone),
             (Key.Home, Alone), (Key.End, Alone), (Key.H, Alone), (Key.Slash, Alone), (Key.Period, Alone), (Key.Period, WithCtrl),
             (Key.D1, Alone), (Key.D2, Alone), (Key.D3, Alone), (Key.D4, Alone), (Key.G, Alone), (Key.G, WithShift),
-            (Key.CloseBraces, Alone), (Key.OpenBraces, Alone), (Key.CloseBraces, WithShift), (Key.M, Alone),
+            (Key.CloseBraces, Alone), (Key.OpenBraces, Alone), (Key.CloseBraces, WithShift), (Key.M, Alone), (Key.M, WithCtrl),
             (Key.PageUp, Alone), (Key.PageDown, Alone), (Key.Tab, Alone), (Key.Tab, WithShift), (Key.BackSpace, Alone),
         };
 
@@ -1901,7 +1925,7 @@ namespace BannerlordAccess.Tests
                     break;
                 case "the map that they turned to from a siege":
                     OnTheFirstOptionOfASiege(isEnabled: true);
-                    TheGameSeesItsTabAtShiftPlusTab();
+                    TurnKey();
                     Assert.True(Root.Coordinator.IsTurnedToTheMap);
                     break;
                 case "captivity":

@@ -31,6 +31,24 @@ namespace BannerlordAccess.Services
         internal static IReadOnlyList<GameKeyRead> Where(KeyPlace place) => All.Where(read => read.Place.LiesWithin(place)).ToArray();
 
         /// <summary>
+        /// Whether the game acts on a press of this chord where an action of this place works, if it
+        /// sees the press (round 162): one of its reads there is on the chord's key now, and acts
+        /// with what the chord holds. It can be asked in every frame, so it makes nothing on the way.
+        /// </summary>
+        internal static bool ActOn(KeyChord chord, KeyPlace place, KeyBindings bindings)
+        {
+            foreach (GameKeyRead read in All)
+            {
+                if (read.Place.LiesWithin(place) && read.ActsWith(chord.Modifiers) && read.KeyNow(bindings) == chord.Key)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// The map's scene layer, which keeps the keyboard under the settlement menus: the
         /// camera, the party, the time and the quick save in MapScreen's ticks; the panel keys,
         /// which MapScreen.TickNavigationInput leaves while Shift or Ctrl is down; Left Alt for

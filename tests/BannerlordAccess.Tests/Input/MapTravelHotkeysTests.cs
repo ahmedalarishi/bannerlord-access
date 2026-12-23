@@ -181,7 +181,7 @@ namespace BannerlordAccess.Tests.Input
                     "OpenBraces: Poros, north, about 2 hours away, 1 of 3.; Shift: Villages: 2 destinations.; Ctrl+Shift: Villages: 2 destinations.",
                     "CloseBraces: Epicrotea, north, about 8 hours away, 3 of 3.; Shift: Castles: 1 destination.; Ctrl+Shift: Castles: 1 destination.",
                     "G: Traveling to Ortysia, about 5 hours away. | goes to ortysia; Shift: nothing; Ctrl+Shift: nothing",
-                    "M: Ortysia, east, about 5 hours away, 2 of 3.",
+                    "M: Ortysia, east, about 5 hours away, 2 of 3.; Ctrl: nothing; Ctrl+Shift: nothing",
                 },
                 (key, held) => Pressed(held, key));
             KeySweep.AssertTheFirstOfTwoActs(
