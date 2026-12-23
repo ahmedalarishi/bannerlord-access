@@ -22,6 +22,7 @@ namespace BannerlordAccess.Tests.Repository
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
         private const string Start = "src/BannerlordAccess/SubModule.cs";
+        private const string AdapterFolder = "src/BannerlordAccess/Abstractions/Adapters/";
 
         /// <summary>The folders of the mod's own parts, which need no game.</summary>
         private static readonly string[] PartFolders =
@@ -46,6 +47,10 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly Regex Declared = new Regex(@"\b(?:class|struct|record|interface|enum)\s+(\w+)");
         private static readonly Regex Made = new Regex(@"\bnew\s+(?:\w+\.)*(\w+)\s*(?:<[^>]*>)?\s*[({]");
+
+        /// <summary>A class of the adapters' folder that is made: not a static one, and none inside another.</summary>
+        private static readonly Regex Adapter = new Regex(@"^    (?:public|internal) (?:sealed )?(?:partial )?class (\w+)", RegexOptions.Multiline);
+
         private static readonly Regex Text = new Regex(@"""(?:[^""\\]|\\.)*""");
 
         /// <summary>The names of the types a piece of code makes with "new", outside its comments and its texts.</summary>
@@ -71,6 +76,29 @@ namespace BannerlordAccess.Tests.Repository
                 .Select(type => $"{Start} makes {type}, a part of the mod's own. The root makes the parts; the start hands it the game's side.")
                 .Concat(MadeByTheStart.Keys.Where(type => !made.Contains(type))
                     .Select(type => $"{type} is listed as made by the start, and no longer is: take it off the list.")));
+        }
+
+        /// <summary>
+        /// An adapter that nobody makes reads nothing, and what stands before its seam goes on
+        /// without it (round 164): without the keyboard's layout, which the start sets for the
+        /// whole mod, every key would be said as on a US keyboard, and no other test would fail.
+        /// </summary>
+        [Fact]
+        public void Every_adapter_is_made_by_another_file()
+        {
+            List<string> files = RepositoryTree.ModSourceFiles(Root).ToList();
+            ILookup<string, string> madeBy = files
+                .SelectMany(name => MadeIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(type => (type, name)))
+                .ToLookup(made => made.type, made => made.name);
+            List<(string Type, string File)> adapters = files
+                .Where(name => name.StartsWith(AdapterFolder, StringComparison.Ordinal))
+                .SelectMany(name => Adapter.Matches(File.ReadAllText(RepositoryTree.FullPath(Root, name)).Replace("\r\n", "\n")).Cast<Match>()
+                    .Select(match => (match.Groups[1].Value, name)))
+                .ToList();
+            Assert.True(adapters.Count >= 30, $"Only {adapters.Count} adapters were found.");
+
+            Problems.AssertNone(adapters.Where(adapter => madeBy[adapter.Type].All(name => name == adapter.File))
+                .Select(adapter => $"{adapter.File}: nobody makes {adapter.Type}, so nothing is read through it."));
         }
 
         // ---- the pattern finds one ----

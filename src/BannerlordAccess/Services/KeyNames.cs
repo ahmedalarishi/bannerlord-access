@@ -15,6 +15,7 @@ namespace BannerlordAccess.Services
     internal static class KeyNames
     {
         internal const string LineOpening = "The keys are said as the player's keyboard has them. Other than on a US one:";
+        internal const string NoLayout = "No keyboard's layout is set: every key is said as a US keyboard has it.";
 
         /// <summary>A key in words of the mod's, by its place: "{Slash} searches". And whether a sentence begins with it.</summary>
         private static readonly Regex InBraces = new Regex(@"(?<begins>(?:^|[.!?]\s+))?\{(?<key>[A-Z]\w*)\}", RegexOptions.Compiled);
@@ -41,9 +42,18 @@ namespace BannerlordAccess.Services
             : match.Groups["begins"].Success ? match.Groups["begins"].Value + KeyChoiceWords.Capitalized(Of(key))
             : Of(key));
 
-        /// <summary>For the log, whose readers have another keyboard: the keys that are said with another word than on a US one, each by its place.</summary>
+        /// <summary>
+        /// For the log, whose readers have another keyboard: the keys that are said with another
+        /// word than on a US one, each by its place. "None" says that the keyboard was asked, so
+        /// where no layout is set the line says that.
+        /// </summary>
         internal static string Line()
         {
+            if (_layout == null)
+            {
+                return NoLayout;
+            }
+
             string[] others = Enum.GetValues(typeof(Key)).Cast<Key>().Where(key => !IsTheManuals(key)).Select(key => $"{key} is {Of(key)}").ToArray();
             return LineOpening + " " + (others.Length == 0 ? "none" : string.Join(", ", others)) + ".";
         }

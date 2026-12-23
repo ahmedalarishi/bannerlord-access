@@ -1205,14 +1205,14 @@ namespace BannerlordAccess.Tests
             Assert.Single(Logged(LogLevel.Debug), line => line == GameKeyClashes.Opening + " none.");
         }
 
-        /// <summary>Round 164: which keys are said with another word than the manual's, by the keyboard's layout; here none, for no layout is set.</summary>
+        /// <summary>Round 164: which keys are said with another word than the manual's, by the keyboard's layout. The start sets the layout and no test does, and the line says that.</summary>
         [Fact]
         public void As_the_main_menu_comes_up_the_log_says_which_keys_the_players_keyboard_names_otherwise()
         {
             ArriveAtTheMainMenu();
             NextFrame();
 
-            Assert.Single(Logged(LogLevel.Debug), line => line == KeyNames.LineOpening + " none.");
+            Assert.Single(Logged(LogLevel.Debug), line => line == KeyNames.NoLayout);
         }
 
         [Fact]

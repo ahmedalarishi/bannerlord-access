@@ -90,6 +90,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("The keys are said as the player's keyboard has them. Other than on a US one: none.", KeyNames.Line());
         }
 
+        /// <summary>"None" says that the keyboard was asked. Where the mod's start sets no layout, the line says that instead.</summary>
+        [Fact]
+        public void TheLogSaysWhereNoLayoutIsSet()
+        {
+            KeyNames.Use(null);
+
+            Assert.Equal("No keyboard's layout is set: every key is said as a US keyboard has it.", KeyNames.Line());
+        }
+
         [Fact]
         public void TheLogsCountOfKeysKeptFromTheGame_NamesThemAsOnAUsKeyboard()
         {
