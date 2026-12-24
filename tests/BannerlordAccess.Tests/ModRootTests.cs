@@ -2838,6 +2838,43 @@ namespace BannerlordAccess.Tests
             Assert.Empty(Logged(LogLevel.Warning));
         }
 
+        // ---- a search (round 169) ----
+
+        /// <summary>A bar over a page, which holds what is searched for.</summary>
+        private sealed class ABar
+        {
+            public string Query { get; set; } = string.Empty;
+        }
+
+        private sealed class APage
+        {
+        }
+
+        /// <summary>A search is typed into the game's own field. Only the game can give that the keyboard, so the root hands in who asks for it.</summary>
+        [Fact]
+        public void The_games_search_field_has_the_keyboard_while_a_search_is_open()
+        {
+            Root.Catalog.Register(typeof(ABar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "Bar" });
+            Root.Catalog.Register(typeof(APage).FullName!, new ScreenDescriptor("Page")
+            {
+                BackCompanionName = "Bar",
+                BackMethod = "ExecuteBack",
+                Search = new ScreenDescriptor("Search") { TextEchoProperty = nameof(ABar.Query) },
+            });
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("a bar", new ABar());
+            Root.Coordinator.OnMovieLoaded("a page", new APage());
+            NextFrame();
+            Assert.False(_game.SearchFieldFocused);
+
+            Tap(Key.Slash);
+            Assert.True(_game.SearchFieldFocused);
+
+            Tap(Key.Escape);
+            Assert.False(_game.SearchFieldFocused);
+            Assert.Empty(Logged(LogLevel.Warning));
+        }
+
         // ---- the game's text field ----
 
         /// <summary>
