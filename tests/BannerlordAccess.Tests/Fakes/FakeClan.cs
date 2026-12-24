@@ -13,7 +13,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeCardPopup CardSelectionPopup { get; } = new FakeCardPopup();
 
-        public FakeHeroVM Leader { get; } = new FakeHeroVM { NameText = "Polmarc" };
+        public FakeHeroVM Leader { get; } = new FakeHeroVM("Polmarc");
 
         public string CurrentRenownText { get; set; } = "Clan Tier: 2 ";
 
@@ -777,7 +777,7 @@ namespace BannerlordAccess.Tests.Fakes
     {
         public FakeSupporter(string name)
         {
-            Hero = new FakeHeroVM { NameText = name };
+            Hero = new FakeHeroVM(name);
         }
 
         public FakeHeroVM Hero { get; }
@@ -1001,7 +1001,7 @@ namespace BannerlordAccess.Tests.Fakes
             var galend = new FakeFief(clan.ClanFiefs, "Galend")
             {
                 HasGovernor = true,
-                Governor = new FakeHeroVM { NameText = "Ira" },
+                Governor = new FakeHeroVM("Ira"),
                 TotalProfit = new FakeProfit("Profit", "+310"),
             };
             galend.ItemProperties.Add(new FakeFiefStat { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
@@ -1010,9 +1010,9 @@ namespace BannerlordAccess.Tests.Fakes
             galend.ProfitItemProperties.Add(new FakeProfit("Tariffs", "+100"));
             galend.ProfitItemProperties.Add(new FakeProfit("Garrison Wages", "-40"));
             galend.VillagesOwned.Add(new FakeFief(clan.ClanFiefs, "Furbec"));
-            galend.Notables.Add(new FakeHeroVM { NameText = "Bertold" });
-            galend.Notables.Add(new FakeHeroVM { NameText = "Gisela" });
-            galend.Members.Add(new FakeHeroVM { NameText = "Ira" });
+            galend.Notables.Add(new FakeHeroVM("Bertold"));
+            galend.Notables.Add(new FakeHeroVM("Gisela"));
+            galend.Members.Add(new FakeHeroVM("Ira"));
             clan.ClanFiefs.Settlements.Add(galend);
             clan.ClanFiefs.TownsText = "Towns (1)";
             return galend;

@@ -160,12 +160,17 @@ namespace BannerlordAccess.Tests.Narration
             });
 
             /// <summary>Down, until the cursor stands on a row that says this, and what was said there.</summary>
-            public string GoTo(string words)
+            public string GoTo(string words) => DownTo(said => said.Contains(words), words);
+
+            /// <summary>The same for the row that begins so, where others before it say the words too.</summary>
+            public string GoToTheRow(string start) => DownTo(said => said.StartsWith(start, StringComparison.Ordinal), start);
+
+            private string DownTo(Func<string, bool> isThere, string words)
             {
                 for (int step = 0; step < 60; step++)
                 {
                     string said = string.Join(" ", SaidAt(Key.Down));
-                    if (said.Contains(words))
+                    if (isThere(said))
                     {
                         return said;
                     }

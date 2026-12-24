@@ -76,7 +76,7 @@ namespace BannerlordAccess.Narration
             RegisterTrade(registry, settings, itemPopup, names);
             RegisterSettlement(registry, notices, troops ?? new NoGame(), tooltips);
             RegisterJournal(registry);
-            RegisterClan(registry);
+            RegisterClan(registry, tooltips);
             RegisterDynasty(registry);
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);

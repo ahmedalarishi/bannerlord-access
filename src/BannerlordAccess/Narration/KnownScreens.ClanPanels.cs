@@ -21,13 +21,13 @@ namespace BannerlordAccess.Narration
         /// Left itself.
         /// </summary>
         private static List<PanelRow> ClanPanelRows(
-            object host, object item, ClanPanel panel, Func<string> back, Action select, Services.LogService log)
+            object host, object item, ClanPanel panel, Pictures pictures, Func<string> back, Action select, Services.LogService log)
         {
             List<PanelRow> rows = panel switch
             {
                 ClanPanel.Member => ClanMemberPanel(host, item, select, log),
                 ClanPanel.Party => ClanPartyPanel(item, select, log),
-                ClanPanel.Fief => ClanFiefPanel(host, item, select, log),
+                ClanPanel.Fief => ClanFiefPanel(host, item, pictures, select, log),
                 ClanPanel.Workshop => ClanWorkshopPanel(item, select, log),
                 ClanPanel.Alley => ClanAlleyPanel(item, select, log),
                 _ => ClanSupportersPanel(item, log),
@@ -95,7 +95,9 @@ namespace BannerlordAccess.Narration
         {
             string? Text(string path) => ClanText(member, path, log);
             bool Flag(string path) => ReflectionAccess.ReadProperty<bool>(member, path, log);
-            Func<object?> owner = () => member; // Ctrl+Period opens their hero page from any row
+            // Ctrl+Period opens their hero page from any row.
+            Func<object?> owner = ScreenRows.Details(
+                () => null, () => ReflectionAccess.ReadProperty<string>(member, Pictures.ClansMember.Page, log));
             void Act(string method)
             {
                 select();
@@ -381,10 +383,11 @@ namespace BannerlordAccess.Narration
         /// their daily trends, the profit lines, the notables, the clan members there with
         /// Send members, the villages, then the governor and its button
         /// (ClanFiefsVM.ExecuteAssignGovernor acts on the CURRENT fief and opens the card
-        /// popup of candidates; its label reads "Assign" or "Change").
+        /// popup of candidates; its label reads "Assign" or "Change"). Its names stand as on the
+        /// kingdom screen, a heading and a row for each (round 166, the owner's word).
         /// </summary>
         private static List<PanelRow> ClanFiefPanel(
-            object host, object fief, Action select, Services.LogService log)
+            object host, object fief, Pictures pictures, Action select, Services.LogService log)
         {
             string? Text(string path) => ClanText(fief, path, log);
             string? HostText(string path) => ClanText(host, path, log);
@@ -414,20 +417,12 @@ namespace BannerlordAccess.Narration
                     identity: "TotalProfit"));
             }
 
-            void AddNames(string listPath, string labelProperty, string fallback, string nameProperty)
-            {
-                if (ReflectionAccess.ReadList(fief, listPath, log).Count > 0)
-                {
-                    rows.Add(InfoRow(
-                        () => Services.LabelValue.Join(Text(labelProperty) ?? fallback, ClanNames(fief, listPath, nameProperty, log)),
-                        identity: listPath));
-                }
-            }
+            AddNames(rows, fief, "NotablesText", "Notables", Pictures.Person, pictures, log);
+            AddNames(rows, fief, "MembersText", "Members", Pictures.Person, pictures, log);
 
-            AddNames("Notables", "NotablesText", "Notables", "NameText");
-            AddNames("Members", "MembersText", "Members", "NameText");
-
-            // Send members sits in the members' heading on the screen.
+            // Send members sits in the members' heading on the screen, which is drawn also where
+            // nobody is there (ClanFiefs prefab, v1.5.7). It begins a part, and so does the
+            // governor: the heading key comes to both from the names before them.
             rows.Add(ClanButtonRow(
                 "ExecuteSendMembers",
                 () => "Send members",
@@ -437,8 +432,8 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.InvokeParameterlessMethod(fief, "ExecuteSendMembers", log);
                 },
                 () => ReflectionAccess.ReadProperty<bool>(fief, "IsSendMembersEnabled", log),
-                () => Text("SendMembersHint.HintText")));
-            AddNames("VillagesOwned", "VillagesText", "Villages", "Name");
+                () => Text("SendMembersHint.HintText")).Marked(RowMarks.SectionStart));
+            AddNames(rows, fief, "VillagesText", "VillagesOwned", Pictures.ClansPlace, pictures, log);
 
             rows.Add(InfoRow(
                 () => Services.LabelValue.Join(
@@ -446,7 +441,7 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
                         ? Text("Governor.NameText") ?? string.Empty
                         : HostText("ClanFiefs.NoGovernorText") ?? "none"),
-                identity: "Governor"));
+                identity: "Governor").Marked(RowMarks.SectionStart));
             rows.Add(ClanButtonRow(
                 "ExecuteAssignGovernor",
                 () => HostText("ClanFiefs.GovernorActionText") ?? "Assign governor",

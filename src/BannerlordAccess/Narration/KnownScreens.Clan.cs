@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Narration
 {
@@ -223,7 +224,7 @@ namespace BannerlordAccess.Narration
             return JoinDistinct(parts.ToArray());
         }
 
-        internal static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateClanSource(object viewModel, Pictures pictures, Services.LogService log)
         {
             // An entry's panel, in the list's place while it is open (round 90). It is open for
             // the entry's row, by its identity: the section, and what the entry is about.
@@ -337,11 +338,15 @@ namespace BannerlordAccess.Narration
                 ReflectionAccess.InvokeParameterlessMethod(item, section.ActivateMethod, log);
             }
 
+            // Ctrl plus Period on a member opens their page; no other entry has one.
+            Func<object?>? Behind(object item, ClanPanel shown) =>
+                shown == ClanPanel.Member ? pictures.Of(Pictures.ClansMember, item) : null;
+
             PanelRow ItemRow(object item, int sectionIndex) => new PanelRow(
                 text: () => ClanRowText(viewModel, item, ClanSections[sectionIndex].RowProps, log),
                 adjust: direction => direction > 0 ? DrillIn(item, sectionIndex) : null,
                 activate: () => ActivatePrimary(item, sectionIndex),
-                item: () => item,
+                item: Behind(item, ClanSections[sectionIndex].Panel),
                 refusal: () => PrimaryRefusal(item, sectionIndex),
                 focus: () => Select(item, sectionIndex),
                 // Right opens the row's own panel: said as "submenu" (round 95).
@@ -439,7 +444,8 @@ namespace BannerlordAccess.Narration
             {
                 var row = ((int Section, object Thing))opener;
                 return EntryOf(row) is object entry
-                    ? ClanPanelRows(viewModel, entry, ClanSections[row.Section].Panel, panel.Close, () => Select(entry, row.Section), log)
+                    ? ClanPanelRows(
+                        viewModel, entry, ClanSections[row.Section].Panel, pictures, panel.Close, () => Select(entry, row.Section), log)
                     : new List<PanelRow>();
             }
 
@@ -602,7 +608,7 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>The clan screen: identity and finance rows, tab headers, the tabs' rows, their panels, and the card popup.</summary>
-        private static void RegisterClan(ScreenDescriptorRegistry registry)
+        private static void RegisterClan(ScreenDescriptorRegistry registry, IGameTooltips tooltips)
         {
             // The clan screen (movie 'ClanScreen', L on the map): all four tabs as one
             // list with section headers — Family, Companions, Parties, Caravans,
@@ -626,16 +632,15 @@ namespace BannerlordAccess.Narration
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
                         + "Escape closes.",
-                    CustomListSource = CreateClanSource,
+                    CustomListSource = (viewModel, log) => CreateClanSource(viewModel, new Pictures(tooltips, log), log),
                     AdjustRebuildsList = true,
                     // An order can take the entry away whose panel is open: the list is back then.
                     ActivateRebuildsList = true,
                     SuppressEnterActivation = true,
                     TakesScreenKeys = true,
-                    // Ctrl+Period on a family member or companion, or anywhere in their
-                    // panel, opens their hero page (ClanLordItemVM's private _hero; other
-                    // rows read nothing and refuse honestly).
-                    ItemEncyclopediaLinkProperty = "_hero.EncyclopediaLink",
+                    // Ctrl+Period opens the page of the person or the place that a row names. On
+                    // a family member or companion that is every row of their panel.
+                    ItemEncyclopediaLink = ScreenRows.ReadPage,
                     ActivationPopupProperty = "CardSelectionPopup",
                     ActivationPopupDescriptor = ClanCardSelection,
                 });

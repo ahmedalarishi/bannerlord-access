@@ -25,6 +25,9 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class ClanSourceTests : ScreenBuilderTests
     {
+        private ListSource SourceOf(FakeClan clan) =>
+            KnownScreens.CreateClanSource(clan, new Pictures(new FakeGameTooltips(), Log), Log)!;
+
         private static int IndexOf(ListSource source, string start)
         {
             int found = TryIndexOf(source, start);
@@ -66,7 +69,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var (clan, _, _, _, _) = PartyClan();
             Gudra(clan);
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Gudra, In your party", source.TextAt(IndexOf(source, "Gudra")));
             Assert.Equal("Polmarc's Party, 12 / 85, Near Galend", source.TextAt(IndexOf(source, "Polmarc's Party")));
@@ -81,7 +84,7 @@ namespace BannerlordAccess.Tests.Narration
         public void HeadingsAndRowsWithPanelsAreMarked()
         {
             var (clan, _, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Finance")));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Parties")));
@@ -98,7 +101,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var (clan, main, _, _, _) = PartyClan();
             var gudra = Gudra(clan);
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             source.FocusAt!(IndexOf(source, "Polmarc's Party"));
             source.FocusAt!(IndexOf(source, "Gudra"));
@@ -111,7 +114,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightOpensTheRowsPanel_AndLeftReturnsToThatRow()
         {
             var (clan, main, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             int partyRow = IndexOf(source, "Polmarc's Party");
 
             Assert.Equal("Polmarc's Party. Left goes back.", source.AdjustAt!(partyRow, +1));
@@ -127,7 +130,7 @@ namespace BannerlordAccess.Tests.Narration
         public void LeftAtThePanelHeaderAlsoGoesBack()
         {
             var (clan, _, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
 
             Assert.Equal(string.Empty, source.AdjustAt!(-1, -1));
@@ -145,7 +148,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("Influential", null)]
         public void LeftGoesBackFromEveryRowOfAPanel_ButFromAnAmount(string entry, string? amount)
         {
-            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+            ListSource source = SourceOf(Everything());
             Open(source, entry);
             string[] rows = Spoken(source);
 
@@ -169,7 +172,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ARightPressThatOpensNothing_KeepsTheCursorWhereItWas()
         {
             var (clan, _, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
             int scout = IndexOf(source, "Scout");
 
@@ -181,7 +184,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ThePartyPanelReadsTheRightPanel()
         {
             var (clan, _, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
 
             Assert.Equal(
@@ -216,7 +219,7 @@ namespace BannerlordAccess.Tests.Narration
             var (clan, _, other, _, _) = PartyClan();
             other.HeroMembers.Add(new FakePartyMember { Name = "Gudra" });
             other.Roles.Add(new FakeRole(other, "Quartermaster") { EffectiveOwner = new FakePartyMember { Name = "Gudra" } });
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Gudra's Party");
 
             Assert.Equal(
@@ -239,7 +242,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceOnARoleRow_SelectsItsPartyFirst_ThenOpensTheGameCandidates()
         {
             var (clan, main, other, surgeon, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
             clan.ClanParties.CurrentSelectedParty = other; // something else took the selection meanwhile
 
@@ -258,7 +261,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ARoleRowSaysWhoHoldsItNow_ForTheCloseOfItsCandidatePopup()
         {
             var (clan, _, _, surgeon, scout) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
 
             Assert.Equal("Ellea assigned as Scout.", source.PopupOutcomeAt!(IndexOf(source, "Scout")));
@@ -279,7 +282,7 @@ namespace BannerlordAccess.Tests.Narration
             var (clan, _, _, surgeon, scout) = PartyClan();
             surgeon.IsEnabled = false;
             surgeon.DisabledHint.HintText = "This role cannot be assigned right now.";
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
 
             int surgeonRow = IndexOf(source, "Surgeon");
@@ -295,7 +298,7 @@ namespace BannerlordAccess.Tests.Narration
         public void APartySwitchToggles_AndSpeaksItsNewState_UnlessTheGameLocksTheActions()
         {
             var (clan, main, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Polmarc's Party");
             int raiding = IndexOf(source, "Allow raiding villages");
 
@@ -316,7 +319,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AGarrisonsAutoRecruitmentToggles_UnlessTheGameLocksThePartysActions()
         {
             var (clan, garrison, _) = Garrison();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Garrison of Galend");
             int recruitment = IndexOf(source, "Auto Recruitment");
 
@@ -336,7 +339,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheWageLimitGoesOnWhileHeld_AndNoOtherRowOfItsPanel()
         {
-            ListSource source = KnownScreens.CreateClanSource(Garrison().Clan, Log)!;
+            ListSource source = SourceOf(Garrison().Clan);
             Open(source, "Garrison of Galend");
 
             Assert.Equal(new[] { Spoken(source)[IndexOf(source, "Current Limit")] }, RowsThatGoOn(source));
@@ -352,7 +355,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AWageLimitTheGameLocks_SaysTheGameReason_AndNeitherArrowMovesIt()
         {
             var (clan, garrison, wage) = Garrison();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Garrison of Galend");
             int limit = IndexOf(source, "Current Limit");
             Assert.False(source.IsDisabledAt(limit));
@@ -371,7 +374,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ChangeLeaderInThePanel_SelectsThePartyFirst()
         {
             var (clan, _, other, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Gudra's Party");
             clan.ClanParties.CurrentSelectedParty = null;
 
@@ -389,7 +392,7 @@ namespace BannerlordAccess.Tests.Narration
             gudra.IsRecallEnabled = false;
             gudra.RecallHint.HintText = "She is already on her way.";
             gudra.CanShowLocationOfHero = true;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Gudra. Left goes back.", Open(source, "Gudra"));
             Assert.Equal(
@@ -423,7 +426,7 @@ namespace BannerlordAccess.Tests.Narration
             var gudra = Gudra(clan);
             clan.ClanMembers.Family.Add(aunt);
             clan.ClanMembers.CurrentSelectedMember = aunt;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Gudra");
             clan.ClanMembers.CurrentSelectedMember = aunt;
 
@@ -443,7 +446,7 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanFiefs.Settlements.Add(galend);
             clan.ClanFiefs.Castles.Add(other);
             clan.ClanFiefs.CurrentSelectedFief = other;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Open(source, "Galend");
             Assert.Same(galend, clan.ClanFiefs.CurrentSelectedFief);
@@ -466,7 +469,7 @@ namespace BannerlordAccess.Tests.Narration
         public void CreateNewPartyIsARowOfThePartiesTab()
         {
             var (clan, _, _, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             int create = IndexOf(source, "Create New Party");
 
             Assert.True(create > IndexOf(source, "Gudra's Party"));
@@ -483,7 +486,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceOnAPartySelectsIt_BeforeTheLeaderChoiceOpens()
         {
             var (clan, main, other, _, _) = PartyClan();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Assert.Same(other, clan.ClanParties.CurrentSelectedParty);
 
             new ListNavigator(source).Activate(IndexOf(source, "Polmarc's Party"));
@@ -500,7 +503,7 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanMembers.Family.Add(aunt);
             clan.ClanMembers.Family.Add(brother);
             clan.ClanMembers.CurrentSelectedMember = aunt;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             new ListNavigator(source).Activate(IndexOf(source, "Brother Mar"));
 
@@ -517,7 +520,7 @@ namespace BannerlordAccess.Tests.Narration
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
             var play = new ScreenInPlay(registry.Find(ClanTypes.Management + "ClanManagementVM")!, clan, Log);
-            int row = IndexOf(KnownScreens.CreateClanSource(clan, Log)!, "Aunt Ira");
+            int row = IndexOf(SourceOf(clan), "Aunt Ira");
             for (int below = 0; below <= row; below++)
             {
                 play.Said(play.Keys.MoveNext);
@@ -540,7 +543,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var (clan, main, _, _, _) = PartyClan();
             main.IsChangeLeaderVisible = false;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             int mainRow = IndexOf(source, "Polmarc's Party");
             Assert.Equal("No action here.", source.ActivationRefusalAt!(mainRow));
@@ -555,7 +558,7 @@ namespace BannerlordAccess.Tests.Narration
             var (clan, _, other, _, _) = PartyClan();
             other.IsChangeLeaderEnabled = false;
             other.ChangeLeaderHint.HintText = "You cannot do this during a conversation.";
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal(
                 "You cannot do this during a conversation.",
@@ -568,7 +571,7 @@ namespace BannerlordAccess.Tests.Narration
             var clan = new FakeClan();
             var player = new FakeLord(clan.ClanMembers, "Polmarc") { IsTalkVisible = false };
             clan.ClanMembers.Family.Add(player);
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Polmarc")));
             Assert.Equal(0, player.TalkCalls);
@@ -577,7 +580,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AFinanceLabelWithATrailingSpaceJoinsCleanly()
         {
-            ListSource source = KnownScreens.CreateClanSource(new FakeClan(), Log)!;
+            ListSource source = SourceOf(new FakeClan());
 
             Assert.Equal("Total Expenses: -188", source.TextAt(IndexOf(source, "Total Expenses")));
         }
@@ -707,7 +710,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheListReadsTheStripTheMoneyAndEveryPartOfTheFourTabs()
         {
-            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+            ListSource source = SourceOf(Everything());
 
             Assert.Equal(
                 new[]
@@ -754,12 +757,12 @@ namespace BannerlordAccess.Tests.Narration
         public void TheRenownRowSaysWhenTheHighestTierIsReached()
         {
             var clan = new FakeClan { IsRenownProgressComplete = true };
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Assert.Equal("Renown: 350, highest tier reached", source.TextAt(IndexOf(source, "Renown")));
 
             clan.IsRenownProgressComplete = false;
             clan.NextTierRenown = 0;
-            source = KnownScreens.CreateClanSource(clan, Log)!;
+            source = SourceOf(clan);
             Assert.Equal("Renown: 350, highest tier reached", source.TextAt(IndexOf(source, "Renown")));
         }
 
@@ -775,7 +778,7 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanParties.CaravansText = string.Empty;
             clan.ClanMembers.FamilyText = string.Empty;
             clan.ClanMembers.Family.Add(new FakeLord(clan.ClanMembers, "Polmarc") { IsTalkVisible = false });
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Caravans, none", source.TextAt(IndexOf(source, "Caravans")));
             Assert.Equal("Family", source.TextAt(IndexOf(source, "Family")));
@@ -793,7 +796,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeWorkshop brewery = clan.ClanIncome.Incomes[0];
             FakeSupporterGroup group = clan.ClanIncome.SupporterGroups[0];
             FakeAlley alley = clan.ClanIncome.Alleys[0];
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             source.FocusAt!(IndexOf(source, "Brewery"));
             source.FocusAt!(IndexOf(source, "Influential"));
@@ -815,7 +818,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheWorkshopPanelReadsTheRightPanel()
         {
-            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+            ListSource source = SourceOf(Everything());
 
             Assert.Equal("Brewery. Left goes back.", Open(source, "Brewery"));
             Assert.Equal(
@@ -845,7 +848,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeClan clan = Everything();
             FakeWorkshop brewery = clan.ClanIncome.Incomes[0];
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Brewery");
             int share = IndexOf(source, "Store Outputs");
 
@@ -870,7 +873,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeClan clan = Everything();
             FakeAlley alley = clan.ClanIncome.Alleys[0];
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Backstreet. Left goes back.", Open(source, "Backstreet"));
             Assert.Equal(
@@ -896,7 +899,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheSupportersPanelReadsTheBonusAndTheNames()
         {
-            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+            ListSource source = SourceOf(Everything());
 
             Assert.Equal("Influential (2). Left goes back.", Open(source, "Influential"));
             Assert.Equal(
@@ -920,7 +923,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AGarrisonsPanel_AndItsWageLimitByFiftyBetweenItsEnds_AndSpaceLiftsIt()
         {
             var (clan, _, wage) = Garrison();
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
             Open(source, "Garrison of Galend");
             Assert.Equal(
                 new[]
@@ -977,7 +980,7 @@ namespace BannerlordAccess.Tests.Narration
             other.IsMembersAndRolesVisible = false;
             other.CanUseActions = false;
             other.ActionsDisabledHint.HintText = "You cannot perform this action while the party is disbanding";
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Polmarc's Party, 12 / 85, Near Galend, In Army", source.TextAt(IndexOf(source, "Polmarc's Party")));
             Open(source, "Polmarc's Party");
@@ -1009,7 +1012,7 @@ namespace BannerlordAccess.Tests.Narration
             var clan = new FakeClan();
             FakeLord ira = AddSister(clan);
             ira.IsPregnant = true;
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Open(source, "Ira");
             Assert.Equal(
@@ -1024,7 +1027,9 @@ namespace BannerlordAccess.Tests.Narration
                     "Steward 120",
                 },
                 Spoken(source));
-            Assert.All(Enumerable.Range(0, source.Count()), row => Assert.Same(ira, source.ItemAt!(row)));
+            Assert.All(
+                Enumerable.Range(0, source.Count()),
+                row => Assert.Equal("Page of Ira", ScreenRows.ReadPage(source.ItemAt!(row)!, Log)));
 
             clan.ClanMembers.CurrentSelectedMember = null;
             new ListNavigator(source).Activate(IndexOf(source, "Show on map"));
@@ -1033,7 +1038,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "show on map, Ira", "rename, Ira" }, ira.Pressed);
         }
 
-        /// <summary>The fief's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
+        /// <summary>
+        /// Its people and its villages read as names do on the kingdom screen (round 166, the
+        /// owner's word): the game's title is a heading, and each name a row of its own under it.
+        /// The fief's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.
+        /// </summary>
         [Fact]
         public void AFiefsPanelReadsItsProfitsPlacesAndPeople_AndSendMembersSelectsItFirst()
         {
@@ -1041,7 +1050,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeFief galend = AddGalend(clan);
             var hall = new FakeFief(clan.ClanFiefs, "Ocs Hall");
             clan.ClanFiefs.Castles.Add(hall);
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Open(source, "Galend");
             Assert.Equal(
@@ -1055,15 +1064,20 @@ namespace BannerlordAccess.Tests.Narration
                     "Tariffs: +100",
                     "Garrison Wages: -40",
                     "Profit: +310",
-                    "From Notables: Bertold, Gisela",
-                    "Members: Ira",
+                    "From Notables",
+                    "Bertold",
+                    "Gisela",
+                    "Members",
+                    "Ira",
                     "Send members",
-                    "Villages: Furbec",
+                    "Villages",
+                    "Furbec",
                     "Governor: Ira",
                     "Change Governor",
                 },
                 Spoken(source));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Profit")));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "From Notables")));
 
             clan.ClanFiefs.CurrentSelectedFief = hall;
             new ListNavigator(source).Activate(IndexOf(source, "Send members"));
@@ -1081,7 +1095,7 @@ namespace BannerlordAccess.Tests.Narration
             var clan = new FakeClan();
             FakeFief galend = AddGalend(clan);
             clan.ClanFiefs.Castles.Add(new FakeFief(clan.ClanFiefs, "Ocs Hall") { TotalProfit = new FakeProfit("Profit", "+60") });
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Assert.Equal("Galend, Governor: Ira, +310", source.TextAt(IndexOf(source, "Galend")));
             Assert.Equal("Ocs Hall, +60", source.TextAt(IndexOf(source, "Ocs Hall")));
@@ -1108,7 +1122,7 @@ namespace BannerlordAccess.Tests.Narration
             brewery.ItemProperties.Add(new FakeStat("Status", "Halted", isWarning: true));
             brewery.ItemProperties.Add(new FakeStat("Current Capital", "1500", isWarning: true));
             brewery.ItemProperties.Add(new FakeStat("Daily Wage", "100"));
-            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            ListSource source = SourceOf(clan);
 
             Open(source, "Galend");
             Assert.Equal("Prosperity: 3500 (+2)", source.TextAt(IndexOf(source, "Prosperity")));
@@ -1124,8 +1138,8 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The registration: the screen's name and hint, Enter taken from the game for the row
-        /// (round 162), Ctrl plus Period on a member's hero page, and the card popup the actions
-        /// open, with its own name, hint and closing words, and the game's Enter as its Done.
+        /// (round 162), and the card popup the actions open, with its own name, hint and closing
+        /// words, and the game's Enter as its Done.
         /// </summary>
         [Fact]
         public void TheScreenAndItsCardPopupNameThemselvesAndTheirKeys()
@@ -1147,10 +1161,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(screen.AdjustRebuildsList);
             Assert.True(screen.SuppressEnterActivation);
             Assert.True(screen.TakesScreenKeys);
-            Assert.Equal("_hero.EncyclopediaLink", screen.ItemEncyclopediaLinkProperty);
             Assert.Equal("CardSelectionPopup", screen.ActivationPopupProperty);
             Assert.Equal(
-                Spoken(KnownScreens.CreateClanSource(clan, Log)!),
+                Spoken(SourceOf(clan)),
                 Spoken(screen.CustomListSource!(clan, Log)!));
 
             ScreenDescriptor popup = screen.ActivationPopupDescriptor!;

@@ -3,7 +3,6 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
-using static BannerlordAccess.Tests.Fakes.ClanEntries;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -14,47 +13,28 @@ namespace BannerlordAccess.Tests.Narration
     /// Before, an open panel went on reading the entry that the game had thrown away, and beside it
     /// the governor's button of another fief. What the rows say is held in ClanSourceTests.
     /// </summary>
-    public sealed class ClanAfterAnOrderTests : ScreenBuilderTests
+    public sealed class ClanAfterAnOrderTests : ClanScreenTests
     {
-        private readonly FakeClan _clan = Everything();
-
         /// <summary>A castle behind the town of Galend: after an order the game chooses the town.</summary>
         private FakeFief AddOcsHall()
         {
-            var hall = new FakeFief(_clan.ClanFiefs, "Ocs Hall");
-            _clan.ClanFiefs.Castles.Add(hall);
+            var hall = new FakeFief(Clan.ClanFiefs, "Ocs Hall");
+            Clan.ClanFiefs.Castles.Add(hall);
             return hall;
-        }
-
-        /// <summary>The screen, with the cursor on the row that says this in the panel of that entry.</summary>
-        private ScreenInPlay InThePanelOf(string entry, string row)
-        {
-            ScreenInPlay play = InPlay();
-            play.GoTo(entry);
-            Assert.Equal(entry + ". Left goes back.", Assert.Single(play.SaidAt(Key.Right)));
-            play.GoTo(row);
-            return play;
         }
 
         /// <summary>What is said as the row's button brings up the game's cards, a card is confirmed, and the game does what it says.</summary>
         private string[] AfterTheCards(ScreenInPlay play, System.Action asTheGameDoes)
         {
-            _clan.CardSelectionPopup.IsVisible = true;
-            _clan.CardSelectionPopup.IsDoneEnabled = true;
+            Clan.CardSelectionPopup.IsVisible = true;
+            Clan.CardSelectionPopup.IsDoneEnabled = true;
             play.SaidAt(Key.Space);
             play.SaidAtEnter();
             return play.Said(() =>
             {
-                _clan.CardSelectionPopup.IsVisible = false;
+                Clan.CardSelectionPopup.IsVisible = false;
                 asTheGameDoes();
             });
-        }
-
-        private ScreenInPlay InPlay()
-        {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
-            return new ScreenInPlay(registry.Find(ClanTypes.Management + "ClanManagementVM")!, _clan, Log);
         }
 
         /// <summary>
@@ -70,14 +50,14 @@ namespace BannerlordAccess.Tests.Narration
 
             string[] said = AfterTheCards(play, () =>
             {
-                _clan.RefreshCategoryValues();
-                FakeFief asItIsNow = _clan.ClanFiefs.Castles.Single();
+                Clan.RefreshCategoryValues();
+                FakeFief asItIsNow = Clan.ClanFiefs.Castles.Single();
                 asItIsNow.HasGovernor = true;
                 asItIsNow.Governor = new FakeHeroVM("Ellea");
             });
 
             Assert.Equal(new[] { "Done." }, said);
-            Assert.Same(_clan.ClanFiefs.Castles.Single(), _clan.ClanFiefs.CurrentSelectedFief);
+            Assert.Same(Clan.ClanFiefs.Castles.Single(), Clan.ClanFiefs.CurrentSelectedFief);
             Assert.StartsWith("Governor: Ellea", Assert.Single(play.SaidAt(Key.Up)));
             Assert.StartsWith("Change Governor", Assert.Single(play.SaidAt(Key.Down)));
         }
@@ -88,12 +68,12 @@ namespace BannerlordAccess.Tests.Narration
         {
             AddOcsHall();
             ScreenInPlay play = InThePanelOf("Ocs Hall", "Governor");
-            FakeFief galend = _clan.ClanFiefs.Settlements.Single();
+            FakeFief galend = Clan.ClanFiefs.Settlements.Single();
 
             Assert.Empty(play.Said(galend.OnSettlementSelection));
             Assert.Empty(play.Said(() => { }));
 
-            Assert.Same(galend, _clan.ClanFiefs.CurrentSelectedFief);
+            Assert.Same(galend, Clan.ClanFiefs.CurrentSelectedFief);
         }
 
         /// <summary>An alley given up, a party disbanded: its panel has nothing to say any more, and the list is back.</summary>
@@ -104,9 +84,9 @@ namespace BannerlordAccess.Tests.Narration
 
             string[] said = AfterTheCards(play, () =>
             {
-                _clan.ClanIncome.Alleys.Clear();
-                _clan.ClanIncome.AlleysText = "Alleys (0)";
-                _clan.RefreshCategoryValues();
+                Clan.ClanIncome.Alleys.Clear();
+                Clan.ClanIncome.AlleysText = "Alleys (0)";
+                Clan.RefreshCategoryValues();
             });
 
             Assert.Equal(2, said.Length);
@@ -122,8 +102,8 @@ namespace BannerlordAccess.Tests.Narration
             ScreenInPlay play = InThePanelOf("Gudra's Party", "Change leader");
             play.Said(() =>
             {
-                _clan.ClanParties.Parties.Insert(1, new FakeParty(_clan.ClanParties, "Ellea's Party"));
-                _clan.RefreshCategoryValues();
+                Clan.ClanParties.Parties.Insert(1, new FakeParty(Clan.ClanParties, "Ellea's Party"));
+                Clan.RefreshCategoryValues();
             });
 
             Assert.StartsWith("Gudra's Party, 12 / 85", Assert.Single(play.SaidAt(Key.Left)));
@@ -139,8 +119,8 @@ namespace BannerlordAccess.Tests.Narration
 
             play.Said(() =>
             {
-                _clan.ClanParties.Parties.Add(new FakeParty(_clan.ClanParties, "Ellea's Party"));
-                _clan.RefreshCategoryValues();
+                Clan.ClanParties.Parties.Add(new FakeParty(Clan.ClanParties, "Ellea's Party"));
+                Clan.RefreshCategoryValues();
             });
 
             Assert.StartsWith("Garrison of Galend", Assert.Single(play.SaidAt(Key.Up)));
@@ -155,12 +135,28 @@ namespace BannerlordAccess.Tests.Narration
 
             play.Said(() =>
             {
-                _clan.RefreshCategoryValues();
-                _clan.ClanParties.Parties[0].HasCompanion = false;
+                Clan.RefreshCategoryValues();
+                Clan.ClanParties.Parties[0].HasCompanion = false;
             });
 
             Assert.StartsWith("Allow donating troops to garrisons", Assert.Single(play.SaidAt(Key.Up)));
             Assert.StartsWith("Change leader", Assert.Single(play.SaidAt(Key.Down)));
+        }
+
+        /// <summary>A name's row is that person's: the cursor is with them though someone came in above, and their pictures are new.</summary>
+        [Fact]
+        public void OnAName_TheCursorStaysWithThePerson()
+        {
+            ScreenInPlay play = InThePanelOf("Galend", "Gisela");
+
+            play.Said(() =>
+            {
+                Clan.ClanFiefs.Settlements.Single().Notables.Insert(0, new FakeHeroVM("Osric"));
+                Clan.RefreshCategoryValues();
+            });
+
+            Assert.StartsWith("Bertold", Assert.Single(play.SaidAt(Key.Up)));
+            Assert.StartsWith("Gisela", Assert.Single(play.SaidAt(Key.Down)));
         }
 
         /// <summary>
@@ -170,9 +166,9 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ALeaderWhosePartyIsStillToBeMade_IsAnotherRowThanTheMember()
         {
-            _clan.ClanParties.Parties.Add(new FakeParty(_clan.ClanParties, "Gudra the leader")
+            Clan.ClanParties.Parties.Add(new FakeParty(Clan.ClanParties, "Gudra the leader")
             {
-                Party = null, Leader = _clan.ClanMembers.Companions.Single().GetHero(),
+                Party = null, Leader = Clan.ClanMembers.Companions.Single().GetHero(),
             });
             ScreenInPlay play = InThePanelOf("Gudra the leader", "Change leader");
 
@@ -192,12 +188,12 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("Influential")]
         public void EveryRowSaysWhichOneItIs(string? panel)
         {
-            _clan.ClanIncome.SupporterGroups.Add(new FakeSupporterGroup(_clan.ClanIncome, "Powerful", "0.50", "0.50", "Osric"));
-            FakeLord ira = _clan.ClanMembers.Family[1];
+            Clan.ClanIncome.SupporterGroups.Add(new FakeSupporterGroup(Clan.ClanIncome, "Powerful", "0.50", "0.50", "Osric"));
+            FakeLord ira = Clan.ClanMembers.Family[1];
             ira.Traits.Add(new FakeEncyclopediaTrait("Mercy", "Mercy", 1));
             ira.Traits.Add(new FakeEncyclopediaTrait("Valor", "Valor", 2));
-            _clan.ClanParties.Parties[0].AreNavalControlsVisible = true;
-            ListSource source = KnownScreens.CreateClanSource(_clan, Log)!;
+            Clan.ClanParties.Parties[0].AreNavalControlsVisible = true;
+            ListSource source = KnownScreens.CreateClanSource(Clan, new Pictures(Tooltips, Log), Log)!;
             if (panel != null)
             {
                 string[] rows = Spoken(source);

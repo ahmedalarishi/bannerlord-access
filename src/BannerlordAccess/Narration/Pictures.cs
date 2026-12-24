@@ -20,6 +20,12 @@ namespace BannerlordAccess.Narration
         /// <summary>A person's portrait (HeroVM).</summary>
         internal static readonly Kind Person = new Kind("NameText", "Hero", "Hero.EncyclopediaLink", false);
 
+        /// <summary>A member of the player's clan, on the clan screen (ClanLordItemVM).</summary>
+        internal static readonly Kind ClansMember = new Kind("Name", "_hero", "_hero.EncyclopediaLink", true);
+
+        /// <summary>A town, a castle or a village of the player's clan, on the clan screen (ClanSettlementItemVM).</summary>
+        internal static readonly Kind ClansPlace = new Kind("Name", "Settlement", "Settlement.EncyclopediaLink");
+
         /// <summary>A town or a castle of a clan, on the kingdom screen (KingdomClanFiefItemVM).</summary>
         internal static readonly Kind ClansFief = new Kind("FiefName", "Settlement", "Settlement.EncyclopediaLink", true);
 
