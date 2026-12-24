@@ -59,10 +59,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Fail($"No row starts with '{start}'.");
         }
 
+        /// <summary>Enter, pressed and let go, and the upkeep of the frame after it.</summary>
         private void Enter(bool shift = false)
         {
             _smithing.NoteEnterPressed(shift);
             _smithing.NoteEnterReleased();
+            _smithing.Tick();
         }
 
         [Fact]
@@ -284,11 +286,7 @@ namespace BannerlordAccess.Tests.Narration
             Changed("MainActionText");
             Assert.Empty(Said(_smithing.Tick));
 
-            Assert.Equal(new[] { "Smelt tab, 1 of 3. Select an item to smelt" }, Said(() =>
-            {
-                Enter();
-                _smithing.Tick();
-            }));
+            Assert.Equal(new[] { "Smelt tab, 1 of 3. Select an item to smelt" }, Said(() => Enter()));
         }
 
         /// <summary>At the second forging of a visit the flag goes up while the window still holds the weapon before.</summary>

@@ -453,6 +453,57 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { ("Smith: Gudra", AnnouncementPriority.High) }, _screenReader.Announced.Skip(before));
         }
 
+        /// <summary>
+        /// The game tells that a popup is shut in the middle of its own close, and does the rest
+        /// after it: the party screen counts anew how many can be upgraded once its popup is down
+        /// (PartyUpgradeTroopVM.ExecuteDone, read from the game's code, v1.5.7). What the close left
+        /// is read when the game has done with it (round 165). And where a question stood over the
+        /// popup, the screen says its name first, and then what the close left.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WhatACloseLeft_IsReadOnceTheGameHasDoneWithIt(bool underAQuestion)
+        {
+            _registry.Register(typeof(FakeDialog).FullName!, new ScreenDescriptor("Dialog"));
+            _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
+            {
+                AutoPopups = new[]
+                {
+                    ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
+                    {
+                        PopupClosedText = (host, _) => "Smith: " + ((FakeSmithsHost)host).Smiths.Current,
+                    }),
+                },
+            });
+            var coordinator = CreateCoordinator();
+            var host = new FakeSmithsHost();
+            var dialog = new FakeDialog();
+            coordinator.OnMovieLoaded("Crafting", host);
+            host.Smiths.IsVisible = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            if (underAQuestion)
+            {
+                coordinator.OnMovieLoaded("SingleQueryPopup", dialog);
+            }
+
+            int before = _screenReader.Announced.Count;
+            coordinator.NoteEscapePressed();
+            host.Smiths.IsVisible = false;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            host.Smiths.Current = "Gudra";
+            if (underAQuestion)
+            {
+                coordinator.OnMovieReleased(dialog);
+            }
+
+            coordinator.Tick();
+            coordinator.Tick();
+
+            string[] said = underAQuestion ? new[] { "Smithy", "Smith: Gudra" } : new[] { "Smith: Gudra" };
+            Assert.Equal(said, _screenReader.Announced.Skip(before).Select(one => one.Text));
+        }
+
         private sealed class FakeChooser
         {
             public List<FakeOption> Options { get; } = new List<FakeOption>

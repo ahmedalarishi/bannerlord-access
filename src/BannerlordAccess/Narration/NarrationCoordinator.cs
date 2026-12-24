@@ -587,6 +587,7 @@ namespace BannerlordAccess.Narration
             LetGoOfTheListLeft();
             SayTheWayBack();
             AnnounceScreenBackInCharge();
+            SayWhatTheClosedLeft();
             SayWhatChanged();
             SayTurnedTab();
             SayWhatHappened();
@@ -1374,8 +1375,7 @@ namespace BannerlordAccess.Narration
         private void SayWhyItWent(NarrationContext dead)
         {
             string name = dead.Descriptor.ScreenName;
-            NarrationContext? opener = dead.Opener;
-            if (opener == null || !ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive))
+            if (OpenerOf(dead) == null)
             {
                 _log.Info($"Context purged (owning layer finalized without release): '{name}'.");
                 return;

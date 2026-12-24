@@ -492,34 +492,34 @@ namespace BannerlordAccess.Narration
         /// Escape speaks the popup's PopupCanceledAnnouncement; Enter speaks what the row
         /// it was opened from says now (the game's state after the change, read live),
         /// else the popup's PopupConfirmedAnnouncement. A popup with a PopupClosedText says
-        /// that, whatever closed it. Nothing when the screen under it went away too.
+        /// that, whatever closed it, at the frame's upkeep. Nothing when the screen under it
+        /// went away too.
         /// </summary>
         private void AnnouncePopupClose(NarrationContext closed)
         {
-            NarrationContext? opener = closed.Opener;
-            Func<object, LogService, string?>? closedText = closed.Descriptor.PopupClosedText;
-            if ((closed.PendingClose == PopupClose.None && closedText == null) || opener == null
-                || !ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive))
+            if (OpenerOf(closed) is not NarrationContext opener)
             {
                 return;
             }
 
-            if (closedText != null)
+            if (closed.Descriptor.PopupClosedText != null)
             {
-                string? left = ReflectionAccess.Guard<string?>(_log, "popup closed text", null, () =>
+                // The words wait for the game, and the cursor does not: the next Enter may come before them.
+                ReflectionAccess.Guard(_log, "popup closed row", true, () =>
                 {
                     if (closed.Descriptor.PopupClosedRow != null)
                     {
                         opener.Navigator?.LeaveMainRow(closed.Descriptor.PopupClosedRow);
                     }
 
-                    return closedText(opener.ViewModel, _log);
+                    return true;
                 });
-                if (!string.IsNullOrWhiteSpace(left))
-                {
-                    _screenReader.Announce(left!, AnnouncementPriority.High);
-                }
+                _closedWithWords.Enqueue(closed);
+                return;
+            }
 
+            if (closed.PendingClose == PopupClose.None)
+            {
                 return;
             }
 
@@ -532,6 +532,40 @@ namespace BannerlordAccess.Narration
                 _screenReader.Announce(text!, BehindTheGame);
             }
         }
+
+        /// <summary>The popups that closed since the last upkeep and have words for what their close left (ScreenDescriptor.PopupClosedText).</summary>
+        private readonly Queue<NarrationContext> _closedWithWords = new Queue<NarrationContext>();
+
+        /// <summary>
+        /// What the close of a popup left, read when the game has done with it (round 165): it
+        /// tells of the popup's flag in the middle of its own close, and the party screen counts
+        /// anew only after that. By now the screen has said its name, where a question of the
+        /// game's stood over the popup.
+        /// </summary>
+        private void SayWhatTheClosedLeft()
+        {
+            while (_closedWithWords.Count > 0)
+            {
+                NarrationContext closed = _closedWithWords.Dequeue();
+                if (OpenerOf(closed) is not NarrationContext opener)
+                {
+                    continue;
+                }
+
+                string? left = ReflectionAccess.Guard<string?>(
+                    _log, "popup closed text", null, () => closed.Descriptor.PopupClosedText!(opener.ViewModel, _log));
+                if (!string.IsNullOrWhiteSpace(left))
+                {
+                    _screenReader.Announce(left!, AnnouncementPriority.High);
+                }
+            }
+        }
+
+        /// <summary>The screen that a popup stood over; null where that went away too.</summary>
+        private NarrationContext? OpenerOf(NarrationContext closed) =>
+            closed.Opener is NarrationContext opener && ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive)
+                ? opener
+                : null;
 
         private string? OpenerOutcome(NarrationContext closed, NarrationContext opener)
         {

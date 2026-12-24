@@ -413,7 +413,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// What is said once this popup has closed, whichever key or button closed it, read
         /// from the screen under it (round 122: after the smithy's result, what stands on
-        /// the anvil now). Queued behind what the game itself says about the close.
+        /// the anvil now) when the game has done with the close (round 165). Queued behind what
+        /// the game itself says about it.
         /// </summary>
         public Func<object, LogService, string?>? PopupClosedText { get; set; }
 
