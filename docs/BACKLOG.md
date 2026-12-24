@@ -184,7 +184,7 @@ Code:
 - The clan screen's table of labels has one row since the money rows left, and a column that is always true. [169]
 - The order panel's name stands as a text at one place of `src/BannerlordAccess/Hooks/SceneOrders.cs`, where the same file elsewhere uses the catalog's name for it. [169]
 - The sound device borrows the speech library's class to load a library, against that class's own comment. [169]
-- Six summaries stand above another member than the one they describe, five of them in the source. [169]
+- Five summaries stand above another member than the one they describe, all in the source. [169]
 - 15 comments tell what was overtaken since: a settings file that falls back to its defaults, a slaughter still to be thought through, the game's keys waiting for a later round, and field-test names that are on no list any more. They go with the rule for comments of the plan's step 5. [169]
 
 ## Things to check when their time comes
