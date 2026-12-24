@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using BannerlordAccess.Audio;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Microsoft.Win32;
@@ -15,7 +14,7 @@ namespace BannerlordAccess.Tests.Repository
     /// into a folder of the user's own, and the name of a sound device. The script
     /// <c>tools/log-privacy.ps1</c> asks Windows for the folders and takes the devices from
     /// the sound library's own log. It shares no code with the mod, and the check start
-    /// runs it over the log of the session it started.
+    /// runs it over the log of the session it started (SmokeStartTests).
     ///
     /// A checker has to find a planted hit before its clean result is believed. So each
     /// kind of thing is planted here, and the script has to find it without printing it.
@@ -114,35 +113,6 @@ namespace BannerlordAccess.Tests.Repository
 
             Assert.NotEqual(0, exitCode);
             Assert.DoesNotContain("Result:", output);
-        }
-
-        /// <summary>
-        /// The check start runs the script over the log of the session it started, hands it
-        /// the sound library's own log in the game's folder, and does not pass while the
-        /// script finds something. It then prints no line of the log either.
-        /// </summary>
-        [Fact]
-        public void The_check_start_runs_the_script_and_does_not_pass_while_it_finds_something()
-        {
-            string script = File.ReadAllText(Path.Combine(Root, "tools", "smoke-start.ps1")).Replace("\r\n", "\n");
-
-            Assert.Contains("\"Modules\\BannerlordAccess\\Logs\\" + LibrarySettings.LogFileName + "\"", script);
-            Assert.Contains("& (Join-Path $PSScriptRoot \"log-privacy.ps1\") -Log $log -LibraryLog $libraryLog", script);
-            Assert.Contains("$private = $LASTEXITCODE", script);
-            Assert.Contains("if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly ", script);
-
-            // With a finding, no line of the log is printed: one of them holds the thing.
-            Assert.Contains(
-                "    if ($private -ne 0) {\n"
-                + "        Write-Host \"  No line of the log is printed here: one of them holds something private.\"\n"
-                + "    }\n"
-                + "    else {\n"
-                + "        $bad | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
-                + "        foreach ($pattern in $Show) {\n"
-                + "            $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
-                + "        }\n"
-                + "    }\n",
-                script);
         }
 
         /// <summary>Two lists of devices as the library writes them, one for each of its ways of sound that has a number in braces.</summary>
