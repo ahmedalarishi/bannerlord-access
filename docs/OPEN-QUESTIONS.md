@@ -18,20 +18,16 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q7.** A distant point on the map reads "Slows travel by up to N percent". A sighted player sees the terrain, and no number. [85]
 - **Q8.** The map's zoom is spoken as "Camera height N percent". The game shows no zoom level. [85]
 - **Q11.** A prisoner's upgrade paths: the sighted party card hides them for prisoners. Should the row still say them, with a note to recruit first? [87]
-- **Q116.** On a keyboard that is not a US one, a row of the game's own keys: whose word? The game's options often show another sign than the key has. With Drop Weapon on the key Ü of a German keyboard they show ";". The proposal: the keyboard's word, as on the mod's own rows, "Drop Weapon: Ü". Or the game's, as it is now, "Drop Weapon: semicolon". Or both. Hints about a key of the game's follow the same answer. On a US keyboard nothing changes. [164]
-- **Q117.** The encyclopedia says what its pages do not draw: "Mentor", "Companions", "Settlements" and "Clan: Independent" on a person's page, and a word such as "Minor Faction" behind the name of a clan or a kingdom. Should it go on? The proposal: no, as on every other screen. Most of it is one page further, on the clan's. [158, 164]
-- **Q118.** On the appearance screen Randomize, Randomize All, Undo and Redo answer with a click. The screen shows the figure, and the sliders move. Should the mod say what changed? The proposal: the rows of the open category that changed, as they read then. [149, 164]
-- **Q119.** On the portraits beside a menu the color of a name tells whether the party or the person is your enemy, your ally or neither, and the mod says nothing of it. The proposal: "hostile" alone, as the case that matters, "Caladog's Party, hostile, 120". Or "allied" as well, as on the map. [158, 164]
-- **Q120.** A barter's first row says since round 164 whether they would accept. Does it still need its last words, "higher pleases them"? The proposal: leave them out. "Offer appeal: 94 percent, they would not accept". [164]
+- **Q116.** On a keyboard that is not a US one, a row of the game's own keys: whose word? The game's options often show another sign than the key has. With Drop Weapon on the key Ü of a German keyboard they show ";". The mod says the game's, "Drop Weapon: semicolon". Would the keyboard's word help, as on the mod's own rows, "Drop Weapon: Ü", or both? The owner leaves it as it is, until somebody who plays on such a keyboard can say. [164, 165]
+- **Q117.** The encyclopedia says what its pages do not draw: "Mentor", "Companions", "Settlements" and "Clan: Independent" on a person's page, and a word such as "Minor Faction" behind the name of a clan or a kingdom. Should it go on? The proposal: no, as on every other screen. Most of it is one page further, on the clan's. The owner's word: they judge it in the game first, and are asked again. [158, 164, 165]
+- **Q118.** On the appearance screen Randomize, Randomize All, Undo and Redo answer with a click. The screen shows the figure, and the sliders move. Should the mod say what changed? The proposal: the rows of the open category that changed, as they read then. The owner's word: it waits for the look at that screen that `docs/BACKLOG-SCREENS.md` tells of. [149, 164, 165]
 
 ## What the mouse can do, and no key yet
 
-- **Q121.** A barter has a button over each group, such as all of their items, that puts the whole group on the table. The proposal: Space on the group's heading, which says "No action here." now. "Offered 3 Sumpter Horse, 12 Grain. They would accept." [147, 164]
-- **Q122.** The party screen's two popups, for everybody who can be upgraded or recruited. The proposal: no popup, since U does the same on each row, and F1 also says the counts on the two buttons: "Upgrade Troops: 12. Recruit Prisoners: 3." Or a row for each that opens it. [147, 164]
+- **Q127.** The clan screen's panel of a fief names its people and its villages in one row each, "Villages: Ryibelet, Hertogea", and Period does nothing on that screen. The proposal: as on the kingdom screen, "Villages, heading" and a row for each, with Period for its tooltip and Ctrl plus Period for its page. Period would then also read what a fief's numbers are made of. Or the rows alone, without Period. Or as it is. [164, 165]
+- **Q128.** Should U say what a slaughter brought? The proposal: "Slaughtered one Hog. Meat: 2." Or as now, "Slaughtered one Hog.", and the meat is heard on its own row. [165]
+- **Q129.** A slaughter makes final what was moved on the screen before it, and only the manual says so. Should the first U say it, where something was moved? The proposal: "Slaughter. You will not be able to undo this action. What you moved before becomes final too. U again does it." Or as now, the game's warning alone. [165]
 - **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
-- **Q124.** Slaughtering an animal in the inventory, for meat and hides. It cannot be undone. The proposal: U on an animal of yours, pressed twice. First "Slaughter. You will not be able to undo this action. U again does it.", then "Slaughtered one Hog." Horses stay out, since U there puts one on as the mount. [164]
-- **Q125.** Space on a person of the settlement's panel visits them at once: the scene loads. The game's popup has more: a talk without the walk, and for one of your clan "Join Army" or "Take Hero To Party". The proposal: Space opens the popup and stands on "Visit", so that Space again visits, as today with one press more. [164]
-- **Q126.** On the kingdom screen and in an election a row can hold several names, as in "Members: Derthert, Aldric". Period reads their tooltips one after the other, and Ctrl plus Period opens no page, since it cannot know which one is meant. The proposal: a row for each name under a heading, each with its own tooltip and page. The panel gets longer: a clan with eight members has eight rows more. [164]
 
 ## Wording that came from an either-or question
 
@@ -51,7 +47,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## Screens and scenes
 
-- **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. [98]
+- **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. What finds the links in a text is there since round 165, `src/BannerlordAccess/Services/TextLinks.cs`. [98, 165]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
@@ -59,11 +55,9 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## The troop deployment mode
 
-What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md`. The three are needed before a formation is moved.
+What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md`.
 
-- **Q113.** How is a formation moved: taken with Space and moved with the arrows, by two rows that Left and Right change, or on a board of squares? The proposal: the arrows. Escape would be kept from the game while a formation is in hand. [162]
-- **Q114.** From where is a formation's place measured: the front border, the player, or the infantry? The screen shows no number. The proposal: the front border. [162]
-- **Q115.** The order "Move to Position" sends the troops before a battle to where the mouse points. Should it begin the moving with the arrows, stay as it is with the new place said, or be kept back? The proposal: it begins the moving. [162]
+- **Q113.** How is a formation moved: taken with Space and moved with the arrows, by two rows that Left and Right change, or on a board of squares? The owner has a design of their own and sends it later. Nothing of the moving is built before that. [162, 165]
 
 ## The unattended tour
 

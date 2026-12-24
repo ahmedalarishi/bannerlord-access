@@ -67,6 +67,8 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **T31.** The same panel, Ctrl plus Period on a caravan, a garrison or villagers. Expect "No encyclopedia entry here.", where the key only clicked before. On a lord's party: its leader's page, as before. [164]
 - **T32.** The panel of a town or a castle that holds a lord prisoner. Expect it right behind the name: "Calatild, Prisoner, Noble in Pravend". Space there: "No action here." If a clan has a blood feud with yours: "Has Blood Feud" behind the name of its people and its parties, here and in the encounter panel. [164]
 - **T33.** "Manage town" in a town of yours: Period on a shop. Expect whose it is, and what it makes of what. On the game's "Empty": "No details." On a village: its owner, its hearths and the town it belongs to. [164]
+- **T37.** The settlement panel, with Slash: Space on a person. Expect their popup, standing on "Visit": "Ector. Merchant in Pravend. Power: Influential. Location: Town Center. Visit, 5 of 7", and with a quest its line before the button. Space again: the place loads, and the talk with that person begins. Once "Talk" in place of it: the talk over the menu, with no scene. Left closes the popup and says the person again. Log: "Portrait popup closed, open balance 0." [165]
+- **T38.** Beside a menu, somebody at war with you: a party on the road that is hostile to you, or a town of a realm at war with yours. Expect "hostile" right behind the name, as in "Looters, hostile, 12". No friend has it. [165]
 
 ## In the smithy
 

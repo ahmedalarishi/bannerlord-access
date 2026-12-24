@@ -327,7 +327,8 @@ keyboard has it: "Another keyboard" below.
   removes a captain on the deployment
   screen. Use Ctrl plus Space on the deployment screen: inside missions U is the
   game's fleet key, and the game answers it with "Can't access fleet menu right
-  now!". On a row without one Ctrl plus Space says "No second action here.", and U
+  now!". At the barter table too it is Ctrl plus Space alone, which offers the row's
+  whole group. On a row without one Ctrl plus Space says "No second action here.", and U
   says nothing.
 - On the party screen, in the inventory and in a trade the alternate action is on U
   alone: it upgrades, recruits, or does what a hero's card offers, and it equips,
@@ -2874,9 +2875,7 @@ If the game seems to hang at its start, before any speech: after it was closed b
 - More rows for the mod's options screen: the path beacon's own volume, how wide "on
   course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).
-- On a town's menu, the quest marker beside an option, such as "Enter smithy" while a
-  quest's order waits there. In the smithy, the two buttons that only turn the picture
-  of the weapon.
+- In the smithy, the two buttons that only turn the picture of the weapon.
 
 ## Every key, by where you are
 
@@ -2900,9 +2899,10 @@ Every key has its name on a US keyboard here. On another one the mod says it as 
 
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings, on the party screen what your changes do and how many of each kind of troop there are.
+- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices, in a child's education what the child has, on an offer of marriage the two people and what it brings, on the party screen what your changes do and how many of each kind of troop there are, and in its two lists of those who are ready what has changed since they opened.
 - Enter: activates the row, and closes a story notice or presses its button. Where a section says so, it is the game's own confirm.
-- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory, in a trade and in the Manage Troops popup Ctrl plus Space moves the whole stack, and the second action is on U alone.
+- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory, in a trade and in the Manage Troops popup Ctrl plus Space moves the whole stack, and the second action is on U alone. At the barter table Ctrl plus Space offers the whole group of the row.
+- U, in the inventory and in a trade: puts the thing on, or takes it off. On an animal of yours it asks, and U again slaughters it.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a menu over the map, such as a town's, both are the game's own "leave".
 - H and Shift plus H: the next and the previous heading.

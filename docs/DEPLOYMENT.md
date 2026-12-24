@@ -1,6 +1,6 @@
 # The troop deployment: what a mode for it has to work with
 
-Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. What is proposed here waits for the owner's word, and nothing of it is built but its first step: the siege engines on the campaign map, in round 163, which have a document of their own, `docs/SIEGE-ENGINES.md`.
+Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. The owner has a design of their own for it and sends it later (round 165): until then the mode rests, and where the two differ, the owner's holds. Nothing of what is proposed here is built but its first step: the siege engines on the campaign map, in round 163, which have a document of their own, `docs/SIEGE-ENGINES.md`.
 
 Everything about the game here is read from its code and its screens' files, v1.5.7. "Counted" means counted in its scene files. What reading cannot settle stands at the end.
 
@@ -128,9 +128,11 @@ Space opens the choice in the list's place: "Siege Tower, 1 left", "Ladders". Le
 4. Moving a formation, first in the field, and in an assault after that.
 5. Later, each by itself: turning and width, the six filters, sending a formation to a gate or an engine, the enemy's engines in sight, the formations as something the brackets find.
 
-## What the owner is asked
+## What the owner answered, and what is open
 
-Q113 to Q115 in `docs/OPEN-QUESTIONS.md`, before a formation is moved. The steps before that need no answer.
+- Where a formation stands is told from where the player stands. So the examples above that measure from the front border get new words. [165]
+- The order "Move to Position" begins the moving. [165]
+- How a formation is moved is Q113 in `docs/OPEN-QUESTIONS.md`, and waits for the owner's design. The steps before that need no answer.
 
 ## What can be tested without the game
 
