@@ -25,6 +25,13 @@ After the critical review of the plan's draft:
 - When one part of the mod fails while the rest goes on, the mod says so once in a session for each such part. The words are the owner's to change.
 - The record's faulty commit is folded with its mend before the push.
 
+With the plan's approval:
+
+- A cut waits until the behavior it touches has been heard in the game, unless the owner says otherwise at that cut. One cut at a time, each one merge.
+- A new kind of option for a screen's description is added only when two screens need it. What one screen alone needs becomes that screen's own code.
+- A comment says what the code is and why it is so now. A pointer to a round stays allowed in it.
+- The check start called Plain is dropped at once.
+
 ## Progress
 
 - Done: this record is open.
@@ -42,5 +49,7 @@ After the critical review of the plan's draft:
 - The status has to shrink first, since the new plan could not even be named beside it. Cuts must not go through behavior that has not been heard in the game. The new decision of who has the keys first runs beside the old one and only warns.
 - Two numbers of the research did not hold as written. The count of options with one user comes out as 55 to 57 of 123, by how a place is counted. And of 19 tests that can hardly fail, seven are to stay, by the report's own word.
 - A fault that the review found in the status: it still names W4 as not verified, which the owner confirmed in round 167. It is mended with the status.
-- Now: the plan is revised by the review and goes to the owner.
+- Done: the reviewer read the revised plan a second time. Eight of its fourteen points had landed in whole and six in part, and it named eight new faults, most of them small. Two of them: the root's tests speak through a second stand-in, so a comparison of speech has to read both; and settings take hold in three ways, not two. All of it went into the plan.
+- Done: the owner approved the plan in the plan dialog. It has two parts: five steps that need no check in the game, and seven larger ones that each wait for the owner's word.
+- Now: part one, step 1. The status shrinks, and the review and the plan go into the repository.
 - The refactor itself goes through its own branch, `refactor/<topic>`, by the standing rule: deployed and checked in the game by the owner, merged after that.
