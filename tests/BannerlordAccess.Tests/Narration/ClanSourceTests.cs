@@ -146,11 +146,12 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("Brewery", "Store Outputs")]
         [InlineData("Backstreet", null)]
         [InlineData("Influential", null)]
-        public void LeftGoesBackFromEveryRowOfAPanel_ButFromAnAmount(string entry, string? amount)
+        public void LeftGoesBackFromEveryRowOfAPanel_ButFromAnAmount_AndRightFromNone(string entry, string? amount)
         {
             ListSource source = SourceOf(Everything());
             Open(source, entry);
             string[] rows = Spoken(source);
+            Assert.DoesNotContain(string.Empty, Enumerable.Range(0, rows.Length).Select(row => source.AdjustAt!(row, +1)));
 
             string[] stay = Enumerable.Range(0, rows.Length).Where(row =>
             {

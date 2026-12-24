@@ -128,8 +128,9 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The small picture of an army says whose it is, in the list. Over the leader's portrait the
-        /// game shows nothing (ClanPartyTuple prefab and ClanPartyItemVM, v1.5.7).
+        /// The small picture of an army says whose it is, in the list. It is there only while the
+        /// party is in one. Over the leader's portrait the game shows nothing (ClanPartyTuple prefab
+        /// and ClanPartyItemVM, v1.5.7).
         /// </summary>
         [Fact]
         public void APartyInAnArmy_ReadsWhoseItIs()
@@ -141,6 +142,9 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("This party is in Derthert's army.", Period(On("Polmarc's Party")));
             Assert.Equal("This party is in Derthert's army.", Period(InThePanelOf("Polmarc's Party", "Polmarc's Party, 12 / 85, In Army")));
+
+            party.IsInArmy = false;
+            Assert.Equal(Nothing, Period(On("Polmarc's Party")));
         }
 
         /// <summary>Over each number of a party its troops of that kind lie by name. A kind that it has none of is an empty list, and stays out.</summary>
@@ -198,11 +202,13 @@ namespace BannerlordAccess.Tests.Narration
             FakeFief galend = Clan.ClanFiefs.Settlements.Single();
             galend.ItemProperties[1].Hint = Tooltip(FakeTooltipRow.Title("Loyalty"), new FakeTooltipRow("Security", "-1"));
             galend.ProfitItemProperties[1].Hint = Tooltip(FakeTooltipRow.Title("Tariffs"), new FakeTooltipRow("Caravans", "+100"));
+            galend.TotalProfit.Hint = Tooltip(FakeTooltipRow.Title("Profit"), new FakeTooltipRow("Taxes", "+250"));
 
             Assert.Equal(Nothing, Period(InThePanelOf("Galend", "Prosperity: 3500")));
             Assert.Equal("Loyalty. Security: -1", Period(InThePanelOf("Galend", "Loyalty: 54")));
             Assert.Equal(Nothing, Period(InThePanelOf("Galend", "Taxes: +250")));
             Assert.Equal("Tariffs. Caravans: +100", Period(InThePanelOf("Galend", "Tariffs: +100")));
+            Assert.Equal("Profit. Taxes: +250", Period(InThePanelOf("Galend", "Profit: +310")));
         }
 
         /// <summary>

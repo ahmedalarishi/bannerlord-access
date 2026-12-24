@@ -124,6 +124,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-1, cursor.CurrentIndex);
         }
 
+        /// <summary>What it holds open in the game goes as the focus leaves the screen. Where nothing is open, there is nothing to close.</summary>
+        [Fact]
+        public void WhatItHoldsOpenInTheGame_GoesAsTheFocusLeaves()
+        {
+            _source.Leave!();
+            Assert.Equal(0, _closedInTheGame);
+
+            _list.Open("second");
+            _source.Leave!();
+
+            Assert.Null(_list.Opener);
+            Assert.Equal(1, _closedInTheGame);
+        }
+
         /// <summary>
         /// One that holds nothing open in the game (round 166): it closes as any other, and it stays
         /// where the focus leaves the screen for a while, as for the cards that come up over a panel.

@@ -17,12 +17,19 @@ namespace BannerlordAccess.Tests.Narration
 
         private protected FakeGameTooltips Tooltips { get; } = new FakeGameTooltips();
 
+        /// <summary>A question of the game's, as it asks one over the cards before it does what they say.</summary>
+        private protected sealed class AQuestion
+        {
+        }
+
         private protected ScreenInPlay InPlay()
         {
             var registry = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
             KnownScreens.RegisterAll(registry, new ModSettings(), noGame, noGame, noGame, noGame, tooltips: Tooltips);
-            return new ScreenInPlay(registry.Find(ClanTypes.Management + "ClanManagementVM")!, Clan, Log);
+            var others = new ScreenDescriptorRegistry();
+            others.Register(typeof(AQuestion).FullName!, new ScreenDescriptor("Question"));
+            return new ScreenInPlay(registry.Find(ClanTypes.Management + "ClanManagementVM")!, Clan, Log, others);
         }
 
         /// <summary>The screen, with the cursor on the row that begins so in the panel of that entry.</summary>
