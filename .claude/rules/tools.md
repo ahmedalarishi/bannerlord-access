@@ -18,7 +18,7 @@ paths:
 
 ## Running them
 
-- Never cut a script's output short while it runs. `Select-Object -First` stops the script as soon as it has its lines; a deploy stopped that way left the old program in the game without a word. Collect the output first, then pick lines.
+- Never cut a script's output short while it runs: `Select-Object -First` stops the script as soon as it has its lines. Collect the output first, then pick lines.
 - Only two scripts write into the game's folder: `tools/deploy.ps1` puts the mod there, and `tools/run-bannerlord.ps1` keeps the game's copy of Harmony current. The deploy fails while the game runs.
 - A check start goes through `tools/smoke-start.ps1`, which closes the game through its window. It names a folder of its own for the mod's log and reads it there, so a player's two logs stay as they are. It fails on a log that names a folder of the user's own or a sound device: `tools/log-privacy.ps1` looks. With `-PlayersLogFolder` the log goes where a player's does: copy the owner's two logs aside before that one.
 - A session's tools may run inside a packaged app. Windows gives such an app a private copy of the app data folders, shared by every program it starts, the game of a check start too. A file written there is not where the owner looks, and it hides the owner's file of the same name from the tools. Documents, the program data folder and the temp folder are not copied.

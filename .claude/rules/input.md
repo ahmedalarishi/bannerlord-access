@@ -39,8 +39,6 @@ Write the failing gesture first, with `FakeInputSource`, in the table's own test
 
 Each table's tests press every key the mod can read, alone and with Shift, Ctrl and both, and hold what each press does to a list: `tests/BannerlordAccess.Tests/Input/KeySweep.cs`. A new key, a moved one or a new modifier is a line in that list, written first. So is the order in which a table looks at its keys. The tests make every table in `tests/BannerlordAccess.Tests/Input/KeyTables.cs`.
 
-A scene's table is `Input/SceneHotkeys.cs`, and the scene carries each action out through `Input/ISceneKeyActions.cs`. The fight's is `Input/CombatHotkeys.cs`, whose moves the combat patch hands to the game.
-
 Only the input seam's adapter reads the game's keyboard, and the same guard holds every file to that. A key that the game has bound and the mod has no name for is asked of the seam as well, through `GameInputSource.Of`.
 
 Check word of this file: thimble.
