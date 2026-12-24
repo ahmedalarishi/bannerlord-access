@@ -10,7 +10,8 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// The checks that keep the history folder true (round 113): a frozen folder against
-    /// its checksums, and a folder of rounds against its file names and its index. Each
+    /// its checksums, a folder of rounds against its file names and its index, and a
+    /// finished record against the line that names its last whole run of the tests. Each
     /// check hands back what is wrong in words, so the tests can run it over the real
     /// folders and over folders built with a fault in them.
     /// </summary>
@@ -21,6 +22,13 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex RecordName = new Regex(@"^round-(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$", RegexOptions.CultureInvariant);
         private static readonly Regex MaterialName = new Regex(@"^round-(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*-material$", RegexOptions.CultureInvariant);
         private static readonly Regex FolderName = new Regex(@"^(\d{4})-(\d{4})$", RegexOptions.CultureInvariant);
+
+        private const int FirstRoundThatNamesItsLastRun = 169;
+
+        private static readonly Regex ProgressHeading = new Regex(@"^## Progress[ \t]*$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+        private static readonly Regex LastRun = new Regex(
+            @"^(?:- )?The last whole run of the tests: \d[\d,]* passed in \d+ seconds\b", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
         /// <summary>What differs between a frozen folder and the checksums kept in it.</summary>
         public static IReadOnlyList<string> ProblemsOfFrozenFolder(string folder)
@@ -155,6 +163,34 @@ namespace BannerlordAccess.Tests.Repository
                 problems.Add(
                     "README.md does not list the rounds as their records name them, newest first. Its list should be:"
                     + Environment.NewLine + string.Join(Environment.NewLine, wanted));
+            }
+
+            return problems;
+        }
+
+        /// <summary>
+        /// A finished record says how many tests its last whole run passed and how many seconds it
+        /// took, so that the trend can be read from the records. Asked from round 169 on. A record
+        /// is finished when it has no "Progress" section any more.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfLastRuns(string folder)
+        {
+            var problems = new List<string>();
+            foreach (string path in Directory.GetFiles(folder, "round-*.md").OrderBy(path => path, StringComparer.Ordinal))
+            {
+                string name = Path.GetFileName(path);
+                Match record = RecordName.Match(name);
+                if (!record.Success || int.Parse(record.Groups[1].Value) < FirstRoundThatNamesItsLastRun)
+                {
+                    continue;
+                }
+
+                string text = File.ReadAllText(path);
+                if (!ProgressHeading.IsMatch(text) && !LastRun.IsMatch(text))
+                {
+                    problems.Add(name + " is finished and does not name its last whole run of the tests. "
+                        + "It needs a line as: - The last whole run of the tests: 8,513 passed in 61 seconds.");
+                }
             }
 
             return problems;

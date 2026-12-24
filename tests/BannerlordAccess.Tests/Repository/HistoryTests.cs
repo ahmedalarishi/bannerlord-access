@@ -209,6 +209,71 @@ namespace BannerlordAccess.Tests.Repository
             Assert.StartsWith("round-0205-other-material is not a round's material folder", problem);
         }
 
+        // ---- a finished record names its last whole run of the tests ----
+
+        [Fact]
+        public void Every_finished_record_from_round_169_on_names_its_last_whole_run_of_the_tests()
+        {
+            string[] folders = Directory.GetDirectories(History).Where(folder => Path.GetFileName(folder) != Archive).ToArray();
+            Assert.NotEmpty(folders);
+
+            foreach (string folder in folders)
+            {
+                Problems.AssertNone(HistoryFolder.ProblemsOfLastRuns(folder));
+            }
+        }
+
+        [Fact]
+        public void A_finished_record_that_names_its_last_whole_run_has_no_problems()
+        {
+            string folder = RoundsFolder("0200-0299");
+            Record(folder, "round-0200-first.md", "# Round 200: the first", "- The last whole run of the tests: 8,513 passed in 61 seconds.");
+            Record(folder, "round-0201-second.md", "# Round 201: the second", "The last whole run of the tests: 9001 passed in 58 seconds, by itself.");
+
+            Assert.Empty(HistoryFolder.ProblemsOfLastRuns(folder));
+        }
+
+        [Theory]
+        [InlineData("What was verified: everything.")]
+        [InlineData("- Tests: 8,513 passed.")]
+        [InlineData("- The last whole run of the tests: all passed in 61 seconds.")]
+        [InlineData("- The last whole run of the tests: 8,513 passed.")]
+        [InlineData("- The last whole run of the tests: 8,513 passed in a minute.")]
+        [InlineData("- It is said: The last whole run of the tests: 8,513 passed in 61 seconds.")]
+        public void A_finished_record_without_the_count_and_the_seconds_of_its_last_whole_run_is_found(string line)
+        {
+            string folder = RoundsFolder("0200-0299");
+            Record(folder, "round-0200-first.md", "# Round 200: the first", line);
+
+            Assert.Equal(
+                new[]
+                {
+                    "round-0200-first.md is finished and does not name its last whole run of the tests. "
+                    + "It needs a line as: - The last whole run of the tests: 8,513 passed in 61 seconds.",
+                },
+                HistoryFolder.ProblemsOfLastRuns(folder));
+        }
+
+        [Fact]
+        public void A_record_that_is_still_open_is_not_asked_for_its_last_whole_run()
+        {
+            string folder = RoundsFolder("0200-0299");
+            Record(folder, "round-0200-first.md", "# Round 200: the first", "## Progress\n\n- Now: the tests.");
+
+            Assert.Empty(HistoryFolder.ProblemsOfLastRuns(folder));
+        }
+
+        [Fact]
+        public void A_record_from_before_round_169_is_not_asked_for_its_last_whole_run()
+        {
+            string folder = RoundsFolder("0113-0199");
+            Record(folder, "round-0168-the-last-without.md", "# Round 168: the last without");
+            Record(folder, "round-0169-the-first-with.md", "# Round 169: the first with");
+
+            string problem = Assert.Single(HistoryFolder.ProblemsOfLastRuns(folder));
+            Assert.StartsWith("round-0169-the-first-with.md is finished", problem, StringComparison.Ordinal);
+        }
+
         [Fact]
         public void A_folder_of_rounds_without_an_index_is_found()
         {
@@ -244,9 +309,9 @@ namespace BannerlordAccess.Tests.Repository
             return folder;
         }
 
-        private static void Record(string folder, string name, string firstLine)
+        private static void Record(string folder, string name, string firstLine, string more = "What was done.")
         {
-            File.WriteAllText(Path.Combine(folder, name), firstLine + "\n\nWhat was done.\n");
+            File.WriteAllText(Path.Combine(folder, name), firstLine + "\n\n" + more + "\n");
         }
 
         private static void Index(string folder, params string[] lines)

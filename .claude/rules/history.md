@@ -27,7 +27,7 @@ To find something, search the folder for a word. The frozen record's index, `doc
 - What was decided, and why.
 - What was done, in short, with its commits.
 - What was verified and how; what was not, and what is left open.
-- Measurements, in short.
+- Measurements, in short. Among them its last whole run of the tests, as a line of this form: "The last whole run of the tests: 8,513 passed in 61 seconds." The seconds are the duration that the run itself reports, with nothing else running. A test asks this line of every finished record from round 169 on.
 - Pointers to the documents where lasting facts now stand.
 
 It holds no list of files, no list of keys and no standing rule: those have documents of their own. A record past 25,000 characters is carrying something that belongs elsewhere.
@@ -36,6 +36,6 @@ This list has its one home here. A record is also a document like the others: no
 
 ## When
 
-The record is opened first in a round and finished last, as the round's own last commit. Until it is finished, its "Progress" section says where the work stands, so a session that is cut off can go on from the repository.
+The record is opened first in a round and finished last, as the round's own last commit. Until it is finished, its "Progress" section says where the work stands, so a session that is cut off can go on from the repository. A finished record has no such section.
 
 Check word of this file: amber.
