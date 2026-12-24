@@ -28,7 +28,8 @@ For developers and contributors. Players install with the setup program instead:
 dotnet test
 ```
 
-The tests run offline in well under a minute and need no game process. They include two guards
+The tests run offline in about a minute and need no game process. What keeps a run that
+short is set in `tests/BannerlordAccess.Tests/tests.runsettings`. They include two guards
 over the screen catalog: every registration validates itself, and every game member a
 registration names is checked against the game's reference assemblies.
 
