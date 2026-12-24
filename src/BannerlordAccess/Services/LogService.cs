@@ -31,6 +31,12 @@ namespace BannerlordAccess.Services
         public void DebugOnce(string message) => _once.Debug(message);
 
         /// <summary>
+        /// A line about what the mod does, in a place it passes again and again, written the
+        /// first time its text comes in this session (round 169). <see cref="LogOnce"/> says how.
+        /// </summary>
+        public void InfoOnce(string message) => _once.Info(message);
+
+        /// <summary>
         /// A warning that can come again and again, written the first time its text comes in
         /// this session (round 115). One written on every read of a screen fills the log in
         /// minutes and pushes the session before out of it. <see cref="LogOnce"/> says how.

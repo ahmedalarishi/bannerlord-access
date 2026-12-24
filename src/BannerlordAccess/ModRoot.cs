@@ -105,7 +105,6 @@ namespace BannerlordAccess
         /// once at load. Off unless a hand edit says otherwise: ModSettings says why.
         /// </summary>
         private readonly bool _soundOutputAtMainMenu;
-        private bool _soundOutputAtMainMenuSaid;
         private bool _quizAtStart;
         private bool _optionsAtStart;
 
@@ -756,13 +755,8 @@ namespace BannerlordAccess
                 return;
             }
 
-            if (!_soundOutputAtMainMenuSaid)
-            {
-                _soundOutputAtMainMenuSaid = true;
-                _log.Info("The sound output is opened at the main menu, for the sound cues that are on ("
-                    + ModSettings.SoundOutputAtMainMenuKey + " in settings.txt).");
-            }
-
+            _log.InfoOnce("The sound output is opened at the main menu, for the sound cues that are on ("
+                + ModSettings.SoundOutputAtMainMenuKey + " in settings.txt).");
             PathBeacon.EnsureOutput();
             Pulses.EnsureOutput();
         }

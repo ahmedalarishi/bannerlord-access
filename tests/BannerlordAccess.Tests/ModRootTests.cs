@@ -1161,6 +1161,21 @@ namespace BannerlordAccess.Tests
             Assert.Single(Logged(LogLevel.Info), line => line == OpenedAtTheMenu);
         }
 
+        /// <summary>The line says what comes: it is in the log before the device is asked, and so before whatever the opening writes.</summary>
+        [Fact]
+        public void At_the_main_menu_the_log_says_that_the_output_is_opened_before_it_is()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+            _device.ThrowOnOpen = new InvalidOperationException("planted");
+
+            ArriveAtTheMainMenu();
+
+            List<string> lines = _sink.Entries.Select(entry => entry.Message).ToList();
+            int asked = lines.FindIndex(line => line.StartsWith("Opening the sound device threw.", StringComparison.Ordinal));
+            Assert.InRange(lines.IndexOf(OpenedAtTheMenu), 0, asked - 1);
+        }
+
         /// <summary>Nothing is loaded until the player switches a cue on: the file's wish alone opens nothing.</summary>
         [Fact]
         public void Asked_for_in_the_file_nothing_is_opened_while_no_cue_is_on()
@@ -1262,6 +1277,7 @@ namespace BannerlordAccess.Tests
             NextFrame();
 
             Assert.Equal(0, _device.OpenCalls);
+            Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
         }
 
         [Fact]
@@ -1274,11 +1290,13 @@ namespace BannerlordAccess.Tests
             ArriveAtTheMainMenu();
 
             Assert.Equal(0, _device.OpenCalls);
+            Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
 
             _screens.IsLoading = false;
             NextFrame();
 
             Assert.Equal(1, _device.OpenCalls);
+            Assert.Single(Logged(LogLevel.Info), line => line == OpenedAtTheMenu);
         }
 
         [Fact]
@@ -1292,6 +1310,7 @@ namespace BannerlordAccess.Tests
             NextFrame();
 
             Assert.Equal(0, _device.OpenCalls);
+            Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
         }
 
         [Fact]

@@ -11,10 +11,10 @@ namespace BannerlordAccess.Services
     /// and pushes the session before out of it.
     ///
     /// The log keeps one for the whole session: <see cref="LogService.DebugOnce"/>,
-    /// <see cref="LogService.WarnOnce"/> and <see cref="LogService.ErrorOnce"/>. A class whose
-    /// lines are once for a shorter time, a scene or one sweep, keeps one of its own and
-    /// forgets it when that time is over. A later error with the same text is left out
-    /// whatever its exception: the first one is in the log.
+    /// <see cref="LogService.InfoOnce"/>, <see cref="LogService.WarnOnce"/> and
+    /// <see cref="LogService.ErrorOnce"/>. A class whose lines are once for a shorter time, a
+    /// scene or one sweep, keeps one of its own and forgets it when that time is over. A later
+    /// error with the same text is left out whatever its exception: the first one is in the log.
     ///
     /// Each level remembers apart, so that a flood of diagnostics never silences an error.
     /// Past a thousand different texts at one level, one line says so and the rest at that
@@ -33,6 +33,8 @@ namespace BannerlordAccess.Services
         }
 
         public void Debug(string message) => Write(LogLevel.Debug, message, null);
+
+        public void Info(string message) => Write(LogLevel.Info, message, null);
 
         public void Warn(string message) => Write(LogLevel.Warning, message, null);
 
@@ -77,6 +79,9 @@ namespace BannerlordAccess.Services
                 case LogLevel.Debug:
                     _log.Debug(message);
                     break;
+                case LogLevel.Info:
+                    _log.Info(message);
+                    break;
                 case LogLevel.Warning:
                     _log.Warn(message);
                     break;
@@ -92,6 +97,8 @@ namespace BannerlordAccess.Services
             {
                 case LogLevel.Debug:
                     return "debug lines";
+                case LogLevel.Info:
+                    return "information lines";
                 case LogLevel.Warning:
                     return "warnings";
                 default:

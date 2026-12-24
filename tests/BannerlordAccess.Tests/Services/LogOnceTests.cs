@@ -37,10 +37,17 @@ namespace BannerlordAccess.Tests.Services
             var once = new LogOnce(new LogService(sink));
 
             once.Debug("a detail");
+            once.Info("a note");
             once.Warn("a warning");
             once.Error("an error");
 
-            Assert.Equal(new[] { LogLevel.Debug, LogLevel.Warning, LogLevel.Error }, sink.Entries.Select(entry => entry.Level).ToArray());
+            Assert.Equal(
+                new[]
+                {
+                    (LogLevel.Debug, "a detail"), (LogLevel.Info, "a note"), (LogLevel.Warning, "a warning"),
+                    (LogLevel.Error, "an error"),
+                },
+                sink.Entries.ToArray());
         }
 
         [Fact]
@@ -102,6 +109,7 @@ namespace BannerlordAccess.Tests.Services
 
         [Theory]
         [InlineData(LogLevel.Debug, "More than 1000 different debug lines were written once each; the rest are left out.")]
+        [InlineData(LogLevel.Info, "More than 1000 different information lines were written once each; the rest are left out.")]
         [InlineData(LogLevel.Warning, "More than 1000 different warnings were written once each; the rest are left out.")]
         [InlineData(LogLevel.Error, "More than 1000 different errors were written once each; the rest are left out.")]
         public void Past_a_thousand_texts_at_a_level_one_line_says_so_and_the_rest_are_left_out(LogLevel level, string saysSo)
@@ -159,12 +167,16 @@ namespace BannerlordAccess.Tests.Services
 
             log.DebugOnce("A seat has no name.");
             log.DebugOnce("A seat has no name.");
+            log.InfoOnce("The output is opened.");
+            log.InfoOnce("The output is opened.");
             log.WarnOnce("A member is missing.");
             log.WarnOnce("A member is missing.");
             log.ErrorOnce("A patch failed.", new InvalidOperationException("broken"));
             log.ErrorOnce("A patch failed.", new InvalidOperationException("broken"));
 
-            Assert.Equal(new[] { LogLevel.Debug, LogLevel.Warning, LogLevel.Error }, sink.Entries.Select(entry => entry.Level).ToArray());
+            Assert.Equal(
+                new[] { LogLevel.Debug, LogLevel.Info, LogLevel.Warning, LogLevel.Error },
+                sink.Entries.Select(entry => entry.Level).ToArray());
         }
 
         private static void Write(LogOnce once, LogLevel level, string text)
@@ -174,6 +186,9 @@ namespace BannerlordAccess.Tests.Services
                 case LogLevel.Debug:
                     once.Debug(text);
                     break;
+                case LogLevel.Info:
+                    once.Info(text);
+                    break;
                 case LogLevel.Warning:
                     once.Warn(text);
                     break;
@@ -181,7 +196,7 @@ namespace BannerlordAccess.Tests.Services
                     once.Error(text);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(level), level, "LogOnce writes debug lines, warnings and errors.");
+                    throw new ArgumentOutOfRangeException(nameof(level), level, "LogOnce has no way to write at this level.");
             }
         }
 
