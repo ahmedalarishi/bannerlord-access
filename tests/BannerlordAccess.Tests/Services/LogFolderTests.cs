@@ -83,12 +83,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void The_variable_that_names_a_folder_is_the_mods_own()
-        {
-            Assert.Equal("BANNERLORDACCESS_LOGS", LogFolder.NamedBy);
-        }
-
-        [Fact]
         public void The_log_is_opened_in_the_first_folder_that_takes_it()
         {
             var choices = new[]

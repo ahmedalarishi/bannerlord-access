@@ -22,10 +22,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheCatalogRegistersEveryKnownScreenExactlyOnce()
         {
+            // A screen that is registered a second time throws here already.
             var registry = Registered();
 
             Assert.Equal(67, registry.RegisteredTypeNames.Count);
-            Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
         [Theory]

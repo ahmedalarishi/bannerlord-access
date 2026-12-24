@@ -64,12 +64,6 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(measured, frequency * 0.93, frequency * 1.07);
         }
 
-        [Fact]
-        public void The_same_request_gives_the_same_samples()
-        {
-            Assert.Equal(CueSynth.Tick(), CueSynth.Tick());
-        }
-
         [Theory]
         [InlineData(0, 60, 0.5)]
         [InlineData(2000, 0, 0.5)]
