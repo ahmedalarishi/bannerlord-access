@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 167: a list for trainers, and what the field tests showed](round-0167-a-list-for-trainers.md)
 - [Round 166: what a slaughter tells, and the names on the clan screen](round-0166-what-a-slaughter-tells.md)
 - [Round 165: the answers of round 164](round-0165-the-answers-of-round-164.md)
 - [Round 164: other keyboards, and what menus, trades and pages kept to themselves](round-0164-other-keyboards-and-silent-pictures.md)
