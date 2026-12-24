@@ -371,7 +371,7 @@ namespace BannerlordAccess.Tests.Narration
         private static FakeTrade TradeWithGrainBothSides()
         {
             var trade = new FakeTrade();
-            trade.CharacterList.ItemList.Add(new object());
+            trade.CharacterList.ItemList.Add(new FakeSelectorItem("Polmarc"));
             trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40));
             trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3));
             trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1) { TypeName = "Bow" });
@@ -481,7 +481,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheEquippingRow_SwitchesCharactersThroughTheGameSelector()
         {
             var trade = TradeWithGrainBothSides();
-            trade.CharacterList.ItemList.Add(new object()); // a companion
+            trade.CharacterList.ItemList.Add(new FakeSelectorItem("Gudra")); // a companion
             var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             // Null return: the CurrentCharacterName change event announces the switch
@@ -597,7 +597,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhenTheLastOneIsTaken_TheCursorStaysWhereTheRowWas()
         {
             var trade = new FakeTrade();
-            trade.CharacterList.ItemList.Add(new object());
+            trade.CharacterList.ItemList.Add(new FakeSelectorItem("Polmarc"));
             trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40));
             var shawl = new FakeTradeItem("Shawl", 182, 1);
             trade.LeftItemListVM.Add(shawl);

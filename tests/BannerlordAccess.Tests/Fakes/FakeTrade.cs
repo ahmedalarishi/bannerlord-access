@@ -186,22 +186,6 @@ namespace BannerlordAccess.Tests.Fakes
         public bool HasTaken(string item) => _taken.TryGetValue(item, out int taken) && taken > 0;
     }
 
-    [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-    internal sealed class FakeCharacterSelector
-    {
-        public List<object> ItemList { get; } = new List<object>();
-
-        [OnlyInTheFake]
-        public int NextCalls { get; private set; }
-
-        [OnlyInTheFake]
-        public int PreviousCalls { get; private set; }
-
-        public void ExecuteSelectNextItem() => NextCalls++;
-
-        public void ExecuteSelectPreviousItem() => PreviousCalls++;
-    }
-
     /// <summary>
     /// The inventory screen as the game keeps it, whatever it was opened for: the two sides and
     /// what moves between them, the filter, the set of equipment and what the chosen character
@@ -367,7 +351,7 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>Over a small picture beside the character, their skills (CampaignUIHelper.GetInventoryCharacterTooltip, v1.5.7).</summary>
         public FakeBasicTooltip? CurrentCharacterSkillsTooltip { get; set; }
 
-        public FakeCharacterSelector CharacterList { get; } = new FakeCharacterSelector();
+        public FakeSelector CharacterList { get; } = new FakeSelector();
 
         public List<FakeTradeItem> LeftItemListVM { get; } = new List<FakeTradeItem>();
 
