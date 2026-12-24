@@ -14,13 +14,20 @@ namespace BannerlordAccess.Narration
     internal sealed class PartyUpgrades : ScreenRows
     {
         private readonly HeardChoice _heard;
+        private readonly bool _saysWhatIsNeeded;
 
         /// <param name="heard">Where the previewed path is kept, as its place among the troop's paths.</param>
         /// <param name="log">Where a failed read or press is told.</param>
-        internal PartyUpgrades(HeardChoice heard, LogService log)
+        /// <param name="saysWhatIsNeeded">
+        /// Whether a path says behind its name what it needs, or what of it is missing. The popup of
+        /// all upgrades has a picture for it under each path's button (round 165), and the open card
+        /// of a troop on the party screen has none.
+        /// </param>
+        internal PartyUpgrades(HeardChoice heard, LogService log, bool saysWhatIsNeeded = false)
             : base(log)
         {
             _heard = heard;
+            _saysWhatIsNeeded = saysWhatIsNeeded;
         }
 
         /// <summary>
@@ -30,8 +37,11 @@ namespace BannerlordAccess.Narration
         /// </summary>
         internal string? Targets(object row)
         {
-            string?[] names = List(row, "Upgrades").Select(NameOf).Where(name => name != null).ToArray();
-            return names.Length == 0 ? null : string.Join(" or ", names);
+            string[] paths = List(row, "Upgrades")
+                .Where(target => NameOf(target) != null)
+                .Select(target => Listed(NameOf(target), NeedsOf(target)))
+                .ToArray();
+            return paths.Length == 0 ? null : string.Join(paths.Any(path => path.Contains(",")) ? ", or " : " or ", paths);
         }
 
         /// <summary>
@@ -60,9 +70,45 @@ namespace BannerlordAccess.Narration
 
             int next = HeardChoice.Beside(PlaceHeard(row), direction, targets.Count);
             _heard.Keep(row, next);
-            return $"Path {next + 1} of {targets.Count}: {NameOf(targets[next]) ?? "unknown troop"}"
-                + (Is(targets[next], "IsAvailable") ? string.Empty : ", not available");
+            return $"Path {next + 1} of {targets.Count}: " + Listed(
+                NameOf(targets[next]) ?? "unknown troop",
+                NeedsOf(targets[next]) ?? GoldMissingFor(targets[next]),
+                When(!Is(targets[next], "IsAvailable"), "not available"));
         }
+
+        /// <summary>
+        /// What a path needs: "needs War Horse", and "War Horse missing" while its picture is red.
+        /// A horse is used up, and a perk is needed on the way from a bandit to a soldier. The names
+        /// stand in private fields alone, and in the pictures' tooltips behind "Requirement:"
+        /// (UpgradeRequirementsVM, read from the game's code, v1.5.7). Null where nothing is needed.
+        /// </summary>
+        private string? NeedsOf(object target)
+        {
+            if (!_saysWhatIsNeeded)
+            {
+                return null;
+            }
+
+            object? needs = Read(target, "Requirements");
+            string all = Listed(
+                Need(Is(needs, "HasItemRequirement"), Is(needs, "IsItemRequirementMet"), () => NameOfKind(Read(needs, "_category"))),
+                Need(Is(needs, "HasPerkRequirement"), Is(needs, "IsPerkRequirementMet"), () => Text(needs, "_perk.Name")));
+            return all.Length == 0 ? null : all;
+        }
+
+        private static string? Need(bool isThere, bool isMet, Func<string> name) =>
+            !isThere ? null : isMet ? $"needs {name()}" : $"{name()} missing";
+
+        /// <summary>A kind of item gives its name through a method alone (ItemCategory.GetName, v1.5.7).</summary>
+        private string NameOfKind(object? category) =>
+            (ReflectionAccess.InvokeParameterlessFunction(category, "GetName", Log)?.ToString() ?? string.Empty).Trim();
+
+        /// <summary>
+        /// Where a path's button is red and nothing that it needs is missing, it is the gold. The
+        /// price on the troop's row is the first path's alone (PartyCharacterVM.InitializeUpgrades, v1.5.7).
+        /// </summary>
+        private string? GoldMissingFor(object target) =>
+            When(_saysWhatIsNeeded && Is(target, "IsInsufficient"), $"not enough {Words.Say(PictureWords.Denars)}");
 
         /// <summary>
         /// U on a party row: recruit from a prisoner stack, or upgrade along a single path;
@@ -121,6 +167,17 @@ namespace BannerlordAccess.Narration
                 ? MoveWords.Upgraded(upgraded, named ? NameOf(target) : null)
                 : Tooltip(target, "Hint") ?? "This upgrade is not available.";
         }
+
+        /// <summary>
+        /// How many of a troop a list of the screen's holds now. Its row would not do: when the
+        /// last ones are upgraded or recruited, the game takes the row away with its old number
+        /// on it (PartyVM.UpgradeTroop and RecruitTroop, v1.5.7).
+        /// </summary>
+        /// <param name="party">The party screen's view model.</param>
+        /// <param name="list">Its property with the list.</param>
+        /// <param name="id">The game's own id of the troop.</param>
+        internal int HowMany(object party, string list, string id) =>
+            List(party, list).Where(troop => Text(troop, "StringId") == id).Sum(troop => Number(troop, "Number"));
 
         /// <summary>
         /// Ctrl+Period opens the PREVIEWED upgrade path's troop page when Left/Right have

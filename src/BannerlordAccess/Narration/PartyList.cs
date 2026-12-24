@@ -78,6 +78,8 @@ namespace BannerlordAccess.Narration
 
         private readonly PartyHeroCard _card;
 
+        private readonly PartyPopups _popups;
+
         /// <param name="viewModel">The party screen's.</param>
         /// <param name="log">Where a failed read or press is told.</param>
         /// <param name="left">Where the row is kept that a talk begins on (round 164); left out where the list is made for one answer.</param>
@@ -87,21 +89,33 @@ namespace BannerlordAccess.Narration
             _viewModel = viewModel;
             _upgrades = new PartyUpgrades(_heard, log);
             _card = new PartyHeroCard(viewModel, _heard, left, log);
+            _popups = new PartyPopups(viewModel, log);
         }
 
-        /// <summary>The rows, made anew from the screen at each read: the rosters that it shows now.</summary>
+        /// <summary>
+        /// The rows, made anew from the screen at each read: the rosters that it shows now, and at
+        /// the head of your own the two buttons that stand over your side on the screen (round 165).
+        /// </summary>
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow>();
+            AddRosters(rows, areYours: false);
+            int buttons = rows.Count;
+            rows.AddRange(_popups.Buttons());
+            StartSection(rows, buttons);
+            AddRosters(rows, areYours: true);
+            return rows;
+        }
+
+        private void AddRosters(List<PanelRow> rows, bool areYours)
+        {
             foreach ((string name, string? kind, string property, string shown, string limit, string limitHint, _) in Rosters)
             {
-                if (Is(_viewModel, shown))
+                if (areYours == (kind == null) && Is(_viewModel, shown))
                 {
                     AddRoster(rows, () => NameOf(name, kind), property, limit, limitHint);
                 }
             }
-
-            return rows;
         }
 
         /// <summary>
@@ -130,13 +144,8 @@ namespace BannerlordAccess.Narration
         /// </summary>
         internal string Summary()
         {
-            string horses = Text(_viewModel, "HorseChangeText");
-            var parts = new List<string?>
+            var parts = new List<string?>(new PartyChanges(Log).Lines(_viewModel))
             {
-                Text(_viewModel, "MoraleChangeText"),
-                Text(_viewModel, "GoldChangeText"),
-                horses,
-                horses.Length > 0 ? Tooltip(_viewModel, "UsedHorsesHint") : null,
                 Text(_viewModel, "InfluenceChangeText"),
                 Is(_viewModel, "ShowQuestProgress")
                     ? $"Progress bar: {Number(_viewModel, "QuestProgressCurrentCount")} of {Number(_viewModel, "QuestProgressRequiredCount")}"
@@ -243,7 +252,7 @@ namespace BannerlordAccess.Narration
         {
             string id = Text(troop, "StringId");
             object row = (property, id);
-            int StillThere() => HowMany(property, id);
+            int StillThere() => _upgrades.HowMany(_viewModel, property, id);
             return new PanelRow(
                 text: () => opening == null ? TroopText(troop) : $"{opening()}: {TroopText(troop)}",
                 // Left/Right PREVIEW the troop's upgrade paths without committing
@@ -267,14 +276,6 @@ namespace BannerlordAccess.Narration
                 refusal: () => Is(troop, "IsTroopTransferrable") ? null : NoActionHere,
                 identity: row);
         }
-
-        /// <summary>
-        /// How many of a troop a list of the game's holds now. Its row would not do: when the
-        /// last ones are upgraded or recruited, the game takes the row away with its old number
-        /// on it (PartyVM.UpgradeTroop and RecruitTroop, v1.5.7).
-        /// </summary>
-        private int HowMany(string property, string id) =>
-            List(_viewModel, property).Where(troop => Text(troop, "StringId") == id).Sum(troop => Number(troop, "Number"));
 
         private string TroopText(object troop)
         {

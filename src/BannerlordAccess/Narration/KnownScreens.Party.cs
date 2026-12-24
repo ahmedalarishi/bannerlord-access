@@ -3,8 +3,8 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, and
-    /// what a hero's card offers.
+    /// The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, what a
+    /// hero's card offers, and the two popups of everybody who is ready.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -12,7 +12,33 @@ namespace BannerlordAccess.Narration
         internal static ListSource CreatePartyRosterSource(object viewModel, LogService log, RowToComeBackTo? left = null) =>
             PanelRow.ToSource(new PartyList(viewModel, log, left).BuildRows);
 
-        /// <summary>The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, and what a hero's card offers.</summary>
+        /// <summary>
+        /// One of the party screen's popups (round 165). Its flag goes down before the screen has
+        /// counted anew; the closing words come after that, at the frame's upkeep, and are the row
+        /// of the button that opened it.
+        /// </summary>
+        private static ScreenDescriptor PartyPopup(PartyPopups.Kind kind, string name, string hint) => new ScreenDescriptor(name)
+        {
+            ScreenNameSpeech = ScreenNameSpeech.Never,
+            AnnounceProperties = new[] { "TitleText" },
+            AttachHint = hint + " Enter confirms, Escape cancels.",
+            PopupListSource = (_, party, log) =>
+            {
+                var popups = new PartyPopups(party, log);
+                return PanelRow.ToSource(() => popups.BuildRows(kind));
+            },
+            ItemInspect = ScreenRows.ReadDetails,
+            ItemEncyclopediaLink = ScreenRows.ReadPage,
+            ScreenSummary = (popup, log) => new PartyChanges(log).InAPopup(popup),
+            SuppressEnterActivation = true,
+            CtrlSpaceMovesTheStack = true,
+            PopupClosedText = (party, log) => new PartyPopups(party, log).ButtonNow(kind),
+        };
+
+        /// <summary>
+        /// The party screen: four rosters, transfers, upgrade previews, prisoner recruitment, what a
+        /// hero's card offers, and the two popups of everybody who is ready.
+        /// </summary>
         private static void RegisterParty(ScreenDescriptorRegistry registry)
         {
             // A talk covers the screen, and the game makes it anew after it: the cursor is then
@@ -52,9 +78,20 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                     CtrlSpaceMovesTheStack = true,
                     BulkMoves = PartyList.BulkMoves,
+                    ChildViewModelProperties = new[] { PartyPopups.Upgrade.Popup, PartyPopups.Recruit.Popup },
+                    AutoPopups = new[]
+                    {
+                        (PartyPopups.Upgrade.Popup, "IsOpen", PartyPopup(
+                            PartyPopups.Upgrade, "Upgrade Troops",
+                            "Up and down browse. Left and Right go through a troop's upgrade paths, Space upgrades one "
+                                + "along the path you heard. {Period} reads the costs, F1 what has changed.")),
+                        (PartyPopups.Recruit.Popup, "IsOpen", PartyPopup(
+                            PartyPopups.Recruit, "Recruit Prisoners",
+                            "Up and down browse. Space recruits one, and on the last row everybody. F1 says what has changed.")),
+                    },
                     DoneButton = new DoneButton
                     {
-                        DisabledProperty = "IsDoneDisabled", CoveredProperty = "IsAnyPopUpOpen", TextProperty = "DoneLbl",
+                        DisabledProperty = "IsDoneDisabled", TextProperty = "DoneLbl",
                     },
                 });
         }

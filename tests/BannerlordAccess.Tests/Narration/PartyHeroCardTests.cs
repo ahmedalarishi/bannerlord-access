@@ -162,7 +162,7 @@ namespace BannerlordAccess.Tests.Narration
             string[] said = OpensAnew(play, _screen, after);
 
             Assert.Equal(play.Opening.Single(), said[0]);
-            Assert.Equal(new[] { isCaptive ? "Your prisoners, 1: dey Meroc, 1, 4 of 4" : "Gudra, 1, 3 of 4" }, said.Skip(1));
+            Assert.Equal(new[] { isCaptive ? "Your prisoners, 1: dey Meroc, 1, 6 of 6" : "Gudra, 1, 5 of 6" }, said.Skip(1));
 
             // Only that once: the next time nobody left the screen for a talk.
             Assert.Equal(play.Opening, OpensAnew(play, after, Opened(_screen.PartyScreenLogic)));
@@ -176,7 +176,7 @@ namespace BannerlordAccess.Tests.Narration
             play.SaidAt(Key.U);
 
             Assert.Equal(play.Opening, OpensAnew(play, _screen, Opened(_screen.PartyScreenLogic)));
-            Assert.Contains("Polmarc, 1, 1 of 1", play.SaidAt(Key.Down).Single());
+            Assert.EndsWith(", 1 of 3", play.SaidAt(Key.Down).Single());
         }
 
         /// <summary>
@@ -195,7 +195,7 @@ namespace BannerlordAccess.Tests.Narration
 
             FakePartyScreen after = Opened(_screen.PartyScreenLogic);
             after.AddCompanion("Gudra");
-            Assert.Equal("Gudra, 1, 2 of 2", OpensAnew(play, other, after).Last());
+            Assert.Equal("Gudra, 1, 4 of 4", OpensAnew(play, other, after).Last());
         }
 
         /// <summary>A talk that did not open leaves nothing to come back from, and nor does the question before an execution.</summary>

@@ -22,9 +22,16 @@ namespace BannerlordAccess.Tests.Fakes
         public FakePartyScreen(FakePartyLogic? logic = null)
         {
             PartyScreenLogic = logic ?? new FakePartyLogic();
+            UpgradePopUp = new FakeUpgradePopup(this);
+            RecruitPopUp = new FakeRecruitPopup(this);
+            CountAnew();
         }
 
         public FakePartyLogic PartyScreenLogic { get; }
+
+        /// <summary>The game tells of a change on the screen, or on one of its two popups.</summary>
+        [OnlyInTheFake]
+        public Action<string>? Reports { get; set; }
 
         /// <summary>
         /// What the screen writes over the other side: the party's name, or else what the
@@ -66,8 +73,72 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHint DoneHint { get; } = new FakeHint();
 
-        /// <summary>The screen's own two popups, for upgrading and for recruiting prisoners, close on Enter themselves.</summary>
-        public bool IsAnyPopUpOpen { get; set; }
+        // ---- the two popups, and the buttons over your side that open them ----
+
+        public FakeUpgradePopup UpgradePopUp { get; }
+
+        public FakeRecruitPopup RecruitPopUp { get; }
+
+        public int UpgradableTroopCount { get; private set; }
+
+        public int RecruitableTroopCount { get; private set; }
+
+        public bool IsUpgradePopUpDisabled { get; private set; }
+
+        public bool IsRecruitPopUpDisabled { get; private set; }
+
+        public bool IsAnyPopUpOpen { get; private set; }
+
+        public void ExecuteOpenUpgradePopUp() => Open(UpgradePopUp);
+
+        public void ExecuteOpenRecruitPopUp() => Open(RecruitPopUp);
+
+        private void Open(FakePartyPopup popup)
+        {
+            IsAnyPopUpOpen = true;
+            Reports?.Invoke(nameof(IsAnyPopUpOpen));
+            popup.OpenPopUp();
+        }
+
+        /// <summary>As the game's: after a cancel nothing is counted, since the old numbers are right again.</summary>
+        [OnlyInTheFake]
+        public void APopUpClosed(bool isCancelled)
+        {
+            if (!isCancelled)
+            {
+                CountAnew();
+            }
+
+            IsAnyPopUpOpen = false;
+            Reports?.Invoke(nameof(IsAnyPopUpOpen));
+        }
+
+        /// <summary>
+        /// As the game counts who can go, at the opening of the screen and after each change, and
+        /// never while a popup is open (PartyVM.UpdateTroopManagerPopUpCounts, read from the game's
+        /// code, v1.5.7). A test that fills the lists by hand calls it when it is done.
+        /// </summary>
+        [OnlyInTheFake]
+        public void CountAnew()
+        {
+            if (UpgradePopUp.IsOpen || RecruitPopUp.IsOpen)
+            {
+                return;
+            }
+
+            UpgradableTroopCount = MainPartyTroops.Sum(row => row.NumOfUpgradeableTroops);
+            RecruitableTroopCount = MainPartyPrisoners.Sum(row => row.NumOfRecruitablePrisoners);
+            IsUpgradePopUpDisabled = !AreMembersRelevantOnCurrentMode || UpgradableTroopCount == 0;
+            IsRecruitPopUpDisabled = !ArePrisonersRelevantOnCurrentMode || RecruitableTroopCount == 0;
+            UpgradePopUp.OpenButtonHint.HintText =
+                !AreMembersRelevantOnCurrentMode ? "Troops are not upgradable in this screen."
+                : IsUpgradePopUpDisabled ? "You don't have any upgradable troops."
+                : "Some of your troops are ready to upgrade.";
+            RecruitPopUp.OpenButtonHint.HintText =
+                !ArePrisonersRelevantOnCurrentMode ? "Prisoners are not recruitable in this screen."
+                : IsRecruitPopUpDisabled ? "You don't have any recruitable prisoners."
+                : "Some of your prisoners are recruitable.";
+        }
 
         // ---- what the screen shows beside its lists ----
 
@@ -98,23 +169,43 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int AtOnce { get; set; } = 1;
 
-        /// <summary>
-        /// As the game upgrades or recruits some of a troop: the row has fewer then, and the
-        /// last ones take it out of its list, with its old number still on it
-        /// (PartyVM.UpgradeTroop and RecruitTroop, read from the game's code, v1.5.7).
-        /// </summary>
+        /// <summary>Some of a troop are upgraded. The popup hears of it, and then the screen counts (PartyVM.Update, v1.5.7).</summary>
         [OnlyInTheFake]
-        public void TakeOut(FakePartyRow row, int ready)
+        public void Upgrade(FakePartyRow row)
         {
-            int going = Math.Min(AtOnce, ready);
+            row.NumOfReadyToUpgradeTroops -= TakeOut(row, Math.Min(AtOnce, row.NumOfReadyToUpgradeTroops));
+            UpgradePopUp.OnTroopUpgraded();
+            CountAnew();
+        }
+
+        /// <summary>Some of your prisoners are recruited, or all of a troop that are ready, whatever key is held.</summary>
+        [OnlyInTheFake]
+        public void Recruit(FakePartyRow row, bool all)
+        {
+            row.NumOfRecruitablePrisoners -= TakeOut(row, Math.Min(all ? int.MaxValue : AtOnce, row.NumOfRecruitablePrisoners));
+            row.IsTroopRecruitable = row.NumOfRecruitablePrisoners > 0;
+            RecruitPopUp.OnTroopRecruited(row);
+            CountAnew();
+        }
+
+        /// <summary>
+        /// As the game takes some out of a troop: the row has fewer then, and the last ones take
+        /// it out of its list, with its old number still on it (PartyVM.UpgradeTroop and
+        /// RecruitTroop, read from the game's code, v1.5.7). What they become is left out here.
+        /// </summary>
+        private int TakeOut(FakePartyRow row, int going)
+        {
             if (going < row.Number)
             {
                 row.Number -= going;
-                return;
+            }
+            else
+            {
+                MainPartyTroops.Remove(row);
+                MainPartyPrisoners.Remove(row);
             }
 
-            MainPartyTroops.Remove(row);
-            MainPartyPrisoners.Remove(row);
+            return going;
         }
 
         /// <summary>
@@ -444,7 +535,20 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsPrisoner { get; set; }
 
+        /// <summary>How many have the experience for it, whatever else is missing.</summary>
         public int NumOfReadyToUpgradeTroops { get; set; }
+
+        /// <summary>How many of them could go now.</summary>
+        public int NumOfUpgradeableTroops => Upgrades.Any(path => path.CanBeTaken) ? NumOfReadyToUpgradeTroops : 0;
+
+        /// <summary>The price of the first path for one of them, without the coin that stands beside it.</summary>
+        public string UpgradeCostText { get; set; } = "25";
+
+        /// <summary>False where the number is red on the screen.</summary>
+        public bool HasEnoughGold { get; set; } = true;
+
+        /// <summary>What recruiting one does to the party's morale, without the picture that stands beside it.</summary>
+        public string RecruitMoraleCostText { get; set; } = "-1";
 
         public bool IsRecruitablePrisoner { get; set; }
 
@@ -472,7 +576,15 @@ namespace BannerlordAccess.Tests.Fakes
             if (IsTroopRecruitable)
             {
                 Recruited++;
-                Screen?.TakeOut(this, NumOfRecruitablePrisoners);
+                Screen?.Recruit(this, all: false);
+            }
+        }
+
+        public void RecruitAll()
+        {
+            if (IsTroopRecruitable)
+            {
+                Screen!.Recruit(this, all: true);
             }
         }
 
@@ -564,6 +676,15 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The gold or the horse for it is missing, though the troop has the experience.</summary>
         public bool IsInsufficient { get; set; }
 
+        public FakeUpgradeRequirements Requirements { get; } = new FakeUpgradeRequirements();
+
+        /// <summary>
+        /// Whether anybody goes along it now. A missing perk stands in neither flag: the game's
+        /// button can be pressed then, and nobody goes (PartyCharacterVM.InitializeUpgrades, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public bool CanBeTaken => IsAvailable && !IsInsufficient && Requirements.IsPerkRequirementMet;
+
         public object? Hint { get; set; }
 
         /// <summary>The row the path belongs to, which loses those that go along it.</summary>
@@ -573,13 +694,13 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Upgraded { get; private set; }
 
-        /// <summary>As the game's: without the experience, the gold or the horse a press does nothing, and says nothing.</summary>
+        /// <summary>As the game's: where something is missing a press does nothing, and says nothing.</summary>
         public void ExecuteUpgrade()
         {
-            if (IsAvailable && !IsInsufficient)
+            if (CanBeTaken)
             {
                 Upgraded++;
-                Of?.Screen?.TakeOut(Of, Of.NumOfReadyToUpgradeTroops);
+                Of?.Screen?.Upgrade(Of);
             }
         }
     }

@@ -69,7 +69,6 @@ namespace BannerlordAccess.Tests.Narration
                 DoneButton = new DoneButton
                 {
                     EnabledProperty = "NoSuchFlag",
-                    CoveredProperty = "NoSuchPopup",
                     HintProperty = "NoSuchHint",
                     TextProperty = "NoSuchText",
                 },
@@ -101,7 +100,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchTabChange"));
             Assert.Contains(problems, p => p.Contains("NoSuchContent"));
             Assert.Contains(problems, p => p.Contains("NoSuchFlag"));
-            Assert.Contains(problems, p => p.Contains("NoSuchPopup"));
             Assert.Contains(problems, p => p.Contains("NoSuchHint"));
             Assert.Contains(problems, p => p.Contains("NoSuchText"));
             Assert.Contains(problems, p => p.Contains("NoSuchMove"));
@@ -119,7 +117,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("No.Such.View"));
             Assert.Contains(problems, p => p.Contains("NoSuchHandler"));
             Assert.Contains(problems, p => p.Contains("InitialMenuVM._dataSource"));
-            Assert.Equal(27, problems.Count);
+            Assert.Equal(26, problems.Count);
         }
 
         /// <summary>
@@ -357,7 +355,6 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.OverlayShownProperty, "panel's shown flag", Missing);
             CheckPath(host, descriptor.DoneButton?.EnabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.DisabledProperty, "Done button's flag", Missing);
-            CheckPath(host, descriptor.DoneButton?.CoveredProperty, "Done button's popup", Missing);
             CheckPath(host, descriptor.DoneButton?.ReasonPath, "Done button's reason", Missing);
             CheckPath(host, descriptor.DoneButton?.TextProperty, "Done button's text", Missing);
             if (descriptor.OverlayQuestion is { } question)

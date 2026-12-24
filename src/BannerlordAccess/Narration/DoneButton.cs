@@ -16,9 +16,6 @@ namespace BannerlordAccess.Narration
         /// <summary>The flag that the button is grey, in place of <see cref="EnabledProperty"/>.</summary>
         public string? DisabledProperty { get; set; }
 
-        /// <summary>A flag that is up while one of the game's popups lies over the screen: Enter is then the popup's.</summary>
-        public string? CoveredProperty { get; set; }
-
         /// <summary>The button's tooltip, which holds the reason while it is grey; null for a button that has none (round 164).</summary>
         public string? HintProperty { get; set; } = "DoneHint";
 
@@ -67,8 +64,7 @@ namespace BannerlordAccess.Narration
         /// <summary>A flag that cannot be read, since the part of the screen with the button is not there, claims nothing.</summary>
         private bool IsGrey(object viewModel, LogService log) =>
             ReflectionAccess.ReadProperty<object>(viewModel, EnabledProperty ?? DisabledProperty, log) is bool flag
-            && flag == (EnabledProperty == null)
-            && !ReflectionAccess.ReadProperty<bool>(viewModel, CoveredProperty, log);
+            && flag == (EnabledProperty == null);
 
         private string? Reason(object viewModel, LogService log) =>
             ReflectionAccess.ReadPropertyAsText(viewModel, ReasonPath, log);

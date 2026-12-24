@@ -17,8 +17,6 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsDoneDisabled => !IsDoneEnabled;
 
-            public bool IsAnyPopUpOpen { get; set; }
-
             public string DoneText => "Done";
 
             public FakeHint DoneHint { get; } = new FakeHint("You don't have enough money.");
@@ -102,18 +100,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Done, disabled", done.Refusal(_screen, Log));
             _screen.IsDoneEnabled = true;
             Assert.Null(done.Refusal(_screen, Log));
-        }
-
-        /// <summary>While one of the game's popups lies over the screen, Enter closes the popup and has nothing to do with Done.</summary>
-        [Fact]
-        public void WhileAPopupCoversTheScreen_EnterIsThePopups()
-        {
-            var done = new DoneButton { EnabledProperty = "IsDoneEnabled", CoveredProperty = "IsAnyPopUpOpen" };
-            _screen.IsAnyPopUpOpen = true;
-
-            Assert.Null(done.Refusal(_screen, Log));
-            _screen.IsAnyPopUpOpen = false;
-            Assert.Equal("You don't have enough money.", done.Refusal(_screen, Log));
         }
 
         /// <summary>A part of the screen that is not there has no button, grey or not.</summary>

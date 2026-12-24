@@ -1919,9 +1919,10 @@ end.
 The party screen (P on the map, and automatically after battles for prisoners and
 rescued troops) reads all four rosters as one list: the other side's troops and
 prisoners, then your troops and your prisoners, each section announced as you reach it.
-Its first row says how many are in it, of how many it has room for, and how many of them
-are wounded: "Your troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets no
-limit, you hear the number alone. An empty roster that has room in it is a heading:
+In front of yours stand two buttons, which "Everybody who is ready" below tells of.
+A section's first row says how many are in it, of how many it has room for, and how many
+of them are wounded: "Your troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets
+no limit, you hear the number alone. An empty roster that has room in it is a heading:
 "Your prisoners, 0 of 10". Period on that heading, or on a roster's first row, also says
 what the limit is made of, after what the row's own troop has to tell: "Party Troop Size
 Limit. Base size: +20. Clan Tier Bonus: +30. Total: +50." A roster that the screen does
@@ -2033,6 +2034,36 @@ captive, Left, Right and U are the buttons of their card instead:
   prisoner heroes". On your own row it reads your hit points, and then what the size of
   your party is made of, since that row is the first. Ctrl plus Period opens the hero's
   page.
+
+### Everybody who is ready
+
+The screen has two buttons over your side, and the game has no key for them. They are two
+rows in front of your troops: "Upgrade Troops, 5" and "Recruit Prisoners, 3". The number is
+how many could go now, and H stops at the first one. When nobody is ready the button is grey,
+and its row says why: "Upgrade Troops, 0, disabled: You don't have any upgradable troops."
+
+Space opens the button's list. It holds everybody of yours who is ready, so that you need not
+look for them among all your troops:
+
+- Upgrade Troops: "Imperial Recruit, 3 of 14 ready, 25 Denars, to Imperial Infantryman or
+  Imperial Archer". The price is what one of them costs along the first path. If you cannot
+  pay it, you hear "25 Denars, not enough". A path that uses up a horse, or needs a perk, says
+  so after its name: "to Imperial Cataphract, needs War Horse", or "War Horse missing". Left
+  and Right go through the paths, and Period reads what each one costs, as on your troops' own
+  rows. Those who can go now come first.
+- Recruit Prisoners: "Looter, 3 of 8 ready, -1 Morale". That is what one of them costs your
+  party's morale. The last row takes everybody: "Recruit All", then "Recruited 3 Looter, 2 Sea
+  Raider."
+
+Space and U do the same in these lists. They upgrade or recruit one, with Shift up to five,
+and with Ctrl all of that troop who are ready. When nobody of a troop is ready any more, its
+row leaves the list. You stay where it stood: the next Space says "Nothing focused", and Up or
+Down go on.
+
+F1 says what you have changed since the list opened: "-150 Denars. -2 Mount. War Horse: 2.
+Total: 2." Enter keeps the changes and closes the list. Escape takes them back and closes it.
+If there is something to take back, the game first asks whether you are sure. Then you hear the
+button's row as it is now: "Upgrade Troops, 2".
 
 ## The character sheet
 
@@ -2800,8 +2831,7 @@ If the game seems to hang at its start, before any speech: after it was closed b
   the per-argument chances and the last verdict are.
 - The clan screen's remaining extras: renaming the clan and the banner button, the
   party troop lists behind each troop type, and sorting the lists.
-- On the party screen: the two popups that list everybody you can upgrade or recruit, and
-  sorting the lists.
+- On the party screen: sorting the lists.
 - On the party screen and in a trade: the padlock that keeps a troop or an item back
   from the game's keys for everything. In the smithy you can lock a weapon.
 - Spectator controls after falling in battle.
