@@ -88,9 +88,10 @@ answered. What it cannot reach is the key, Alt plus Tilde: the engine reads that
 Windows. Exit code 0 then also needs the answers in the log, and the keyboard back where
 it was.
 
--Quiz, -Options and -Console each want a start of their own: none of the mod's screens
-opens over another, so their checks cannot pass beside each other. The script refuses
-two of them.
+-Options and -Console go into one start: the mod runs the two one after another and
+writes a line when all are over, and this script waits for that line. Each one's result is
+read from its own lines of the log and named by itself. -Quiz wants a start of its own:
+its screen opens by itself, and would come up beside the other two.
 
 .PARAMETER Tour
 Runs the mod's unattended tour (round 131, docs/UNATTENDED-TOUR.md). Ask the owner first:
@@ -113,8 +114,21 @@ start, so it writes where a player's session does, and this script reads the log
 the folder named here. Such a start pushes the older of the two sessions in that folder
 out: copy both aside first.
 
+.PARAMETER ReadLog
+Reads a log that lies there already, as the log of a check start. Nothing is started and
+nothing is closed. Given the switches of the start that wrote the log, the script says of
+it what it would have said of that start. The sound library's own log is not looked
+through then. Not with -Tour or -PlayersLogFolder.
+
+.PARAMETER CopyLogTo
+A file that gets a copy of the log this script read, once it has said what it holds.
+tools\deploy-and-start.ps1 keeps the log of its start that way.
+
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
+
+.EXAMPLE
+tools\smoke-start.ps1 -Options -Console
 
 .EXAMPLE
 tools\smoke-start.ps1 -SoundCheck
@@ -133,28 +147,42 @@ param(
     [switch]$Console,
     [switch]$Tour,
     [int]$TourSeconds = 480,
-    [string]$PlayersLogFolder
+    [string]$PlayersLogFolder,
+    [string]$ReadLog,
+    [string]$CopyLogTo
 )
 
 $ErrorActionPreference = "Stop"
-if (@(@($Quiz, $Options, $Console) | Where-Object { $_ }).Count -gt 1) {
-    # Each asks for a screen of the mod's own at the main menu, and the mod opens none of
-    # them over another. Said here, before the game is started for nothing.
-    throw "Ask for -Quiz, -Options and -Console each in a start of its own: none of the mod's screens opens over another, so their checks cannot pass beside each other."
+if ($Quiz -and ($Options -or $Console)) {
+    # The mod opens none of its screens over another. It runs the options' check and the
+    # console's one after another, and the quiz opens by itself beside them. Said here,
+    # before the game is started for nothing.
+    throw "Ask for -Quiz in a start of its own: its screen opens by itself over the main menu, and the checks of -Options and -Console cannot pass beside it."
 }
-if ($Tour -and ($SoundCheck -or $Quiz -or $Options -or $Console -or $PlayersLogFolder)) {
+if ($Tour -and ($SoundCheck -or $Quiz -or $Options -or $Console -or $PlayersLogFolder -or $ReadLog)) {
     # The tour continues a save past the main menu, and its log goes into the check
     # start's own folder: it is a start of its own.
-    throw "Ask for -Tour in a start of its own: not with -SoundCheck, -Quiz, -Options, -Console or -PlayersLogFolder."
+    throw "Ask for -Tour in a start of its own: not with -SoundCheck, -Quiz, -Options, -Console, -PlayersLogFolder or -ReadLog."
+}
+if ($ReadLog -and $PlayersLogFolder) {
+    throw "-ReadLog reads one log as it lies there: not with -PlayersLogFolder, which names where a start writes its log."
+}
+if ($ReadLog -and -not (Test-Path -LiteralPath $ReadLog -PathType Leaf)) {
+    throw "No file lies where -ReadLog names a log."
 }
 
-. (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
-$GameDir = Resolve-BannerlordFolder $GameDir
+# With -ReadLog a log is read as it lies there: the game's folder is not asked for, no game
+# is started, and none is closed, whether one runs or not.
+if (-not $ReadLog) {
+    . (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
+    $GameDir = Resolve-BannerlordFolder $GameDir
 
-if (Get-Process -Name Bannerlord -ErrorAction SilentlyContinue) {
-    throw "The game is running. Close it first: this script starts and closes its own."
+    if (Get-Process -Name Bannerlord -ErrorAction SilentlyContinue) {
+        throw "The game is running. Close it first: this script starts and closes its own."
+    }
 }
 
+if (-not $ReadLog) {
 Add-Type @'
 using System;
 using System.Text;
@@ -235,6 +263,7 @@ public static class GameWindows
     }
 }
 '@
+}
 
 # Where this start's log lies (round 126). The check start names a folder of its own to the
 # mod, through the variable that the mod reads at its start (Services/LogFolder.cs), and
@@ -243,7 +272,7 @@ public static class GameWindows
 # With -PlayersLogFolder nothing is named, and the log is read from that folder.
 $ownLogFolder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "BannerlordAccess\CheckStart"
 $logFolder = if ($PlayersLogFolder) { $PlayersLogFolder } else { $ownLogFolder }
-$logPlace = if ($PlayersLogFolder) { "the folder named with -PlayersLogFolder" } else { "the check start's own folder" }
+$logPlace = if ($ReadLog) { "the file named with -ReadLog" } elseif ($PlayersLogFolder) { "the folder named with -PlayersLogFolder" } else { "the check start's own folder" }
 $logPath = Join-Path $logFolder "BannerlordAccess.log"
 $firstLineBefore = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -TotalCount 1 } else { "" }
 
@@ -262,25 +291,27 @@ if ($Tour) {
     if (-not $snapshotTaken) { throw "No snapshot of the game's files could be taken, so no tour starts." }
 }
 
-# The started game inherits this process's variables; the variable is taken away again
+# The started game inherits this process's variables; each variable is taken away again
 # right after the start, so nothing else started from this window gets it.
-if ($PlayersLogFolder) { Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue }
-else { $env:BANNERLORDACCESS_LOGS = $ownLogFolder }
-if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
-if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
-if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
-if ($Console) { $env:BANNERLORDACCESS_CONSOLE = "1" }
-if ($Tour) { $env:BANNERLORDACCESS_TOUR = "1" }
-try {
-    & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir -ContinueGame:$Tour | Out-Null
-}
-finally {
-    Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue
-    Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
-    Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
-    Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
-    Remove-Item Env:\BANNERLORDACCESS_CONSOLE -ErrorAction SilentlyContinue
-    Remove-Item Env:\BANNERLORDACCESS_TOUR -ErrorAction SilentlyContinue
+if (-not $ReadLog) {
+    if ($PlayersLogFolder) { Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue }
+    else { $env:BANNERLORDACCESS_LOGS = $ownLogFolder }
+    if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
+    if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
+    if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
+    if ($Console) { $env:BANNERLORDACCESS_CONSOLE = "1" }
+    if ($Tour) { $env:BANNERLORDACCESS_TOUR = "1" }
+    try {
+        & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir -ContinueGame:$Tour | Out-Null
+    }
+    finally {
+        Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue
+        Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
+        Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
+        Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
+        Remove-Item Env:\BANNERLORDACCESS_CONSOLE -ErrorAction SilentlyContinue
+        Remove-Item Env:\BANNERLORDACCESS_TOUR -ErrorAction SilentlyContinue
+    }
 }
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -288,7 +319,12 @@ $state = "the mod's log has no new session"
 $sawGame = $false
 $answeredSafeMode = $false
 $reachedMenu = $false
-while ((Get-Date) -lt $deadline) {
+if ($ReadLog) {
+    $log = (Resolve-Path -LiteralPath $ReadLog).Path
+    $reachedMenu = (Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu'
+    $state = if ($reachedMenu) { "main menu reached" } else { "a new session started, the main menu was not reached" }
+}
+while (-not $ReadLog -and (Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
     $game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $game) {
@@ -319,16 +355,27 @@ while ((Get-Date) -lt $deadline) {
 }
 Write-Host "Result: $state."
 
+# Reads the log until it holds what is waited for, or until the time is over. A log that
+# is only read (-ReadLog) is looked at once.
+function Wait-ForLog([int]$Seconds, [scriptblock]$IsThere) {
+    $until = (Get-Date).AddSeconds($Seconds)
+    while ($true) {
+        $read = [string](Get-Content -LiteralPath $log -Raw)
+        if ((& $IsThere $read) -or $ReadLog -or (Get-Date) -ge $until) { return $read }
+        Start-Sleep -Seconds 1
+    }
+}
+
+# Whether one of the lines holds the pattern, in the case it is written in.
+function Test-AnyLine([string[]]$Lines, [string]$Pattern) {
+    return @($Lines | Where-Object { $_ -cmatch $Pattern }).Count -gt 0
+}
+
 # The sound check, when asked for: wait for the log to say that it played, or why not.
 $soundPlayed = $false
 if ($SoundCheck -and $reachedMenu) {
-    $soundDeadline = (Get-Date).AddSeconds(30)
-    while ((Get-Date) -lt $soundDeadline) {
-        $text = Get-Content -LiteralPath $log -Raw
-        if ($text -match 'Sound check played') { $soundPlayed = $true; break }
-        if ($text -match 'Sound cues are not available') { break }
-        Start-Sleep -Seconds 1
-    }
+    $text = Wait-ForLog 30 { param($read) $read -match 'Sound check played' -or $read -match 'Sound cues are not available' }
+    $soundPlayed = $text -match 'Sound check played'
     Write-Host ("Sound check: " + $(if ($soundPlayed) { "played." } else { "did not play; see the log lines below." }))
     $Show = @($Show) + 'Sound'
 }
@@ -336,52 +383,56 @@ if ($SoundCheck -and $reachedMenu) {
 # The hearing quiz, when asked for: wait for the log to say that it played, or why not.
 $quizPlayed = $false
 if ($Quiz -and $reachedMenu) {
-    $quizDeadline = (Get-Date).AddSeconds(40)
-    while ((Get-Date) -lt $quizDeadline) {
-        $text = Get-Content -LiteralPath $log -Raw
-        if ($text -match 'Hearing quiz check played') { $quizPlayed = $true; break }
-        if ($text -match 'Sound cues are not available') { break }
-        Start-Sleep -Seconds 1
-    }
+    $text = Wait-ForLog 40 { param($read) $read -match 'Hearing quiz check played' -or $read -match 'Sound cues are not available' }
+    $quizPlayed = $text -match 'Hearing quiz check played'
     Write-Host ("Hearing quiz: " + $(if ($quizPlayed) { "opened, played and closed." } else { "did not play; see the log lines below." }))
     $Show = @($Show) + 'Hearing quiz' + 'Sound'
 }
 
-# The options screen, when asked for: wait for the log to say that it opened with the
-# keyboard, closed, and left the keyboard where it was.
+# The checks that the mod runs by itself at the main menu, when asked for: the options
+# screen and the console. The mod runs them one after another and writes a line when all
+# are over (Narration\ChecksAtStart.cs), and this script waits for that line, or for one
+# that says what holds them up. In every line of a check, "NOT" in capitals marks what is
+# not as it should be.
+$checksPassed = $false
+$checkLines = @()
+if (($Options -or $Console) -and $reachedMenu) {
+    $text = Wait-ForLog 90 { param($read) $read -cmatch '\] The checks of this start( are over: |[^\r\n]*\bNOT\b)' }
+    $checkLines = @($text -split '\r?\n')
+    $checksOver = Test-AnyLine $checkLines '\] The checks of this start are over: '
+    $checksHeldUp = Test-AnyLine $checkLines '\] The checks of this start.*\bNOT\b'
+    $checksPassed = $checksOver -and -not $checksHeldUp
+    Write-Host ("The checks of this start: " + $(if ($checksHeldUp) { "held up; see the log lines below." } elseif ($checksOver) { "all over." } else { "the line that says they are over did not come." }))
+    $Show = @($Show) + 'The checks of this start'
+}
+
+# The options screen: it opened with the keyboard, read the keys of the Controls tab,
+# closed, and left the keyboard where it was. Read from the check's own lines alone, so
+# that the console's failure is never taken for this one's, nor this one's for the console's.
 $optionsOk = $false
 if ($Options -and $reachedMenu) {
-    $optionsDeadline = (Get-Date).AddSeconds(30)
-    while ((Get-Date) -lt $optionsDeadline) {
-        $text = Get-Content -LiteralPath $log -Raw
-        if ($text -match 'Options check: NOT open' -or $text -match 'NOT the same' -or $text -match 'NOT as expected' -or $text -match 'does NOT have the keys' -or $text -match 'could NOT be read') { break }
-        # Since round 156 the Controls tab also reads the game's own list of its keys.
-        if ($text -match 'Options check: open; .* has the keys' -and $text -match 'Options check: closed; .*, as before' -and $text -match 'has \d+ keys of the game''s; the first reads') { $optionsOk = $true; break }
-        Start-Sleep -Seconds 1
-    }
-    Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, read the game's own keys, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    $own = @($checkLines | Where-Object { $_ -cmatch '\] Options check: ' })
+    # Since round 156 the Controls tab also reads the game's own list of its keys.
+    $optionsOk = -not (Test-AnyLine $own '\bNOT\b') -and (Test-AnyLine $own 'Options check: open; .* has the keys') -and (Test-AnyLine $own 'Options check: closed; .*, as before') -and (Test-AnyLine $own 'has \d+ keys of the game''s; the first reads')
+    Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, read the game's own keys, closed, and the keyboard is back where it was." } elseif ($own.Count -eq 0) { "the check did not begin." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + 'Options' + 'keyboard'
 }
 
-# The console, when asked for: wait for the log to say that it closed again, or that
-# something is NOT as it should be. The case counts: "the engine is not paused" is right.
+# The console: it closed again, and nothing is NOT as it should be. The case counts: "the
+# engine is not paused" is right. What the console said stands between its first line and
+# its last, and only that stretch of the log is read for it.
 $consoleOk = $false
 if ($Console -and $reachedMenu) {
-    $consoleDeadline = (Get-Date).AddSeconds(40)
-    while ((Get-Date) -lt $consoleDeadline) {
-        $text = Get-Content -LiteralPath $log -Raw
-        if ($text -cmatch 'Console check: .*\bNOT\b') { break }
-        if ($text -match 'Console check: closed; ') {
-            # One answer of the game's managed code, one of the engine, one command completed,
-            # and one group of commands gone into: its first command is said after its name.
-            # The field with the keyboard read as the cursor's words read it (round 150): the
-            # completed command, with the cursor after its last letter.
-            $consoleOk = $text -match 'Spoke \[\w+\]: \.NET' -and $text -match 'Spoke \[\w+\]: Unknown command' -and $text -match 'Spoke \[\w+\]: config\.cheat_mode, 1 of ' -and $text -match '(?s)Spoke \[\w+\]: (\w+), group, 1 of \d+\r?\n.*Spoke \[\w+\]: \1\.\w+, 1 of ' -and $text -match 'Console check: the field with the keyboard holds ''config\.cheat_mode'', its cursor at (\d+) of \1\.' -and $text -match 'Console check: Home put the cursor at 0 of 17\.'
-            break
-        }
-        Start-Sleep -Seconds 1
+    $at = @(0..($checkLines.Count - 1) | Where-Object { $checkLines[$_] -cmatch '\] Console check: ' })
+    $stretch = if ($at.Count -gt 0) { $checkLines[$at[0]..$at[-1]] -join "`n" } else { "" }
+    if ($stretch -cmatch 'Console check: closed; ' -and -not ($stretch -cmatch 'Console check: .*\bNOT\b')) {
+        # One answer of the game's managed code, one of the engine, one command completed,
+        # and one group of commands gone into: its first command is said after its name.
+        # The field with the keyboard read as the cursor's words read it (round 150): the
+        # completed command, with the cursor after its last letter.
+        $consoleOk = $stretch -match 'Spoke \[\w+\]: \.NET' -and $stretch -match 'Spoke \[\w+\]: Unknown command' -and $stretch -match 'Spoke \[\w+\]: config\.cheat_mode, 1 of ' -and $stretch -match '(?s)Spoke \[\w+\]: (\w+), group, 1 of \d+\r?\n.*Spoke \[\w+\]: \1\.\w+, 1 of ' -and $stretch -match 'Console check: the field with the keyboard holds ''config\.cheat_mode'', its cursor at (\d+) of \1\.' -and $stretch -match 'Console check: Home put the cursor at 0 of 17\.'
     }
-    Write-Host ("The mod's console: " + $(if ($consoleOk) { "opened, went into a group of commands, completed, read its field, put its cursor at the start, had its commands answered, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    Write-Host ("The mod's console: " + $(if ($consoleOk) { "opened, went into a group of commands, completed, read its field, put its cursor at the start, had its commands answered, closed, and the keyboard is back where it was." } elseif ($at.Count -eq 0) { "the check did not begin." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + '[Cc]onsole' + 'Spoke \[\w+\]: (\.NET|Unknown command|\S+, (group, )?1 of )'
 }
 
@@ -404,7 +455,8 @@ if ($Tour -and $reachedMenu) {
 
 # Close the game through its window; by force only when it does not leave.
 $closedCleanly = $true
-$game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
+$game = if ($ReadLog) { $null } else { Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1 }
+if ($ReadLog) { Write-Host "No game was started: the log was read as it lies there." }
 if ($game) {
     Start-Sleep -Seconds 2
     [GameWindows]::AskToClose($game.Id) | Out-Null
@@ -459,7 +511,7 @@ else {
     # What the log must never hold (round 127). The sound library lists the machine's
     # sound devices in its own log, which lies in the game's folder wherever the mod's
     # log lies.
-    $libraryLog = Join-Path $GameDir "Modules\BannerlordAccess\Logs\OpenALSoft.log"
+    $libraryLog = if ($ReadLog) { "" } else { Join-Path $GameDir "Modules\BannerlordAccess\Logs\OpenALSoft.log" }
     $privacy = @(& (Join-Path $PSScriptRoot "log-privacy.ps1") -Log $log -LibraryLog $libraryLog)
     $private = $LASTEXITCODE
     $privacy | ForEach-Object { Write-Host ("  " + $_) }
@@ -474,5 +526,9 @@ else {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+# The log, set aside where the caller wants it: whoever keeps what a start said need not
+# know where its log lies.
+if ($CopyLogTo -and $log) { Copy-Item -LiteralPath $log -Destination $CopyLogTo -Force }
+
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($checksPassed -or -not ($Options -or $Console)) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1

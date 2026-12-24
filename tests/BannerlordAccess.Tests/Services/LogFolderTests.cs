@@ -219,7 +219,7 @@ namespace BannerlordAccess.Tests.Services
             string script = File.ReadAllText(Path.Combine(root, "tools", "smoke-start.ps1")).Replace("\r\n", "\n");
 
             Assert.Contains("$env:" + LogFolder.NamedBy + " = $ownLogFolder", script);
-            Assert.Contains("finally {\n    Remove-Item Env:\\" + LogFolder.NamedBy + " ", script);
+            Assert.Contains("finally {\n        Remove-Item Env:\\" + LogFolder.NamedBy + " ", script);
             Assert.Contains("\"" + LogFolder.AppFolder + "\\CheckStart\"", script);
             Assert.Contains("\"" + FileLogSink.FileName + "\"", script);
             string line = Assert.Single(script.Split('\n'), one => one.Contains(LogFolder.AppFolder + "\\" + LogFolder.Name));

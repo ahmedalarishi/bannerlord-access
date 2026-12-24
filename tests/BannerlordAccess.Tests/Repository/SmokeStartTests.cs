@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Narration;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using Xunit;
@@ -42,6 +43,7 @@ namespace BannerlordAccess.Tests.Repository
                 "\nif ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead"
                 + " -and ($soundPlayed -or -not $SoundCheck)"
                 + " -and ($quizPlayed -or -not $Quiz)"
+                + " -and ($checksPassed -or -not ($Options -or $Console))"
                 + " -and ($optionsOk -or -not $Options)"
                 + " -and ($consoleOk -or -not $Console)"
                 + " -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }\n"
@@ -117,13 +119,44 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains($"$Show = @($Show) + {Quoted(GameKeyClashes.Opening)}", Script);
         }
 
+        // ---- the checks that the mod runs by itself ----
+
+        /// <summary>
+        /// Each check is asked for by a variable that the mod reads at its start. A name that
+        /// changed on one side alone would leave the check out, and the start would wait for
+        /// lines that never come. The variable is taken away again right after the start.
+        /// </summary>
+        [Theory]
+        [InlineData("SoundCheck", ModRoot.SoundCheckAtStartVariable)]
+        [InlineData("Quiz", ModRoot.QuizAtStartVariable)]
+        [InlineData("Options", OptionsCheck.StartVariable)]
+        [InlineData("Console", ConsoleCheck.StartVariable)]
+        public void The_check_start_asks_for_each_check_by_the_mods_variable_and_takes_it_away_after_the_start(string asked, string variable)
+        {
+            Assert.Contains("\n    if ($" + asked + ") { $env:" + variable + " = \"1\" }\n", Script);
+            Assert.Contains("\n        Remove-Item Env:\\" + variable + " -ErrorAction SilentlyContinue\n", Script);
+        }
+
+        /// <summary>
+        /// The options' check and the console's run one after another in one start (round 169).
+        /// The script waits for the mod's line that all are over, or for one that says what holds
+        /// them up.
+        /// </summary>
+        [Fact]
+        public void The_check_start_waits_for_the_mods_line_that_all_checks_are_over()
+        {
+            Assert.Contains("-cmatch '\\] " + ChecksAtStart.Line + "( are over: |[^\\r\\n]*\\bNOT\\b)'", Script);
+            Assert.Contains("Test-AnyLine $checkLines '\\] " + ChecksAtStart.Line + " are over: '", Script);
+            Assert.Contains("Test-AnyLine $checkLines '\\] " + ChecksAtStart.Line + ".*\\bNOT\\b'", Script);
+        }
+
         // ---- the tour (round 131) ----
 
         [Fact]
         public void The_check_start_asks_for_a_tour_by_the_mods_variable_and_takes_it_away_after_the_start()
         {
             Assert.Contains("if ($Tour) { $env:" + TourCourse.StartVariable + " = \"1\" }", Script);
-            Assert.Contains("    Remove-Item Env:\\" + TourCourse.StartVariable + " -ErrorAction SilentlyContinue\n}", Script);
+            Assert.Contains("        Remove-Item Env:\\" + TourCourse.StartVariable + " -ErrorAction SilentlyContinue\n    }\n}", Script);
         }
 
         [Fact]

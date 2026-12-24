@@ -253,9 +253,22 @@ engine still hands out its commands group by group, and that commands are answer
 a game update could change. It runs nothing that changes the game. What it cannot reach is the key, Alt plus Tilde, and the engine's own
 window: that part is checked by playing.
 
-`-Quiz`, `-Options` and `-Console` go in a start each. None of the mod's screens opens
-over another, so their checks cannot pass beside each other, and the script refuses two
-of them before it starts the game. `-SoundCheck` goes with any of them.
+`-Options` and `-Console` go in one start. None of the mod's screens opens over another,
+so the mod runs the asked checks one after another: the next begins when the main menu
+is ready again, none of the mod's own screens is open, and the keyboard is back with
+whoever had it before the first check. Then the mod writes one closing line, "The checks
+of this start are over: Options, Console." The script waits for that line, reads each
+check's result from that check's own lines of the log, and names each. Where a check
+does not begin within ten seconds, the log says once what it waits for, and the start
+fails. `-Quiz` goes in a start of its own: the script refuses it beside either of the
+two before it starts the game. `-SoundCheck` goes with any of them.
+
+`tools\smoke-start.ps1 -ReadLog <a log>` starts nothing. It reads a log that lies there
+already as the log of a check start, with the switches of the start that wrote it, and
+says of it what it would have said of that start. The tests hold the script that way
+against logs written by hand, one for each way a start can fail, and against what the
+mod's root writes in a test. `-CopyLogTo <a file>` leaves a copy of the log that the
+script read.
 
 `tools\smoke-start.ps1 -PlayersLogFolder <folder>` names no folder to the mod, so the
 log goes where a player's does, and reads the log in the folder that is named. It is the
