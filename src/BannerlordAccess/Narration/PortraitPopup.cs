@@ -138,18 +138,15 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A person's quests as their popup lists them: those of the pictures on their portrait, in
-        /// that order. Of somebody held prisoner it lists none, and of a party none either
-        /// (SettlementMenuOverlayVM.ExecuteOnSetAsActiveContextMenuItem, read from the game's code,
-        /// v1.5.7). The panel's own list has a picture and a title for each; what the picture means is
-        /// said as on the portrait, so that one is read. The army's panel has no such list, and no person.
+        /// that order. The game empties the panel's own list at each portrait and fills it for a
+        /// person alone who is not held prisoner (SettlementMenuOverlayVM.ExecuteOnSetAsActiveContextMenuItem,
+        /// read from the game's code, v1.5.7); on the army's panel it is never filled. It has a picture
+        /// and a title for each. What the picture means is said as on the portrait, so that one is read.
         /// </summary>
-        private List<object> QuestsListedFor(object portrait)
-        {
-            bool isPerson = ReflectionAccess.ReadProperty<object>(portrait, "Character", _log) != null;
-            return isPerson && ReflectionAccess.ReadList(_panel, "IssueList", _log).Count > 0
+        private List<object> QuestsListedFor(object portrait) =>
+            ReflectionAccess.ReadList(_panel, "IssueList", _log).Count > 0
                 ? ReflectionAccess.ReadList(portrait, "Quests", _log)
                 : new List<object>();
-        }
 
         /// <summary>Space stands on the first action, or on the last line where there is none (Q55).</summary>
         private int LandingRow(object portrait)

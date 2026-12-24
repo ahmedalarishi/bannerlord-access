@@ -70,6 +70,9 @@ namespace BannerlordAccess.Tests.Fakes
             new FakeTooltipRow("Average Days Until Food Runs Out", "9"),
         });
 
+        /// <summary>The game's list for a person's quests. This panel has it too, and never fills it (v1.5.7).</summary>
+        public List<object> IssueList { get; } = new List<object>();
+
         /// <summary>The fit men, and the wounded with their letter.</summary>
         public string ManCountText { get; set; } = "812 + 34w";
 
