@@ -1001,10 +1001,10 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A family member's panel: her relation, governorship and pregnancy after her name
-        /// (the town's link read as its name), where she is, the buttons the game shows for
+        /// A family member's panel: her relation and pregnancy after her name, the town she
+        /// governs (its link read as its name), where she is, the buttons the game shows for
         /// her, and no traits said as such. Every button selects her first, and every row
-        /// leads Ctrl plus Period to her page.
+        /// leads Ctrl plus Period to her page, but the town's, which leads to the town's.
         /// </summary>
         [Fact]
         public void AFamilyMembersPanelReadsHerMarks_AndEachButtonSelectsHerFirst()
@@ -1018,7 +1018,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Ira, Sister of Polmarc, Governor of Galend, Pregnant",
+                    "Ira, Sister of Polmarc, Pregnant",
+                    "Governor of Galend",
                     "Governing at Galend",
                     "Show on map",
                     "Change name",
@@ -1029,7 +1030,9 @@ namespace BannerlordAccess.Tests.Narration
                 Spoken(source));
             Assert.All(
                 Enumerable.Range(0, source.Count()),
-                row => Assert.Equal("Page of Ira", ScreenRows.ReadPage(source.ItemAt!(row)!, Log)));
+                row => Assert.Equal(
+                    row == IndexOf(source, "Governor of ") ? "Settlement-town_V5" : "Page of Ira",
+                    ScreenRows.ReadPage(source.ItemAt!(row)!, Log)));
 
             clan.ClanMembers.CurrentSelectedMember = null;
             new ListNavigator(source).Activate(IndexOf(source, "Show on map"));

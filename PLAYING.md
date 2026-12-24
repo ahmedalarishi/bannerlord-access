@@ -2147,11 +2147,11 @@ The screen works like the sighted one: the entry you are on is selected in the g
 and its details and buttons sit in a panel of their own. Press Right to open the
 panel of the entry you are on, and Left to come back to the same entry. In a panel:
 
-- A family member or companion: their name with how they are related to you, any
-  fief they govern, where they are, the buttons the game shows for them (Talk when
-  they are in your party, Recall to your party when they are elsewhere, Show on map
-  when the map can show them, Change name for family members), then their traits
-  with what each does and all their skills.
+- A family member or companion: their name with how they are related to you, the fief
+  they govern ("Governor of Galend"), where they are, the buttons the game shows for
+  them (Talk when they are in your party, Recall to your party when they are
+  elsewhere, Show on map when the map can show them, Change name for family members),
+  then their traits with what each does and all their skills.
 - A party, caravan, or garrison: its name and size, its troop types ("Infantry 8,
   Ranged 3, Cavalry 1, Horse archers 0"), the role rows, the switches, the wage with
   its limit, and Change leader. The screen shows the roles only while the party has
@@ -2247,8 +2247,9 @@ button that a row names:
   "Recall this member to your party." One that is greyed out has said its reason already.
 
 Ctrl plus Period opens the page of the person or the place, as a click on the picture
-does. In a member's panel every row opens their page. A party, a workshop, an alley and a
-supporter have none, and the key says "No encyclopedia entry here."
+does. In a member's panel every row opens their page; only "Governor of Galend" opens the
+fief's. A party, a workshop, an alley and a supporter have none, and the key says "No
+encyclopedia entry here."
 
 Enter does the same as Space on a row. In the selection popup it stays the game's Done.
 Escape closes the clan screen itself. Where the mod cannot keep a key from the game, or the

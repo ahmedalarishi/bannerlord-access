@@ -96,6 +96,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Page of Gudra", Page(play));
         }
 
+        /// <summary>
+        /// The place that a member governs is a link on the screen, with nothing over it. A click
+        /// there opens the place's page, and so does the key: the one row of their panel that does
+        /// not open their own.
+        /// </summary>
+        [Fact]
+        public void ThePlaceAMemberGoverns_OpensThePlacesPage()
+        {
+            ScreenInPlay play = InThePanelOf("Ira", "Governor of " + GalendLink);
+
+            Assert.Equal(Nothing, Period(play));
+            Assert.Equal("Settlement-town_V5", Page(play));
+            play.GoToTheRow("Governing at Galend");
+            Assert.Equal("Page of Ira", Page(play));
+        }
+
         /// <summary>A greyed-out button has said its reason with its row, and the key does not say it again.</summary>
         [Fact]
         public void AGreyedOutButtonsReason_IsNotSaidTwice()

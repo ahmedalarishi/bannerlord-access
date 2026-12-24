@@ -141,9 +141,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The members tab's right panel for one family member or companion (ClanLordItemVM,
-        /// ClanMembers prefab): name with the relation, governorship and pregnancy marks,
-        /// the location, the buttons the game shows for them — Talk (in your party), Recall
-        /// (elsewhere), Show on map (a position the map can show), Change name (family
+        /// ClanMembers prefab): name with the relation and pregnancy marks, the fief they
+        /// govern, the location, the buttons the game shows for them — Talk (in your party),
+        /// Recall (elsewhere), Show on map (a position the map can show), Change name (family
         /// members) — then the traits and the skills.
         /// </summary>
         private static List<PanelRow> ClanMemberPanel(
@@ -166,11 +166,21 @@ namespace BannerlordAccess.Narration
                     () => JoinDistinct(
                         Text("Name") ?? "Member",
                         Text("RelationToMainHeroText"),
-                        Text("GovernorOfText"),
                         Flag("IsPregnant") ? Text("PregnantHint.HintText") ?? "pregnant" : null),
                     BehindClanEntry(member, ClanPanel.Member, pictures, log),
                     "Name"),
             };
+
+            // A line of its own on the screen, in which the fief's name is a link: a click there
+            // opens the fief's page, and the mouse shows nothing over it.
+            if (Text("GovernorOfText") != null)
+            {
+                rows.Add(InfoRow(
+                    () => Text("GovernorOfText") ?? string.Empty,
+                    ScreenRows.Details(
+                        () => null, () => Services.TextLinks.In(Text("GovernorOfText")).Select(link => link.Page).FirstOrDefault()),
+                    "GovernorOfText"));
+            }
 
             if (Text("LocationText") != null)
             {
