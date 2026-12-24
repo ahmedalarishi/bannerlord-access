@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  How the tests of this project are run. The project file names this file, so every plain
+  "dotnet test" takes it up, in a clone as well. TestRunTests holds the file, and that the run
+  it is part of has what the file asks for.
+
+  COMPlus_BuildFlavor, set to svr: the test program collects memory with the collector that is
+  made for many threads. The tests run on several threads at once, and with the other collector
+  about a third of a whole run went into collecting (measured in round 169). This is the older
+  name of the switch, and the one that works for this test program. The name in the documents of
+  the runtime's makers, COMPlus_gcServer set to 1, left the other collector in place when it was
+  tried. Every program that a test starts gets the variable too.
+
+  PreEnumerateTheories, false: the cases of a theory are not listed before the run begins. The
+  same cases run. A filter has to name the method: one single case is no longer found by a name
+  of its own.
+-->
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <COMPlus_BuildFlavor>svr</COMPlus_BuildFlavor>
+    </EnvironmentVariables>
+  </RunConfiguration>
+  <xUnit>
+    <PreEnumerateTheories>false</PreEnumerateTheories>
+  </xUnit>
+</RunSettings>
