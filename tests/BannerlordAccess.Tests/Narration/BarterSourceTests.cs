@@ -675,15 +675,16 @@ namespace BannerlordAccess.Tests.Narration
         public void WhatHasNoButtonForAWholeGroup_SaysSo()
         {
             FakeBarter barter = SimpleDeal();
+            barter.LeftDiplomaticList.Add(new FakeBarterItem("Tribute"));
             barter.RightDiplomaticList.Add(new FakeBarterItem("Peace"));
             Offer(barter.RightItemList[0], 1);
             var play = new ScreenInPlay(Screen(), barter, Log);
 
-            int[] without = { 0, 1, 2, 3, 6, 7, 8, 9 };
-            for (int row = 0; row < 10; row++)
+            int[] theirItems = { 6, 7 };
+            for (int row = 0; row < 12; row++)
             {
                 play.SaidAt(Key.Down);
-                if (without.Contains(row))
+                if (!theirItems.Contains(row))
                 {
                     Assert.Equal(new[] { "No second action here." }, play.SaidAt(Key.Space, Key.LeftControl));
                 }

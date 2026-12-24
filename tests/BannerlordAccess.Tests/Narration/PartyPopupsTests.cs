@@ -30,6 +30,9 @@ namespace BannerlordAccess.Tests.Narration
             "Recruit Prisoners. Up and down browse. Space recruits one, and on the last row everybody. "
             + "F1 says what has changed. Enter confirms, Escape cancels.";
 
+        private const string WhichPath =
+            "This troop has 2 upgrade paths. Left and Right preview them, then U upgrades along the previewed path.";
+
         private readonly FakePartyScreen _screen = new FakePartyScreen();
         private readonly FakePartyRow _recruits;
         private readonly FakePartyRow _horsemen;
@@ -279,8 +282,7 @@ namespace BannerlordAccess.Tests.Narration
             ScreenInPlay play = PlayIn("Upgrade Troops");
             play.GoTo("Imperial Recruit");
 
-            Assert.Equal(
-                new[] { "This troop has 2 upgrade paths. Left and Right preview them, then U upgrades along the previewed path." }, play.SaidAt(key));
+            Assert.Equal(new[] { WhichPath }, play.SaidAt(key));
             play.SaidAt(Key.Left);
             Assert.Equal(new[] { "Upgraded one to Imperial Archer." }, play.SaidAt(key));
             _screen.AtOnce = int.MaxValue;
@@ -288,20 +290,36 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(11, _recruits.Number);
         }
 
+        /// <summary>As on the screen's own list, by the owner's word of round 160: a path counts while the cursor stays on the troop's row.</summary>
+        [Fact]
+        public void AnotherRow_ForgetsThePathThatWasHeard()
+        {
+            ScreenInPlay play = PlayIn("Upgrade Troops");
+            play.GoTo("Imperial Recruit");
+            play.SaidAt(Key.Right);
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Up);
+
+            Assert.Equal(new[] { WhichPath }, play.SaidAt(Key.Space));
+            Assert.Equal(14, _recruits.Number);
+        }
+
         /// <summary>
         /// When nobody of a troop is ready any more it leaves the popup. The next press upgrades
-        /// nobody then: the cursor waits in the gap for an arrow.
+        /// nobody then: the cursor waits in the gap for an arrow, and each way to press says so.
         /// </summary>
-        [Fact]
-        public void WhenATroopLeavesThePopup_TheNextPressUpgradesNobody()
+        [Theory]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.LeftControl)]
+        public void WhenATroopLeavesThePopup_TheNextPressUpgradesNobody(Key held)
         {
             ScreenInPlay play = PlayIn("Upgrade Troops");
             play.GoTo("Imperial Recruit");
             play.SaidAt(Key.Left);
             _screen.AtOnce = 5;
-            Assert.Equal(new[] { "Upgraded 3 to Imperial Archer." }, play.SaidAt(Key.Space, Key.LeftShift));
+            Assert.Equal(new[] { "Upgraded 3 to Imperial Archer." }, play.SaidAt(Key.Space, held));
 
-            Assert.Equal(new[] { "Nothing focused" }, play.SaidAt(Key.Space));
+            Assert.Equal(new[] { "Nothing focused" }, play.SaidAt(Key.Space, held));
             Assert.Equal(5, _horsemen.Number);
             Assert.Equal(new[] { "Imperial Heavy Horseman, 2 of 5 ready, 25 Denars, to Imperial Cataphract, 1 of 1" }, play.SaidAt(Key.Down));
         }
@@ -361,6 +379,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Recruited 3 Looter, 2 Sea Raider." }, play.SaidAt(key));
             Assert.Equal(new[] { "Recruit All" }, Spoken(Popup(_screen.RecruitPopUp)));
             Assert.Equal(new[] { "Nobody is left to recruit." }, play.SaidAt(key));
+        }
+
+        /// <summary>The game says nothing of who came. Whoever it left where they were is not named.</summary>
+        [Fact]
+        public void RecruitAll_DoesNotNameOneWhomTheGameLeftThere()
+        {
+            ScreenInPlay play = PlayIn("Recruit Prisoners");
+            play.SaidAt(Key.End);
+            _screen.MainPartyPrisoners[0].IsTroopRecruitable = false;
+
+            Assert.Equal(new[] { "Recruited 2 Sea Raider." }, play.SaidAt(Key.Space));
         }
 
         /// <summary>The recruit button's own tooltip never shows in this popup, and a right click on the row opens the troop's page.</summary>
