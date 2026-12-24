@@ -23,13 +23,13 @@ namespace BannerlordAccess.Tests.Services
                 string path = folder.File("Modules", "BannerlordAccess", "settings.txt");
 
                 ModSettings settings = ModSettings.Load(path);
-                Assert.False(settings.PathBeacon);
+                Assert.False(settings.EnableAchievements);
 
-                settings.PathBeacon = true;
+                settings.EnableAchievements = true;
                 settings.Save(path);
 
                 Assert.True(File.Exists(path));
-                Assert.True(ModSettings.Load(path).PathBeacon);
+                Assert.True(ModSettings.Load(path).EnableAchievements);
             }
         }
 

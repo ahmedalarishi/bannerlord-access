@@ -20,10 +20,28 @@ namespace BannerlordAccess.Services
 
         public const string BoardGameRepeatsMovesKey = "BoardGameRepeatsMoves";
 
+        /// <summary>
+        /// "true" speaks the game's "Can't access fleet menu right now!" after every U press in a
+        /// scene, where U is also the weapon mode key the mod answers itself. Left out, the line
+        /// is left unspoken (round 98, the user's word). See <see cref="SceneMessageMutes"/>, also
+        /// for what War Sails will ask of it.
+        /// </summary>
         public const string SpeakFleetRefusalInScenesKey = "SpeakFleetRefusalInScenes";
 
+        /// <summary>
+        /// "true" switches on the measuring instrument of the combat study (round 102): the log
+        /// gets one line for each attack of an enemy near the player, with how long its wind-up
+        /// and its swing took (<see cref="AttackTimingTracker"/>). Nothing is spoken and nothing
+        /// in the game changes. Left out, it is off.
+        /// </summary>
         public const string LogAttackTimingKey = "LogAttackTiming";
 
+        /// <summary>
+        /// "true" starts with the path beacon on (round 108): a sound where the next stretch of
+        /// the path to the chosen target leads. Left out, it is off, as every sound cue is. Its
+        /// key in a scene (Ctrl plus M) switches it, and the mod writes the choice here so that
+        /// it holds at the next start.
+        /// </summary>
         public const string PathBeaconKey = "PathBeacon";
 
         /// <summary>
@@ -175,47 +193,13 @@ namespace BannerlordAccess.Services
         /// says the player's own move again. Off by default (the quieter form the user
         /// approved); a line in settings.txt brings the old form back.
         /// </summary>
-        public bool BoardGameRepeatsMoves
-        {
-            get => ReadBool(BoardGameRepeatsMovesKey, false);
-            set => _values[BoardGameRepeatsMovesKey] = value ? "true" : "false";
-        }
-
-        /// <summary>
-        /// The game's "Can't access fleet menu right now!" after every U press in a scene,
-        /// where U is also the weapon mode key the mod answers itself. Off by default
-        /// (round 98, the user's word); a line in settings.txt speaks it again. See
-        /// <see cref="SceneMessageMutes"/>, also for what War Sails will ask of it.
-        /// </summary>
-        public bool SpeakFleetRefusalInScenes
-        {
-            get => ReadBool(SpeakFleetRefusalInScenesKey, false);
-            set => _values[SpeakFleetRefusalInScenesKey] = value ? "true" : "false";
-        }
-
-        /// <summary>
-        /// The path beacon (round 108): a sound where the next stretch of the path to the
-        /// chosen target leads. Off by default, as every sound cue is. Its key in a scene
-        /// (Ctrl plus M) switches it, and the mod writes the choice here so that it holds
-        /// at the next start.
-        /// </summary>
-        public bool PathBeacon
-        {
-            get => ReadBool(PathBeaconKey, false);
-            set => _values[PathBeaconKey] = value ? "true" : "false";
-        }
+        public bool BoardGameRepeatsMoves => ReadBool(BoardGameRepeatsMovesKey, false);
 
         /// <summary>See <see cref="SoundOutputAtMainMenuKey"/>. Off unless the file says otherwise.</summary>
         public bool SoundOutputAtMainMenu => ReadBool(SoundOutputAtMainMenuKey, false);
 
         /// <summary>See <see cref="AnimalSlaughterKey"/>. Off unless the file says otherwise.</summary>
         public bool AnimalSlaughter => ReadBool(AnimalSlaughterKey, false);
-
-        public bool StartInFirstPerson
-        {
-            get => ReadBool(StartInFirstPersonKey, false);
-            set => _values[StartInFirstPersonKey] = value ? "true" : "false";
-        }
 
         /// <summary>A setting's text as the file has it, by its key; null when the file does not have it.</summary>
         public string? Get(string key)
@@ -286,18 +270,6 @@ namespace BannerlordAccess.Services
             }
 
             return settings;
-        }
-
-        /// <summary>
-        /// The measuring instrument of the combat study (round 102): while this is on,
-        /// the log gets one line for each attack of an enemy near the player, with how
-        /// long its wind-up and its swing took (<see cref="AttackTimingTracker"/>).
-        /// Nothing is spoken and nothing in the game changes. Off by default.
-        /// </summary>
-        public bool LogAttackTiming
-        {
-            get => ReadBool(LogAttackTimingKey, false);
-            set => _values[LogAttackTimingKey] = value ? "true" : "false";
         }
 
         public string Serialize()

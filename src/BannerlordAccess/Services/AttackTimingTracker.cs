@@ -43,7 +43,7 @@ namespace BannerlordAccess.Services
     /// times. The game's code gives the stages and the game's data the speed multipliers,
     /// but the animations' own lengths are inside its binary assets. So the times are
     /// measured where they happen. It runs only when settings.txt asks for it
-    /// (<see cref="ModSettings.LogAttackTiming"/>), and it only writes into the log.
+    /// (<see cref="ModSettings.LogAttackTimingKey"/>), and it only writes into the log.
     ///
     /// Since round 103, from what the first fight with it showed: the rest of a swing
     /// after its blow has landed is not counted as a second attack, and each line carries

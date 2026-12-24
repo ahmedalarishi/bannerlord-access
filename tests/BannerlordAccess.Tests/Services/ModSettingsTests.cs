@@ -46,58 +46,6 @@ namespace BannerlordAccess.Tests.Services
         /// Round 94: the board game says a move once by default; one line in the settings
         /// file brings the earlier, fuller wording back.
         /// </summary>
-        /// <summary>
-        /// Round 98: in a scene the game's fleet refusal on U is left unspoken by default;
-        /// one line in the settings file brings it back.
-        /// </summary>
-        [Fact]
-        public void ThePathBeaconIsOffByDefault_AndRoundTrips()
-        {
-            Assert.False(new ModSettings().PathBeacon);
-            Assert.False(ModSettings.Parse("EnableAchievements=true").PathBeacon);
-            Assert.True(ModSettings.Parse("PathBeacon=true").PathBeacon);
-
-            var settings = new ModSettings { PathBeacon = true };
-            string text = settings.Serialize();
-
-            Assert.Contains("PathBeacon=true", text);
-            Assert.Contains("# PathBeacon:", text);
-            Assert.True(ModSettings.Parse(text).PathBeacon);
-
-            settings.PathBeacon = false;
-            Assert.False(ModSettings.Parse(settings.Serialize()).PathBeacon);
-        }
-
-        [Fact]
-        public void TheAttackTimingLogIsOffByDefault_AndRoundTrips()
-        {
-            Assert.False(ModSettings.Parse(null).LogAttackTiming);
-            Assert.True(ModSettings.Parse("LogAttackTiming=true\n").LogAttackTiming);
-
-            ModSettings settings = ModSettings.Parse("EnableAchievements=true\n");
-            settings.LogAttackTiming = true;
-            ModSettings again = ModSettings.Parse(settings.Serialize());
-
-            Assert.True(again.LogAttackTiming);
-            Assert.True(again.EnableAchievements);
-            Assert.Contains("LogAttackTiming", settings.Serialize());
-        }
-
-        [Fact]
-        public void TheFleetRefusalSettingIsOffByDefault_AndRoundTrips()
-        {
-            Assert.False(ModSettings.Parse(null).SpeakFleetRefusalInScenes);
-            Assert.True(ModSettings.Parse("SpeakFleetRefusalInScenes=true\n").SpeakFleetRefusalInScenes);
-
-            ModSettings settings = ModSettings.Parse("BoardGameRepeatsMoves=true\n");
-            settings.SpeakFleetRefusalInScenes = true;
-            ModSettings again = ModSettings.Parse(settings.Serialize());
-
-            Assert.True(again.SpeakFleetRefusalInScenes);
-            Assert.True(again.BoardGameRepeatsMoves);
-            Assert.Contains("SpeakFleetRefusalInScenes", settings.Serialize());
-        }
-
         [Fact]
         public void TheBoardGameRepeatSettingIsOffByDefault_AndRoundTrips()
         {
@@ -105,29 +53,11 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(ModSettings.Parse("BoardGameRepeatsMoves=true\n").BoardGameRepeatsMoves);
 
             ModSettings settings = ModSettings.Parse("EnableAchievements=true\n");
-            settings.BoardGameRepeatsMoves = true;
+            settings.Set(ModSettings.BoardGameRepeatsMovesKey, "true");
             ModSettings again = ModSettings.Parse(settings.Serialize());
 
             Assert.True(again.BoardGameRepeatsMoves);
             Assert.True(again.EnableAchievements);
-        }
-
-        /// <summary>
-        /// Round 110: the game starts every session in third person and has no option
-        /// for it; the mod's own is off until the player switches it on.
-        /// </summary>
-        [Fact]
-        public void StartingInFirstPersonIsOffByDefault_AndRoundTrips()
-        {
-            Assert.False(new ModSettings().StartInFirstPerson);
-            Assert.True(ModSettings.Parse("StartInFirstPerson=on").StartInFirstPerson);
-
-            var settings = new ModSettings { StartInFirstPerson = true };
-            string text = settings.Serialize();
-
-            Assert.Contains("StartInFirstPerson=true", text);
-            Assert.Contains("# StartInFirstPerson:", text);
-            Assert.True(ModSettings.Parse(text).StartInFirstPerson);
         }
 
         [Fact]
