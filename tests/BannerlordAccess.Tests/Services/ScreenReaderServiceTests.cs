@@ -84,8 +84,7 @@ namespace BannerlordAccess.Tests.Services
 
         /// <summary>
         /// Round 162: a line that comes as a key is let go can tell by the count that another key has
-        /// just been answered. A repeat of the last line answers a key too. What waits is no answer, and
-        /// neither is what is not said at all.
+        /// just been answered. What waits is no answer, and neither is what is not said at all.
         /// </summary>
         [Fact]
         public void TheAnswersToKeysAreCounted_AndNothingElse()
@@ -103,8 +102,6 @@ namespace BannerlordAccess.Tests.Services
             service.Announce("Paused.", AnnouncementPriority.Interrupt);
             service.Announce("Paused.", AnnouncementPriority.Interrupt);
             Assert.Equal(2, service.Answers);
-            service.RepeatLast();
-            Assert.Equal(3, service.Answers);
         }
 
         [Fact]

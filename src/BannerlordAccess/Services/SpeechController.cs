@@ -4,8 +4,8 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// Owns the speech provider: initialization state, which line cuts in on the one before it
-    /// (<see cref="SpeechInProgress"/>), last-utterance repeat.
+    /// Owns the speech provider: initialization state, and which line cuts in on the one before it
+    /// (<see cref="SpeechInProgress"/>).
     /// A provider failure is logged and contained — narration errors must never crash the game.
     /// </summary>
     public sealed class SpeechController
@@ -15,7 +15,6 @@ namespace BannerlordAccess.Services
         private readonly OutputCost _cost;
         private readonly SpeechInProgress _inProgress;
         private bool _ready;
-        private string? _lastSpoken;
 
         public SpeechController(ISpeechProvider provider, IClock clock, LogService log, OutputCost? cost = null)
         {
@@ -65,7 +64,6 @@ namespace BannerlordAccess.Services
 
                 SpeakTimed(text, cutsIn);
                 _inProgress.HandedOver(text, priority, cutsIn);
-                _lastSpoken = text;
             }
             catch (Exception exception)
             {
@@ -88,14 +86,6 @@ namespace BannerlordAccess.Services
                 {
                     _log.Info(slow);
                 }
-            }
-        }
-
-        public void RepeatLast()
-        {
-            if (_lastSpoken != null)
-            {
-                Speak(_lastSpoken, AnnouncementPriority.Interrupt);
             }
         }
 

@@ -53,12 +53,6 @@ namespace BannerlordAccess.Services
             }
         }
 
-        public void RepeatLast()
-        {
-            Answers++;
-            _controller.RepeatLast();
-        }
-
         /// <summary>Silences what is being said. It may not have been heard, so the same words right after are no repeat.</summary>
         public void Stop()
         {

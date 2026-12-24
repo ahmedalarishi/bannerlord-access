@@ -98,14 +98,14 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(TheLastCutIn);
         }
 
-        /// <summary>The line of the last answer said again is an answer too, and a silenced one is over.</summary>
+        /// <summary>An answer given a second time is waited for from its own beginning, and a silenced one is over.</summary>
         [Fact]
-        public void ARepeatedAnswerIsWaitedFor_AndASilencedOneIsNot()
+        public void AnAnswerGivenAgainIsWaitedFor_AndASilencedOneIsNot()
         {
             var controller = CreateController();
             controller.Speak(OneSecond + OneSecond, AnnouncementPriority.Interrupt);
             After(1.9);
-            controller.RepeatLast();
+            controller.Speak(OneSecond + OneSecond, AnnouncementPriority.Interrupt);
             After(1.9);
             controller.Speak("Hostile Looters in sight.", AnnouncementPriority.Warning);
             Assert.False(TheLastCutIn);
@@ -145,24 +145,6 @@ namespace BannerlordAccess.Tests.Services
             var controller = CreateController();
             controller.Speak("Main menu", AnnouncementPriority.Interrupt);
             Assert.Equal(("Main menu", true), _provider.Spoken[0]);
-        }
-
-        [Fact]
-        public void RepeatLast_SpeaksLastTextWithInterrupt()
-        {
-            var controller = CreateController();
-            controller.Speak("Campaign", AnnouncementPriority.Normal);
-            controller.RepeatLast();
-            Assert.Equal(2, _provider.Spoken.Count);
-            Assert.Equal(("Campaign", true), _provider.Spoken[1]);
-        }
-
-        [Fact]
-        public void RepeatLast_WithNothingSpoken_DoesNothing()
-        {
-            var controller = CreateController();
-            controller.RepeatLast();
-            Assert.Empty(_provider.Spoken);
         }
 
         [Fact]

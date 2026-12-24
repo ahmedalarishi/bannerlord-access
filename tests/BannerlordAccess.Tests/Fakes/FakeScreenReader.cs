@@ -9,7 +9,6 @@ namespace BannerlordAccess.Tests.Fakes
             new List<(string, AnnouncementPriority)>();
 
         public int StopCalls;
-        public int RepeatCalls;
 
         /// <summary>Counted as the service counts them, and kept where a test clears its list.</summary>
         public int Answers { get; private set; }
@@ -21,12 +20,6 @@ namespace BannerlordAccess.Tests.Fakes
             {
                 Answers++;
             }
-        }
-
-        public void RepeatLast()
-        {
-            RepeatCalls++;
-            Answers++;
         }
 
         public void Stop() => StopCalls++;
