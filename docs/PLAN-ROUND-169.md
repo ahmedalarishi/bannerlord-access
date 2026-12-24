@@ -57,7 +57,7 @@ For all five steps: on `main`, one commit for each concern, pushed after the thr
 
 ### Step 1. The status shrinks, and the research goes into the repository
 
-State: in work, in round 169.
+State: done in round 169.
 
 For the player: nothing. Taken back by: reverting its commits.
 
