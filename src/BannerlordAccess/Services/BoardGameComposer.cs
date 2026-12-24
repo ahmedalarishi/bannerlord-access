@@ -52,22 +52,6 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// A pawn row: where it stands and how many moves it has ("Pawn at C4, 3 moves";
-        /// "Pawn off the board, 12 placements" during a placement stage; "no moves").
-        /// </summary>
-        public static string DescribePawn(BoardPawn pawn, int moveCount, bool placementStage, bool oneDimensional)
-        {
-            string where = pawn.OnBoard
-                ? $"Pawn at {TileName(pawn.X, pawn.Y, oneDimensional)}"
-                : "Pawn off the board";
-            string noun = placementStage && !pawn.OnBoard ? "placement" : "move";
-            string moves = moveCount == 0
-                ? $"no {noun}s"
-                : moveCount == 1 ? $"1 {noun}" : $"{moveCount} {noun}s";
-            return $"{where}, {moves}";
-        }
-
-        /// <summary>
         /// A square under the grid cursor (round 78): its name, what stands on it, your
         /// pawn's live move count, and the markers that make a move plannable — the
         /// selected pawn, the squares it can reach, a placement square, a removable
@@ -167,21 +151,12 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// What changed between two snapshots, pawn by pawn (matched by side and index):
-        /// moves, placements and captures — the opponent's turn made audible. Null when
-        /// nothing moved.
-        /// </summary>
-        public static string? DescribeChanges(
-            IReadOnlyList<BoardPawn> before, IReadOnlyList<BoardPawn> after, bool oneDimensional)
-        {
-            return DescribeChanges(before, after, oneDimensional, alreadySpoken: null, out _);
-        }
-
-        /// <summary>
-        /// The same diff, leaving out the player's own arrival on the square their Space
-        /// press already announced ("Moved to B2." — round 94, the user's go-ahead: the
-        /// turn line repeated it as "You moved from A1 to B2."). Captures and everything
-        /// the opponent did stay. spokenSeen says the arrival was in this diff, so the
-        /// caller can forget it.
+        /// moves, placements and captures, so that the opponent's turn is heard. Null when
+        /// nothing moved. With alreadySpoken it leaves out the player's own arrival on the
+        /// square their Space press already announced ("Moved to B2."; round 94, the user's
+        /// go-ahead: the turn line repeated it as "You moved from A1 to B2."). Captures and
+        /// everything the opponent did stay. spokenSeen says the arrival was in this diff, so
+        /// the caller can forget it.
         /// </summary>
         public static string? DescribeChanges(
             IReadOnlyList<BoardPawn> before, IReadOnlyList<BoardPawn> after, bool oneDimensional,

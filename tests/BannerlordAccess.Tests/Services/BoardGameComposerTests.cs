@@ -34,24 +34,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void APawnLineNamesItsTileAndMoveCount()
-        {
-            var pawn = new BoardPawn(0, mine: true, x: 2, y: 3, captured: false);
-
-            Assert.Equal("Pawn at C4, 3 moves", BoardGameComposer.DescribePawn(pawn, 3, placementStage: false, oneDimensional: false));
-            Assert.Equal("Pawn at C4, 1 move", BoardGameComposer.DescribePawn(pawn, 1, placementStage: false, oneDimensional: false));
-            Assert.Equal("Pawn at C4, no moves", BoardGameComposer.DescribePawn(pawn, 0, placementStage: false, oneDimensional: false));
-        }
-
-        [Fact]
-        public void AnUnplacedPawnCountsPlacementsDuringThePlacementStage()
-        {
-            var pawn = new BoardPawn(1, mine: true, x: -1, y: -1, captured: false);
-
-            Assert.Equal("Pawn off the board, 12 placements", BoardGameComposer.DescribePawn(pawn, 12, placementStage: true, oneDimensional: false));
-        }
-
-        [Fact]
         public void TheBoardReadsRowByRow()
         {
             var pawns = new List<BoardPawn>
@@ -102,7 +84,9 @@ namespace BannerlordAccess.Tests.Services
             var before = new List<BoardPawn> { new BoardPawn(0, mine: false, x: 1, y: 1, captured: false) };
             var after = new List<BoardPawn> { new BoardPawn(0, mine: false, x: 1, y: 2, captured: false) };
 
-            Assert.Equal("Opponent moved from B2 to B3.", BoardGameComposer.DescribeChanges(before, after, oneDimensional: false));
+            Assert.Equal(
+                "Opponent moved from B2 to B3.",
+                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: null, out _));
         }
 
         [Fact]
@@ -121,7 +105,7 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Equal(
                 "Your pawn at C3 was captured. Opponent placed a pawn at D4.",
-                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false));
+                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: null, out _));
         }
 
         /// <summary>
@@ -189,7 +173,7 @@ namespace BannerlordAccess.Tests.Services
         {
             var pawns = new List<BoardPawn> { new BoardPawn(0, mine: true, x: 0, y: 0, captured: false) };
 
-            Assert.Null(BoardGameComposer.DescribeChanges(pawns, pawns, oneDimensional: false));
+            Assert.Null(BoardGameComposer.DescribeChanges(pawns, pawns, oneDimensional: false, alreadySpoken: null, out _));
         }
     }
 }
