@@ -24,7 +24,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## What the mouse can do, and no key yet
 
-- **Q129.** A slaughter makes final what was moved on the inventory screen before it: Escape no longer takes it back. That is the game's own doing, and the owner finds it wrong. A warning at the first U is their word: "What you moved before becomes final too." Is the warning enough? The proposal: yes, since it leaves the player what the game allows. Or U refuses while something is moved and not confirmed, as the game itself does in a trade: "First confirm what you moved, then it can be slaughtered." [165, 166]
+- **Q129.** How should slaughtering an animal go? It is switched off, by the owner's word. An example of what is wrong: grain goes on the discard pile, then a hog is slaughtered, then Escape, and the grain is gone all the same. That is the game's own doing. The proposal: U only marks the animal, "Hog, to slaughter". Enter slaughters what is marked, together with everything else it confirms, and Escape drops the marks with the rest. Nothing is final before Enter then. Or U refuses while something is moved, as the game itself does in a trade. Or it stays off. [165, 166]
 - **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
 
 ## Wording that came from an either-or question
