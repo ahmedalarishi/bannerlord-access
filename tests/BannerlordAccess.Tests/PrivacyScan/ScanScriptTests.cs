@@ -52,6 +52,10 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.True(File.ReadAllText(two) == "the second built file", "The second file was written over. The script said: " + output);
             Assert.NotEqual(0, exitCode);
 
+            // It was the second file's name that stopped it. The shell gives this error the same
+            // name in every language, and another one where there is no script or none it can read.
+            Assert.True(output.Contains("PositionalParameterNotFound"), "Something else stopped the script. It said: " + output);
+
             // The scan itself never ran: its last line is its result.
             Assert.DoesNotContain("Result:", output);
         }

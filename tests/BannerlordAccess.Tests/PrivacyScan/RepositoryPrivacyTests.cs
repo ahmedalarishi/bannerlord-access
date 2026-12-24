@@ -19,12 +19,8 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void TheFilesOfThisRepositoryHoldNoSecrets()
         {
-            string? root = GitRepository.FindRoot(AppContext.BaseDirectory);
-            if (root == null)
-            {
-                return; // a copy of the sources outside git: there is no file list to check
-            }
-
+            string root = GitRepository.FindRoot(AppContext.BaseDirectory)
+                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
             var options = new ScanOptions { RepositoryRoot = root, History = false };
             string allowFile = Path.Combine(root, Program.AllowFilePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(allowFile))
@@ -33,6 +29,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
             }
 
             ScanReport report = new RepositoryScan(options).Run();
+            Assert.True(report.Stats.TreeFiles > 0, "The scan found no file to read.");
 
             // Named by rule and file only: a failing test's output is no place for the secret itself.
             string[] secrets = report.Findings
