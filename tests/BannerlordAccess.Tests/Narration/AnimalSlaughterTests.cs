@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -12,6 +13,11 @@ namespace BannerlordAccess.Tests.Narration
     /// U on an animal of yours in the inventory (round 165, the owner's choice): the first press
     /// says what the game warns of over its button, and the next one slaughters. The game asks
     /// nothing and takes nothing back, so most of these tests hold that nothing dies unheard.
+    ///
+    /// Since round 166 it is switched off, by the owner's word: a slaughter makes final all that
+    /// was done on the screen before it, and how it should go is to be thought through first. So
+    /// these tests switch it on, but for the ones under the first heading, which hold that nobody
+    /// comes to it who did not write the line into the settings file.
     /// </summary>
     public class AnimalSlaughterTests : ScreenBuilderTests
     {
@@ -24,17 +30,18 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The inventory as the map opens it: the other side is the pile that is destroyed.</summary>
         private static FakeTrade Inventory() => new FakeTrade(InventoryMode.Default, withAnotherParty: false);
 
-        private static ScreenDescriptor Descriptor()
+        private static ScreenDescriptor Descriptor(string settings)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry);
+            var noGame = new KnownScreens.NoGame();
+            KnownScreens.RegisterAll(registry, ModSettings.Parse(settings), noGame, noGame, noGame, noGame);
             return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")!;
         }
 
         /// <summary>The screen in play, with the cursor on the row that reads so, before its place in the list.</summary>
-        private ScreenInPlay On(FakeTrade screen, string row)
+        private ScreenInPlay On(FakeTrade screen, string row, string settings = "AnimalSlaughter=true\n")
         {
-            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            var play = new ScreenInPlay(Descriptor(settings), screen, Log);
             var rows = new List<string>();
             while (rows.Count < 20)
             {
@@ -58,6 +65,41 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         private static string[] Yours(FakeTrade screen) => screen.RightItemListVM.Select(row => $"{row.ItemDescription} {row.ItemCount}").ToArray();
+
+        // ---- switched off, unless the settings file has the line ----
+
+        /// <summary>U is then what it is on every thing that nobody wears, however often it is pressed and whatever is held with it.</summary>
+        [Theory]
+        [InlineData("")]
+        [InlineData("AnimalSlaughter=false\n")]
+        [InlineData("AnimalSlaughter=\n")]
+        public void SwitchedOff_NothingIsSlaughtered_AndUIsAsOnGoods(string settings)
+        {
+            FakeTrade inventory = Inventory();
+            FakeTradeItem hogs = inventory.AddYours("Hog", 50, 6, "Animal");
+            ScreenInPlay play = On(inventory, SixHogs, settings);
+            Assert.True(hogs.CanBeSlaughtered);
+
+            foreach (Key[] held in new[] { new Key[0], new Key[0], new[] { Key.LeftShift }, new[] { Key.LeftShift }, new[] { Key.LeftControl }, new[] { Key.LeftControl } })
+            {
+                Assert.Equal(new[] { "Hog cannot be equipped." }, SaidAtU(inventory, play, held));
+            }
+
+            Assert.Equal(new[] { "Hog 6" }, Yours(inventory));
+        }
+
+        /// <summary>On the trader's side it is no other word, and everything else on the row goes on as it did.</summary>
+        [Fact]
+        public void SwitchedOff_AnAnimalIsBoughtAndMovedAsAnythingElse()
+        {
+            var trade = new FakeTrade();
+            trade.AddTheirs("Hog", 50, 6, "Animal");
+            ScreenInPlay play = On(trade, "Hog, cost 50, stock 6", string.Empty);
+
+            Assert.Equal(new[] { "Hog cannot be equipped." }, play.SaidAt(Key.U));
+            Assert.Equal(new[] { "Moved one Hog." }, play.SaidAt(Key.Space));
+            Assert.Equal(new[] { "Hog 1" }, Yours(trade));
+        }
 
         // ---- asked first, and done at the second press ----
 

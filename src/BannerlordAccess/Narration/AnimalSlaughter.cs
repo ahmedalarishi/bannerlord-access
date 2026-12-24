@@ -10,6 +10,10 @@ namespace BannerlordAccess.Narration
     /// what the game warns of over the button, and the next one on the same row does it. A horse
     /// is none of this class's animals, though the game would slaughter one too: U puts it on.
     ///
+    /// Switched off since round 166, on the owner's word (<see cref="ModSettings.AnimalSlaughterKey"/>):
+    /// what the last sentence below says of a slaughter is not how it should go for a player, and
+    /// what should be done about it is an open question.
+    ///
     /// Whether it can be done the game works out as the mouse comes over a row, and a press of the
     /// button asks no more than that (SPItemVM.UpdateCanBeSlaughtered and
     /// SPInventoryVM.ProcessItemSlaughter, read from the game's code, v1.5.7). No mouse presses

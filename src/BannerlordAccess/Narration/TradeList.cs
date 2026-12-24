@@ -65,13 +65,14 @@ namespace BannerlordAccess.Narration
 
         private readonly object _viewModel;
 
-        private readonly AnimalSlaughter _slaughter;
+        /// <summary>What U does on an animal. Null while that is switched off, as it is since round 166 (<see cref="ModSettings.AnimalSlaughterKey"/>).</summary>
+        private readonly AnimalSlaughter? _slaughter;
 
-        internal TradeList(object viewModel, LogService log)
+        internal TradeList(object viewModel, LogService log, bool animalSlaughter = false)
             : base(log)
         {
             _viewModel = viewModel;
-            _slaughter = new AnimalSlaughter(viewModel, log);
+            _slaughter = animalSlaughter ? new AnimalSlaughter(viewModel, log) : null;
         }
 
         /// <summary>The rows, made anew from the screen at each read: the three control rows, the other side's goods, your items, what is equipped.</summary>
@@ -218,20 +219,21 @@ namespace BannerlordAccess.Narration
                 disabledReason: WhyItStays,
                 item: () => item,
                 alternate: () => SecondAction(item, theirSide),
-                focus: _slaughter.Forget,
+                focus: () => _slaughter?.Forget(),
                 marks: RowMarks.Scale,
                 stock: new RowStock(() => Number(item, "ItemCount"), went => Moved(item, theirSide, went)));
         }
 
         /// <summary>
-        /// U: an animal is slaughtered, and goods are refused, for which the game has no button here
-        /// (InventoryItemTupleWidget, read from the game's code, v1.5.7; round 165). Everything else
+        /// U: goods are refused, for which the game has no button here (InventoryItemTupleWidget,
+        /// read from the game's code, v1.5.7; round 165), and so is an animal, unless slaughtering
+        /// is switched on. Everything else
         /// is put on, which is left to the descriptor with a null, after a check with HOST context
         /// (round 66): the game's own equip gate refuses non-set items silently
         /// (IsItemEquipmentPossible no-ops), so claiming "Equipped" was a lie.
         /// </summary>
         private string? SecondAction(object item, bool theirSide) =>
-            _slaughter.Concerns(item) ? _slaughter.Press(item, theirSide)
+            _slaughter != null && _slaughter.Concerns(item) ? _slaughter.Press(item, theirSide)
             : !Is(item, "IsEquipableItem") ? $"{Text(item, "ItemDescription")} cannot be equipped."
             : theirSide ? null
             : RefuseTheWrongSet(item);
@@ -242,7 +244,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string Transfer(object item, bool theirSide)
         {
-            _slaughter.Forget();
+            _slaughter?.Forget();
             int moved = Gone(
                 () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
             return Moved(item, theirSide, moved);
@@ -261,7 +263,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string Step(object item, bool theirSide, string method)
         {
-            _slaughter.Forget();
+            _slaughter?.Forget();
             Run(item, method);
             return ItemText(item, theirSide);
         }

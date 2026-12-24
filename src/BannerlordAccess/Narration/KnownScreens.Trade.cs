@@ -7,9 +7,12 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>The list of the inventory and trade screen: <see cref="TradeList"/>, made anew at each read of the screen.</summary>
-        internal static ListSource? CreateTradeSource(object viewModel, Services.LogService log) =>
-            PanelRow.ToSource(new TradeList(viewModel, log).BuildRows);
+        /// <summary>
+        /// The list of the inventory and trade screen: <see cref="TradeList"/>, made anew at each read of
+        /// the screen. An animal is slaughtered there only where the settings switch that on (round 166).
+        /// </summary>
+        internal static ListSource? CreateTradeSource(object viewModel, Services.LogService log, bool animalSlaughter = false) =>
+            PanelRow.ToSource(new TradeList(viewModel, log, animalSlaughter).BuildRows);
 
         /// <summary>The list of the barter table: <see cref="BarterList"/>, made anew at each read of the screen.</summary>
         internal static ListSource? CreateBarterSource(object viewModel, Abstractions.INameDialog dialog, Services.LogService log)
@@ -20,7 +23,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The inventory in trade, loot, and stash modes (filters, equipment sets, equipping, item stats) and the barter table.</summary>
         private static void RegisterTrade(
-            ScreenDescriptorRegistry registry, Abstractions.IItemPopup itemPopup, Abstractions.INameDialog names)
+            ScreenDescriptorRegistry registry, Services.ModSettings settings,
+            Abstractions.IItemPopup itemPopup, Abstractions.INameDialog names)
         {
             // Barter (movie 'BarterScreen', scene and map conversations alike): the
             // deal table behind "I have a proposal that will benefit us both" — the
@@ -121,7 +125,7 @@ namespace BannerlordAccess.Narration
                             + OnAnItem
                             + "Enter completes the trade, Escape cancels it.";
                     },
-                    CustomListSource = CreateTradeSource,
+                    CustomListSource = (viewModel, log) => CreateTradeSource(viewModel, log, settings.AnimalSlaughter),
                     CtrlSpaceMovesTheStack = true,
                     // Period: the sighted hover popup, read through its seam (round 137):
                     // the game's own stat generator (armor, damage, speed, reach,

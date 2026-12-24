@@ -141,6 +141,15 @@ namespace BannerlordAccess.Services
         /// </summary>
         public const string SoundOutputAtMainMenuKey = "SoundOutputAtMainMenu";
 
+        /// <summary>
+        /// U on an animal in the inventory slaughters it, at the second press (round 165). Built and
+        /// left switched off since round 166, on the owner's word: the game makes everything final
+        /// that was moved on the screen before a slaughter, and how it should go is to be thought
+        /// through first. So this key too is not on the options screen and has no line among the
+        /// file's comments: only a hand edit switches it on.
+        /// </summary>
+        public const string AnimalSlaughterKey = "AnimalSlaughter";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -198,6 +207,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>See <see cref="SoundOutputAtMainMenuKey"/>. Off unless the file says otherwise.</summary>
         public bool SoundOutputAtMainMenu => ReadBool(SoundOutputAtMainMenuKey, false);
+
+        /// <summary>See <see cref="AnimalSlaughterKey"/>. Off unless the file says otherwise.</summary>
+        public bool AnimalSlaughter => ReadBool(AnimalSlaughterKey, false);
 
         public bool StartInFirstPerson
         {
