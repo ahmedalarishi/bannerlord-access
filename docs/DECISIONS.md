@@ -29,6 +29,11 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
 - The name "Polmarc", in the manual's example and in old records, is a character's name and one of the game's own. It is no private value, by the owner's word. [131]
 - No release, public repository or forced push without the owner's word. [98]
+- A cut of a class that does too much waits until the behavior it touches has been heard in the game, unless the owner says otherwise at that cut. One cut at a time, and each is one merge, so that one revert takes it back. `docs/PLAN-ROUND-169.md` has the cuts. [169]
+- A new kind of option for a screen's description is added only when two screens need it. What one screen alone needs becomes code of that screen's own, once a screen can bring it (the plan's step 8). Until then a new option with one user carries its reason. [169]
+- A comment says what the code is and why it is so now. It tells no history. A pointer to a round, as "(round 145)", stays allowed. [169]
+- The status counts what awaits a test in the game and holds no list by round. It has a limit of its own: 5,000 characters and 45 lines. [169]
+- A deploy is checked by starts that each ask something of the mod. The start with nothing asked of it is dropped. [169]
 - Computer use, a look at the game's screen through the desktop app, is an accepted way where it is needed, not by habit. The owner's example: screenshots of a fight while the combat design is improved, to see what goes on and find ideas. The skill `game-research` says how. [129]
 
 ## The project
@@ -60,6 +65,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 - A direction is a word and exact degrees: "slightly right, 12 degrees". [2026-07-17]
 - The interaction prompt is the name, then the bare action: "Chair, Sit". [92]
+- When one part of the mod fails while the rest goes on, the mod says so once in a session for each part that failed, with the part's name first, and the log has the details. It is built with step 6 of `docs/PLAN-ROUND-169.md`; the words are the owner's to change. [169]
 - A focused person the game will not talk to reads ", busy". [92]
 - What a person is doing is spoken while choosing a target, never in guidance lines. [84]
 - Game menus open with the game's own title or text, never with the word "Menu". [94]
@@ -97,6 +103,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 - The screen's own text is a position above the first item. Home goes to it, End to the last item. [30]
 - Left and Right open and close a group inside a list. [2026-08-11]
+- The speech service's "say the last line again" goes: no key ever reached it. A key that repeats the last line would be a new idea, to be put to the owner. [169]
 - F acts on the latest choice from either list. [94]
 - H steps between headings; a heading says "heading", a row that opens another list says "submenu". [95]
 - The beacon leads to the tracked target and to nothing else. [109]
