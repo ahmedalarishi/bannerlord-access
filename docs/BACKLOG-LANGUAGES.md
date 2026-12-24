@@ -14,6 +14,7 @@ The number in brackets is the round whose record has the details.
 
 ## Still English
 
+- The names of the lists of a scene, from "Hostile" to "Mounts", with "Trainers" since round 167, in `src/BannerlordAccess/Abstractions/IMissionNavTargetSource.cs`. [105, 167]
 - From round 147: the words of a move and the sentences around them in `src/BannerlordAccess/Services/MoveWords.cs`, such as "Moved", "to the discard pile", "Offered", "Upgraded", "Recruited", "one" and "Nothing moved."; "U unequips it." on a thing you wear; "wounded" and the "of" of a list's size on the party screen; the heading "Chosen" in recruiting. [147]
 - From round 148: the combat mode's five sentences in `src/BannerlordAccess/Services/CombatMode.cs`, such as "Combat mode on.". [148]
 - From round 149: the console's words in `src/BannerlordAccess/Services/ConsoleWords.cs`; the encyclopedia's kinds inside it, such as "Hero" and "Settlement"; the battle's end, "Press Tab for the results, then Enter to continue." and "You are down. The battle is over."; on the appearance screen "Left and Right change it." and "Left and Right switch the category."; in a trade "None on the other side." and "Move it to your side first, then equip it from your items."; the "of" of a raid's count. [149]

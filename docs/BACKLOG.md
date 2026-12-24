@@ -62,6 +62,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The path beacon's own volume; how wide "on course" is.
 - The sweep's pace, its pause before what is behind, how many things it plays.
 - How many people pulse at once, how fast beside the player, and how far pulses reach. [144]
+- What Period reads, said by itself behind the row, so that nobody has to press it: the owner's idea, for later. It came from the details of a person and a party beside a menu. [167]
 - How much the pitch drops with distance.
 - What F acts on: the latest choice from either list, or the nearby list only. [94]
 - Screen type words such as "Dialog" and "Selection" before a screen's own text, or not. [94]

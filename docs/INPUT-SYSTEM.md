@@ -33,7 +33,7 @@ State: done. Built in round 146 on a branch of its own, checked by the owner in 
 
 ### Stage two: keys you can change
 
-State: built in round 153, and not heard in the game yet: field tests A27 to A31. The owner's answers of round 153 are in `docs/DECISIONS-KEYS.md`.
+State: built in round 153. A key moved on the tab and put back is confirmed in the game; what is not heard yet is A28, A30 and A31 of `docs/FIELD-TESTS.md`. The owner's answers of round 153 are in `docs/DECISIONS-KEYS.md`.
 
 Built, the groundwork:
 
