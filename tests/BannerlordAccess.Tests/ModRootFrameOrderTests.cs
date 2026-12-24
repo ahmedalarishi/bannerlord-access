@@ -9,7 +9,7 @@ using Xunit;
 namespace BannerlordAccess.Tests
 {
     /// <summary>
-    /// The order of the frame's parts (round 169). In every frame ModRoot.Tick runs 32 of them. Many
+    /// The order of the frame's parts (round 169). In every frame ModRoot.Tick runs 29 of them. Many
     /// speak, so their order is the order of speech, and the answer to a key cuts off what a part
     /// before it has just said:
     /// 1. _keyFilter: whether the mod can keep a key from the game. Says nothing.
@@ -35,17 +35,15 @@ namespace BannerlordAccess.Tests
     /// 19. _hearingQuizHotkeys: the quiz's keys.
     /// 20. _hearingQuiz: the quiz.
     /// 21. Three lines about the keys for the log, as the main menu comes up.
-    /// 22. A check start opens the options.
-    /// 23. _modOptionsHotkeys: the options' keys.
-    /// 24. _modOptions: the options.
-    /// 25. FinishOptionsCheck: that check start closes them.
-    /// 26. _onTheMap: the mod's other four screens, each with its keys before it.
-    /// 27. _engineConsoleWatch: the key of the console, which opens and closes the mod's.
-    /// 28. _consoleHotkeys: the console's keys.
-    /// 29. A check start asks for the console's check.
-    /// 30. _consoleCheck: that check, a step a second.
-    /// 31. _keyPressTiming.Finish: the clock stops.
-    /// 32. TickTour: the unattended tour.
+    /// 22. _modOptionsHotkeys: the options' keys.
+    /// 23. _modOptions: the options.
+    /// 24. _onTheMap: the mod's other four screens, each with its keys before it.
+    /// 25. _engineConsoleWatch: the key of the console, which opens and closes the mod's.
+    /// 26. _consoleHotkeys: the console's keys.
+    /// 27. _checksAtStart: what a check start asks for, one check after another. It opens the options
+    ///     and closes them again, and then the console's check takes a step a second.
+    /// 28. _keyPressTiming.Finish: the clock stops.
+    /// 29. TickTour: the unattended tour.
     ///
     /// Each test names its parts by these numbers. They act in one frame, and the test holds all that
     /// is said in it, in its order and with whether a line cuts in. Where a part says nothing itself,
@@ -60,15 +58,13 @@ namespace BannerlordAccess.Tests
     /// 17, 18: both ask for the output. The order decides who is told first what came of it, and the
     /// beacon and the pulses, for which 17 asks, say nothing when they are told.
     /// 20, 21 and 21, 22: 21 only writes into the log, and a check start finds each line of it wherever
-    /// it stands (tools/smoke-start.ps1). In their place 20, 23.
-    /// 25, 26: 25 closes the options at the main menu, two seconds after a check start opened them. The
-    /// screens of 26 open on the campaign map. In their place 24, 26.
-    /// 28, 29: 29 says nothing. It lines up the steps that 30 takes. In their place 28, 30.
-    /// 29, 30: the other way round, the check would begin a frame later, and nothing hangs on that. The
-    /// test of 30, 31 and 32 holds it all the same.
+    /// it stands (tools/smoke-start.ps1). In their place 20, 22.
     ///
-    /// So the tests here would not notice eight parts somewhere else: 21 anywhere, 17 further down, 25
-    /// anywhere behind 24, and 11, 15, 18, 22 and 29 further up.
+    /// 27 is held from both sides and over the parts between: by 22, 27 and 23, 27 for the options'
+    /// check, by 26, 27 for the console's, and by 27, 28.
+    ///
+    /// So the tests here would not notice five parts somewhere else: 21 anywhere, 17 further down, and
+    /// 11, 15 and 18 further up.
     /// </summary>
     public class ModRootFrameOrderTests : ModRootHarness
     {
@@ -523,7 +519,7 @@ namespace BannerlordAccess.Tests
             Assert.Equal(Lines(("Hearing quiz closed.", CutsIn)), InOneFrame(() => Down(Key.Escape)));
         }
 
-        /// <summary>20, 23. The options' key goes down as a direction's name is due, and its answer cuts that off.</summary>
+        /// <summary>20, 22. The options' key goes down as a direction's name is due, and its answer cuts that off.</summary>
         [Fact]
         public void A_word_of_the_quiz_is_said_before_the_answer_to_the_options_key()
         {
@@ -536,9 +532,12 @@ namespace BannerlordAccess.Tests
 
         // ---- the options ----
 
-        /// <summary>22, 23. A key is pressed in a check start: the options are open when it is read, and a key that was down before they were does nothing to them.</summary>
+        /// <summary>
+        /// 22, 27. The options' key goes down in the frame in which a check start would open the options.
+        /// The key is read first: the options that open are the player's, and no check begins over them.
+        /// </summary>
         [Fact]
-        public void The_options_of_a_check_start_open_before_their_key_is_read()
+        public void The_options_key_is_read_before_a_check_of_the_start_begins()
         {
             _variables[ModRoot.OptionsAtStartVariable] = "1";
             ArriveAtTheMainMenu();
@@ -549,11 +548,11 @@ namespace BannerlordAccess.Tests
                 DownWith(Key.F11, Key.LeftControl);
             }));
             Assert.True(_modalHost.IsHeld);
-            Assert.Contains(Logged(LogLevel.Info), line => line.StartsWith("Options check: open; ", StringComparison.Ordinal));
+            Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith(ChecksAtStart.Line, StringComparison.Ordinal));
         }
 
         /// <summary>
-        /// 23, 24. Escape comes up as a screen of the game's comes over the options. They close by the key,
+        /// 22, 23. Escape comes up as a screen of the game's comes over the options. They close by the key,
         /// and what they say cuts that screen's name off. By themselves they would let it be heard first.
         /// </summary>
         [Fact]
@@ -569,7 +568,7 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// 24, 25. A question of the game's comes over the options in the frame in which their check is to
+        /// 23, 27. A question of the game's comes over the options in the frame in which their check is to
         /// close them. The log says that they had closed by themselves.
         /// </summary>
         [Fact]
@@ -592,7 +591,7 @@ namespace BannerlordAccess.Tests
         // ---- the mod's screens on the map ----
 
         /// <summary>
-        /// 24, 26. The options lose the keyboard for good and close as Slash goes down on the map: no
+        /// 23, 24. The options lose the keyboard for good and close as Slash goes down on the map: no
         /// screen of the mod's own is in the way of the notices then.
         /// </summary>
         [Fact]
@@ -612,7 +611,7 @@ namespace BannerlordAccess.Tests
             Assert.Equal(Lines(("Options closed.", CutsIn), (TheNoticesOpen, Waits)), InOneFrame(() => Down(Key.Slash)));
         }
 
-        /// <summary>26, the keys of a screen and the screen: as 23, 24.</summary>
+        /// <summary>24, the keys of a screen and the screen: as 22, 23.</summary>
         [Fact]
         public void Escape_closes_the_notices_before_they_notice_what_came_over_them()
         {
@@ -628,7 +627,7 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// 26, the short list of an army and the two lists that it opens. The notices hear in the frame
+        /// 24, the short list of an army and the two lists that it opens. The notices hear in the frame
         /// they open in that they are open, so an Escape right behind it closes them as it comes up.
         /// </summary>
         [Fact]
@@ -646,7 +645,7 @@ namespace BannerlordAccess.Tests
 
         // ---- the console and the end of the frame ----
 
-        /// <summary>26, 27. Escape comes up on the notices together with the console's key: they are gone when it is answered, so the console opens.</summary>
+        /// <summary>24, 25. Escape comes up on the notices together with the console's key: they are gone when it is answered, so the console opens.</summary>
         [Fact]
         public void The_notices_close_before_the_consoles_key_is_answered()
         {
@@ -664,7 +663,7 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// 27, 28. An arrow goes down in the frame in which the watch is sure of the console's key: the
+        /// 25, 26. An arrow goes down in the frame in which the watch is sure of the console's key: the
         /// console closes, and the arrow says nothing of it. The engine's own window was open as well,
         /// so this press shuts it, and the keys that show it are in sight.
         /// </summary>
@@ -686,7 +685,7 @@ namespace BannerlordAccess.Tests
             Assert.Equal(Lines((ConsoleWords.Closed, CutsIn)), InOneFrame(() => Down(Key.Up)));
         }
 
-        /// <summary>28, 30. A key is pressed in a check start: the arrow brings the last command back, and then the check's last step closes the console.</summary>
+        /// <summary>26, 27. A key is pressed in a check start: the arrow brings the last command back, and then the check's last step closes the console.</summary>
         [Fact]
         public void The_consoles_keys_are_answered_before_its_check_closes_it()
         {
@@ -701,7 +700,7 @@ namespace BannerlordAccess.Tests
                 InOneFrame(() => Down(Key.Up)));
         }
 
-        /// <summary>30, 31 and 31, 32. What the console's check does is timed with the keys, and the tour is not. The check begins in the frame it is asked for in.</summary>
+        /// <summary>27, 28 and 28, 29. What a check of the start does is timed with the keys, and the tour is not. The first check begins in the frame in which the main menu is ready.</summary>
         [Fact]
         public void The_clock_stops_between_the_consoles_check_and_the_tour()
         {

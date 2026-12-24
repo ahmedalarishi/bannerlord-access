@@ -181,6 +181,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_console.IsUp);
         }
 
+        /// <summary>
+        /// The checks of a start run one after another (round 169), and the next begins when this
+        /// one says that it is over: after its last step, and not before it was begun.
+        /// </summary>
+        [Fact]
+        public void It_is_over_once_its_last_step_is_taken_and_not_before()
+        {
+            Assert.False(_check.IsOver);
+
+            _check.Start();
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            _check.Tick();
+            Assert.True(_console.IsUp);
+            Assert.False(_check.IsOver);
+
+            Run();
+
+            Assert.True(_check.IsOver);
+            Assert.False(_console.IsUp);
+        }
+
+        [Fact]
+        public void It_is_over_too_where_it_ended_because_the_console_was_not_up()
+        {
+            _game.BringsUpNoDialog = true;
+
+            _check.Start();
+            Assert.False(_check.IsOver);
+            Run();
+
+            Assert.True(_check.IsOver);
+        }
+
         [Fact]
         public void Nobody_asked_for_it_and_it_does_nothing()
         {
@@ -188,6 +221,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Empty(Written);
             Assert.Empty(_reader.Announced);
+            Assert.False(_check.IsOver);
         }
     }
 }

@@ -3032,6 +3032,102 @@ namespace BannerlordAccess.Tests
                 Logged(LogLevel.Info));
         }
 
+        /// <summary>
+        /// A start that asks for both checks, run until both are long over. One key of the game's,
+        /// the console's commands and a text field are there for the checks to read, and the
+        /// keyboard is with the mod's own layer while its options are open, as in the game.
+        /// </summary>
+        private void RunAStartWithBothChecks()
+        {
+            _variables[ModRoot.OptionsAtStartVariable] = "1";
+            _variables[ModRoot.ConsoleAtStartVariable] = "1";
+            _gameKeyOptions.Add("ActionCategory", GameKeyId.DropWeapon.Category, GameKeyId.DropWeapon.Number, GameKeyId.DropWeapon.Name, Key.G, "Drop Weapon");
+            _gameKeyOptions.GroupNames["ActionCategory"] = "Action";
+            _gameKeys.KeyTexts[Key.G] = "G";
+            _gameKeyOptions.Descriptions[GameKeyId.DropWeapon] = "Drops the weapon in your hands.";
+            _console.Commands = new[] { "campaign.show", "config.cheat_mode", "dotnet.show_version" };
+            _console.Answer = command => command == ConsoleCheck.ManagedCommand ? ".NET 6" : "Unknown command.";
+            _caret.Field = new CaretState("config.cheat_mode", 17);
+            _screens.KeyboardOwner = "MainMenu";
+            _modalHost.OnTaken = () => _screens.KeyboardOwner = "BannerlordAccessModal";
+            _modalHost.OnReleased = () => _screens.KeyboardOwner = "MainMenu";
+            _location.IsAtMainMenu = true;
+
+            BeforeTheConsolesKey();
+            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
+            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
+            for (int frame = 0; frame < 30; frame++)
+            {
+                NextFrame();
+            }
+        }
+
+        /// <summary>
+        /// One start with both checks (round 169): the options' check first, the console's once the
+        /// options are closed again and the keyboard is back, then the line that both are over.
+        /// </summary>
+        [Fact]
+        public void A_start_that_asks_for_both_checks_runs_one_after_the_other()
+        {
+            RunAStartWithBothChecks();
+
+            string[] checks = Logged(LogLevel.Info)
+                .Where(line => line.StartsWith(ChecksAtStart.Line, StringComparison.Ordinal) || line.Contains(" check: "))
+                .ToArray();
+            string[] expected =
+            {
+                "The checks of this start: Options begins, asked for by BANNERLORDACCESS_OPTIONS. The keyboard is with 'MainMenu'.",
+                "Options check: open; the keyboard is with 'BannerlordAccessModal'; the mod's screen has the keys; the engine is not paused.",
+                $"Options check: the Controls tab has {KeySlot.InRowOrder(KeyActions.All).Count} keys; the first reads \"Objectives and hints: Ctrl plus O\".",
+                "Options check: the Controls tab has 1 keys of the game's; the first reads \"Drop Weapon: G\" under \"Action, the game's keys\", "
+                    + "and Period on it \"Drops the weapon in your hands. The default is G.\"",
+                "Options check: closed; the keyboard is with 'MainMenu', as before; the engine is not paused.",
+                "The checks of this start: Console begins, asked for by BANNERLORDACCESS_CONSOLE. The keyboard is with 'MainMenu'.",
+                "Console check: open; the keyboard was with 'MainMenu' and is with 'MainMenu'; the engine is not paused.",
+                "Console check: completes ''.",
+                "Console check: Enter on the group.",
+                "Console check: completes 'config.cheat'.",
+                "Console check: the field with the keyboard holds 'config.cheat_mode', its cursor at 17 of 17.",
+                "Console check: Home put the cursor at 0 of 17.",
+                "Console check: closed; the keyboard is with 'MainMenu', as before; the engine is not paused.",
+                "The checks of this start are over: Options, Console.",
+            };
+            Assert.True(expected.SequenceEqual(checks), "The lines of the checks:\n" + string.Join("\n", checks));
+        }
+
+        /// <summary>
+        /// The checks of a start begin over the main menu alone (round 169). While a screen of the
+        /// mod's own is open, none begins: the options' check would shut that screen with its
+        /// own toggle, and the console would come up over it.
+        /// </summary>
+        [Fact]
+        public void While_a_screen_of_the_mods_own_is_open_no_check_of_the_start_begins()
+        {
+            _variables[ModRoot.OptionsAtStartVariable] = "1";
+            _variables[ModRoot.ConsoleAtStartVariable] = "1";
+            _screens.KeyboardOwner = "MainMenu";
+            BeforeTheConsolesKey();
+            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
+            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
+
+            PressTheOptionsKey();
+            for (int frame = 0; frame < 3; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.True(_modalHost.IsHeld, "The options screen that the key opened is no longer open.");
+            Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith(ChecksAtStart.Line, StringComparison.Ordinal) || line.Contains(" check: "));
+
+            // Escape closes the player's screen, and in that same frame the first check opens it for itself.
+            _input.ReleaseAll();
+            Tap(Key.Escape);
+
+            Assert.True(
+                Logged(LogLevel.Info).Contains(ChecksAtStart.Line + ": Options begins, asked for by BANNERLORDACCESS_OPTIONS. The keyboard is with 'MainMenu'."),
+                "With the screen closed again the first check did not begin. The log has:\n" + string.Join("\n", _sink.Entries.Select(entry => entry.Level + " " + entry.Message)));
+        }
+
         /// <summary>The quiz would come up over the console, and its answers would be typed into the field.</summary>
         [Fact]
         public void The_quizs_keys_rest_while_the_console_is_up()

@@ -16,8 +16,11 @@ namespace BannerlordAccess.Narration
     /// What the console says stands in the log with everything else that is spoken. No command
     /// of it changes anything.
     /// </summary>
-    internal sealed class ConsoleCheck
+    internal sealed class ConsoleCheck : ICheckAtStart
     {
+        /// <summary>Set to 1 by the script for the game it starts. The mod reads it once at load and never sets it.</summary>
+        internal const string StartVariable = "BANNERLORDACCESS_CONSOLE";
+
         /// <summary>Names the runtime the game runs on, and does nothing else. It is of the game's managed code.</summary>
         internal const string ManagedCommand = "dotnet.show_version";
 
@@ -41,6 +44,7 @@ namespace BannerlordAccess.Narration
         private readonly Queue<Action> _steps = new Queue<Action>();
         private DateTime _next;
         private string _keyboardBefore = string.Empty;
+        private bool _started;
 
         internal ConsoleCheck(ConsoleWindow console, NarrationCoordinator narration, IGameScreens screens, IClock clock, ITextCaret caret, LogService log)
         {
@@ -52,9 +56,17 @@ namespace BannerlordAccess.Narration
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
+        public string Name => "Console";
+
+        public string Variable => StartVariable;
+
+        /// <summary>It is over once its last step is taken, or once the console was found not to be up.</summary>
+        public bool IsOver => _started && _steps.Count == 0;
+
         /// <summary>Begins it. Its steps follow in <see cref="Tick"/>.</summary>
-        internal void Start()
+        public void Start()
         {
+            _started = true;
             _steps.Enqueue(Open);
             _steps.Enqueue(() => Complete(string.Empty));
             _steps.Enqueue(GoIntoTheGroup);
@@ -67,7 +79,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>One frame. Where the console is not up, the check ends: nothing is typed into another screen.</summary>
-        internal void Tick()
+        public void Tick()
         {
             if (_steps.Count == 0 || _clock.UtcNow < _next)
             {

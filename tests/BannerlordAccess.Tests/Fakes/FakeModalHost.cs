@@ -1,3 +1,4 @@
+using System;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -23,6 +24,14 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>When set, a dialog of the game is over the mod's screen and has the keys.</summary>
         public bool DialogOnTop;
 
+        /// <summary>
+        /// What a test does as the keyboard is taken, and as it is given back: in the game
+        /// another layer has it then, and the game says so when it is asked.
+        /// </summary>
+        public Action? OnTaken;
+
+        public Action? OnReleased;
+
         public bool IsHeld { get; private set; }
 
         public bool HasKeyboard => IsHeld && !DialogOnTop;
@@ -38,6 +47,7 @@ namespace BannerlordAccess.Tests.Fakes
 
             Taken++;
             IsHeld = true;
+            OnTaken?.Invoke();
             return true;
         }
 
@@ -46,9 +56,9 @@ namespace BannerlordAccess.Tests.Fakes
             if (IsHeld)
             {
                 Released++;
+                IsHeld = false;
+                OnReleased?.Invoke();
             }
-
-            IsHeld = false;
         }
 
         public bool Keep()

@@ -33,7 +33,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The strings that name a key by hand and may, each by a part of it, with the reason.</summary>
         private static readonly (string File, string Part, string Reason)[] Kept =
         {
-            ("ModRoot.cs", "and Period on it", Log),
+            ("Narration/OptionsCheck.cs", "and Period on it", Log),
             ("Abstractions/Adapters/MapTravelAdapter.cs", "a row of the map's brackets failed", Log),
             ("Abstractions/Adapters/OpenAlDevice.cs", "The C runtime refused", Log + ", and no key"),
             ("Hooks/SceneInteraction.cs", "F acts on the ", Log),

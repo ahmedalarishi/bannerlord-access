@@ -37,14 +37,14 @@ namespace BannerlordAccess
         /// keyboard before, while it is open and after it has closed two seconds later.
         /// No setting is changed. Read once at load.
         /// </summary>
-        internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
+        internal const string OptionsAtStartVariable = OptionsCheck.StartVariable;
 
         /// <summary>
         /// Set to 1 by <c>tools\smoke-start.ps1 -Console</c> for the game it starts: the mod's
         /// console then opens by itself at the main menu, completes and runs a few commands
         /// that change nothing, and closes (round 149). Read once at load.
         /// </summary>
-        internal const string ConsoleAtStartVariable = "BANNERLORDACCESS_CONSOLE";
+        internal const string ConsoleAtStartVariable = ConsoleCheck.StartVariable;
 
         /// <summary>The log's line of a start without the combat mode, where no filter comes by intent. The check start looks for it.</summary>
         internal const string CombatModeOffLine = "The combat mode is switched off (" + ModSettings.CombatModeKey + " in settings.txt).";
@@ -97,7 +97,7 @@ namespace BannerlordAccess
         private readonly EngineConsoleWatch _engineConsoleWatch;
         private readonly ConsoleWindow _console;
         private readonly ConsoleHotkeys _consoleHotkeys;
-        private readonly ConsoleCheck _consoleCheck;
+        private readonly ChecksAtStart _checksAtStart;
         private readonly bool _soundCheckAtStart;
 
         /// <summary>
@@ -106,13 +106,9 @@ namespace BannerlordAccess
         /// </summary>
         private readonly bool _soundOutputAtMainMenu;
         private bool _quizAtStart;
-        private bool _optionsAtStart;
 
         /// <summary>Whether the main menu was up in the frame before: its check runs as it comes up.</summary>
         private bool _atTheMainMenu;
-        private bool _consoleAtStart;
-        private DateTime _optionsCheckCloseAt;
-        private string? _optionsCheckKeyboardBefore;
 
         /// <summary>The unattended tour's course, while one runs; null in every other start.</summary>
         private TourCourse? _tour;
@@ -471,9 +467,13 @@ namespace BannerlordAccess
             };
             _console = new ConsoleWindow(consoleGame, coordinator, _screenReader, _log, InTheConsolesWay);
             _consoleHotkeys = new ConsoleHotkeys(Keys, _console, () => _engineConsoleWatch.IsAltHeld);
-            _consoleCheck = new ConsoleCheck(_console, coordinator, screens, clock, caret, _log);
-            _optionsAtStart = readVariable(OptionsAtStartVariable) == "1";
-            _consoleAtStart = readVariable(ConsoleAtStartVariable) == "1";
+            var checks = new ICheckAtStart[]
+            {
+                new OptionsCheck(_modOptions, _controls, screens, clock, _log),
+                new ConsoleCheck(_console, coordinator, screens, clock, caret, _log),
+            };
+            _checksAtStart = new ChecksAtStart(
+                checks.Where(check => readVariable(check.Variable) == "1").ToArray(), () => IsTheMainMenuReady, WhatHasTheKeyboard, screens, clock, _log);
             _soundCheckAtStart = readVariable(SoundCheckAtStartVariable) == "1";
             _quizAtStart = readVariable(QuizAtStartVariable) == "1";
         }
@@ -694,15 +694,8 @@ namespace BannerlordAccess
                 _atTheMainMenu = atTheMainMenu;
 
                 // The options screen: its own keys, and the keyboard kept while it is open.
-                if (_optionsAtStart && IsTheMainMenuReady)
-                {
-                    _optionsAtStart = false;
-                    RunOptionsCheck();
-                }
-
                 _modOptionsHotkeys.Tick();
                 _modOptions.Tick();
-                FinishOptionsCheck();
                 foreach ((OwnScreen screen, OwnScreenHotkeys keys) in _onTheMap)
                 {
                     keys.Tick();
@@ -716,14 +709,9 @@ namespace BannerlordAccess
                 }
 
                 _consoleHotkeys.Tick(dt);
-                if (_consoleAtStart && IsTheMainMenuReady)
-                {
-                    _consoleAtStart = false;
-                    _log.Info("The console asked for at start (" + ConsoleAtStartVariable + ").");
-                    _consoleCheck.Start();
-                }
 
-                _consoleCheck.Tick();
+                // What a check start asks for, one check after another. In a player's session: nothing.
+                _checksAtStart.Tick();
                 _keyPressTiming.Finish(keysStarted, "on " + _screens.TopScreenName);
                 TickTour();
             }
@@ -981,56 +969,6 @@ namespace BannerlordAccess
         {
             Sweep.UseSound(kind, cue);
             Pulses.UseSound(kind, cue);
-        }
-
-        /// <summary>
-        /// The unattended check of the options screen (tools\smoke-start.ps1 -Options): it
-        /// opens over the main menu, and the log gets who has the keyboard before, while
-        /// it is open, and after it has closed. No setting is touched.
-        /// </summary>
-        private void RunOptionsCheck()
-        {
-            _optionsCheckKeyboardBefore = _screens.KeyboardOwner;
-            _log.Info("Options screen asked for at start (" + OptionsAtStartVariable + "). The keyboard is with '"
-                + _optionsCheckKeyboardBefore + "'.");
-            _modOptions.Toggle();
-            bool open = _modOptions.IsOpen;
-            _log.Info("Options check: " + (open ? "open" : "NOT open") + "; the keyboard is with '"
-                + _screens.KeyboardOwner + "'; the mod's screen "
-                + (_modOptions.HasKeyboard ? "has the keys" : "does NOT have the keys") + "; the engine is "
-                + (_screens.IsPaused ? "paused" : "not paused") + ".");
-            _optionsCheckCloseAt = open ? _clock.UtcNow.AddSeconds(2) : DateTime.MinValue;
-
-            // Round 153: the Controls tab's keys, as its rows read them in the game.
-            PanelRow[] keys = _controls.Rows().Where(row => row.Item?.Invoke() is KeySlot).ToArray();
-            _log.Info($"Options check: the Controls tab has {keys.Length} keys; the first reads \"{(keys.Length == 0 ? string.Empty : keys[0].Text())}\".");
-
-            // Round 156: the game's own keys, as the tab reads them from the game's own list,
-            // with its four texts: a group's name, a key's, a key of the keyboard's, and an explanation.
-            List<PanelRow> rows = _controls.Rows().ToList();
-            int first = rows.FindIndex(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
-            int count = rows.Count(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
-            _log.Info(first < 1
-                ? "Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read."
-                : $"Options check: the Controls tab has {count} keys of the game's; the first reads \"{rows[first].Text()}\" under \"{rows[first - 1].Text()}\", "
-                    + $"and Period on it \"{((ControlsTab.TheGamesKey)rows[first].Item!()!).Explain()}\"");
-        }
-
-        private void FinishOptionsCheck()
-        {
-            if (_optionsCheckCloseAt == DateTime.MinValue || _clock.UtcNow < _optionsCheckCloseAt)
-            {
-                return;
-            }
-
-            _optionsCheckCloseAt = DateTime.MinValue;
-            bool stillOpen = _modOptions.IsOpen;
-            _modOptions.Close();
-            string after = _screens.KeyboardOwner;
-            _log.Info("Options check: " + (stillOpen ? "closed" : "it had closed by itself, NOT as expected")
-                + "; the keyboard is with '" + after + "'"
-                + (after == _optionsCheckKeyboardBefore ? ", as before" : ", and it was with '" + _optionsCheckKeyboardBefore + "' before: NOT the same")
-                + "; the engine is " + (_screens.IsPaused ? "paused" : "not paused") + ".");
         }
     }
 }
