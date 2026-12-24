@@ -147,7 +147,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
   - If it holds, the library's own log need not be written, and no file would name a sound device. The owner's word in round 128 was a sentence in the manual, so this stays here as what could be built before a release. [127, 128]
 
 
-The checklist is in `docs/BUILDING.md`, under "Before a first public release".
+The checklist is in `docs/BUILDING-RELEASE.md`, under "Before a first public release".
 
 ## Code, deferred from the review of round 112
 

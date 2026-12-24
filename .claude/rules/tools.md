@@ -5,7 +5,7 @@ paths:
 
 # Rules for the tool scripts
 
-`docs/BUILDING.md` says what each script does and how it is used. These are the rules for changing one, and for running them.
+`docs/BUILDING.md` and its parts say what each script does and how it is used. These are the rules for changing one, and for running them.
 
 ## Writing a script
 

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Nothing is published, made public or pushed by force without the owner's word, given for this release. A release cannot be taken back: what was downloaded stays downloaded.
 
-The steps are in `docs/BUILDING.md`, under "The setup program and a release". That is their one home.
+The steps are in `docs/BUILDING-RELEASE.md`. That is their one home.
 
 ## Before the first public release
 

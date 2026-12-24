@@ -1,0 +1,146 @@
+# Looking for private things before a push or a release
+
+A part of the build guide, `docs/BUILDING.md`: the scan for private things, the scan that git runs by itself before every push, and how something is taken out of the history.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
+```
+
+The scan reads and reports; it changes nothing. It builds a small program
+(`tools\PrivacyScan`) and runs it over the whole repository, in under a minute. A line too
+short to hold anything any rule looks for is passed over, so a program read as text, which
+falls apart into a million tiny pieces, costs seconds where it cost minutes. Round 115
+measured it, and the reports before and after were the same.
+
+The last line of a scan begins "Result:". Where the script stops with an error instead,
+nothing was examined: start it again. Two scans at the same time do no harm: the second one
+waits until the first has built the program.
+
+## The scan before every push, by itself
+
+Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
+a graphical program alike. The hook runs the scan with `-Unpushed`: it reads only what the push
+would send, the commits that no remote has yet, with their file versions, messages and
+signatures. That takes seconds. A finding refuses the push, and the scan says what it found
+and where. The hook is switched on once on each machine, in the repository's folder:
+
+```powershell
+git config core.hooksPath tools/hooks
+```
+
+The whole scan above stays the check before a push that a person runs: it also reads the
+working folder, and the whole history again whenever the rules or the private terms change.
+After the scanner is built anew, an antivirus may hold its program for a few seconds the
+first time it runs.
+
+What it looks for:
+
+- **Credentials**, by the shapes their issuers publish: GitHub, Anthropic, OpenAI, AWS,
+  Google, Slack, Stripe and NuGet keys, private key blocks, signed web tokens, a password
+  inside a web address, a value assigned to a name that says password, secret, token or
+  key, and files that normally hold keys.
+- **This machine's own names**: the Windows account name, its folder in every spelling
+  (doubled backslashes, forward slashes, the shell's form), and the computer's name. They
+  are read when the scan runs and are written nowhere, so the scanner gives nothing away.
+  More names go, one per line, into `.git\info\privacy-terms.txt`: a full name, an e-mail
+  address, a Steam name. That file sits inside `.git`, where git cannot commit it.
+- **Personal data of anyone**: account names in folder paths, e-mail addresses, Steam
+  account ids, Windows account identifiers, files of local settings.
+- **One machine's layout**: folders on its drives, cloud-synced folders, network shares
+  and addresses.
+
+Where it looks:
+
+- every file in the working folder that git tracks or would add;
+- every version of every file that any branch, tag or remote branch can reach, so a line
+  that was removed later, or a file that was deleted, is still found;
+- every commit and tag message, and the names and addresses commits are signed with;
+- the repository's local git settings;
+- built files, when asked: `-Built` with a file or a folder reads a program, the mod's
+  libraries and debug files, and a zip package from the inside. A build writes
+  the folder it ran in into what it produces, as single bytes and as the two-byte
+  characters of .NET strings; the scan reads both.
+
+The report groups what it finds, one entry per private thing, and says where each one
+stands: in a file now, only in the history, in a commit message, in a built file. A secret
+is never printed in full, and this machine's names are masked unless `-ShowValues` is
+given. `-Details` adds line numbers; `-Report <file>` writes the full list to a file, which
+belongs outside the repository.
+
+Exit code 0 means nothing is open, 1 that there are findings to decide on, and 2 that
+something could not be examined, which is never to be read as clean.
+
+**Accepting a finding.** A finding that was looked at and is fine goes into
+`tools\privacy-allow.txt` with its reason: the rule and the short id the report prints in
+square brackets (`value:ID`, which covers that value wherever it stands), or the rule and a
+file pattern (`path:GLOB`). Without a reason an entry is refused. Two kinds of entry belong
+there without the owner's word: a false alarm, and other people's published files (the
+speech libraries carry their makers' build folders). Whether one of the owner's own names
+or folders may stay is the owner's decision.
+
+**The standing guard.** `dotnet test` runs the credential rules over the working folder's
+files on every run (`RepositoryPrivacyTests`), so a pasted token fails a test before it can
+be committed. The history, this machine's names and built files are the full scan's job.
+
+**When something is found.** A line in a current file is edited away. A line that is only
+in the history stays there until the history is rewritten, which changes every commit's
+id and needs a forced push: that is the owner's call, never a routine step. A credential
+that was ever pushed is treated as known to others: it is revoked at its issuer first, and
+cleaned up second.
+
+## Taking something out of the history: a scrubbed copy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scrub.ps1 -Into ..\bannerlord-access-scrubbed
+```
+
+The scrub never touches this repository. It makes a copy in a new folder, rewrites the
+copy's history, and then proves the copy against the original.
+
+What goes is named in a plan: `.git\info\privacy-scrub.txt`, inside `.git` like the
+private terms, because it names the private things. It holds `find:` and `with:` line
+pairs (plain text, applied in order to every version of every file and to every commit
+message) and `remove:` lines (files that leave every commit).
+
+The proof is the point. After the rewrite the tool reads the original and the copy side by
+side and requires, of every commit: the same author, dates and other header lines to the
+byte; a message that is exactly the original message through the plan; the same files at
+the same places, less the removed ones; and every file version either the identical
+object or exactly the original content through the plan. Then it searches the whole copy
+for each text the plan looks for, and runs the privacy scan over it. "Proven" means the
+copy is the original with the plan applied, and nothing else was lost or changed.
+
+The copy has one branch, `main`, no remote, and new ids for every commit. Making it the
+real history (a forced push here, or a push to a fresh repository, which leaves no old
+commits behind on the server) is the owner's decision and no step of the tool.
+
+## Putting a scrubbed copy in place
+
+Only on the owner's word. The order matters:
+
+1. **A second check that shares no code with the tool.**
+   `python -I tools\privacy-scrub-check.py <original> <copy>` reads the plan itself and
+   compares the two histories commit by commit in its own way. It must report 0 problems.
+2. **Read every line the scrub changes at the head, as it stands afterwards.** A
+   replacement can be correct and still leave a false sentence: an invented folder in
+   place of a real one reads as a fact in a document. Where that happens, add a more
+   specific line to the plan above the general one, and make the copy again.
+3. **Two backups of the unchanged repository**, beside it: the whole folder copied, and
+   `git bundle create <file> --all` with `git bundle verify`.
+4. **In the repository**: `git fetch <copy> main`, check that `git diff --stat HEAD
+   FETCH_HEAD` names only what the plan should touch, `git reset --hard FETCH_HEAD`, run
+   the tests, then `git push --force-with-lease=main:<old head id> origin main`.
+5. **Remove the old objects here**: delete `.git\ORIG_HEAD` and `.git\FETCH_HEAD`,
+   `git reflog expire --expire=now --expire-unreachable=now --all`, `git gc --prune=now`.
+   `git fsck --unreachable --no-reflogs` must list nothing.
+6. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
+7. **The privacy scan**, which now must find nothing at all.
+
+What the server keeps, and for how long: GitHub's documentation says that after a forced
+push the old commits can still be reached by their ids in its cached views until it
+collects them, and it names no time. Weeks can pass, and the first four characters of an id
+are enough to ask for a commit, which brings all the commits behind it.
+GitHub's list of a repository's pushes names the head that a forced push removed, and a switch to public
+opens the list to anyone, back to the first day. So commits that were only ever private are
+not safe from a switch. On the day the project goes public, push the history to a new
+repository instead, where the old commits never existed. Round 123's record has the sources.

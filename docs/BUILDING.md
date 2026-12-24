@@ -3,6 +3,11 @@
 For developers and contributors. Players install with the setup program instead: see
 "Starting up" in the [README](../README.md).
 
+Two parts of this guide have a page of their own:
+
+- `docs/BUILDING-PRIVACY.md`: looking for private things before a push or a release.
+- `docs/BUILDING-RELEASE.md`: the setup program and a release.
+
 ## What you need
 
 - .NET SDK 8 or newer. The mod itself targets `net472` (the game runs it on the .NET
@@ -80,7 +85,7 @@ by their id, because an id changes if the history is ever rewritten and a subjec
   under `docs/history`.
 
 What was added to the routine afterwards: comparing a round's commits before the push
-(round 96), and the privacy scan before the push (round 97, the next section).
+(round 96), and the privacy scan before the push (round 97, `docs/BUILDING-PRIVACY.md`).
 
 Two more things explain what the history shows:
 
@@ -143,151 +148,6 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   `analyze.py` compares two such dumps and looks every removed or changed name up among the
   text literals of the mod's source. `resolve.py` checks dotted member paths against a dump.
   Round 88 used them for the update to v1.5.7.
-
-## Looking for private things before a push or a release
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
-```
-
-The scan reads and reports; it changes nothing. It builds a small program
-(`tools\PrivacyScan`) and runs it over the whole repository, in under a minute. A line too
-short to hold anything any rule looks for is passed over, so a program read as text, which
-falls apart into a million tiny pieces, costs seconds where it cost minutes. Round 115
-measured it, and the reports before and after were the same.
-
-The last line of a scan begins "Result:". Where the script stops with an error instead,
-nothing was examined: start it again. Two scans at the same time do no harm: the second one
-waits until the first has built the program.
-
-### The scan before every push, by itself
-
-Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
-a graphical program alike. The hook runs the scan with `-Unpushed`: it reads only what the push
-would send, the commits that no remote has yet, with their file versions, messages and
-signatures. That takes seconds. A finding refuses the push, and the scan says what it found
-and where. The hook is switched on once on each machine, in the repository's folder:
-
-```powershell
-git config core.hooksPath tools/hooks
-```
-
-The whole scan above stays the check before a push that a person runs: it also reads the
-working folder, and the whole history again whenever the rules or the private terms change.
-After the scanner is built anew, an antivirus may hold its program for a few seconds the
-first time it runs.
-
-What it looks for:
-
-- **Credentials**, by the shapes their issuers publish: GitHub, Anthropic, OpenAI, AWS,
-  Google, Slack, Stripe and NuGet keys, private key blocks, signed web tokens, a password
-  inside a web address, a value assigned to a name that says password, secret, token or
-  key, and files that normally hold keys.
-- **This machine's own names**: the Windows account name, its folder in every spelling
-  (doubled backslashes, forward slashes, the shell's form), and the computer's name. They
-  are read when the scan runs and are written nowhere, so the scanner gives nothing away.
-  More names go, one per line, into `.git\info\privacy-terms.txt`: a full name, an e-mail
-  address, a Steam name. That file sits inside `.git`, where git cannot commit it.
-- **Personal data of anyone**: account names in folder paths, e-mail addresses, Steam
-  account ids, Windows account identifiers, files of local settings.
-- **One machine's layout**: folders on its drives, cloud-synced folders, network shares
-  and addresses.
-
-Where it looks:
-
-- every file in the working folder that git tracks or would add;
-- every version of every file that any branch, tag or remote branch can reach, so a line
-  that was removed later, or a file that was deleted, is still found;
-- every commit and tag message, and the names and addresses commits are signed with;
-- the repository's local git settings;
-- built files, when asked: `-Built` with a file or a folder reads a program, the mod's
-  libraries and debug files, and a zip package from the inside. A build writes
-  the folder it ran in into what it produces, as single bytes and as the two-byte
-  characters of .NET strings; the scan reads both.
-
-The report groups what it finds, one entry per private thing, and says where each one
-stands: in a file now, only in the history, in a commit message, in a built file. A secret
-is never printed in full, and this machine's names are masked unless `-ShowValues` is
-given. `-Details` adds line numbers; `-Report <file>` writes the full list to a file, which
-belongs outside the repository.
-
-Exit code 0 means nothing is open, 1 that there are findings to decide on, and 2 that
-something could not be examined, which is never to be read as clean.
-
-**Accepting a finding.** A finding that was looked at and is fine goes into
-`tools\privacy-allow.txt` with its reason: the rule and the short id the report prints in
-square brackets (`value:ID`, which covers that value wherever it stands), or the rule and a
-file pattern (`path:GLOB`). Without a reason an entry is refused. Two kinds of entry belong
-there without the owner's word: a false alarm, and other people's published files (the
-speech libraries carry their makers' build folders). Whether one of the owner's own names
-or folders may stay is the owner's decision.
-
-**The standing guard.** `dotnet test` runs the credential rules over the working folder's
-files on every run (`RepositoryPrivacyTests`), so a pasted token fails a test before it can
-be committed. The history, this machine's names and built files are the full scan's job.
-
-**When something is found.** A line in a current file is edited away. A line that is only
-in the history stays there until the history is rewritten, which changes every commit's
-id and needs a forced push: that is the owner's call, never a routine step. A credential
-that was ever pushed is treated as known to others: it is revoked at its issuer first, and
-cleaned up second.
-
-### Taking something out of the history: a scrubbed copy
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\privacy-scrub.ps1 -Into ..\bannerlord-access-scrubbed
-```
-
-The scrub never touches this repository. It makes a copy in a new folder, rewrites the
-copy's history, and then proves the copy against the original.
-
-What goes is named in a plan: `.git\info\privacy-scrub.txt`, inside `.git` like the
-private terms, because it names the private things. It holds `find:` and `with:` line
-pairs (plain text, applied in order to every version of every file and to every commit
-message) and `remove:` lines (files that leave every commit).
-
-The proof is the point. After the rewrite the tool reads the original and the copy side by
-side and requires, of every commit: the same author, dates and other header lines to the
-byte; a message that is exactly the original message through the plan; the same files at
-the same places, less the removed ones; and every file version either the identical
-object or exactly the original content through the plan. Then it searches the whole copy
-for each text the plan looks for, and runs the privacy scan over it. "Proven" means the
-copy is the original with the plan applied, and nothing else was lost or changed.
-
-The copy has one branch, `main`, no remote, and new ids for every commit. Making it the
-real history (a forced push here, or a push to a fresh repository, which leaves no old
-commits behind on the server) is the owner's decision and no step of the tool.
-
-### Putting a scrubbed copy in place
-
-Only on the owner's word. The order matters:
-
-1. **A second check that shares no code with the tool.**
-   `python -I tools\privacy-scrub-check.py <original> <copy>` reads the plan itself and
-   compares the two histories commit by commit in its own way. It must report 0 problems.
-2. **Read every line the scrub changes at the head, as it stands afterwards.** A
-   replacement can be correct and still leave a false sentence: an invented folder in
-   place of a real one reads as a fact in a document. Where that happens, add a more
-   specific line to the plan above the general one, and make the copy again.
-3. **Two backups of the unchanged repository**, beside it: the whole folder copied, and
-   `git bundle create <file> --all` with `git bundle verify`.
-4. **In the repository**: `git fetch <copy> main`, check that `git diff --stat HEAD
-   FETCH_HEAD` names only what the plan should touch, `git reset --hard FETCH_HEAD`, run
-   the tests, then `git push --force-with-lease=main:<old head id> origin main`.
-5. **Remove the old objects here**: delete `.git\ORIG_HEAD` and `.git\FETCH_HEAD`,
-   `git reflog expire --expire=now --expire-unreachable=now --all`, `git gc --prune=now`.
-   `git fsck --unreachable --no-reflogs` must list nothing.
-6. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
-7. **The privacy scan**, which now must find nothing at all.
-
-What the server keeps, and for how long: GitHub's documentation says that after a forced
-push the old commits can still be reached by their ids in its cached views until it
-collects them, and it names no time. Weeks can pass, and the first four characters of an id
-are enough to ask for a commit, which brings all the commits behind it.
-GitHub's list of a repository's pushes names the head that a forced push removed, and a switch to public
-opens the list to anyone, back to the first day. So commits that were only ever private are
-not safe from a switch. On the day the project goes public, push the history to a new
-repository instead, where the old commits never existed. Round 123's record has the sources.
 
 ## Put a build into the game
 
@@ -540,109 +400,6 @@ The game updates itself through Steam. What to do then, in this order:
 5. Deploy, run the smoke start, and read the first session's log: the line "Runtime:"
    names the runtime the game runs the mod on, and a line with "has no property or
    field" names a member the checks missed.
-
-## The setup program and a release
-
-`src\BannerlordAccess.Setup` builds `BannerlordAccess.Setup.exe`, the player's installer: one
-file with the speech libraries inside it. Opened by hand it is a window of buttons. Steam's
-Play button runs it with the `play` verb, which shows nothing and starts the game with the
-mod. For scripts it has quiet verbs:
-
-```powershell
-BannerlordAccess.Setup.exe status
-BannerlordAccess.Setup.exe install
-BannerlordAccess.Setup.exe check
-BannerlordAccess.Setup.exe update
-BannerlordAccess.Setup.exe achievements on
-```
-
-`install` uses an unpacked mod package beside the program when there is one; otherwise it
-downloads the latest release, which is also what a repair is. With no release to fetch, a
-mod that is already installed is checked in place. `--feed <address>` after a verb points the release lookup
-somewhere else: another web address, or a release description file in a folder on this
-computer, whose downloads may be files there too. That is how a release is checked before
-it is published.
-
-A release has two files, built into `dist\` by:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\package.ps1
-```
-
-- `BannerlordAccess.Setup.exe`, under the same name in every release, so the address
-  `https://github.com/ahmedalarishi/bannerlord-access/releases/latest/download/BannerlordAccess.Setup.exe`
-  always fetches the newest. The README's download link is that address.
-- `BannerlordAccess-v<version>.zip`, the mod's package: `Modules\BannerlordAccess`, and
-  `Modules\Bannerlord.Harmony` when the script could fetch BUTR's Harmony release (it needs
-  7-Zip to unpack it; `-SkipHarmony` leaves it out). The setup program uses a bundled
-  Harmony only when none is installed.
-
-Before publishing, read the two files for anything private, one run for each:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess.Setup.exe
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess-v0.1.0.zip
-```
-
-Never both files in one command with a comma between them. Started this way, the shell does
-not read that as a list. Until round 113 the second file's name then became the file the
-report is written to, and the report would have been written over the package. The script
-now stops at a word that belongs to no parameter, and a test holds that.
-
-Under "built file" the report may name the repository's public name and nothing else. A
-build maps every folder path it writes into a program or a debug file to `/_/`
-(`ContinuousIntegrationBuild` in `Directory.Build.props`), so a release carries nobody's
-account folder; this scan is the proof for the files about to be uploaded.
-
-Publishing is then one command, with the version from `_Module\SubModule.xml` as the tag:
-
-```powershell
-gh release create v0.1.0 dist\BannerlordAccess.Setup.exe dist\BannerlordAccess-v0.1.0.zip --title "Bannerlord Access 0.1.0"
-```
-
-The setup program's update check and its install-by-download read the latest release of this
-repository, which works once the repository is public.
-
-### Before a first public release
-
-Nothing is published yet, and nothing is without the owner's word. This is the list of
-what has to be settled first. The number in brackets is the round whose record has the
-reasons.
-
-1. One check start with the bundled Harmony in place of the Workshop copy. The bundled
-   copy has never run on game version 1.5.7 here. [103]
-2. The setup program is one file. It has to carry the project's license text and the
-   libraries' notices inside itself, and say where it unpacks them. [101]
-3. A release offers the source of the LGPL libraries (Tolk, the NVDA client, OpenAL Soft)
-   beside their built files, or at least the links the notices give. [101]
-4. The privacy scan with `-Built` over each of the release's two files. The release's
-   `Licenses\LICENSE.txt` carries the owner's name, as `LICENSE` does by their word:
-   accept it for that built file in `tools\privacy-allow.txt`. [105]
-5. The history is published by pushing it, whole, into a newly created repository, never
-   by switching the present one to public: GitHub can still hand out the commits that a
-   forced push removed, and its list of pushes names where they end. The new repository is
-   made empty, never as a fork of the present one: forks share their commits. The present
-   one stays private. Every commit keeps its own dates, so the timeline since
-   July 2026 shows in the new repository. Then switch on GitHub's secret scanning with push
-   protection. [106, 123]
-6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
-   reading with a bot check. [101]
-7. The owner's judgement on the wording of the old record: questions Q1 to Q3
-   in `docs/OPEN-QUESTIONS.md`. [99]
-8. Screen readers that Tolk does not know: decide whether the first release speaks to
-   them directly. The facts are in `docs/BACKLOG.md`. [105]
-9. A version number that moves. The update check compares version numbers, and the
-   module's has been `v0.1.0` since the first day. Each release raises it in
-   `_Module\SubModule.xml` and is tagged with it. [112]
-10. A changelog for players. [113]
-11. Continuous integration, under these conditions: the test suite is fast first; three
-    green runs in a row before it is trusted; no secrets in it; read-only permissions;
-    the .NET version pinned. [113]
-12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
-    timing work is done. This is tidying, not a condition. [103]
 
 ## Layout
 

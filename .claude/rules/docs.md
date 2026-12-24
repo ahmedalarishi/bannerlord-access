@@ -32,7 +32,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/SOUND-ENGINE.md`: the sound plan as it stands.
 - `docs/INPUT-SYSTEM.md`: the input plan as it stands.
 - `docs/CODE-MAP.md`: where to look in the code. `docs/CODE-MAP-KEYS.md`: its part for keys. `docs/CODE-MAP-SCENES.md`: for scenes and sounds.
-- `docs/BUILDING.md`: building, testing, deploying, releasing, for a person.
+- `docs/BUILDING.md`: building, testing, deploying, for a person. Its parts: `docs/BUILDING-PRIVACY.md`, `docs/BUILDING-RELEASE.md`.
 - `PLAYING.md`: the player's manual. `README.md`: the front page.
 
 A fact stands in one of them, and the others point to it. A procedure that a person also performs stands in the build guide, and its skill points there.
