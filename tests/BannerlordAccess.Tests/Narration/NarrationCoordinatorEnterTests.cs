@@ -187,6 +187,8 @@ namespace BannerlordAccess.Tests.Narration
             {
                 descriptor.CustomListSource = null;
                 descriptor.CustomGridSource = (_, __) => new GridSource(
+                    name: "Board.",
+                    listName: "Controls. Down browses them.",
                     width: () => 3,
                     height: () => 1,
                     cellText: (x, y) => $"{(char)('A' + x)}{y + 1}",
@@ -211,6 +213,8 @@ namespace BannerlordAccess.Tests.Narration
         public void FromABoardToItsControls_ItDoesNothing()
         {
             NarrationCoordinator coordinator = Open(descriptor => descriptor.CustomGridSource = (_, __) => new GridSource(
+                name: "Board.",
+                listName: "Controls. Down browses them.",
                 width: () => 1,
                 height: () => 1,
                 cellText: (_, __) => "A1",

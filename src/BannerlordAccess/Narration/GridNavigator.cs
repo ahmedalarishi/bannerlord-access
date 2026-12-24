@@ -28,6 +28,12 @@ namespace BannerlordAccess.Narration
 
         public int Y { get; private set; }
 
+        /// <summary>What the panel key says on coming to the grid: the declaration's own word.</summary>
+        public string Name => _source.Name;
+
+        /// <summary>What the panel key says on going from the grid to the screen's list: the declaration's own words.</summary>
+        public string ListName => _source.ListName;
+
         public string MoveLeft() => Move(-1, 0);
 
         public string MoveRight() => Move(1, 0);

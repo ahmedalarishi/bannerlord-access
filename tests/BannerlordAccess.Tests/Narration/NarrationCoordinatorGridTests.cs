@@ -27,19 +27,22 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<(int X, int Y)> _activated = new List<(int X, int Y)>();
         private int _enters;
         private Action _theGame = () => { };
+        private bool _boardBreaks;
 
         private string Last => _screenReader.Announced.Last().Text;
 
-        private NarrationCoordinator OpenBoard()
+        private NarrationCoordinator OpenBoard(string name = "Board.", string listName = "Controls. Down browses them.")
         {
             _registry.Register(typeof(FakeBoardScreen).FullName!, new ScreenDescriptor("Board game")
             {
                 AnnounceProperties = new[] { "TurnOwnerText" },
                 AttachHint = "Arrows move over the board.",
                 CustomGridSource = (vm, log) => new GridSource(
+                    name: name,
+                    listName: listName,
                     width: () => 2,
                     height: () => 2,
-                    cellText: (x, y) => $"{(char)('A' + x)}{y + 1}, empty",
+                    cellText: (x, y) => _boardBreaks ? throw new InvalidOperationException("The board is gone.") : $"{(char)('A' + x)}{y + 1}, empty",
                     activateCell: (x, y) =>
                     {
                         _activated.Add((x, y));
@@ -136,14 +139,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.StartsWith("Board game. Your turn", Last);
 
             coordinator.CyclePanelFocus(+1);
-            Assert.StartsWith("Controls", Last);
+            Assert.Equal("Controls. Down browses them.", Last);
             coordinator.MoveNext();
             Assert.EndsWith("Control 1, 1 of 2", Last);
 
             coordinator.CyclePanelFocus(+1);
-            Assert.StartsWith("Board", Last);
+            Assert.Equal("Board.", Last);
             coordinator.AdjustCurrent(+1);
             Assert.Equal("B1, empty", Last);
+        }
+
+        /// <summary>
+        /// What the panel key says on either side is the declaration's own (round 169): the
+        /// engine has no word for a surface. The names here are not the board game's, on purpose.
+        /// </summary>
+        [Fact]
+        public void SlashSaysTheNamesThatTheGridsDeclarationGives()
+        {
+            NarrationCoordinator coordinator = OpenBoard(name: "Field.", listName: "Orders. Down browses them.");
+
+            coordinator.CyclePanelFocus(+1);
+            Assert.Equal("Orders. Down browses them.", Last);
+
+            coordinator.CyclePanelFocus(+1);
+            Assert.Equal("Field.", Last);
+        }
+
+        /// <summary>A board that cannot be read says so: the key gets an answer, and the log gets the reason.</summary>
+        [Fact]
+        public void ABoardThatCannotBeRead_SaysSo()
+        {
+            NarrationCoordinator coordinator = OpenBoard();
+            _boardBreaks = true;
+
+            coordinator.AdjustCurrent(+1);
+
+            Assert.Equal("The board could not be read.", Last);
         }
     }
 }

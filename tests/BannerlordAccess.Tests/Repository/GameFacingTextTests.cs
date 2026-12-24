@@ -31,10 +31,12 @@ namespace BannerlordAccess.Tests.Repository
         /// in the scene's code and not spoken: a comment after a line of code, and the label
         /// of a summary for the log. 15 since round 149; 14 since round 154, when that
         /// comment went with its line; 12 since round 158, when the modal host was told the
-        /// screen it refuses instead of naming the options in both of its refusals. When a
-        /// sentence moves out, lower it here.
+        /// screen it refuses instead of naming the options in both of its refusals; 10 since
+        /// round 169, when the game's actions took "No encyclopedia entry here." from the home
+        /// of the engine's sentences in both of their refusals. When a sentence moves out,
+        /// lower it here.
         /// </summary>
-        private const int SentencesLeft = 12;
+        private const int SentencesLeft = 10;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
@@ -94,6 +96,29 @@ namespace BannerlordAccess.Tests.Repository
         public void A_log_line_a_comment_a_word_or_a_name_is_not(string line)
         {
             Assert.Empty(GameFacingText.SentencesIn(line));
+        }
+
+        [Theory]
+        [InlineData("            _screenReader.Announce(\"Board.\", AnnouncementPriority.Interrupt);")]
+        [InlineData("            _screenReader.Announce(text.Length > 0 ? text : \"closed\", AnnouncementPriority.Interrupt);")]
+        [InlineData("                Say($\"{name} closed\");")]
+        [InlineData("            AnnounceResult(context, \"nothing here\");")]
+        public void A_text_on_a_line_with_a_call_that_speaks_is_handed_to_speech_a_single_word_too(string line)
+        {
+            Assert.Single(GameFacingText.HandedToSpeech(line));
+        }
+
+        [Theory]
+        [InlineData("            _screenReader.Announce($\"{name}. {text}\", AnnouncementPriority.Normal);")]
+        [InlineData("            _screenReader.Announce(string.Join(\", \", parts), AnnouncementPriority.Normal);")]
+        [InlineData("            _screenReader.Announce(EngineWords.NothingToGoBackTo, AnnouncementPriority.Interrupt);")]
+        [InlineData("            _screenReader.Announce(ReflectionAccess.Guard<string?>(_log, \"what happened\", null, whatHappened) ?? text, priority);")]
+        [InlineData("            // _screenReader.Announce(\"Board.\", AnnouncementPriority.Interrupt);")]
+        [InlineData("            _log.Warn(\"Say failed\");")]
+        [InlineData("            string label = \"Board.\";")]
+        public void A_text_with_no_letter_of_its_own_a_label_for_the_log_or_a_line_that_does_not_speak_is_not(string line)
+        {
+            Assert.Empty(GameFacingText.HandedToSpeech(line));
         }
 
         [Fact]

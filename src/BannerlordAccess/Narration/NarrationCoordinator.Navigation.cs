@@ -32,7 +32,7 @@ namespace BannerlordAccess.Narration
             object? item = ItemInFocus(context);
             if (item == null || !OpensItsPage(context, item))
             {
-                _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(EngineWords.NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
             }
         }
 
@@ -88,8 +88,6 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        private const string NoEncyclopediaEntry = "No encyclopedia entry here.";
-
         /// <summary>
         /// Ctrl+Period on the campaign map (round 158): the page of what the player chose there, by
         /// the game's link to it, as no row of a screen is behind it. No link is no entry.
@@ -98,7 +96,7 @@ namespace BannerlordAccess.Narration
         {
             if (string.IsNullOrEmpty(link) || _openEncyclopediaLink == null)
             {
-                _screenReader.Announce(NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(EngineWords.NoEncyclopediaEntry, AnnouncementPriority.Interrupt);
                 return;
             }
 
@@ -129,7 +127,7 @@ namespace BannerlordAccess.Narration
             if (ReferenceEquals(topBefore, topAfter))
             {
                 _log.Warn($"Encyclopedia link taken by the game but no page attached: {link}.");
-                _screenReader.Announce("The encyclopedia did not open.", AnnouncementPriority.Interrupt);
+                _screenReader.Announce(EngineWords.TheEncyclopediaDidNotOpen, AnnouncementPriority.Interrupt);
                 return;
             }
 
@@ -227,9 +225,6 @@ namespace BannerlordAccess.Narration
             AnnounceMoveResult(context, navigator => navigator.MoveToLast());
         }
 
-        /// <summary>The line at the first and the last heading, when the heading key has nowhere further to go.</summary>
-        public const string NoMoreHeadings = "No more headings.";
-
         /// <summary>
         /// The heading key (round 95, the user's design): the next heading of a screen
         /// that has headings — the clan screen's Finances, Parties, Fiefs — read as the
@@ -257,7 +252,7 @@ namespace BannerlordAccess.Narration
                 _log, "heading move", null, () => context.Navigator!.MoveToHeading(direction));
             if (line == null)
             {
-                _screenReader.Announce(NoMoreHeadings, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(EngineWords.NoMoreHeadings, AnnouncementPriority.Interrupt);
                 return;
             }
 
@@ -346,7 +341,7 @@ namespace BannerlordAccess.Narration
 
             TheGameActsNow();
             string result = ReflectionAccess.Guard(
-                _log, "grid gesture", "The board could not be read.", () => gesture(context.Grid!));
+                _log, "grid gesture", EngineWords.TheBoardCouldNotBeRead, () => gesture(context.Grid!));
             _screenReader.Announce(result, BehindTheGame);
             return true;
         }
@@ -503,7 +498,7 @@ namespace BannerlordAccess.Narration
                     && !ReflectionAccess.ReadProperty<bool>(
                         companion.ViewModel, descriptor.BackEnabledProperty, _log))
                 {
-                    _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(EngineWords.NothingToGoBackTo, AnnouncementPriority.Interrupt);
                     return true;
                 }
 
@@ -521,7 +516,7 @@ namespace BannerlordAccess.Narration
                 _log.Warn($"Back requested but companion '{descriptor.BackCompanionName}' is not available.");
             }
 
-            _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+            _screenReader.Announce(EngineWords.NothingToGoBackTo, AnnouncementPriority.Interrupt);
             return true;
         }
 
@@ -746,15 +741,16 @@ namespace BannerlordAccess.Narration
             {
                 // A board with a control list (round 78): Slash toggles between the two
                 // surfaces of the same screen before it cycles across stacked contexts.
+                // What it says on either side is the grid's own.
                 context.GridActive = !context.GridActive;
                 if (context.GridActive)
                 {
-                    _screenReader.Announce("Board.", AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(context.Grid.Name, AnnouncementPriority.Interrupt);
                 }
                 else
                 {
                     context.Navigator!.MoveToHeader();
-                    _screenReader.Announce("Controls. Down browses them.", AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(context.Grid.ListName, AnnouncementPriority.Interrupt);
                 }
 
                 return;

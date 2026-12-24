@@ -235,6 +235,8 @@ namespace BannerlordAccess.Tests.Narration
         public void OnABoard_EnterStaysTheGames()
         {
             NarrationCoordinator coordinator = OpenAt("Gold", board: new GridSource(
+                name: "Board.",
+                listName: "Controls. Down browses them.",
                 width: () => 1, height: () => 1, cellText: (_, __) => "A1", activateCell: (_, __) => "Moved."));
             Assert.True(coordinator.TakesEnterFrom(_table));
 

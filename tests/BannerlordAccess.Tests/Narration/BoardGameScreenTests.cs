@@ -308,6 +308,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("You moved from A1 to A2.", screen.AnnounceLead!(_viewModel, Log));
         }
 
+        /// <summary>
+        /// What the panel key says on the board and on its controls is the board's own, handed in
+        /// with its grid (round 169).
+        /// </summary>
+        [Fact]
+        public void TheBoardsGrid_HandsInWhatThePanelKeySaysOnEitherSide()
+        {
+            GridSource grid = ScreenWith(ModSettings.Parse(string.Empty), Adapter()).CustomGridSource!(_viewModel, Log)!;
+
+            Assert.Equal("Board.", grid.Name);
+            Assert.Equal("Controls. Down browses them.", grid.ListName);
+        }
+
         /// <summary>Where no game stands behind the screens, the screen finds no board and asks the game nothing.</summary>
         [Fact]
         public void WithNoGameBehindIt_TheScreenFindsNoBoard()

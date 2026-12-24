@@ -693,7 +693,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.H);
             Assert.Equal("Output, heading, 20 of 22", LastSpoken);
             Press(Key.H);
-            Assert.Equal(NarrationCoordinator.NoMoreHeadings, LastSpoken);
+            Assert.Equal(EngineWords.NoMoreHeadings, LastSpoken);
 
             Press(Key.H, Key.LeftShift);
             Assert.Equal("Pulses, heading, 13 of 22", LastSpoken);

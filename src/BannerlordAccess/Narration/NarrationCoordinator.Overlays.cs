@@ -368,7 +368,7 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             string text = InOneLine(_overlays.OrderByDescending(overlay => overlay.SpokeAs).Select(WholeOf));
-            _screenReader.Announce(text.Length > 0 ? text : "No objectives.", AnnouncementPriority.Interrupt);
+            _screenReader.Announce(text.Length > 0 ? text : EngineWords.NoObjectives, AnnouncementPriority.Interrupt);
         }
 
         /// <summary>

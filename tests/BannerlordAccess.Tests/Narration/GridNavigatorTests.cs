@@ -15,6 +15,8 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<(int X, int Y)> _activated = new List<(int X, int Y)>();
 
         private GridSource ThreeByTwo(string? enterOutcome = null) => new GridSource(
+            name: "Board.",
+            listName: "Controls. Down browses them.",
             width: () => 3,
             height: () => 2,
             cellText: (x, y) => $"{(char)('A' + x)}{y + 1}",
@@ -84,6 +86,8 @@ namespace BannerlordAccess.Tests.Narration
         public void ASingleRowTrackTreatsUpAndDownAsEdges()
         {
             var navigator = new GridNavigator(new GridSource(
+                name: "Board.",
+                listName: "Controls. Down browses them.",
                 width: () => 4, height: () => 1,
                 cellText: (x, y) => $"space {x + 1}",
                 activateCell: (x, y) => null));

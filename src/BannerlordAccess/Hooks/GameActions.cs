@@ -73,7 +73,7 @@ namespace BannerlordAccess.Hooks
             if (dash <= 0 || dash == link.Length - 1)
             {
                 _log.Warn($"Encyclopedia link without a page part: '{link}'.");
-                return "No encyclopedia entry here.";
+                return EngineWords.NoEncyclopediaEntry;
             }
 
             string pageType = link.Substring(0, dash);
@@ -91,7 +91,7 @@ namespace BannerlordAccess.Hooks
             if (page == null)
             {
                 _log.Warn($"Encyclopedia link names an unknown page: '{link}'.");
-                return "No encyclopedia entry here.";
+                return EngineWords.NoEncyclopediaEntry;
             }
 
             TaleWorlds.ObjectSystem.MBObjectBase? target = page.GetObject(pageType, stringId);

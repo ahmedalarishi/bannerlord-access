@@ -15,6 +15,7 @@ namespace BannerlordAccess.Tests.Repository
     /// the names that stand where the game gives none in FallbackNames, the words for a
     /// state that a screen shows by its look alone in StateWords (round 139), and the words
     /// that say what a value of the game's is in LabelWords (round 142).
+    /// The sentences that the engine says by itself, on any screen, are in EngineWords (round 169).
     /// A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
@@ -101,6 +102,15 @@ namespace BannerlordAccess.Tests.Repository
                 "\"locked, cannot be changed\"",
             }),
             ("src/BannerlordAccess/Services/LabelWords.cs", new[] { "\"Selected:", "you have {", "\"you have " }),
+            ("src/BannerlordAccess/Services/EngineWords.cs", new[]
+            {
+                "\"No encyclopedia entry here.\"",
+                "\"The encyclopedia did not open.\"",
+                "\"No more headings.\"",
+                "\"Nothing to go back to.\"",
+                "\"The board could not be read.\"",
+                "\"No objectives.\"",
+            }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -250,6 +260,16 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("return \"You have none to give back.\";", false)]
         [InlineData("return \"Selected heroes: none\";", false)]
         [InlineData("return $\"Selected {tileName}, {count}: {string.Join(\", \", names)}.\";", false)]
+        [InlineData("_screenReader.Announce(\"Nothing to go back to.\", AnnouncementPriority.Interrupt);", true)]
+        [InlineData("private const string NoEncyclopediaEntry = \"No encyclopedia entry here.\";", true)]
+        [InlineData("return \"No encyclopedia entry here.\";", true)]
+        [InlineData("_screenReader.Announce(text.Length > 0 ? text : \"No objectives.\", AnnouncementPriority.Interrupt);", true)]
+        [InlineData("_log, \"grid gesture\", \"The board could not be read.\", () => gesture(context.Grid!));", true)]
+        [InlineData("public const string NoMoreHeadings = \"No more headings.\";", true)]
+        [InlineData("_screenReader.Announce(\"The encyclopedia did not open.\", AnnouncementPriority.Interrupt);", true)]
+        [InlineData("_screenReader.Announce(EngineWords.NothingToGoBackTo, AnnouncementPriority.Interrupt);", false)]
+        [InlineData("/// when false, Left says \"Nothing to go back to.\"", false)]
+        [InlineData("return \"The encyclopedia is not available here.\";", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
@@ -272,6 +292,7 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Services/StateWords.cs", "new ModText(\"BannerlordAccess.Share.Unlocked\", \"Unlocked.\");"),
                 ("src/BannerlordAccess/Services/LabelWords.cs", "new ModText(\"BannerlordAccess.Label.Selected\", \"Selected: {SELECTION}\");"),
                 ("src/BannerlordAccess/Services/LabelWords.cs", "new ModText(\"BannerlordAccess.Label.YouHave\", \"you have {COUNT}\");"),
+                ("src/BannerlordAccess/Services/EngineWords.cs", "internal const string NoObjectives = \"No objectives.\";"),
             }));
         }
 

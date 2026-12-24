@@ -246,7 +246,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakeBoardScreen).FullName!, new ScreenDescriptor("Board game")
             {
-                CustomGridSource = (vm, log) => new GridSource(() => 2, () => 2, (x, y) => "empty", (x, y) => null),
+                CustomGridSource = (vm, log) => new GridSource(() => 2, () => 2, (x, y) => "empty", (x, y) => null, "Board.", "Controls. Down browses them."),
                 CustomListSource = (vm, log) => Source(withMarks: true),
             });
             var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));

@@ -27,6 +27,12 @@ namespace BannerlordAccess.Narration
             + "Enter rolls the dice in dice games. {Period} reads the whole board, Home reads the status. "
             + "{Slash} switches to the controls: dice, rules, forfeit. Escape forfeits the game.";
 
+        /// <summary>What the panel key says on coming to the board.</summary>
+        public const string BoardName = "Board.";
+
+        /// <summary>What the panel key says on going from the board to the controls.</summary>
+        public const string ControlsName = "Controls. Down browses them.";
+
         private const string NoDice = "-";
         private const int MaxNamedMoves = 12;
 
@@ -181,6 +187,8 @@ namespace BannerlordAccess.Narration
                     Live? live = Read();
                     return live == null ? "No board game is running." : ActivateCell(game, live, state, x, y, log);
                 },
+                name: BoardName,
+                listName: ControlsName,
                 enter: () => RollDice(viewModel, log));
         }
 
