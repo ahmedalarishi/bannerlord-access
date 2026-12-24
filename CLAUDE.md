@@ -59,6 +59,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 - `dotnet test`: the whole suite, offline, no game needed.
 - `tools/deploy.ps1` puts a build into the game. It fails while the game runs.
 - `tools/smoke-start.ps1` starts the game with the build, waits for the main menu, reports the log's warnings, and closes the game through its window. Never end the game by force: its next start then asks about safe mode.
+- `tools/deploy-and-start.ps1` does both in one go, the start with the checks of the options and of the console, and keeps what was said in a folder outside the repository.
 - The logs are under Documents, in the game's folder there, under `BannerlordAccess\Logs`: the last session and the one before it. Every spoken line is in them. Where that folder cannot be used they are in the game's folder under `Modules\BannerlordAccess\Logs`, and the log warns of it. A check start writes its log into a folder of its own and leaves them as they are. Copy both into the session's scratch folder before reading them, and never into the repository.
 - The three checks before a push: each commit built and tested by itself with `tools/dev/check-each-commit.py`, then `tools/compare-commits.ps1`, then `tools/privacy-scan.ps1`. A git hook also scans what each push sends, by itself; a finding refuses the push.
 

@@ -288,6 +288,22 @@ A lesson for whoever scripts these: never cut a script's output with
 stopped that way leaves the old program in the game without saying so. Collect the
 output first (`Out-String`), then pick the lines.
 
+### Deploy and check in one command
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\deploy-and-start.ps1 -Out <a folder outside the repository>
+```
+
+The check after a change of the mod's code. It runs `tools\deploy.ps1` and then one
+check start with `-Options -Console`. What each of the two said goes into a file of the
+folder, and the start's log lies beside it. Exit code 0 means that the deploy went
+through and the start passed.
+
+Where the start does not pass, each of its two checks gets a start of its own
+afterwards, so that the folder shows which of them fails by itself. That is a diagnosis
+and never a second try: the result stays "not passed" whatever those two starts bring.
+The folder has to lie outside the repository, since a log is never committed.
+
 ### The sound library
 
 The sound cues are mixed by OpenAL Soft, vendored as one file under a name of the mod's
