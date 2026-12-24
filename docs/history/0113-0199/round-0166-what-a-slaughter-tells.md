@@ -47,10 +47,13 @@ It once ended after a second with "exit 0" and without a word, while its program
 Verified on the development machine:
 
 - The whole suite, 8475 tests, none failed, together with round 167. Each commit was built and tested by itself, and passed.
-- Each change was seen failing first. Then the rules were broken on purpose in scratch copies: 67 for the clan screen, 3 for the slaughter and 5 for the scan. Three of them no test noticed at first, and each has a test now.
-- The commits compared with each other: 19 files were changed by more than one of them, as the work grew, and no run of lines stands twice. The check starts and the privacy scan are in round 167's record: both rounds were joined and checked together.
+- Each change was seen failing first. Then the rules were broken on purpose in scratch copies: 69 for the clan screen, 3 for the slaughter and 5 for the scan. Three of them no test noticed at first, and each has a test now.
+- The commits compared with each other: 20 files were changed by more than one of them, as the work grew, and no run of lines stands twice. The check starts and the privacy scan are in round 167's record: both rounds were joined and checked together.
 
 Not verified: none of it has been heard in the game. The tests run over stand-ins for the game's screens, which are held to the game's types by name.
+
+- No log shows an order on the clan screen that went through. That an open panel read the entry which the game had thrown away is read from the game's code, v1.5.7, and held by tests.
+- What the layout of War Sails adds to a party's panel was not read.
 
 ## What is left open
 
