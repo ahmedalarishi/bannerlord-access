@@ -111,6 +111,9 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
+- `field-tests-by-round.py <folder>` lists the short names of what awaits a test in the
+  game, by the round that last touched each, the newest round first, and counts them. The
+  folder is `docs`. The status counts those items and keeps no list of them.
 - `stage-by-hunk.py <plan file> plan` or `commit` makes one commit per concern out of a
   working folder, also where one file carries two concerns: that file's changes are staged
   piece by piece. Check the result with the tool above.

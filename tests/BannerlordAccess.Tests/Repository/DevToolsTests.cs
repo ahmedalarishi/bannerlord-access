@@ -93,6 +93,41 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void The_field_tests_by_round_name_each_item_under_the_last_round_that_touched_it()
+        {
+            Write("docs/FIELD-TESTS.md", "# What awaits\n\n- **A1.** One. [61]\n- **A2.** Two. [118, 154]\n  - A part of it. [200]\n- **A3.** Three. [154]\n- **A4.** Four. [154]\n");
+            Write("docs/FIELD-TESTS-MAP.md", "- **M9.** Nine. [61]\n- **M7.** Seven. [154]\n- **M10.** Ten. [61]\n");
+            Write("docs/OTHER.md", "- **Z9.** No field test. [300]\n");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
+
+            Assert.Equal(0, exitCode);
+            Assert.Equal(
+                new[] { "Round 154: A2 to A4, M7.", "Round 61: A1, M9, M10.", "7 items, the oldest from round 61." },
+                output.Replace("\r\n", "\n").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        [Fact]
+        public void The_field_tests_by_round_list_nothing_where_an_item_has_no_round_or_the_folder_has_no_item()
+        {
+            Write("docs/FIELD-TESTS.md", "- **A1.** One. [61]\n- **A2.** Two.\n- **A3.** Three. [154] And a word after it.\n");
+            Write("elsewhere/NOTES.md", "- **A1.** One. [61]\n");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
+
+            Assert.NotEqual(0, exitCode);
+            Assert.Contains("FIELD-TESTS.md: the line of A2 does not end with its rounds", output);
+            Assert.Contains("FIELD-TESTS.md: the line of A3 does not end with its rounds", output);
+            Assert.DoesNotContain("Round 61", output);
+            Assert.DoesNotContain("items, the oldest", output);
+
+            (exitCode, output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "elsewhere"));
+
+            Assert.NotEqual(0, exitCode);
+            Assert.Contains("No item of the field tests was found", output);
+        }
+
+        [Fact]
         public void The_game_key_reads_list_each_read_of_a_game_key_or_a_hot_key_with_where_it_stands()
         {
             Write(
