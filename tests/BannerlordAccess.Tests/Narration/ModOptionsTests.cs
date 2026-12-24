@@ -429,29 +429,52 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(CueSounds.All, cue => Assert.False(string.IsNullOrWhiteSpace(CueSounds.SpokenWord(cue.Key))));
         }
 
+        /// <summary>
+        /// The name each option has in settings.txt, written out. The lines in the players' files
+        /// begin with these names: under another one, what a player chose would not be found.
+        /// </summary>
         [Fact]
         public void TheKeysAreTheSettingsFilesOwn()
         {
-            Assert.Equal(ModSettings.PathBeaconKey, ModOptions.PathBeacon.Key);
-            Assert.Equal(ModSettings.PulsesKey, ModOptions.Pulses.Key);
-            Assert.Equal(
-                new[] { ModSettings.PulsesHostileKey, ModSettings.PulsesFriendlyKey, ModSettings.PulsesNeutralKey, ModSettings.PulsesThingsKey },
-                ModOptions.PulseKinds.Select(kind => kind.Key.Key));
-            Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
-            Assert.Equal(ModSettings.SpeakingConsoleKey, ModOptions.SpeakingConsole.Key);
-            Assert.Equal(
-                new[]
-                {
-                    ModSettings.EnemiesInSightKey, ModSettings.LordsInSightKey, ModSettings.CaravansInSightKey, ModSettings.VillagersInSightKey,
-                    ModSettings.OtherPartiesInSightKey,
-                },
-                ModOptions.PartiesInSight.Select(row => row.Key.Key));
-            Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
-            Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
-            Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);
-            Assert.Equal(ModSettings.LogAttackTimingKey, ModOptions.AttackTimingLog.Key);
-            Assert.Equal(ModSettings.ArrowTurnStepKey, ModOptions.ArrowTurnStep.Key);
-            Assert.Equal(ModSettings.ArrowTurnRateKey, ModOptions.ArrowTurnRate.Key);
+            ModOption InASweep(SweepKind kind) => ModOptions.SweepSounds.Single(row => row.Value == kind).Key;
+            ModOption InPulses(SweepKind kind) => ModOptions.PulseKinds.Single(row => row.Value == kind).Key;
+
+            var names = new (ModOption Option, string Name)[]
+            {
+                (ModOptions.PathBeacon, "PathBeacon"),
+                (ModOptions.BeaconOnCourseSound, "PathBeaconOnCourseSound"),
+                (ModOptions.BeaconOffCourseSound, "PathBeaconOffCourseSound"),
+                (ModOptions.BeaconBehindSound, "PathBeaconBehindSound"),
+                (InASweep(SweepKind.Hostile), "SweepHostileSound"),
+                (InASweep(SweepKind.Friendly), "SweepFriendlySound"),
+                (InASweep(SweepKind.Neutral), "SweepNeutralSound"),
+                (InASweep(SweepKind.Thing), "SweepSound"),
+                (ModOptions.BeaconDuringSweep, "PathBeaconDuringSweep"),
+                (ModOptions.Pulses, "Pulses"),
+                (InPulses(SweepKind.Hostile), "PulsesHostile"),
+                (InPulses(SweepKind.Friendly), "PulsesFriendly"),
+                (InPulses(SweepKind.Neutral), "PulsesNeutral"),
+                (InPulses(SweepKind.Thing), "PulsesThings"),
+                (ModOptions.PulsesCalmPace, "PulsesCalmSeconds"),
+                (ModOptions.SoundRendering, "SoundRendering"),
+                (ModOptions.StartInFirstPerson, "StartInFirstPerson"),
+                (ModOptions.ArrowTurnStep, "ArrowTurnStepDegrees"),
+                (ModOptions.ArrowTurnRate, "ArrowTurnDegreesPerSecond"),
+                (ModOptions.FleetRefusalInScenes, "SpeakFleetRefusalInScenes"),
+                (ModOptions.SpeakingConsole, "SpeakingConsole"),
+                (ModOptions.BoardGameRepeatsMoves, "BoardGameRepeatsMoves"),
+                (ModOptions.InSight(PartyType.Enemy), "EnemiesInSight"),
+                (ModOptions.InSight(PartyType.LordOrArmy), "LordsInSight"),
+                (ModOptions.InSight(PartyType.Caravan), "CaravansInSight"),
+                (ModOptions.InSight(PartyType.Villagers), "VillagersInSight"),
+                (ModOptions.InSight(PartyType.Other), "OtherPartiesInSight"),
+                (ModOptions.AttackTimingLog, "LogAttackTiming"),
+            };
+
+            Assert.Equal(names.Select(row => row.Name), names.Select(row => row.Option.Key));
+
+            // Every option is among them, so a new one's name is written down here too.
+            Assert.Equal(ModOptions.All, names.Select(row => row.Option));
         }
 
         [Fact]

@@ -363,6 +363,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource panel = Panel(Siege());
             var rows = new ListNavigator(panel);
+            Assert.NotEmpty(Rows(panel));
 
             foreach (int row in Enumerable.Range(0, panel.Count()))
             {

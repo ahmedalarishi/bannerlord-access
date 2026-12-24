@@ -771,7 +771,7 @@ namespace BannerlordAccess.Tests.Narration
             navigator.AnnounceDetails();
 
             Assert.False(navigator.IsChoiceInFocus);
-            Assert.All(_reader.Announced, line => Assert.Equal("No destinations.", line.Text));
+            Assert.Equal(Enumerable.Repeat("No destinations.", 4), _reader.Announced.Select(line => line.Text));
         }
 
         [Fact]

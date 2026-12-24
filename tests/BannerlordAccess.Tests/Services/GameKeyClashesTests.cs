@@ -15,6 +15,9 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class GameKeyClashesTests
     {
+        /// <summary>One of the meetings of the catalog's own keys, which the log leaves out.</summary>
+        private const string KnownMeeting = "Smithy.MainRow on Shift+Enter and GenericPanelGameKeyCategory Confirm in Smithy both answer";
+
         [Fact]
         public void A_key_a_player_chose_where_the_game_reads_it_takes_the_games_press()
         {
@@ -27,9 +30,7 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void A_key_the_mod_leaves_to_the_game_is_answered_by_both()
         {
-            Assert.Contains(
-                "Smithy.MainRow on Shift+Enter and GenericPanelGameKeyCategory Confirm in Smithy both answer",
-                Clashes(new KeyBindings(KeyActions.All)));
+            Assert.Contains(KnownMeeting, Clashes(new KeyBindings(KeyActions.All)));
         }
 
         /// <summary>Round 155, the owner's answer to Q82: the taunt wheel, on O, opened with the mod's Ctrl plus O.</summary>
@@ -91,7 +92,8 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.StartsWith(GameKeyClashes.Opening + " Scene.", line);
             Assert.Contains("on M and CombatHotKeyCategory Cheer in Scene both answer", line);
-            Assert.DoesNotContain("Ctrl+O", line);
+            Assert.Contains(KnownMeeting, Clashes(bindings));
+            Assert.DoesNotContain(KnownMeeting, line);
             Assert.EndsWith(".", line);
         }
 

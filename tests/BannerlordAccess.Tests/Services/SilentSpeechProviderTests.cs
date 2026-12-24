@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
+using HarmonyLib;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Services
@@ -64,8 +66,28 @@ namespace BannerlordAccess.Tests.Services
 
             provider.Speak("Sword", interrupt: true);
             provider.Silence();
+            Assert.Equal(SilentSpeechProvider.Name, provider.DetectedScreenReader);
+
             provider.Dispose();
             provider.Speak("Shield", interrupt: false);
+            Assert.Null(provider.DetectedScreenReader);
+
+            // The same reading finds what the screen reader's own provider asks.
+            Assert.Empty(AskedBy(typeof(SilentSpeechProvider)));
+            Assert.Contains("Tolk_Silence", AskedBy(typeof(TolkSpeechProvider)));
         }
+
+        /// <summary>
+        /// Everything that a provider's own methods call, by name, read from their compiled code.
+        /// The speech library is called by its name and through no seam, so no fake can stand in
+        /// its place and be asked.
+        /// </summary>
+        private static string[] AskedBy(Type provider) => provider
+            .GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .SelectMany(method => PatchProcessor.ReadMethodBody(method))
+            .Select(step => step.Value)
+            .OfType<MethodBase>()
+            .Select(called => called.Name)
+            .ToArray();
     }
 }

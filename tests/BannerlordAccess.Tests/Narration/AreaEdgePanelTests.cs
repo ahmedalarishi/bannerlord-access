@@ -245,13 +245,21 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void A_scene_that_fails_to_answer_takes_nothing_of_the_warning_with_it()
         {
+            void TheLogSaysWhatFailed()
+            {
+                string[] errors = TakeErrors();
+                Assert.NotEmpty(errors);
+                Assert.All(errors, error => Assert.Contains("edge of the area", error));
+            }
+
             _edge = () => throw new InvalidOperationException("The scene is gone.");
             TheWindowComes();
             Assert.Equal(new[] { "You are leaving the area! 10 seconds" }, Said);
+            TheLogSaysWhatFailed();
 
             TheWindowGoes();
             Assert.Single(Said);
-            Assert.All(TakeErrors(), error => Assert.Contains("edge of the area", error));
+            TheLogSaysWhatFailed();
         }
     }
 }
