@@ -169,8 +169,14 @@ namespace BannerlordAccess.Narration
                                 return "This character cannot use it.";
                             }
 
-                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteEquipItem", log);
-                            return $"Equipped {name}.";
+                            // Some things the game leaves where they are, and says nothing: a
+                            // harness while no mount is worn, or another one of what is worn
+                            // already (SPInventoryVM.EquipEquipment, read from the game's code,
+                            // v1.5.7; round 165). The row tells: it has one less then.
+                            int putOn = ScreenRows.Gone(
+                                () => ReflectionAccess.ReadProperty<int>(item, "ItemCount", log),
+                                () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteEquipItem", log));
+                            return putOn > 0 ? $"Equipped {name}." : $"{name} was not equipped.";
                         }
 
                         return "Move it to your side first, then equip it from your items.";

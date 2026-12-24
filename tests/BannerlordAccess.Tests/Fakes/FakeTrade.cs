@@ -48,8 +48,19 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's price colour (SPItemVM.ProfitType); zero without the Trade perks.</summary>
         public int ProfitType { get; set; }
 
-        /// <summary>Whether whoever is chosen in the row at the top has the skill for it.</summary>
+        /// <summary>Whether it is a thing that anybody can put on: a weapon, a shield, armor, a mount or its harness, a banner. Only then does its card have a button for that.</summary>
+        public bool IsEquipableItem => TypeName != "Goods" && TypeName != "Animal";
+
+        /// <summary>Whether whoever is chosen in the row at the top can use it. The game says so of goods too: they ask for no skill (CharacterHelper.CanUseItem, v1.5.7).</summary>
         public bool CanCharacterUseItem { get; set; } = true;
+
+        /// <summary>
+        /// The game leaves it where it is and says nothing: a harness while no mount is worn, or
+        /// the very thing that is worn already (SPInventoryVM.EquipEquipment and
+        /// IsItemEquipmentPossible, read from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public bool StaysWhereItIs { get; set; }
 
         /// <summary>
         /// Whether the row's card shows the button. The game works it out as it makes the row, after
@@ -96,7 +107,16 @@ namespace BannerlordAccess.Tests.Fakes
             Screen?.Move(StringId, Screen.RightItemListVM, Screen.LeftItemListVM);
         }
 
-        public void ExecuteEquipItem() => PutOn++;
+        /// <summary>As the game puts one on: the row has one less, and goes with its last one.</summary>
+        public void ExecuteEquipItem()
+        {
+            if (IsEquipableItem && !StaysWhereItIs)
+            {
+                PutOn++;
+                ItemCount--;
+                Screen?.RightItemListVM.RemoveAll(row => row.ItemCount == 0);
+            }
+        }
 
         public void UpdateCanBeSlaughtered() => CanBeSlaughtered = Screen?.LetsSlaughter(this) == true;
 

@@ -224,13 +224,15 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// U: an animal is slaughtered (round 165). Everything else is put on, which is left to the
-        /// descriptor with a null, after a check with HOST context (round 66): the game's own equip
-        /// gate refuses non-set items silently (IsItemEquipmentPossible no-ops), so claiming
-        /// "Equipped" was a lie.
+        /// U: an animal is slaughtered, and goods are refused, for which the game has no button here
+        /// (InventoryItemTupleWidget, read from the game's code, v1.5.7; round 165). Everything else
+        /// is put on, which is left to the descriptor with a null, after a check with HOST context
+        /// (round 66): the game's own equip gate refuses non-set items silently
+        /// (IsItemEquipmentPossible no-ops), so claiming "Equipped" was a lie.
         /// </summary>
         private string? SecondAction(object item, bool theirSide) =>
             _slaughter.Concerns(item) ? _slaughter.Press(item, theirSide)
+            : !Is(item, "IsEquipableItem") ? $"{Text(item, "ItemDescription")} cannot be equipped."
             : theirSide ? null
             : RefuseTheWrongSet(item);
 

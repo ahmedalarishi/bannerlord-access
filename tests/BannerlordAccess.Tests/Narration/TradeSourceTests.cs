@@ -174,14 +174,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void EquippingFromTheirSide_SaysToMoveItFirst()
         {
-            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
-            var play = new ScreenInPlay(Descriptor(), trade, Log);
-            foreach (string row in new[] { "Filter", "Equipment set", "Equipping", "Parasemnos", "Grain" })
-            {
-                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
-            }
+            var trade = new FakeTrade();
+            trade.AddTheirs("Hunting Bow", 190, 1, "Bow");
 
-            Assert.Equal(new[] { "Move it to your side first, then equip it from your items." }, play.SaidAt(Key.U));
+            Assert.Equal(new[] { "Move it to your side first, then equip it from your items." }, OnTheRow(trade, 4).SaidAt(Key.U));
         }
 
         private static ScreenDescriptor Descriptor()
@@ -378,7 +374,7 @@ namespace BannerlordAccess.Tests.Narration
             trade.CharacterList.ItemList.Add(new object());
             trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40));
             trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3));
-            trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1));
+            trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1) { TypeName = "Bow" });
             return trade;
         }
 
@@ -862,6 +858,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Grain, disabled: This item cannot be traded or discarded", source.AdjustAt!(4, -1));
             Assert.Equal(0, trade.RightItemListVM[1].Sold + trade.RightItemListVM[1].Bought);
             Assert.Equal(0, trade.LeftItemListVM[0].Sold + trade.LeftItemListVM[0].Bought);
+        }
+
+        /// <summary>
+        /// Round 165: U on grain said "Equipped Grain.", and nothing had happened. The game has no
+        /// button there. On the other side it said to move the grain over first and to equip it
+        /// then, and in the civilian set to switch to the battle set.
+        /// </summary>
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void UOnWhatNobodyCanPutOn_SaysSo(bool yours, bool civilianSet)
+        {
+            var trade = new FakeTrade { IsCivilianMode = civilianSet };
+            FakeTradeItem grain = yours ? trade.AddYours("Grain", 12, 3, "Goods") : trade.AddTheirs("Grain", 12, 3, "Goods");
+
+            Assert.Equal(new[] { "Grain cannot be equipped." }, OnTheRow(trade, yours ? 5 : 4).SaidAt(Key.U));
+            Assert.Equal(3, grain.ItemCount);
+        }
+
+        /// <summary>
+        /// Round 165: the game leaves some things where they are and says nothing, a harness while
+        /// no mount is worn, or another one of what is worn already. "Equipped" is said where the
+        /// row has one less.
+        /// </summary>
+        [Theory]
+        [InlineData(false, "Equipped Saddle.", 1)]
+        [InlineData(true, "Saddle was not equipped.", 2)]
+        public void USaysThatAThingIsEquipped_OnlyWhereItIs(bool staysWhereItIs, string said, int left)
+        {
+            var trade = new FakeTrade();
+            FakeTradeItem saddle = trade.AddYours("Saddle", 200, 2, "HorseHarness");
+            saddle.StaysWhereItIs = staysWhereItIs;
+
+            Assert.Equal(new[] { said }, OnTheRow(trade, 5).SaidAt(Key.U));
+            Assert.Equal(left, saddle.ItemCount);
         }
 
         [Fact]

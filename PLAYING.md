@@ -1269,7 +1269,9 @@ Two more keys work on any focused item in this screen:
   nothing, and says so: "U unequips it." On a merchant's item U
   reminds you to buy it first, and if the selected character lacks the skill for an
   item (a horse needing more Riding, a war bow needing more Bow), it says "This
-  character cannot use it" instead of failing silently.
+  character cannot use it" instead of failing silently. On goods it says "Grain cannot be
+  equipped.", and where the game does nothing, as with a saddle for somebody without a
+  mount, "Saddle was not equipped."
 - On an animal of yours, such as a hog or a cow, U slaughters one. Its meat is in your
   list then, and a cow's hides. The first press says what the game warns of: "Slaughter.
   You will not be able to undo this action. U again does it." The second press does it:

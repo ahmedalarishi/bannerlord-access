@@ -342,7 +342,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Equipped Sumpter Horse." }, play.SaidAt(Key.U));
             Assert.Equal(new[] { "Equipped Sumpter Horse." }, play.SaidAt(Key.U));
             Assert.Equal(2, horse.PutOn);
-            Assert.Equal(new[] { "Sumpter Horse 2" }, Yours(inventory));
+            Assert.Empty(Yours(inventory));
         }
 
         /// <summary>An animal goes into no set of equipment, so which one is chosen makes no difference.</summary>
