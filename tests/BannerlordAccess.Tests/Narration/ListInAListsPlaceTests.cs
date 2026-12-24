@@ -124,6 +124,49 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-1, cursor.CurrentIndex);
         }
 
+        /// <summary>
+        /// One that holds nothing open in the game (round 166): it closes as any other, and it stays
+        /// where the focus leaves the screen for a while, as for the cards that come up over a panel.
+        /// </summary>
+        [Fact]
+        public void WhereItHoldsNothingOpen_ItStaysAsTheFocusLeaves()
+        {
+            var panel = new ListInAListsPlace();
+            ListSource source = panel.ToSource(
+                () => _own.Select(name => new PanelRow(() => name, identity: name)).ToList(),
+                opener => new List<PanelRow> { new PanelRow(() => "about " + opener, identity: "about") },
+                _ => -1,
+                row => row.Identity);
+            panel.Open("second");
+
+            Assert.Null(source.Leave);
+            Assert.Equal("about second", source.TextAt(0));
+            Assert.Equal(string.Empty, panel.Close());
+            Assert.Equal("second", source.TextAt(1));
+        }
+
+        /// <summary>
+        /// The opener is told by what it says of itself, not by being the same object: a screen can
+        /// name its rows by a value that it makes at each read (round 166).
+        /// </summary>
+        [Fact]
+        public void TheOpenersRowIsFound_ByAnEqualValue()
+        {
+            (int Section, object Thing) Named(string name) => (2, name);
+            ListSource source = _list.ToSource(
+                () => _own.Select(name => new PanelRow(() => name, identity: Named(name))).ToList(),
+                _ => new List<PanelRow> { new PanelRow(() => "choice", identity: "choice") },
+                _ => 0,
+                row => row.Identity);
+            _list.Open(Named("second"));
+            source.FocusIndexAfterRebuild!(-1);
+            _own.Insert(0, "before them all");
+
+            _list.Close();
+
+            Assert.Equal("second", source.TextAt(source.FocusIndexAfterRebuild!(-1)));
+        }
+
         /// <summary>At the header Left is the screen's own while its list is there, and closes this one while it is open.</summary>
         [Fact]
         public void LeftAtTheHeader_IsTheScreensOwn_UntilTheListIsOpen()

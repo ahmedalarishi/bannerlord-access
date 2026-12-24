@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -60,6 +62,19 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeFiefsTab ClanFiefs { get; } = new FakeFiefsTab();
 
         public FakeIncomeTab ClanIncome { get; } = new FakeIncomeTab();
+
+        /// <summary>
+        /// After every order that went through, the game makes the entries of all four tabs anew and
+        /// chooses the first of each (ClanManagementVM.RefreshCategoryValues, read from the game's
+        /// code, v1.5.7). The people, the places and the parties behind them stay what they are.
+        /// </summary>
+        public void RefreshCategoryValues()
+        {
+            ClanFiefs.RefreshAllLists();
+            ClanMembers.RefreshMembersList();
+            ClanParties.RefreshPartiesList();
+            ClanIncome.RefreshList();
+        }
     }
 
     /// <summary>The Members tab: the family, the companions, and the one whose panel is on the right.</summary>
@@ -79,6 +94,13 @@ namespace BannerlordAccess.Tests.Fakes
         public string SkillsText { get; set; } = "Skills";
 
         public FakeLord? CurrentSelectedMember { get; set; }
+
+        public void RefreshMembersList()
+        {
+            ClanEntries.MakeAnew(Family, member => member.MadeAnew());
+            ClanEntries.MakeAnew(Companions, member => member.MadeAnew());
+            CurrentSelectedMember = Family.Concat(Companions).FirstOrDefault();
+        }
     }
 
     /// <summary>A member of the clan, as the list on the left shows one and the panel on the right.</summary>
@@ -88,9 +110,12 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         private readonly FakeMembersTab _tab;
 
+        private readonly FakeHeroOfAClan _hero;
+
         public FakeLord(FakeMembersTab tab, string name)
         {
             _tab = tab;
+            _hero = new FakeHeroOfAClan(name, clan: string.Empty);
             Name = name;
         }
 
@@ -140,6 +165,11 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<string> Pressed { get; } = new List<string>();
 
+        public FakeHeroOfAClan GetHero() => _hero;
+
+        [OnlyInTheFake]
+        public FakeLord MadeAnew() => (FakeLord)MemberwiseClone();
+
         public void OnCharacterSelect() => _tab.CurrentSelectedMember = this;
 
         public void ExecuteTalk()
@@ -183,6 +213,14 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeParty? CurrentSelectedParty { get; set; }
 
         public void ExecuteCreateNewParty() => CreateNewPartyCalls++;
+
+        public void RefreshPartiesList()
+        {
+            ClanEntries.MakeAnew(Parties, party => party.MadeAnew());
+            ClanEntries.MakeAnew(Caravans, party => party.MadeAnew());
+            ClanEntries.MakeAnew(Garrisons, party => party.MadeAnew());
+            CurrentSelectedParty = Parties.FirstOrDefault();
+        }
     }
 
     /// <summary>A party, a caravan or a garrison, with the controls that the game shows for it.</summary>
@@ -197,6 +235,11 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public FakePartiesTab Tab { get; }
+
+        /// <summary>The party itself. A hero whose party is still to be made stands in the list without one.</summary>
+        public FakePartyBase? Party { get; set; } = new FakePartyBase(null);
+
+        public FakeHeroOfAClan? Leader { get; set; }
 
         public string Name { get; }
 
@@ -276,6 +319,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public int ChangeLeaderCalls { get; private set; }
+
+        [OnlyInTheFake]
+        public FakeParty MadeAnew() => (FakeParty)MemberwiseClone();
 
         public void OnPartySelection() => Tab.CurrentSelectedParty = this;
 
@@ -387,6 +433,8 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(ClanTypes.Management + "Categories.ClanFiefsVM")]
     internal sealed class FakeFiefsTab
     {
+        private FakeFief? _currentSelectedFief;
+
         public List<FakeFief> Settlements { get; } = new List<FakeFief>();
 
         public List<FakeFief> Castles { get; } = new List<FakeFief>();
@@ -407,10 +455,26 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHint GovernorActionHint { get; } = new FakeHint();
 
-        public FakeFief? CurrentSelectedFief { get; set; }
+        /// <summary>The button beside the governor is about this one alone: the game words it as it chooses.</summary>
+        public FakeFief? CurrentSelectedFief
+        {
+            get => _currentSelectedFief;
+            set
+            {
+                _currentSelectedFief = value;
+                GovernorActionText = value?.HasGovernor == true ? "Change Governor" : "Assign Governor";
+            }
+        }
 
         [OnlyInTheFake]
         public FakeFief? SelectedAtAssign { get; private set; }
+
+        public void RefreshAllLists()
+        {
+            ClanEntries.MakeAnew(Settlements, fief => fief.MadeAnew());
+            ClanEntries.MakeAnew(Castles, fief => fief.MadeAnew());
+            CurrentSelectedFief = Settlements.Concat(Castles).FirstOrDefault();
+        }
 
         public void ExecuteAssignGovernor() => SelectedAtAssign = CurrentSelectedFief;
     }
@@ -426,7 +490,10 @@ namespace BannerlordAccess.Tests.Fakes
         {
             _tab = tab;
             Name = name;
+            Settlement = new FakePlace(name);
         }
+
+        public FakePlace Settlement { get; }
 
         public string Name { get; }
 
@@ -442,15 +509,15 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string VillagesText { get; set; } = "Villages";
 
-        public List<FakeFief> VillagesOwned { get; } = new List<FakeFief>();
+        public List<FakeFief> VillagesOwned { get; private set; } = new List<FakeFief>();
 
         public string NotablesText { get; set; } = "From Notables";
 
-        public List<FakeHeroVM> Notables { get; } = new List<FakeHeroVM>();
+        public List<FakeHeroVM> Notables { get; private set; } = new List<FakeHeroVM>();
 
         public string MembersText { get; set; } = "Members";
 
-        public List<FakeHeroVM> Members { get; } = new List<FakeHeroVM>();
+        public List<FakeHeroVM> Members { get; private set; } = new List<FakeHeroVM>();
 
         public bool IsSendMembersEnabled { get; set; } = true;
 
@@ -458,6 +525,17 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public FakeFief? SelectedAtSend { get; private set; }
+
+        /// <summary>The same place in an entry of its own, with new pictures of the same people and villages.</summary>
+        [OnlyInTheFake]
+        public FakeFief MadeAnew()
+        {
+            var anew = (FakeFief)MemberwiseClone();
+            anew.Notables = Notables.ConvertAll(person => new FakeHeroVM(person));
+            anew.Members = Members.ConvertAll(person => new FakeHeroVM(person));
+            anew.VillagesOwned = VillagesOwned.ConvertAll(village => village.MadeAnew());
+            return anew;
+        }
 
         public void OnSettlementSelection() => _tab.CurrentSelectedFief = this;
 
@@ -500,6 +578,14 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeAlley? CurrentSelectedAlley { get; set; }
 
         public FakeSupporterGroup? CurrentSelectedSupporterGroup { get; set; }
+
+        public void RefreshList()
+        {
+            ClanEntries.MakeAnew(Incomes, workshop => workshop.MadeAnew());
+            ClanEntries.MakeAnew(SupporterGroups, group => group.MadeAnew());
+            ClanEntries.MakeAnew(Alleys, alley => alley.MadeAnew());
+            CurrentSelectedIncome = Incomes.FirstOrDefault();
+        }
     }
 
     /// <summary>A workshop, with what it makes and what it has to do with the warehouse.</summary>
@@ -515,7 +601,10 @@ namespace BannerlordAccess.Tests.Fakes
             Name = name;
             Location = location;
             IncomeValueText = incomeValueText;
+            Workshop = new FakeWorkshopOfATown(name);
         }
+
+        public FakeWorkshopOfATown Workshop { get; }
 
         public string Name { get; }
 
@@ -554,11 +643,35 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public FakeWorkshop? SelectedAtManage { get; private set; }
 
+        [OnlyInTheFake]
+        public FakeWorkshop MadeAnew() => (FakeWorkshop)MemberwiseClone();
+
         public void OnIncomeSelection() => _tab.CurrentSelectedIncome = this;
 
         public void ExecuteToggleWarehouseUsage() => ReceiveInputFromWarehouse = !ReceiveInputFromWarehouse;
 
         public void ExecuteManageWorkshop() => SelectedAtManage = _tab.CurrentSelectedIncome;
+    }
+
+    /// <summary>The workshop itself, which the entry on the screen is about.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Settlements.Workshops.Workshop")]
+    internal sealed class FakeWorkshopOfATown
+    {
+        [OnlyInTheFake]
+        private readonly string _name;
+
+        public FakeWorkshopOfATown(string name)
+        {
+            _name = "The workshop " + name;
+        }
+
+        public override string ToString() => _name;
+    }
+
+    /// <summary>The alley itself.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Settlements.Alley")]
+    internal sealed class FakeAlleyOfATown
+    {
     }
 
     /// <summary>A workshop's or an alley's stat.</summary>
@@ -595,6 +708,8 @@ namespace BannerlordAccess.Tests.Fakes
             IncomeText = incomeText;
         }
 
+        public FakeAlleyOfATown Alley { get; } = new FakeAlleyOfATown();
+
         public string Name { get; }
 
         public string Location { get; }
@@ -605,6 +720,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public FakeAlley? SelectedAtManage { get; private set; }
+
+        [OnlyInTheFake]
+        public FakeAlley MadeAnew() => (FakeAlley)MemberwiseClone();
 
         public void OnIncomeSelection() => _tab.CurrentSelectedAlley = this;
 
@@ -621,9 +739,15 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         private readonly FakeIncomeTab _tab;
 
+#pragma warning disable IDE0052 // read by its name through reflection, as the game's own is
+        private readonly float _influenceBonus;
+#pragma warning restore IDE0052
+
+        /// <param name="bonus">What each of them brings a day. The game makes one group for each such number.</param>
         public FakeSupporterGroup(FakeIncomeTab tab, string rank, string bonus, string total, params string[] names)
         {
             _tab = tab;
+            _influenceBonus = float.Parse(bonus, CultureInfo.InvariantCulture);
             Supporters = names.Select(name => new FakeSupporter(name)).ToList();
             Name = $"{rank} ({names.Length})";
             TitleText = $"{rank} Supporters ({names.Length})";
@@ -640,6 +764,9 @@ namespace BannerlordAccess.Tests.Fakes
         public string InfluenceBonusDescription { get; }
 
         public List<FakeSupporter> Supporters { get; }
+
+        [OnlyInTheFake]
+        public FakeSupporterGroup MadeAnew() => (FakeSupporterGroup)MemberwiseClone();
 
         public void ExecuteSelect() => _tab.CurrentSelectedSupporterGroup = this;
     }
@@ -727,6 +854,14 @@ namespace BannerlordAccess.Tests.Fakes
     /// <summary>What the tests fill the clan screen with, and the game's own texts and pictures in it.</summary>
     internal static class ClanEntries
     {
+        /// <summary>The game empties a list of the screen and fills it with new entries for the same things.</summary>
+        public static void MakeAnew<T>(List<T> entries, Converter<T, T> copy)
+        {
+            List<T> anew = entries.ConvertAll(copy);
+            entries.Clear();
+            entries.AddRange(anew);
+        }
+
         /// <summary>A clan with an entry in every part of the screen.</summary>
         public static FakeClan Everything()
         {

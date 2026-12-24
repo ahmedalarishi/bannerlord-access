@@ -2222,6 +2222,10 @@ says the game's reason: "You must choose an item". When the popup closes you
 hear what happened: "Done." after Enter (a role says who now holds it) and
 "Canceled." after Escape. A disabled candidate says why right after its name.
 
+You are then back in the panel you came from, and it reads what your order changed:
+"Governor: Ellea". Where the entry itself is gone, such as an alley you gave up, you
+are back in the list.
+
 Enter does the same as Space on a row. In the selection popup it stays the game's Done.
 Escape closes the clan screen itself. Where the mod cannot keep a key from the game, or the
 combat mode is switched off in settings.txt, Enter is the game's and closes the screen too.

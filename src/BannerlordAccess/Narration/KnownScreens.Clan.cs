@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BannerlordAccess.Narration
 {
@@ -73,6 +74,25 @@ namespace BannerlordAccess.Narration
                 "ExecuteManageAlley", null, null, "OnIncomeSelection", ClanPanel.Alley),
             ("Supporters", "ClanIncome.SupporterGroups", "ClanIncome.SupportersText", new[] { "TotalInfluence" },
                 null, null, null, "ExecuteSelect", ClanPanel.Supporters),
+        };
+
+        /// <summary>
+        /// What an entry of a tab's list is about, by the entry's panel: the person, the party, the
+        /// place. The game makes the entries of all four tabs anew after every order that went
+        /// through, and chooses the first of each (ClanManagementVM.RefreshCategoryValues, read from
+        /// the game's code, v1.5.7). What an entry is about stays, and by it the mod knows the entry
+        /// again (round 166). Where there are two, the first that is there counts.
+        /// </summary>
+        private static string[] ClanThing(ClanPanel panel) => panel switch
+        {
+            ClanPanel.Member => new[] { "_hero" },
+            // A leader whose party is still to be made stands among the parties too, without one.
+            ClanPanel.Party => new[] { "Party", "Leader" },
+            ClanPanel.Fief => new[] { "Settlement" },
+            ClanPanel.Workshop => new[] { "Workshop" },
+            ClanPanel.Alley => new[] { "Alley" },
+            // Those who bring the same influence a day are one group (ClanIncomeVM.RefreshSupporters).
+            _ => new[] { "_influenceBonus" },
         };
 
         /// <summary>
@@ -205,13 +225,22 @@ namespace BannerlordAccess.Narration
 
         internal static ListSource? CreateClanSource(object viewModel, Services.LogService log)
         {
-            // The open panel's row, its section, and the row to stand on again after
-            // Left closes it. levelChanged tells a drill (in or out) from a value
-            // changed in place, where the cursor stays on its row.
-            object? drilled = null;
-            int drilledSection = -1;
-            object? returnTo = null;
-            bool levelChanged = false;
+            // An entry's panel, in the list's place while it is open (round 90). It is open for
+            // the entry's row, by its identity: the section, and what the entry is about.
+            var panel = new ListInAListsPlace();
+
+            // The panel's entry as the game had it when it was last chosen there.
+            object? chosen = null;
+
+            (int Section, object Thing) RowOf(object item, int sectionIndex) =>
+                (sectionIndex, Array.ConvertAll(
+                        ClanThing(ClanSections[sectionIndex].Panel), path => ReflectionAccess.ReadProperty<object>(item, path, log))
+                    .FirstOrDefault(thing => thing != null) ?? item);
+
+            List<object> EntriesOf(int sectionIndex) => ReflectionAccess.ReadList(viewModel, ClanSections[sectionIndex].ListPath, log);
+
+            // The entry of a row as the game has it now; null where it is gone.
+            object? EntryOf((int Section, object Thing) row) => EntriesOf(row.Section).Find(entry => Equals(RowOf(entry, row.Section), row));
 
             void Select(object item, int sectionIndex)
             {
@@ -226,19 +255,36 @@ namespace BannerlordAccess.Narration
             {
                 // The panel shows the selected row, as a sighted click shows it.
                 Select(item, sectionIndex);
-                drilled = item;
-                drilledSection = sectionIndex;
-                levelChanged = true;
+                chosen = item;
+                panel.Open(RowOf(item, sectionIndex));
                 return $"{ClanText(item, "Name", log) ?? "Entry"}. Left goes back.";
             }
 
-            string DrillOut()
+            // An order went through while the panel was open. The game's buttons act on the entry it
+            // has chosen, and the one beside a governor speaks of that one alone: so the panel's own
+            // is chosen again, once for each time the game makes it anew. A click on another entry
+            // stands. Where the panel's is gone, as an alley given up, the list is back.
+            string? WhatHappened()
             {
-                returnTo = drilled;
-                drilled = null;
-                drilledSection = -1;
-                levelChanged = true;
-                return string.Empty; // the row returned to reads itself
+                if (panel.Opener is not object opener)
+                {
+                    return null;
+                }
+
+                var row = ((int Section, object Thing))opener;
+                object? entry = EntryOf(row);
+                if (entry == null)
+                {
+                    return panel.Close();
+                }
+
+                if (!ReferenceEquals(entry, chosen))
+                {
+                    Select(entry, row.Section);
+                    chosen = entry;
+                }
+
+                return null;
             }
 
             string HostLabel(string labelProperty, string fallback) => ClanText(viewModel, labelProperty, log) ?? fallback;
@@ -251,14 +297,9 @@ namespace BannerlordAccess.Narration
                     in summary)
                 {
                     string? label = ClanText(viewModel, labelProperty, log);
-                    if (labelIncludesValue && label != null)
-                    {
-                        rows.Add(ClanFixedRow(label));
-                        continue;
-                    }
-
                     int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
-                    rows.Add(ClanFixedRow(Services.LabelValue.Join(label ?? fallback, value.ToString())));
+                    string text = labelIncludesValue && label != null ? label : Services.LabelValue.Join(label ?? fallback, value.ToString());
+                    rows.Add(InfoRow(() => text, identity: valueProperty));
                 }
             }
 
@@ -304,7 +345,8 @@ namespace BannerlordAccess.Narration
                 refusal: () => PrimaryRefusal(item, sectionIndex),
                 focus: () => Select(item, sectionIndex),
                 // Right opens the row's own panel: said as "submenu" (round 95).
-                marks: RowMarks.Submenu);
+                marks: RowMarks.Submenu,
+                identity: RowOf(item, sectionIndex));
 
             // The parties tab's own button under its lists (ClanPartiesVM, decompile-
             // verified): its card popup of companions to lead the new party opens
@@ -314,7 +356,8 @@ namespace BannerlordAccess.Narration
                 activate: () => ReflectionAccess.InvokeParameterlessMethod(
                     ReflectionAccess.ReadProperty<object>(viewModel, "ClanParties", log), "ExecuteCreateNewParty", log),
                 disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "ClanParties.CanCreateNewParty", log),
-                disabledReason: () => ClanText(viewModel, "ClanParties.CreateNewPartyActionHint.HintText", log));
+                disabledReason: () => ClanText(viewModel, "ClanParties.CreateNewPartyActionHint.HintText", log),
+                identity: "ExecuteCreateNewParty");
 
             List<PanelRow> TopRows()
             {
@@ -324,7 +367,7 @@ namespace BannerlordAccess.Narration
                 string? leaderName = ClanText(viewModel, "Leader.NameText", log);
                 if (leaderName != null)
                 {
-                    rows.Add(ClanFixedRow($"Leader: {leaderName}"));
+                    rows.Add(InfoRow(() => $"Leader: {leaderName}", identity: "Leader"));
                 }
 
                 AddSummaryRows(rows, ClanIdentityRows);
@@ -334,24 +377,25 @@ namespace BannerlordAccess.Narration
                 int renown = ReflectionAccess.ReadProperty<int>(viewModel, "CurrentRenown", log);
                 bool topTier = ReflectionAccess.ReadProperty<bool>(viewModel, "IsRenownProgressComplete", log);
                 int nextTier = ReflectionAccess.ReadProperty<int>(viewModel, "NextTierRenown", log);
-                rows.Add(ClanFixedRow(topTier || nextTier <= 0
+                string renownText = topTier || nextTier <= 0
                     ? $"Renown: {renown}, highest tier reached"
-                    : $"Renown: {renown} of {nextTier} for the next tier"));
+                    : $"Renown: {renown} of {nextTier} for the next tier";
+                rows.Add(InfoRow(() => renownText, identity: "CurrentRenown"));
 
-                // The money rows sit under the game's own Finance header.
-                rows.Add(ClanHeadingRow(HostLabel("FinanceText", "Finances")));
+                // The money rows sit under the game's own Finance header. A heading is a stop for
+                // the heading key (round 95).
+                rows.Add(PanelTitle(() => HostLabel("FinanceText", "Finances"), identity: "FinanceText"));
                 AddSummaryRows(rows, ClanFinanceRows);
 
                 foreach ((string mainLabelProperty, string mainFallback, int firstSection, int lastSection)
                     in ClanMainHeaders)
                 {
-                    rows.Add(ClanHeadingRow(HostLabel(mainLabelProperty, mainFallback)));
+                    rows.Add(PanelTitle(() => HostLabel(mainLabelProperty, mainFallback), identity: mainLabelProperty));
 
                     for (int sectionIndex = firstSection; sectionIndex <= lastSection; sectionIndex++)
                     {
                         var section = ClanSections[sectionIndex];
-                        var items = ReflectionAccess.ReadProperty<object>(viewModel, section.ListPath, log)
-                            as System.Collections.IList;
+                        List<object> items = EntriesOf(sectionIndex);
 
                         // Every section announces its sub-header — EMPTY ONES INCLUDED —
                         // using the game's own string with its live counts and limits
@@ -368,24 +412,15 @@ namespace BannerlordAccess.Narration
                             }
                         }
 
-                        if ((items == null || items.Count == 0) && !headerCarriesCount)
+                        if (items.Count == 0 && !headerCarriesCount)
                         {
                             headerText += ", none";
                         }
 
-                        rows.Add(ClanHeadingRow(headerText));
-
-                        if (items == null)
+                        rows.Add(PanelTitle(() => headerText, identity: section.HeaderPath));
+                        foreach (object item in items)
                         {
-                            continue;
-                        }
-
-                        foreach (object? item in items)
-                        {
-                            if (item != null)
-                            {
-                                rows.Add(ItemRow(item, sectionIndex));
-                            }
+                            rows.Add(ItemRow(item, sectionIndex));
                         }
                     }
 
@@ -398,44 +433,14 @@ namespace BannerlordAccess.Narration
                 return rows;
             }
 
-            List<PanelRow> Rows()
+            // The entry is looked up at every read. Where it is gone there is nothing to read, until
+            // the next frame brings the list back.
+            List<PanelRow> PanelOf(object opener)
             {
-                object? open = drilled;
-                if (open == null)
-                {
-                    return TopRows();
-                }
-
-                int sectionIndex = drilledSection;
-                return ClanPanelRows(viewModel, open, ClanSections[sectionIndex].Panel, DrillOut,
-                    () => Select(open, sectionIndex), log);
-            }
-
-            int FocusAfterRebuild(int previous)
-            {
-                if (!levelChanged)
-                {
-                    return previous; // a value changed in place: stay on its row
-                }
-
-                levelChanged = false;
-                object? target = returnTo;
-                returnTo = null;
-                if (target == null)
-                {
-                    return -1; // a panel opened: start at its header
-                }
-
-                List<PanelRow> rows = TopRows();
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    if (ReferenceEquals(rows[i].Item?.Invoke(), target))
-                    {
-                        return i;
-                    }
-                }
-
-                return -1;
+                var row = ((int Section, object Thing))opener;
+                return EntryOf(row) is object entry
+                    ? ClanPanelRows(viewModel, entry, ClanSections[row.Section].Panel, panel.Close, () => Select(entry, row.Section), log)
+                    : new List<PanelRow>();
             }
 
             // One-time diagnostic per screen-open: the raw count of every clan list, so a
@@ -451,20 +456,9 @@ namespace BannerlordAccess.Narration
 
             log.Debug($"Clan lists at open: {string.Join(", ", counts)}.");
 
-            return PanelRow.ToSource(
-                Rows,
-                FocusAfterRebuild,
-                headerAdjust: direction => direction < 0 && drilled != null ? DrillOut() : null);
+            // A panel opens above its first row.
+            return panel.ToSource(TopRows, PanelOf, landingFor: _ => -1, standsFor: row => row.Identity, whatHappened: WhatHappened);
         }
-
-        /// <summary>A summary row of the clan list: read only, no button.</summary>
-        private static PanelRow ClanFixedRow(string text) => new PanelRow(() => text, refusal: () => NoActionHere);
-
-        /// <summary>
-        /// A heading of the clan list (Finances, the four tabs, each section under them):
-        /// read with "heading" and a stop for the heading key (round 95, the user's design).
-        /// </summary>
-        private static PanelRow ClanHeadingRow(string text) => PanelRow.Heading(() => text, () => NoActionHere);
 
         /// <summary>Space on a clan row the sighted screen offers no button for (round 89).</summary>
         private const string NoActionHere = ListNavigator.NoActionHere;
@@ -634,6 +628,8 @@ namespace BannerlordAccess.Narration
                         + "Escape closes.",
                     CustomListSource = CreateClanSource,
                     AdjustRebuildsList = true,
+                    // An order can take the entry away whose panel is open: the list is back then.
+                    ActivateRebuildsList = true,
                     SuppressEnterActivation = true,
                     TakesScreenKeys = true,
                     // Ctrl+Period on a family member or companion, or anywhere in their

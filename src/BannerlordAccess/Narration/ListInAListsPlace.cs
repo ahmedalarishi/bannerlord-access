@@ -6,16 +6,17 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// A short list that opens in the place of the one it was opened from, on the same screen: a
     /// party's popup on a panel with portraits (round 118), and since round 163 on a class of its
-    /// own. Space on a row opens it, and the cursor stands on the row that matters there. Left closes
+    /// own. A key on a row opens it, and the cursor stands on the row that matters there. Left closes
     /// it, and the cursor is back on the row it was opened from, wherever that one stands by then, or
     /// on the one in its place where it has gone.
     ///
-    /// It holds something open in the game, such as a popup. That goes with it, whatever closes it:
-    /// Left, a row of its own, or the focus leaving the screen.
+    /// It can hold something open in the game, such as a popup. That goes with it, whatever closes it:
+    /// Left, a row of its own, or the focus leaving the screen. One that holds nothing open, as a
+    /// panel of the clan screen (round 166), stays where the focus leaves the screen for a while.
     /// </summary>
     internal sealed class ListInAListsPlace
     {
-        private readonly Action _closeInTheGame;
+        private readonly Action? _closeInTheGame;
 
         /// <summary>What it is open for; null while the screen's own list is there.</summary>
         private object? _opener;
@@ -28,10 +29,10 @@ namespace BannerlordAccess.Narration
         private bool _hasJustOpened;
         private object? _backTo;
 
-        /// <param name="closeInTheGame">Closes what the list holds open in the game.</param>
-        internal ListInAListsPlace(Action closeInTheGame)
+        /// <param name="closeInTheGame">Closes what the list holds open in the game. Left out, it holds nothing open.</param>
+        internal ListInAListsPlace(Action? closeInTheGame = null)
         {
-            _closeInTheGame = closeInTheGame ?? throw new ArgumentNullException(nameof(closeInTheGame));
+            _closeInTheGame = closeInTheGame;
         }
 
         /// <summary>What the list was opened from; null while it is not open.</summary>
@@ -49,7 +50,7 @@ namespace BannerlordAccess.Narration
         internal string Close()
         {
             GoBack();
-            _closeInTheGame();
+            _closeInTheGame?.Invoke();
             return string.Empty;
         }
 
@@ -70,7 +71,7 @@ namespace BannerlordAccess.Narration
             GoBack();
             if (wasOpen)
             {
-                _closeInTheGame();
+                _closeInTheGame?.Invoke();
             }
         }
 
@@ -89,7 +90,7 @@ namespace BannerlordAccess.Narration
                 () => _opener == null ? ownRows() : rowsFor(_opener),
                 previous => FocusAfterRebuild(previous, ownRows, landingFor, standsFor),
                 headerAdjust: direction => _opener == null ? headerAdjust?.Invoke(direction) : CloseOnLeft(direction),
-                leave: LetGo,
+                leave: _closeInTheGame == null ? null : LetGo,
                 whatHappened: whatHappened,
                 whichList: () => _opener);
         }
@@ -118,6 +119,6 @@ namespace BannerlordAccess.Narration
         }
 
         private static int PlaceOf(object opener, List<PanelRow> rows, Func<PanelRow, object?> standsFor) =>
-            rows.FindIndex(row => ReferenceEquals(standsFor(row), opener));
+            rows.FindIndex(row => Equals(standsFor(row), opener));
     }
 }

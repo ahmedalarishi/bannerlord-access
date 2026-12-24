@@ -451,13 +451,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Prosperity: 3500 (+2)", source.TextAt(IndexOf(source, "Prosperity")));
             Assert.Equal("Loyalty: 54 (-1)", source.TextAt(IndexOf(source, "Loyalty")));
 
+            int assign = IndexOf(source, "Assign Governor");
             clan.ClanFiefs.CurrentSelectedFief = other;
-            new ListNavigator(source).Activate(IndexOf(source, "Assign Governor"));
+            new ListNavigator(source).Activate(assign);
             Assert.Same(galend, clan.ClanFiefs.SelectedAtAssign);
 
             clan.ClanFiefs.CanChangeGovernorOfCurrentFief = false;
             clan.ClanFiefs.GovernorActionHint.HintText = "No one in your clan can govern it.";
-            int assign = IndexOf(source, "Assign Governor");
             Assert.True(source.IsDisabledAt(assign));
             Assert.Equal("No one in your clan can govern it.", source.DisabledReasonAt!(assign));
         }
@@ -1060,7 +1060,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Send members",
                     "Villages: Furbec",
                     "Governor: Ira",
-                    "Assign Governor",
+                    "Change Governor",
                 },
                 Spoken(source));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Profit")));

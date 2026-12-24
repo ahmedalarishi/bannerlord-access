@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BannerlordAccess.Narration
 {
@@ -37,20 +38,21 @@ namespace BannerlordAccess.Narration
 
         /// <summary>A panel button: Space acts (after selecting the panel's row); a disabled one speaks the game's reason.</summary>
         private static PanelRow ClanButtonRow(
-            Func<string> label, Action act, Func<bool>? enabled, Func<string?>? reason, Func<object?>? item = null) =>
+            string identity, Func<string> label, Action act, Func<bool>? enabled, Func<string?>? reason, Func<object?>? item = null) =>
             new PanelRow(
                 label,
                 activate: act,
                 disabled: enabled == null ? null : () => !enabled(),
                 disabledReason: reason,
-                item: item);
+                item: item,
+                identity: identity);
 
         /// <summary>
         /// A checkbox of the panel, read "label: on" or "label: off"; Space flips it through
         /// the game's own setter or toggle method and speaks the new state.
         /// </summary>
         private static PanelRow ClanSwitchRow(
-            Func<string> label, Func<bool> isOn, Action flip, Func<bool>? enabled, Func<string?>? reason)
+            string identity, Func<string> label, Func<bool> isOn, Action flip, Func<bool>? enabled, Func<string?>? reason)
         {
             string Text() => $"{label()}: {OptionWords.OnOrOff(isOn())}";
             return new PanelRow(
@@ -61,7 +63,8 @@ namespace BannerlordAccess.Narration
                     return Text();
                 },
                 disabled: enabled == null ? null : () => !enabled(),
-                disabledReason: reason);
+                disabledReason: reason,
+                identity: identity);
         }
 
         /// <summary>The names of a list of heroes or members, joined ("Polmarc, Ellea").</summary>
@@ -107,49 +110,46 @@ namespace BannerlordAccess.Narration
                         Text("RelationToMainHeroText"),
                         Text("GovernorOfText"),
                         Flag("IsPregnant") ? Text("PregnantHint.HintText") ?? "pregnant" : null),
-                    owner),
+                    owner,
+                    "Name"),
             };
 
             if (Text("LocationText") != null)
             {
-                rows.Add(InfoRow(() => Text("LocationText") ?? string.Empty, owner));
+                rows.Add(InfoRow(() => Text("LocationText") ?? string.Empty, owner, "LocationText"));
             }
 
             if (Flag("IsTalkVisible"))
             {
-                rows.Add(ClanButtonRow(() => "Talk", () => Act("ExecuteTalk"),
+                rows.Add(ClanButtonRow("ExecuteTalk", () => "Talk", () => Act("ExecuteTalk"),
                     () => Flag("IsTalkEnabled"), () => Text("TalkHint.HintText"), owner));
             }
 
             if (Flag("IsRecallVisible"))
             {
-                rows.Add(ClanButtonRow(() => "Recall to your party", () => Act("ExecuteRecall"),
+                rows.Add(ClanButtonRow("ExecuteRecall", () => "Recall to your party", () => Act("ExecuteRecall"),
                     () => Flag("IsRecallEnabled"), () => Text("RecallHint.HintText"), owner));
             }
 
             if (Flag("CanShowLocationOfHero"))
             {
-                rows.Add(ClanButtonRow(() => "Show on map", () => Act("ExecuteShowOnMap"), null, null, owner));
+                rows.Add(ClanButtonRow("ExecuteShowOnMap", () => "Show on map", () => Act("ExecuteShowOnMap"), null, null, owner));
             }
 
             if (Flag("IsFamilyMember"))
             {
-                rows.Add(ClanButtonRow(() => "Change name", () => Act("ExecuteRename"), null, null, owner));
+                rows.Add(ClanButtonRow("ExecuteRename", () => "Change name", () => Act("ExecuteRename"), null, null, owner));
             }
 
-            List<object> traits = ReflectionAccess.ReadList(member, "Traits", log);
+            List<PanelRow> traits = Placed(member, "Traits", log)
+                .Select(trait => InfoRow(() => SkillsAndTraits.TraitInFull(trait.Entry, log), owner, trait.Identity)).ToList();
             string traitsLabel = ClanText(host, "ClanMembers.TraitsText", log) ?? "Traits";
-            rows.Add(PanelTitle(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, owner));
-            foreach (object trait in traits)
-            {
-                rows.Add(InfoRow(() => SkillsAndTraits.TraitInFull(trait, log), owner));
-            }
+            rows.Add(PanelTitle(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, owner, "TraitsText"));
+            rows.AddRange(traits);
 
-            rows.Add(PanelTitle(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", owner));
-            foreach (object skill in ReflectionAccess.ReadList(member, "Skills", log))
-            {
-                rows.Add(InfoRow(() => SkillsAndTraits.Skill(skill, log), owner));
-            }
+            rows.Add(PanelTitle(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", owner, "SkillsText"));
+            rows.AddRange(Placed(member, "Skills", log)
+                .Select(skill => InfoRow(() => SkillsAndTraits.Skill(skill.Entry, log), owner, skill.Identity)));
 
             return rows;
         }
@@ -170,27 +170,28 @@ namespace BannerlordAccess.Narration
 
             var rows = new List<PanelRow>
             {
-                InfoRow(() => JoinDistinct(
-                    Text("Name") ?? "Party",
-                    Text("PartySizeText"),
-                    Flag("IsInArmy") ? Text("InArmyText") : null,
-                    Flag("IsDisbanding") ? Text("DisbandingText") : null)),
-                InfoRow(() => $"Infantry {Count("InfantryCount")}, Ranged {Count("RangedCount")}, "
-                    + $"Cavalry {Count("CavalryCount")}, Horse archers {Count("HorseArcherCount")}"),
+                InfoRow(
+                    () => JoinDistinct(
+                        Text("Name") ?? "Party",
+                        Text("PartySizeText"),
+                        Flag("IsInArmy") ? Text("InArmyText") : null,
+                        Flag("IsDisbanding") ? Text("DisbandingText") : null),
+                    identity: "Name"),
+                InfoRow(
+                    () => $"Infantry {Count("InfantryCount")}, Ranged {Count("RangedCount")}, "
+                        + $"Cavalry {Count("CavalryCount")}, Horse archers {Count("HorseArcherCount")}",
+                    identity: "InfantryCount"),
             };
 
             // The screen shows no list of the party's heroes, and its roles only while a
             // companion is in the party (ClanPartiesRightPanel prefab, game version 1.5.7).
             if (Flag("IsMembersAndRolesVisible") && Flag("HasCompanion"))
             {
-                List<object> roles = ReflectionAccess.ReadList(party, "Roles", log);
+                List<PanelRow> roles = Placed(party, "Roles", log).Select(role => ClanRoleRow(role.Entry, role.Identity, select, log)).ToList();
                 if (roles.Count > 0)
                 {
-                    rows.Add(PanelTitle(() => Text("RolesText") ?? "Roles"));
-                    foreach (object role in roles)
-                    {
-                        rows.Add(ClanRoleRow(role, select, log));
-                    }
+                    rows.Add(PanelTitle(() => Text("RolesText") ?? "Roles", identity: "RolesText"));
+                    rows.AddRange(roles);
                 }
             }
 
@@ -204,6 +205,7 @@ namespace BannerlordAccess.Narration
             void AddSwitch(string labelProperty, string fallback, string valueProperty)
             {
                 rows.Add(ClanSwitchRow(
+                    valueProperty,
                     () => Text(labelProperty) ?? fallback,
                     () => Flag(valueProperty),
                     () => ReflectionAccess.WriteProperty(party, valueProperty, !Flag(valueProperty), log),
@@ -231,9 +233,11 @@ namespace BannerlordAccess.Narration
             object? expense = ReflectionAccess.ReadProperty<object>(party, "ExpenseItem", log);
             if (Flag("ShouldPartyHaveExpense") && expense != null)
             {
-                rows.Add(InfoRow(() => Services.LabelValue.Join(
-                    ClanText(expense, "TitleText", log) ?? "Party wage",
-                    ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty)));
+                rows.Add(InfoRow(
+                    () => Services.LabelValue.Join(
+                        ClanText(expense, "TitleText", log) ?? "Party wage",
+                        ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty),
+                    identity: "CurrentWageOverLimitText"));
                 rows.Add(ClanWageLimitRow(expense, actionsReason, log));
             }
 
@@ -242,6 +246,7 @@ namespace BannerlordAccess.Narration
             if (Flag("IsChangeLeaderVisible"))
             {
                 rows.Add(ClanButtonRow(
+                    "ExecuteChangeLeader",
                     () => "Change leader",
                     () =>
                     {
@@ -265,7 +270,7 @@ namespace BannerlordAccess.Narration
         /// for the tab's SELECTED party (ClanPartiesVM.OnShowChangeRolePopup), so the party
         /// is selected first.
         /// </summary>
-        private static PanelRow ClanRoleRow(object role, Action select, Services.LogService log)
+        private static PanelRow ClanRoleRow(object role, object identity, Action select, Services.LogService log)
         {
             // The row says its holder. The game fills the holder's effects on the role too,
             // but the screen shows them only on the candidate cards (no clan layout binds
@@ -312,7 +317,8 @@ namespace BannerlordAccess.Narration
                 },
                 disabled: () => !ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log),
                 disabledReason: DisabledReason,
-                popupOutcome: Outcome);
+                popupOutcome: Outcome,
+                identity: identity);
         }
 
         /// <summary>
@@ -365,7 +371,8 @@ namespace BannerlordAccess.Narration
                 },
                 disabled: Locked,
                 disabledReason: lockedReason,
-                marks: RowMarks.Scale);
+                marks: RowMarks.Scale,
+                identity: "CurrentWageLimit");
         }
 
         /// <summary>
@@ -384,37 +391,36 @@ namespace BannerlordAccess.Narration
 
             var rows = new List<PanelRow>
             {
-                InfoRow(() => Text("Name") ?? "Fief"),
+                InfoRow(() => Text("Name") ?? "Fief", identity: "Name"),
             };
+            rows.AddRange(Placed(fief, "ItemProperties", log)
+                .Select(property => InfoRow(() => FiefStatText(property.Entry, log), identity: property.Identity)));
 
-            foreach (object property in ReflectionAccess.ReadList(fief, "ItemProperties", log))
-            {
-                rows.Add(InfoRow(() => FiefStatText(property, log)));
-            }
-
-            List<object> profits = ReflectionAccess.ReadList(fief, "ProfitItemProperties", log);
+            List<PanelRow> profits = Placed(fief, "ProfitItemProperties", log)
+                .Select(profit => InfoRow(
+                    () => Services.LabelValue.Join(PanelText(profit.Entry, "Name", log), PanelText(profit.Entry, "ValueString", log)),
+                    identity: profit.Identity))
+                .ToList();
             if (profits.Count > 0)
             {
-                rows.Add(PanelTitle(() => HostText("ClanFiefs.ProfitText") ?? "Profit"));
-                foreach (object profit in profits)
-                {
-                    rows.Add(InfoRow(() => Services.LabelValue.Join(
-                        ClanText(profit, "Name", log) ?? string.Empty, ClanText(profit, "ValueString", log) ?? string.Empty)));
-                }
+                rows.Add(PanelTitle(() => HostText("ClanFiefs.ProfitText") ?? "Profit", identity: "ProfitText"));
+                rows.AddRange(profits);
             }
 
             if (Text("TotalProfit.ValueString") != null)
             {
-                rows.Add(InfoRow(() => Services.LabelValue.Join(
-                    Text("TotalProfit.Name") ?? "Total", Text("TotalProfit.ValueString") ?? string.Empty)));
+                rows.Add(InfoRow(
+                    () => Services.LabelValue.Join(Text("TotalProfit.Name") ?? "Total", Text("TotalProfit.ValueString") ?? string.Empty),
+                    identity: "TotalProfit"));
             }
 
             void AddNames(string listPath, string labelProperty, string fallback, string nameProperty)
             {
                 if (ReflectionAccess.ReadList(fief, listPath, log).Count > 0)
                 {
-                    rows.Add(InfoRow(() => Services.LabelValue.Join(
-                        Text(labelProperty) ?? fallback, ClanNames(fief, listPath, nameProperty, log))));
+                    rows.Add(InfoRow(
+                        () => Services.LabelValue.Join(Text(labelProperty) ?? fallback, ClanNames(fief, listPath, nameProperty, log)),
+                        identity: listPath));
                 }
             }
 
@@ -423,6 +429,7 @@ namespace BannerlordAccess.Narration
 
             // Send members sits in the members' heading on the screen.
             rows.Add(ClanButtonRow(
+                "ExecuteSendMembers",
                 () => "Send members",
                 () =>
                 {
@@ -433,12 +440,15 @@ namespace BannerlordAccess.Narration
                 () => Text("SendMembersHint.HintText")));
             AddNames("VillagesOwned", "VillagesText", "Villages", "Name");
 
-            rows.Add(InfoRow(() => Services.LabelValue.Join(
-                HostText("ClanFiefs.GovernorText") ?? "Governor",
-                ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
-                    ? Text("Governor.NameText") ?? string.Empty
-                    : HostText("ClanFiefs.NoGovernorText") ?? "none")));
+            rows.Add(InfoRow(
+                () => Services.LabelValue.Join(
+                    HostText("ClanFiefs.GovernorText") ?? "Governor",
+                    ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
+                        ? Text("Governor.NameText") ?? string.Empty
+                        : HostText("ClanFiefs.NoGovernorText") ?? "none"),
+                identity: "Governor"));
             rows.Add(ClanButtonRow(
+                "ExecuteAssignGovernor",
                 () => HostText("ClanFiefs.GovernorActionText") ?? "Assign governor",
                 () =>
                 {
@@ -465,8 +475,9 @@ namespace BannerlordAccess.Narration
 
             var rows = new List<PanelRow>
             {
-                InfoRow(() => JoinDistinct(Text("Name") ?? "Workshop", Text("Location"), Text("IncomeValueText"))),
+                InfoRow(() => JoinDistinct(Text("Name") ?? "Workshop", Text("Location"), Text("IncomeValueText")), identity: "Name"),
                 ClanButtonRow(
+                    "ExecuteManageWorkshop",
                     () => Text("ManageWorkshopHint.HintText") ?? "Manage workshop",
                     () =>
                     {
@@ -481,6 +492,7 @@ namespace BannerlordAccess.Narration
             if (Text("UseWarehouseAsInputText") != null)
             {
                 rows.Add(ClanSwitchRow(
+                    "ReceiveInputFromWarehouse",
                     () => Text("UseWarehouseAsInputText") ?? "Use the warehouse for inputs",
                     () => ReflectionAccess.ReadProperty<bool>(workshop, "ReceiveInputFromWarehouse", log),
                     () => ReflectionAccess.InvokeParameterlessMethod(workshop, "ExecuteToggleWarehouseUsage", log),
@@ -502,13 +514,15 @@ namespace BannerlordAccess.Narration
                             selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
                         return ShareText();
                     },
-                    refusal: () => "Left and Right change the share."));
+                    refusal: () => "Left and Right change the share.",
+                    identity: "WarehousePercentageSelector"));
             }
 
             if (Text("WarehouseCapacityValue") != null)
             {
-                rows.Add(InfoRow(() => Services.LabelValue.Join(
-                    Text("WarehouseCapacityText") ?? "Warehouse capacity", Text("WarehouseCapacityValue") ?? string.Empty)));
+                rows.Add(InfoRow(
+                    () => Services.LabelValue.Join(Text("WarehouseCapacityText") ?? "Warehouse capacity", Text("WarehouseCapacityValue") ?? string.Empty),
+                    identity: "WarehouseCapacityValue"));
             }
 
             // Each line of goods ends with a warehouse icon and how many of them the
@@ -517,8 +531,10 @@ namespace BannerlordAccess.Narration
             {
                 if (Text(productsProperty) != null)
                 {
-                    rows.Add(InfoRow(() => Services.LabelValue.Join(Text(labelProperty) ?? fallback, Text(productsProperty) ?? string.Empty)
-                        + $", warehouse {ReflectionAccess.ReadProperty<int>(workshop, amountProperty, log)}"));
+                    rows.Add(InfoRow(
+                        () => Services.LabelValue.Join(Text(labelProperty) ?? fallback, Text(productsProperty) ?? string.Empty)
+                            + $", warehouse {ReflectionAccess.ReadProperty<int>(workshop, amountProperty, log)}",
+                        identity: productsProperty));
                 }
             }
 
@@ -532,11 +548,13 @@ namespace BannerlordAccess.Narration
         {
             var rows = new List<PanelRow>
             {
-                InfoRow(() => JoinDistinct(
-                    ClanText(alley, "Name", log) ?? "Alley", ClanText(alley, "Location", log), ClanText(alley, "IncomeText", log))),
+                InfoRow(
+                    () => JoinDistinct(ClanText(alley, "Name", log) ?? "Alley", ClanText(alley, "Location", log), ClanText(alley, "IncomeText", log)),
+                    identity: "Name"),
             };
             AddClanPropertyRows(rows, alley, log);
             rows.Add(ClanButtonRow(
+                "ExecuteManageAlley",
                 () => "Manage alley",
                 () =>
                 {
@@ -557,31 +575,21 @@ namespace BannerlordAccess.Narration
         {
             var rows = new List<PanelRow>
             {
-                InfoRow(() => ClanText(group, "TitleText", log) ?? ClanText(group, "Name", log) ?? "Supporters"),
+                InfoRow(() => ClanText(group, "TitleText", log) ?? ClanText(group, "Name", log) ?? "Supporters", identity: "TitleText"),
             };
-
-            if (ClanText(group, "InfluenceBonusDescription", log) != null)
-            {
-                rows.Add(InfoRow(() => ClanText(group, "InfluenceBonusDescription", log) ?? string.Empty));
-            }
-
-            foreach (object supporter in ReflectionAccess.ReadList(group, "Supporters", log))
-            {
-                rows.Add(InfoRow(() => ClanText(supporter, "Hero.NameText", log) ?? "Supporter"));
-            }
-
+            AddLine(rows, group, "InfluenceBonusDescription", log);
+            rows.AddRange(Placed(group, "Supporters", log)
+                .Select(supporter => InfoRow(() => ClanText(supporter.Entry, "Hero.NameText", log) ?? "Supporter", identity: supporter.Identity)));
             return rows;
         }
 
         /// <summary>An income item's stat lines (SelectableItemPropertyVM: Name and Value).</summary>
         private static void AddClanPropertyRows(List<PanelRow> rows, object item, Services.LogService log)
         {
-            foreach (object property in ReflectionAccess.ReadList(item, "ItemProperties", log))
-            {
-                rows.Add(InfoRow(() => Services.LabelValue.Join(
-                    ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
-                    + ClanWarning(property, log)));
-            }
+            rows.AddRange(Placed(item, "ItemProperties", log).Select(property => InfoRow(
+                () => Services.LabelValue.Join(PanelText(property.Entry, "Name", log), PanelText(property.Entry, "Value", log))
+                    + ClanWarning(property.Entry, log),
+                identity: property.Identity)));
         }
 
         /// <summary>
