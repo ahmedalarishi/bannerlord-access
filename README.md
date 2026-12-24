@@ -92,7 +92,8 @@ The documentation, and what each part is for:
 - [Where things stand](docs/STATUS.md), [what could be built](docs/BACKLOG.md), with
   [its part for the screens](docs/BACKLOG-SCREENS.md) and
   [for the languages](docs/BACKLOG-LANGUAGES.md), [the decisions](docs/DECISIONS.md):
-  what has been ruled, with [its part for the keys](docs/DECISIONS-KEYS.md), and
+  what has been ruled, with [its part for the game's screens](docs/DECISIONS-SCREENS.md)
+  and [its part for the keys](docs/DECISIONS-KEYS.md), and
   [what was decided against](docs/DECIDED-AGAINST.md): what was measured or tried and
   dropped, one line each.
 - [The project's history](docs/history/README.md): one record for each round of work, with

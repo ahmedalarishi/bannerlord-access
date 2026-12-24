@@ -1,6 +1,6 @@
 # What could be built: the game's screens
 
-The part of `docs/BACKLOG.md` for the game's screens, its menus and its popups. What the owner has to decide first is in `docs/OPEN-QUESTIONS.md`; what they have already decided is in `docs/DECISIONS.md`.
+The part of `docs/BACKLOG.md` for the game's screens, its menus and its popups. What the owner has to decide first is in `docs/OPEN-QUESTIONS.md`; what they have already decided is in `docs/DECISIONS-SCREENS.md`.
 
 The number in brackets is the round whose record has the details.
 

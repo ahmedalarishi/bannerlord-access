@@ -82,7 +82,7 @@ Each row names its place first and then what stands there, so it stays the same 
 - Period reads what the mouse shows. Left goes back from the choice to the list, and from the list to the menu. Escape closes the list.
 - Left and Escape close it as the key comes up, so that the menu does not get the same press.
 
-What the owner ruled on it, and what the assistant chose within that, is in `docs/DECISIONS.md`.
+What the owner ruled on it, and what the assistant chose within that, is in `docs/DECISIONS-SCREENS.md`.
 
 ## What only a run can settle
 

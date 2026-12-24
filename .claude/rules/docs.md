@@ -24,7 +24,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is. Its first lines name its six other files, one for each kind of place.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
-- `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-KEYS.md`: its part for keys.
+- `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-SCREENS.md`: its part for the game's screens. `docs/DECISIONS-KEYS.md`: for keys.
 - `docs/DECIDED-AGAINST.md`: what was measured or tried, and decided against.
 - `docs/BACKLOG.md`: what could be built.
 - `docs/BACKLOG-SCREENS.md`: its part for the game's screens. `docs/BACKLOG-LANGUAGES.md`: for the languages.
