@@ -50,9 +50,14 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
-        internal PanelRow Marked(RowMarks marks) => new PanelRow(
-            Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity, Sound, Details, PutBack, Enter, Stock);
+        internal PanelRow Marked(RowMarks marks) => With(Adjust, Marks | marks);
+
+        /// <summary>The same row with this for Left and Right, as on a panel that Left closes from every row (round 166).</summary>
+        internal PanelRow Adjusted(Func<int, string?> adjust) => With(adjust, Marks);
+
+        private PanelRow With(Func<int, string?>? adjust, RowMarks marks) => new PanelRow(
+            Text, adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
+            PopupOutcome, marks, Identity, Sound, Details, PutBack, Enter, Stock);
 
         /// <summary>
         /// A heading over the rows that follow: read with "heading", a stop for the heading key

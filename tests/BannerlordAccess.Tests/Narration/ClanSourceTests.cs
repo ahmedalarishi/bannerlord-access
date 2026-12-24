@@ -134,6 +134,37 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Polmarc's Party, 12 / 85, Near Galend", source.TextAt(source.FocusIndexAfterRebuild!(-1)));
         }
 
+        /// <summary>The way back is the panel's and not a row's (round 166): no row can forget it. Where the arrows change an amount, Left does that.</summary>
+        [Theory]
+        [InlineData("Ira", null)]
+        [InlineData("Polmarc's Party", null)]
+        [InlineData("Garrison of Galend", "Current Limit")]
+        [InlineData("Galend", null)]
+        [InlineData("Brewery", "Store Outputs")]
+        [InlineData("Backstreet", null)]
+        [InlineData("Influential", null)]
+        public void LeftGoesBackFromEveryRowOfAPanel_ButFromAnAmount(string entry, string? amount)
+        {
+            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+            Open(source, entry);
+            string[] rows = Spoken(source);
+
+            string[] stay = Enumerable.Range(0, rows.Length).Where(row =>
+            {
+                if (source.AdjustAt!(row, -1) != string.Empty)
+                {
+                    return true;
+                }
+
+                Assert.StartsWith(entry, source.TextAt(source.FocusIndexAfterRebuild!(row)));
+                Open(source, entry);
+                return false;
+            }).Select(row => rows[row]).ToArray();
+
+            Assert.Equal(amount == null ? 0 : 1, stay.Length);
+            Assert.All(stay, row => Assert.StartsWith(amount!, row));
+        }
+
         [Fact]
         public void ARightPressThatOpensNothing_KeepsTheCursorWhereItWas()
         {
