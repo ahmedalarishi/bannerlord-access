@@ -53,10 +53,12 @@ namespace BannerlordAccess.Tests.Narration
 
         private static string Name(object entry) => ((Entry)entry).Name;
 
-        private ListSource Source(params ListSelector.Part[] parts) => PanelRow.ToSource(() =>
+        private ListSource Source(params ListSelector.Part[] parts) => Source(identity: null, parts);
+
+        private ListSource Source(object? identity, ListSelector.Part[] parts) => PanelRow.ToSource(() =>
         {
             var rows = new List<PanelRow>();
-            new ListSelector(() => "Clans", () => "No Clan Selected", Log, parts).AddTo(rows);
+            new ListSelector(() => "Clans", () => "No Clan Selected", Log, parts).AddTo(rows, identity);
             return rows;
         });
 
@@ -64,9 +66,11 @@ namespace BannerlordAccess.Tests.Narration
         private ListSource OneList() => Source(new ListSelector.Part(() => Entries(_active), Name));
 
         /// <summary>A list in two parts, each under its heading, each entry with a description.</summary>
-        private ListSource TwoParts() => Source(
+        private ListSource TwoParts(object? identity = null) => Source(identity, new[]
+        {
             new ListSelector.Part(() => Entries(_active), Name, () => $"Active ({_active.Count})", entry => $"What {Name(entry)} is."),
-            new ListSelector.Part(() => Entries(_others), Name, () => $"Other ({_others.Count})", entry => $"What {Name(entry)} is."));
+            new ListSelector.Part(() => Entries(_others), Name, () => $"Other ({_others.Count})", entry => $"What {Name(entry)} is."),
+        });
 
         /// <summary>
         /// The row says the list's name, that it is a selector, and the entry the game has chosen
@@ -209,6 +213,24 @@ namespace BannerlordAccess.Tests.Narration
 
             _active.Clear();
             Assert.Empty(Rows(OneList()));
+        }
+
+        /// <summary>
+        /// In a list whose rows say which one they are, the selector has a name of its own, and so
+        /// has the heading of each empty part (round 165). In a list that names none, they have none.
+        /// </summary>
+        [Fact]
+        public void InAListThatNamesItsRows_TheSelectorAndTheHeadingsHaveNamesOfTheirOwn()
+        {
+            ListSource source = TwoParts("the list");
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+
+            object heading = source.Identities!()![1]!;
+            Fill(_active, "Serfdom");
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+            Assert.Equal(new[] { "the list", heading }, source.Identities!()!);
+
+            Assert.Null(TwoParts().Identities!());
         }
 
         /// <summary>What is chosen is the game's to say: an entry it does not choose at a click is not claimed.</summary>

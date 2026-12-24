@@ -83,31 +83,34 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The list's rows, for a source that builds its rows anew on every call: the selector, and the heading of each part that is empty.</summary>
-        public void AddTo(List<PanelRow> rows)
+        /// <param name="identity">Which row the selector is, in a list whose rows say so (PanelRow.Identity). Each heading then says it too.</param>
+        public void AddTo(List<PanelRow> rows, object? identity = null)
         {
             bool hasTheSelector = false;
-            foreach (Part part in _parts)
+            for (int place = 0; place < _parts.Length; place++)
             {
+                Part part = _parts[place];
                 bool isEmpty = part.Entries().Count == 0;
                 if (isEmpty && part.Heading != null)
                 {
-                    rows.Add(PanelRow.Heading(part.Heading));
+                    rows.Add(PanelRow.Heading(part.Heading, identity: identity == null ? null : (identity, place)));
                 }
                 else if (!isEmpty && !hasTheSelector)
                 {
-                    rows.Add(Row());
+                    rows.Add(Row(identity));
                     hasTheSelector = true;
                 }
             }
         }
 
-        private PanelRow Row() => new PanelRow(
+        private PanelRow Row(object? identity) => new PanelRow(
             text: () => $"{_name()}, {OptionWords.Selector()}, {ChosenWords(step: 0)}",
             adjust: Step,
             item: BehindTheChosenOne,
             refusal: () => ListNavigator.ArrowsChangeIt,
             focus: ClickTheChosenOne,
-            marks: RowMarks.SectionStart | RowMarks.Scale);
+            marks: RowMarks.SectionStart | RowMarks.Scale,
+            identity: identity);
 
         /// <summary>
         /// One press of Left or Right: the entry beside the chosen one, or the first or the last

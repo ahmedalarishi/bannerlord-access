@@ -370,6 +370,44 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("11", warning);
         }
 
+        /// <summary>
+        /// Round 165: the cursor is told by its row, wherever the row stands. So every row of the ten
+        /// panels says which one it is, and every option.
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        [InlineData(7)]
+        [InlineData(8)]
+        [InlineData(9)]
+        [InlineData(10)]
+        public void EveryRowSaysWhichOneItIs(int kind)
+        {
+            Show(kind switch
+            {
+                0 => new FakeDecision(),
+                1 => new FakeSettlementDecision(),
+                2 => new FakeExpelClanDecision(),
+                3 => new FakePolicyDecision(),
+                6 => new FakeKingSelectionDecision(),
+                _ => AtWarWithOthers(kind),
+            });
+
+            AssertEveryRowHasAnIdentityOfItsOwn(Source());
+
+            static FakeDecision AtWarWithOthers(int kind)
+            {
+                FakeKingdomsDecision decision = Between(kind);
+                decision.TargetFactionOtherWars.Add(new FakeDiplomacyFaction("Sturgia"));
+                return decision;
+            }
+        }
+
         private static FakeKingdomsDecision Between(int kind)
         {
             switch (kind)

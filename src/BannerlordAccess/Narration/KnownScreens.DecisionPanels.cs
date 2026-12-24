@@ -142,28 +142,30 @@ namespace BannerlordAccess.Narration
             {
                 if (ReflectionAccess.ReadProperty<bool>(decision, "IsTargetFactionOtherWarsVisible", log))
                 {
-                    rows.Add(InfoRow(() => OtherFactionsText(
-                        PanelText(decision, "TargetFaction.Name", log), Words.Say(AtWarWord), decision, "TargetFactionOtherWars", log)));
+                    rows.Add(InfoRow(
+                        () => OtherFactionsText(
+                            PanelText(decision, "TargetFaction.Name", log), Words.Say(AtWarWord), decision, "TargetFactionOtherWars", log),
+                        identity: "TargetFactionOtherWars"));
                 }
             },
             PeoplePart("LeaderText", "SourceFactionLeader", "TargetFactionLeader"),
             (rows, decision, _, log) =>
             {
-                foreach (object stat in ReflectionAccess.ReadList(decision, "ComparedStats", log))
+                foreach ((object stat, object identity) in Placed(decision, "ComparedStats", log))
                 {
                     rows.Add(ComparedStatRow(
-                        stat, () => PanelText(decision, leftKingdomPath + ".Name", log), () => PanelText(decision, "TargetFaction.Name", log), log));
+                        stat, identity, () => PanelText(decision, leftKingdomPath + ".Name", log), () => PanelText(decision, "TargetFaction.Name", log), log));
                 }
             },
         };
 
         /// <summary>The panel's title, in the big letters at its top: a stop for the heading key.</summary>
         private static DecisionPanelPart PanelTitlePart(string path) =>
-            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log), identity: path));
 
         /// <summary>A title of the game's over a part of the panel, in the middle letters: a heading too.</summary>
         private static DecisionPanelPart SubtitlePart(string path) =>
-            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log)));
+            (rows, decision, _, log) => rows.Add(PanelTitle(() => PanelText(decision, path, log), identity: path));
 
         /// <summary>A line of the game's text, where the game gives one.</summary>
         private static DecisionPanelPart LinePart(string path) =>
@@ -172,7 +174,8 @@ namespace BannerlordAccess.Narration
         /// <summary>A title of the game's with the text under it, as "Total Strength: 12000"; the title alone where there is none.</summary>
         private static DecisionPanelPart LabeledPart(string labelPath, string valuePath) =>
             (rows, decision, _, log) => rows.Add(InfoRow(
-                () => LabelValue.Join(PanelText(decision, labelPath, log), PanelText(decision, valuePath, log))));
+                () => LabelValue.Join(PanelText(decision, labelPath, log), PanelText(decision, valuePath, log)),
+                identity: valuePath));
 
         /// <summary>
         /// A title of the game's with the portraits under it, as "Owner: Derthert" or "Leader:
@@ -185,7 +188,8 @@ namespace BannerlordAccess.Narration
                     string.Join(", ", people
                         .Select(person => PanelText(decision, $"{person}.{Pictures.Person.Name}", log))
                         .Where(name => name.Length > 0))),
-                pictures.At(Pictures.Person, decision, people)));
+                pictures.At(Pictures.Person, decision, people),
+                labelPath));
 
         /// <summary>The names under a title of the game's, as "Members: Ealric, Ylda"; no line where there are none.</summary>
         private static DecisionPanelPart NamesPart(string labelPath, string listPath, Pictures.Kind kind) =>
@@ -208,7 +212,8 @@ namespace BannerlordAccess.Narration
                 rows.Add(InfoRow(
                     () => LabelValue.Join(Words.Say(word), PanelText(decision, valuePath, log)),
                     ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
-                        ReflectionAccess.ReadProperty<object>(decision, tooltipPath, log), log))));
+                        ReflectionAccess.ReadProperty<object>(decision, tooltipPath, log), log)),
+                    valuePath));
             };
     }
 }

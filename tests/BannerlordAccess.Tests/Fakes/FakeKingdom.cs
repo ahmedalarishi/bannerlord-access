@@ -192,7 +192,33 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<string> Pressed { get; } = new List<string>();
 
-        public void ExecuteSupport() => Pressed.Add($"Support {CurrentSelectedClan?.Name}");
+        /// <summary>Support has the game make its list anew, and choose the same clan again (KingdomClanVM, read from the game's code, v1.5.7).</summary>
+        public void ExecuteSupport()
+        {
+            Pressed.Add($"Support {CurrentSelectedClan?.Name}");
+            int chosen = CurrentSelectedClan == null ? -1 : Clans.IndexOf(CurrentSelectedClan);
+            RefreshClan();
+            if (chosen >= 0)
+            {
+                OnClanSelection(Clans[chosen]);
+            }
+        }
+
+        /// <summary>
+        /// The game makes every clan of the list anew, with the pictures of its members and its
+        /// fiefs, and chooses the first one. It does so after every vote (KingdomClanVM and
+        /// KingdomManagementVM.OnRefresh, read from the game's code, v1.5.7).
+        /// </summary>
+        public void RefreshClan()
+        {
+            List<FakeKingdomClan> anew = Clans.ConvertAll(clan => clan.MadeAnew());
+            Clans.Clear();
+            Clans.AddRange(anew);
+            if (Clans.Count > 0)
+            {
+                OnClanSelection(Clans[0]);
+            }
+        }
 
         public void ExecuteExpelCurrentClan() => Pressed.Add($"Expel {CurrentSelectedClan?.Name}");
 
@@ -264,6 +290,23 @@ namespace BannerlordAccess.Tests.Fakes
             return this;
         }
 
+        /// <summary>The same clan in an entry of its own, with new pictures of the same people and places.</summary>
+        [OnlyInTheFake]
+        public FakeKingdomClan MadeAnew()
+        {
+            var anew = new FakeKingdomClan(_onSelect, Name)
+            {
+                ClanType = ClanType,
+                TierText = TierText,
+                NumOfMembers = NumOfMembers,
+                NumOfFiefs = NumOfFiefs,
+                Influence = Influence,
+            };
+            anew.Members.AddRange(Members.Select(member => new FakeHeroVM(member)));
+            anew.Fiefs.AddRange(Fiefs.Select(fief => new FakeKingdomClanFief(fief)));
+            return anew;
+        }
+
         [OnlyInTheFake]
         public static FakeKingdomClan Of(
             Action<FakeKingdomClan> onSelect, string name, int type, int tier, int members, int fiefs, int influence)
@@ -305,6 +348,13 @@ namespace BannerlordAccess.Tests.Fakes
         {
             FiefName = name;
             Settlement = new FakePlace(name);
+        }
+
+        /// <summary>A new picture of the place on another.</summary>
+        public FakeKingdomClanFief(FakeKingdomClanFief before)
+        {
+            FiefName = before.FiefName;
+            Settlement = before.Settlement;
         }
 
         public string FiefName { get; set; }

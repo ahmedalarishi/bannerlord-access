@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -431,6 +432,116 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Policies, selector, Active Policies (2): Serfdom, 1 of 2. Peasants are bound to the land.",
                 Spoken(source)[2]);
+        }
+
+        // ---- which row is which ----
+
+        /// <summary>
+        /// Round 165: the game makes its lists and the panel under them anew, at Support and after
+        /// every vote (KingdomClanVM and KingdomManagementVM.OnRefresh, read from the game's code,
+        /// v1.5.7), and the cursor is told by its row. So every row of every tab says which one it
+        /// is, with nothing in the lists and with all that a panel can show.
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        public void EveryRowOfATabSaysWhichOneItIs(int tab)
+        {
+            _kingdom.SetSelectedCategory(tab);
+            ListSource source = Source();
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+
+            FillEveryTab();
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+            Step(source, 1);
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+
+            _kingdom.Diplomacy.IsDisplayingWarLogs = true;
+            Step(source, -1);
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+        }
+
+        /// <summary>
+        /// After a vote the game has made all of it anew and has chosen the first clan, whose panel
+        /// can have a row more. The cursor is on the row it was on, and not on the one that has come
+        /// to its place.
+        /// </summary>
+        [Fact]
+        public void AfterAVote_TheCursorIsOnTheRowItWasOn_ThoughThePanelHasARowMore()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithFiefs("Pravend");
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 0, 610);
+            ScreenInPlay play = On("Clans, selector");
+            play.Said(() => play.Keys.AdjustCurrent(1));
+            play.Said(play.Keys.MoveNext);
+            Assert.StartsWith("Support dey Tervagne: ", Assert.Single(play.Said(play.Keys.MoveNext)), StringComparison.Ordinal);
+
+            _kingdom.Clan.RefreshClan();
+
+            Assert.StartsWith("Support dey Meroc: ", Assert.Single(play.Said(play.Keys.ReadCurrent)), StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// A toggle changes how many rows stand above it: the bars go, and the war's events come.
+        /// What is said at its press is the toggle, and not the row that has come to its place.
+        /// </summary>
+        [Fact]
+        public void AToggleIsSaidAtItsPress_ThoughTheRowsAboveItHaveChanged()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.Stats.Add(new FakeWarStat("Total Strength", 5200, 4100));
+            war.Stats.Add(new FakeWarStat("Casualties Inflicted", 380, 420));
+            war.Stats.Add(new FakeWarStat("Captured Towns", 1, 0));
+            war.WarLog.Add(new FakeWarLogEntry("Battania captured Sargot.", "Summer 3, 1085"));
+
+            Assert.Equal(
+                new[] { "Show recent events in this war, selected, 11 of 13" },
+                On("Show recent events in this war").SaidAt(Key.Space));
+        }
+
+        /// <summary>Two entries in the list of every tab, the first one chosen, with all that the game can show of either.</summary>
+        private void FillEveryTab()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
+            _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120).WithMembers("Ira");
+
+            foreach (string name in new[] { "Pravend", "Sargot" })
+            {
+                FakeKingdomFief fief = _kingdom.Settlement.Add(name, "Derthert", 5200, 220, "Ryibelet", "Hertogea");
+                fief.ItemProperties.Add(new FakeFiefStat { Name = "Walls", Value = "3" });
+                fief.ItemProperties.Add(new FakeFiefStat { Name = "Garrison", Value = "220" });
+            }
+
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence", "Less loyalty in towns");
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.", "More tax from villages", "Less loyalty in towns");
+
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Besieging Sargot").ShipCount = 3;
+            _kingdom.Army.Add("Polmarc's Army", "Polmarc", 3, 120, 100, "Pravend", "Waiting").IsMainArmy = true;
+
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.IsBehaviorSelectionEnabled = true;
+            war.WarLog.Add(new FakeWarLogEntry("Battania captured Sargot.", "Summer 3, 1085"));
+            war.WarLog.Add(new FakeWarLogEntry("Vlandia raided Glenlithrig.", "Summer 1, 1085"));
+            FakeKingdomTruce truce = _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad");
+            truce.HasAlliance = true;
+            truce.HasTradeAgreement = true;
+            foreach (FakeKingdomDiplomacyItem kingdom in new FakeKingdomDiplomacyItem[] { war, truce })
+            {
+                kingdom.Faction1OwnedClans.Add(new FakeDiplomacyFaction("dey Meroc"));
+                kingdom.Faction2OwnedClans.Add(new FakeDiplomacyFaction("fen Derngil"));
+                kingdom.Faction2OtherTradeAgreements.Add(new FakeDiplomacyFaction("Aserai"));
+                kingdom.Faction2OtherWars.Add(new FakeDiplomacyFaction("Khuzait Khanate"));
+                kingdom.Faction2OtherAlliances.Add(new FakeDiplomacyFaction("Western Empire"));
+                kingdom.Stats.Add(new FakeWarStat("Total Strength", 5200, 4100));
+                kingdom.Stats.Add(new FakeWarStat("Towns", 2, 1));
+            }
+
+            _kingdom.Diplomacy.Actions.Add(new FakeDiplomacyAction("Propose", "Consider an alliance (Low support)", 200));
+            _kingdom.Diplomacy.Actions.Add(new FakeDiplomacyAction("Propose", "Consider declaring war (Low support)", 150));
         }
 
         // ---- Clans ----
@@ -1316,6 +1427,21 @@ namespace BannerlordAccess.Tests.Narration
 
             _kingdom.GiftFief.Add("dey Meroc", 4, 9, 1650).OnSelect();
             Assert.Empty(new ScreenInPlay(Popup("GiftFief"), _kingdom.GiftFief, Log).SaidAtEnter());
+        }
+
+        /// <summary>The screen as a player meets it, with the cursor on the row that begins so.</summary>
+        private ScreenInPlay On(string row)
+        {
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+            for (int step = 0; step < 40; step++)
+            {
+                if (play.Said(play.Keys.MoveNext).Any(line => line.StartsWith(row, StringComparison.Ordinal)))
+                {
+                    return play;
+                }
+            }
+
+            throw new InvalidOperationException($"The cursor never came to '{row}'.");
         }
 
         /// <summary>One press of Right, or of Left, on the tab's selector, and what it says.</summary>
