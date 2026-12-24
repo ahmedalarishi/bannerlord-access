@@ -278,9 +278,9 @@ Only on the owner's word. The order matters:
 
 What the server keeps, and for how long: GitHub's documentation says that after a forced
 push the old commits can still be reached by their ids in its cached views until it
-collects them, and it names no time. Days after such a push
-it can still hand out the removed head, by the first four characters of its id, with the
-commits behind it. Its list of a repository's pushes names that head, and a switch to public
+collects them, and it names no time. Weeks can pass, and the first four characters of an id
+are enough to ask for a commit, which brings all the commits behind it.
+GitHub's list of a repository's pushes names the head that a forced push removed, and a switch to public
 opens the list to anyone, back to the first day. So commits that were only ever private are
 not safe from a switch. On the day the project goes public, push the history to a new
 repository instead, where the old commits never existed. Round 123's record has the sources.
