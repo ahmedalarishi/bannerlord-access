@@ -1,17 +1,16 @@
 # Round 166: what a slaughter tells, and the names on the clan screen
 
-Started 2026-12-24. State: open. The owner has said that building goes on.
+Started and finished 2026-12-24. State: finished.
 
 ## What the owner answered
 
-These are the answers to the three questions that round 165 ended with.
+These are the answers to the three questions that round 165 ended with, and what followed them.
 
 1. A slaughter says what it brought. That was Q128.
-2. What a slaughter makes final, Q129. The question was asked again with an example: grain on the discard pile, then a hog slaughtered, then Escape.
-   - They want to be warned of it.
-   - They find it wrong that it works this way at all.
+2. What a slaughter makes final, Q129. The question was asked again with an example: grain on the discard pile, then a hog slaughtered, then Escape. They wanted a warning, and found it wrong that it works this way at all.
+   - Asked once more in the dialog of round 167, whether a warning is enough: the warning was never their trouble, the process is. Slaughtering is switched off until it is clear how it should go.
 3. The clan screen's panel of a town or castle reads its names as the kingdom screen does, a heading and a row for each, with Period and Ctrl plus Period. That was Q127.
-4. Nothing is built for now.
+4. Nothing was to be built before they had tested. The dialog of round 167 lifted that: all that waited is built now.
 
 ## What the game does at a slaughter
 
@@ -21,25 +20,40 @@ Read from the game's code, v1.5.7. Nobody has tried it in the game.
 - A slaughter makes the screen as it stands the new start (`InventoryLogic.SlaughterItem` calls `SetCurrentStateAsInitial`). Both sides are in it, and what the party wears. So what lies on the discard pile by then is lost, with Escape too.
 - A click on the game's button does the same for a sighted player, and nothing on the screen says so.
 - In a trade the game allows no slaughter once anything was moved (`InventoryLogic.CanSlaughterItem`). In the party's own inventory it does.
+- What a slaughter brings the game works out from the animal's speed: 2 meat for a hog, 4 meat and 2 hides for a cow (`HorseComponent.MeatCount`, `HideCount`).
 
-## What is asked before the building
+What follows for Q129: Enter makes everything final in any case. A slaughter that waits for Enter would make nothing final too early.
 
-Q129 stays open for its other half: whether the warning is enough, or whether U refuses while something is moved and not confirmed. The second would keep the order that the owner finds wrong from ever happening, and takes from the player something that the game allows.
+## What was done
 
-What a slaughter brings, for the answer to come: 2 meat for a hog, 4 meat and 2 hides for a cow. The game works it out from the animal's speed (`HorseComponent.MeatCount`, `HideCount`).
+1. Slaughtering is off. U on an animal answers as on goods, "Hog cannot be equipped.", and nothing is slaughtered: 7b875650. The code stays, with its tests. A line in settings.txt switches it on by hand, for the day when the way is found. What a slaughter brings was not built: it waits with the rest.
+2. The clan screen, built by a helper:
+   - The names of a fief's people and villages are a heading and a row for each: ec251188.
+   - Period reads on every row what the mouse shows there, and Ctrl plus Period opens the page where there is one: 8e2a1401. The fief that a member governs has a row of its own, since its link opens another page than the member's: 5869aae1.
+   - A fault of the mod's own came to light. After an order, such as a new governor, the game makes all entries of that screen anew, and an open panel went on reading the entry that was thrown away. It stays with its entry now: ec0fffb0.
+3. The privacy scan can no longer end unheard: 1135526c.
 
-## What came to light on the way
+## What the scan's silence was
 
-The privacy scan once ended after a second with "exit 0" and without a word, while its program ran on behind it, unheard. It was noticed because a scan always says something. Before the push of round 165 the scan was run again by itself, to its end, and it found nothing in what was sent.
+It once ended after a second with "exit 0" and without a word, while its program ran on behind it. It was noticed because a scan always says something. Before the push of round 165 it was run again by itself, to its end, and found nothing in what was sent.
 
 - The likely cause: two scans had been started at once. After a commit each of them builds the scan's program anew, and the file was written in the very second in which the first scan started it. When a program's file is held at that moment, Windows PowerShell can start it in the background, does not wait for it, and keeps the exit code of the step before, the build's 0.
 - Shown on the development machine, with a small program whose file something else held now and then. Of 120 starts 110 were waited for, 4 failed with an error, and 6 were not waited for, without a word.
-- With whole scans in a scratch copy, two or three at once, it did not come again: of 54 scans 51 ran to their end, and 3 could not be built and said so.
-- Until it is repaired, there is one scan at a time, and only its last line, "Result:", says that it ran. `.claude/rules/tools.md` says so now, and the repair is in `docs/BACKLOG.md`. It waits like everything else.
+- The repair: the scripts build and start the program one at a time, across every scan on the machine, and forget the build's exit code first. A program that left none behind did not run to its end as far as the script can tell. The script then fails and says so.
+- With whole scans in a scratch copy, two or three at once: before the repair 3 of 54 could not be built, and said so. After it 24 of 24 ran to their end, three at a time.
 
-## Progress
+## What was verified, and how
 
-- Built: slaughtering is switched off, by the owner's newer word. The warning was never the trouble, the process is. How it should go is Q129.
-- Built: the privacy scan fails, and says so, where its program did not run to its end.
-- Under way: the names on the clan screen, and Period there. A helper builds it, and it is not on `main` yet.
-- Next: the clan screen joined, the whole tested, and the build for the game's folder.
+Verified on the development machine:
+
+- The whole suite, 8475 tests, none failed, together with round 167. Each commit was built and tested by itself, and passed.
+- Each change was seen failing first. Then the rules were broken on purpose in scratch copies: 67 for the clan screen, 3 for the slaughter and 5 for the scan. Three of them no test noticed at first, and each has a test now.
+- The commits compared with each other: 19 files were changed by more than one of them, as the work grew, and no run of lines stands twice. The check starts and the privacy scan are in round 167's record: both rounds were joined and checked together.
+
+Not verified: none of it has been heard in the game. The tests run over stand-ins for the game's screens, which are held to the game's types by name.
+
+## What is left open
+
+- Q129: how a slaughter should go. It is put to the owner as this round and the next one end, with the example of the grain and the hog.
+- Q133 is new. No layout of the clan screen draws the rows under "Finance", which the mod has read there since its first rounds. They stay as they are until the owner has said.
+- What was seen on the clan screen and not built is in `docs/BACKLOG-SCREENS.md`.
