@@ -27,6 +27,8 @@ Findings that were looked at and accepted are listed, each with its reason, in
 tools\privacy-allow.txt; the scan prints the short id to put there.
 
 Exit code 0: nothing open. 1: findings to decide on. 2: something could not be examined.
+Every scan that ran ends with a line that begins "Result:". Where the script stops with an
+error in place of it, nothing was examined.
 
 .PARAMETER Built
 A folder or a file that was built from the repository, to read as well: -Built dist
@@ -77,14 +79,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $PSScriptRoot "PrivacyScan\PrivacyScan.csproj"
-
-# Quiet unless the build fails: the scan's own text is what matters.
-$buildOutput = dotnet build $project -c Release --nologo -v quiet
-if ($LASTEXITCODE -ne 0) {
-    $buildOutput | Write-Host
-    throw "The privacy scan did not build."
-}
+. (Join-Path $PSScriptRoot "Invoke-PrivacyTool.ps1")
 
 $arguments = @("--repo", $repoRoot, "--fail-on", $FailOn)
 foreach ($path in $Built) { $arguments += @("--built", $path) }
@@ -94,5 +89,5 @@ if ($ShowValues) { $arguments += "--show-values" }
 if ($NoHistory) { $arguments += "--no-history" }
 if ($Unpushed) { $arguments += "--unpushed" }
 
-& (Join-Path $PSScriptRoot "PrivacyScan\bin\Release\BannerlordAccess.PrivacyScan.exe") @arguments
+Invoke-PrivacyTool -Arguments $arguments
 exit $LASTEXITCODE

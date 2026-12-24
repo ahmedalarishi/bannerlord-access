@@ -58,17 +58,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $PSScriptRoot "PrivacyScan\PrivacyScan.csproj"
-
-$buildOutput = dotnet build $project -c Release --nologo -v quiet
-if ($LASTEXITCODE -ne 0) {
-    $buildOutput | Write-Host
-    throw "The privacy tool did not build."
-}
+. (Join-Path $PSScriptRoot "Invoke-PrivacyTool.ps1")
 
 $arguments = @("scrub", "--repo", $repoRoot, "--into", $Into)
 if ($Branch) { $arguments += @("--branch", $Branch) }
 if ($Plan) { $arguments += @("--plan", $Plan) }
 
-& (Join-Path $PSScriptRoot "PrivacyScan\bin\Release\BannerlordAccess.PrivacyScan.exe") @arguments
+Invoke-PrivacyTool -Arguments $arguments
 exit $LASTEXITCODE

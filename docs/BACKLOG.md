@@ -143,7 +143,6 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
   - Not read: what it does, whether the lines that the library writes at its start arrive that way, and whether the file is still needed then.
   - If it holds, the library's own log need not be written, and no file would name a sound device. The owner's word in round 128 was a sentence in the manual, so this stays here as what could be built before a release. [127, 128]
 
-- The privacy scan's script can pass without having scanned. Where something holds the program's file as it starts, Windows PowerShell starts it in the background, says nothing, and keeps the build's exit code 0. To build: the script fails where its program gave no exit code of its own, and two scans at once do not build into one folder. `tools/privacy-scrub.ps1` starts the same program in the same way; no other script starts what it has just built. Until then there is one scan at a time, and its last line is read. [166]
 
 The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 

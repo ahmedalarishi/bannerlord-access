@@ -152,6 +152,10 @@ short to hold anything any rule looks for is passed over, so a program read as t
 falls apart into a million tiny pieces, costs seconds where it cost minutes. Round 115
 measured it, and the reports before and after were the same.
 
+The last line of a scan begins "Result:". Where the script stops with an error instead,
+nothing was examined: start it again. Two scans at the same time do no harm: the second one
+waits until the first has built the program.
+
 ### The scan before every push, by itself
 
 Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
