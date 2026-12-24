@@ -4,7 +4,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Rounds 166 to 168 are finished. Round 169 is open: a sweep of the code, the tests and the tools, by a plan in two parts. Its record is `docs/history/0113-0199/round-0169-a-sweep-of-code-tests-and-tools.md`.
+- Rounds 166 to 168 are finished. Round 169 is open: a sweep of the code, the tests and the tools, by a plan in two parts, `docs/PLAN-ROUND-169.md`. Its record is `docs/history/0113-0199/round-0169-a-sweep-of-code-tests-and-tools.md`.
 - Part one of the plan runs and needs no check in the game. Part two's seven steps each wait for the owner's word.
 - Not verified in the game yet: 297 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
 - In the game's folder: the build of `main` made from d82fb1af, with rounds 153 to 168. Verified on the development machine: its three check starts passed, with no warning. The attack timing log is switched on there until the timing work is done.

@@ -10,7 +10,9 @@ The number in brackets is the round whose record has the details.
 
 ## The plan in progress
 
-`docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
+`docs/PLAN-ROUND-169.md` has twelve steps with their state, from the review of round 169. Part one, five steps, needs no check in the game: the status, the tests, the order of speech, one check start, guards. Part two, seven steps, cuts the largest classes, and each step waits for the owner's word.
+
+`docs/PLAN-2026-12.md`, the plan before it, is done since round 144. It had eight steps: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
 
 - The input system: `docs/INPUT-SYSTEM.md` has its stages and where each stands. [146]
 - Alt as part of a key a player chooses, left out in round 153: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. What goes before what then needs the modifiers counted first; a comment in `src/BannerlordAccess/Services/KeyChord.cs` marks the place. [153]
