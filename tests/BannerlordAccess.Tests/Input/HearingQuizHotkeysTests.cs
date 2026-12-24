@@ -51,19 +51,6 @@ namespace BannerlordAccess.Tests.Input
             _input.ReleaseAll();
         }
 
-        [Theory]
-        [InlineData(Key.LeftControl, Key.LeftShift)]
-        [InlineData(Key.RightControl, Key.RightShift)]
-        public void ControlShiftF11_OpensTheQuiz_AndClosesItAgain(Key control, Key shift)
-        {
-            _input.Hold(control, shift);
-            Tap(Key.F11);
-            Assert.True(_quiz.IsOpen);
-
-            Tap(Key.F11);
-            Assert.False(_quiz.IsOpen);
-        }
-
         /// <summary>The key that opens the quiz is the only one of that frame: an Escape would close it again, and a digit would play.</summary>
         [Theory]
         [InlineData(Key.Escape)]
@@ -78,14 +65,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void F11_AloneIsNotTheQuizsKey()
-        {
-            Tap(Key.F11);
-
-            Assert.False(_quiz.IsOpen);
-        }
-
-        [Fact]
         public void ShiftPlusF11_NoLongerOpensTheQuiz()
         {
             // Round 120: the owner moved the quiz from Shift plus F11, its key since round 111.
@@ -94,15 +73,6 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.False(_quiz.IsOpen);
             Assert.Empty(_speech.Announced);
-        }
-
-        [Fact]
-        public void ControlPlusF11_IsTheOptionsScreensKey_AndNotTheQuizs()
-        {
-            _input.Hold(Key.LeftControl);
-            Tap(Key.F11);
-
-            Assert.False(_quiz.IsOpen);
         }
 
         [Fact]
@@ -144,20 +114,10 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void EscapeClosesAnOpenQuiz()
-        {
-            Open();
-
-            Tap(Key.Escape);
-
-            Assert.False(_quiz.IsOpen);
-            Assert.Equal("Hearing quiz closed.", _speech.Announced.Last().Text);
-        }
-
-        [Fact]
         public void EveryKeyWhileClosed_OnlyF11WithCtrlAndShiftOpensTheQuiz()
         {
             KeySweep.AssertEveryKey(
+                // With Ctrl alone F11 is the options screen's key.
                 new[] { "F11: nothing; Ctrl+Shift: opens the quiz" },
                 (key, held) =>
                 {

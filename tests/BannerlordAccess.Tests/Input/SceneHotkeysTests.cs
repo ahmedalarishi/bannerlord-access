@@ -110,21 +110,6 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(expected, Done);
         }
 
-        [Theory]
-        [InlineData(Key.CloseBraces, Key.M, "NextTarget, BracketListUsed")]
-        [InlineData(Key.M, Key.Comma, "TurnToPath, BracketListUsed")]
-        [InlineData(Key.EqualsSign, Key.Slash, "ToggleTracking, BracketListUsed")]
-        [InlineData(Key.Slash, Key.P, "Sweep everything")]
-        [InlineData(Key.P, Key.Q, "PickUp")]
-        [InlineData(Key.B, Key.Apostrophe, "WieldNextWeapon")]
-        [InlineData(Key.Apostrophe, Key.SemiColon, "NextInteractable")]
-        public void OneKeyOfTheModsAFrame_TheFirstInTheTable(Key first, Key second, string expected)
-        {
-            Tick(second, first);
-
-            Assert.Equal(expected, Done);
-        }
-
         // ---- the game's keys, given a voice ----
 
         [Theory]
@@ -147,29 +132,6 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(expected, Done);
         }
 
-        [Theory]
-        [InlineData(Key.F, Key.G, "InteractKey")]
-        [InlineData(Key.X, Key.Z, "WeaponModeKey")]
-        [InlineData(Key.G, Key.R, "DropKey")]
-        [InlineData(Key.R, Key.F1, "ViewKey")]
-        public void OneKeyOfTheGamesAFrame_TheFirstInTheTable(Key first, Key second, string expected)
-        {
-            Tick(second, first);
-
-            Assert.Equal(expected, Done);
-        }
-
-        [Theory]
-        [InlineData(Key.F, true)]
-        [InlineData(Key.G, false)]
-        [InlineData(Key.Apostrophe, false)]
-        public void TheFocusPatch_AsksTheTableWhetherFWentDown(Key key, bool expected)
-        {
-            _input.Press(key);
-
-            Assert.Equal(expected, KeyTables.InteractKeyPressed(_input));
-        }
-
         [Fact]
         public void TheFocusPatch_HearsFOnlyInTheFrameItWentDown()
         {
@@ -190,30 +152,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         // ---- the arrows ----
-
-        [Theory]
-        [InlineData(Key.Right, null, "Look(-0.2618, 0.0000, False)")]
-        [InlineData(Key.Left, null, "Look(0.2618, 0.0000, False)")]
-        [InlineData(Key.Right, Key.LeftShift, "Look(-0.0873, 0.0000, False)")]
-        [InlineData(Key.Left, Key.RightShift, "Look(0.0873, 0.0000, False)")]
-        [InlineData(Key.Up, null, "Look(0.0000, 0.0873, True)")]
-        [InlineData(Key.Down, null, "Look(0.0000, -0.0873, True)")]
-        [InlineData(Key.Up, Key.LeftShift, "Look(0.0000, 0.0175, True)")]
-        [InlineData(Key.Right, Key.LeftControl, "LevelView")]
-        [InlineData(Key.Down, Key.RightControl, "LevelView")]
-        public void AnArrowTapped_TurnsOrTiltsOneStep(Key arrow, Key? modifier, string expected)
-        {
-            // Right turns the bearing down: the game's own sign, read from MissionScreen,
-            // where a mouse moved right makes the bearing smaller.
-            if (modifier.HasValue)
-            {
-                _input.Hold(modifier.Value);
-            }
-
-            Tick(arrow);
-
-            Assert.Equal(expected, Done);
-        }
 
         [Fact]
         public void TheStepIsTheOptionsAtEveryPress()
@@ -320,15 +258,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void UpTapped_IsSaidOnce_NotAgainWhenLetGo()
-        {
-            Tick(Key.Up);
-            Tick();
-
-            Assert.Equal("Look(0.0000, 0.0873, True)", Done);
-        }
-
-        [Fact]
         public void WithCtrlHeld_AnArrowHeldDoesNothingMore()
         {
             _input.Hold(Key.LeftControl, Key.Left);
@@ -346,48 +275,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         // ---- a player who is down ----
-
-        [Theory]
-        [InlineData(Key.CloseBraces)]
-        [InlineData(Key.OpenBraces)]
-        [InlineData(Key.M)]
-        [InlineData(Key.Comma)]
-        [InlineData(Key.Period)]
-        [InlineData(Key.EqualsSign)]
-        [InlineData(Key.Slash)]
-        [InlineData(Key.P)]
-        [InlineData(Key.B)]
-        [InlineData(Key.Q)]
-        [InlineData(Key.F)]
-        [InlineData(Key.G)]
-        [InlineData(Key.X)]
-        [InlineData(Key.U)]
-        public void AKeyOfAnActionWhileDown_IsAnswered(Key key)
-        {
-            _input.Press(key);
-            _keys.TickWhileDown();
-
-            Assert.Equal("SayYouAreDown", Done);
-        }
-
-        [Theory]
-        [InlineData(Key.Apostrophe)]
-        [InlineData(Key.SemiColon)]
-        [InlineData(Key.Z)]
-        [InlineData(Key.CapsLock)]
-        [InlineData(Key.R)]
-        [InlineData(Key.F1)]
-        [InlineData(Key.Up)]
-        [InlineData(Key.W)]
-        [InlineData(Key.J)]
-        [InlineData(Key.Numpad7)]
-        public void AnyOtherKeyWhileDown_IsLeftAlone(Key key)
-        {
-            _input.Press(key);
-            _keys.TickWhileDown();
-
-            Assert.Equal(string.Empty, Done);
-        }
 
         /// <summary>The fight's letters go nowhere else in the combat mode: without an answer a press would be silent.</summary>
         [Fact]
@@ -496,28 +383,6 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("SayYouAreDown", Done);
         }
 
-        // ---- the movement keys ----
-
-        [Theory]
-        [InlineData(Key.W, true)]
-        [InlineData(Key.A, true)]
-        [InlineData(Key.S, true)]
-        [InlineData(Key.D, true)]
-        [InlineData(Key.Up, false)]
-        [InlineData(Key.Space, false)]
-        public void TheMovementKeys_AreWASD(Key key, bool expected)
-        {
-            _input.Hold(key);
-
-            Assert.Equal(expected, _keys.MovementKeysHeld());
-        }
-
-        [Fact]
-        public void NoKeyHeld_IsNoMovement()
-        {
-            Assert.False(_keys.MovementKeysHeld());
-        }
-
         // ---- every key ----
 
         /// <summary>A key goes down with the given ones held, and comes up in the next frame, in a scene of its own.</summary>
@@ -573,6 +438,8 @@ namespace BannerlordAccess.Tests.Input
                     "F9: OrderKey",
                     "Up: Look(0.0000, 0.0873, True); Shift: Look(0.0000, 0.0175, True); Ctrl: LevelView; Ctrl+Shift: LevelView",
                     "Left: Look(0.2618, 0.0000, False); Shift: Look(0.0873, 0.0000, False); Ctrl: LevelView; Ctrl+Shift: LevelView",
+                    // Right turns the bearing down: the game's own sign, read from MissionScreen, where a
+                    // mouse moved right makes the bearing smaller.
                     "Right: Look(-0.2618, 0.0000, False); Shift: Look(-0.0873, 0.0000, False); Ctrl: LevelView; Ctrl+Shift: LevelView",
                     "Down: Look(0.0000, -0.0873, True); Shift: Look(0.0000, -0.0175, True); Ctrl: LevelView; Ctrl+Shift: LevelView",
                 },

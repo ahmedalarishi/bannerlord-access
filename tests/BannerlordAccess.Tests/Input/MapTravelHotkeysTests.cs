@@ -58,18 +58,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void ShiftBracketsSwitchCategories()
-        {
-            _provider.Destinations.Add(new MapDestination("v1", "Aegosca", 0f, 5f, MapDestinationCategories.Villages));
-            MapTravelHotkeys hotkeys = Create();
-
-            _input.Hold(Key.LeftShift);
-            Tick(hotkeys, Key.CloseBraces);
-
-            Assert.Equal("Villages: 1 destination.", Last);
-        }
-
-        [Fact]
         public void GTravelsToTheSelection_AndShiftGStopsTheParty()
         {
             MapTravelHotkeys hotkeys = Create();

@@ -28,38 +28,6 @@ namespace BannerlordAccess.Tests.Input
 
         private string Held => KeyTables.CombatKeysHeld(_input, _modes).ToString();
 
-        [Theory]
-        [InlineData(Key.J, "SwingLeft")]
-        [InlineData(Key.Numpad7, "SwingLeft")]
-        [InlineData(Key.L, "SwingRight")]
-        [InlineData(Key.Numpad9, "SwingRight")]
-        [InlineData(Key.I, "Overhead")]
-        [InlineData(Key.Numpad8, "Overhead")]
-        [InlineData(Key.K, "Thrust")]
-        [InlineData(Key.Numpad5, "Thrust")]
-        [InlineData(Key.H, "Block")]
-        [InlineData(Key.Numpad0, "Block")]
-        public void EachKeyOfTheFight_AsksForItsMove(Key key, string expected)
-        {
-            _input.Hold(key);
-
-            Assert.Equal(expected, Held);
-        }
-
-        [Theory]
-        [InlineData(Key.Numpad1)]
-        [InlineData(Key.Numpad2)]
-        [InlineData(Key.Numpad3)]
-        [InlineData(Key.Numpad4)]
-        [InlineData(Key.Numpad6)]
-        [InlineData(Key.F)]
-        public void TheGamesOwnKeys_AreNoMoveOfTheMods(Key key)
-        {
-            _input.Hold(key);
-
-            Assert.Equal("None", Held);
-        }
-
         [Fact]
         public void AKeyHeldAcrossFrames_IsHeldInEach()
         {
@@ -76,12 +44,6 @@ namespace BannerlordAccess.Tests.Input
             _input.Hold(Key.I, Key.Numpad0);
 
             Assert.Equal("Overhead, Block", Held);
-        }
-
-        [Fact]
-        public void NoKeyHeld_IsNoMove()
-        {
-            Assert.Equal("None", Held);
         }
 
         [Fact]

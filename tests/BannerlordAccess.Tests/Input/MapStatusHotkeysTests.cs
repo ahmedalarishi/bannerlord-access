@@ -32,34 +32,6 @@ namespace BannerlordAccess.Tests.Input
         private string Last => _reader.Announced.Last().Text;
 
         [Fact]
-        public void OnTheMap_F1ToF4ReadTheFourStatusLines()
-        {
-            _location.IsOnCampaignMap = true;
-            MapStatusHotkeys hotkeys = Create();
-
-            Tick(hotkeys, Key.F1);
-            Assert.Equal("Day 12 of Summer, year 1084. Paused.", Last);
-            Tick(hotkeys, Key.F2);
-            Assert.Equal("Gold 1200. Influence 15. Party 34 of 40. Morale 67", Last);
-            Tick(hotkeys, Key.F3);
-            Assert.Equal("At Pravend.", Last);
-            Tick(hotkeys, Key.F4);
-            Assert.Equal("Aldric, level 5.", Last);
-        }
-
-        [Fact]
-        public void TheOldF6ToF9ClusterIsRetired()
-        {
-            _location.IsOnCampaignMap = true;
-            MapStatusHotkeys hotkeys = Create();
-
-            Tick(hotkeys, Key.F6);
-            Tick(hotkeys, Key.F9);
-
-            Assert.Empty(_reader.Announced);
-        }
-
-        [Fact]
         public void AnUnavailableReadSaysSo()
         {
             _location.IsOnCampaignMap = true;
@@ -68,37 +40,6 @@ namespace BannerlordAccess.Tests.Input
             Tick(Create(), Key.F2);
 
             Assert.Equal("Status not available.", Last);
-        }
-
-        [Fact]
-        public void SilentAwayFromTheMapAndCreation()
-        {
-            MapStatusHotkeys hotkeys = Create();
-
-            Tick(hotkeys, Key.F1);
-            Tick(hotkeys, Key.F4);
-
-            Assert.Empty(_reader.Announced);
-        }
-
-        /// <summary>
-        /// The hero's stats say 2 in every attribute until creation ends, so F4 reads the panel
-        /// that adds the choices up. F1 reads it as every screen's F1 does, and the map's
-        /// gold, party and place are not on these screens: F2 and F3 rest.
-        /// </summary>
-        [Fact]
-        public void DuringCharacterCreation_F4ReadsThePanel_AndTheOthersLeaveItToTheScreen()
-        {
-            _location.IsInCharacterCreation = true;
-            MapStatusHotkeys hotkeys = Create();
-
-            Tick(hotkeys, Key.F1);
-            Tick(hotkeys, Key.F2);
-            Tick(hotkeys, Key.F3);
-            Assert.Empty(_reader.Announced);
-
-            Tick(hotkeys, Key.F4);
-            Assert.Equal("The panel.", Last);
         }
 
         [Fact]
@@ -122,6 +63,8 @@ namespace BannerlordAccess.Tests.Input
         public void EveryKey_AloneAndWithModifiers_InCharacterCreation()
         {
             KeySweep.AssertEveryKey(
+                // F1 reads the panel as every screen's F1 does, and the map's gold, party and place are
+                // not on these screens: F2 and F3 rest.
                 new[] { "F4: The panel." },
                 (key, held) => Pressed(onTheMap: false, inCharacterCreation: true, held, key));
         }

@@ -11,10 +11,10 @@ using Xunit;
 namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
-    /// The screen key table, driven through the input seam against a real coordinator:
-    /// every gesture-to-intent rule that used to be provable only in the game. The three
-    /// latest field bugs (U as the fleet key, Ctrl+Space, Tab as the game's Leave key)
-    /// were all rules of this table.
+    /// The screen key table, driven through the input seam against a real coordinator: the
+    /// rules that have a reason, a trap or more than one press to them, and the states that
+    /// no sweep has. What each key does alone and with a modifier, on each kind of screen,
+    /// NavigationHotkeysEveryKeyTests holds.
     /// </summary>
     public class NavigationHotkeysTests
     {
@@ -98,27 +98,11 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void ArrowsBrowseTheList_HomeReadsTheHeader_EndJumpsToTheLastItem()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-
-            Tick(hotkeys, Key.Down);
-            Assert.EndsWith("Item 1, 1 of 3", Last);
-            Tick(hotkeys, Key.Down);
-            Assert.EndsWith("Item 2, 2 of 3", Last);
-            Tick(hotkeys, Key.Up);
-            Assert.EndsWith("Item 1, 1 of 3", Last);
-            Tick(hotkeys, Key.End);
-            Assert.EndsWith("Item 3, 3 of 3", Last);
-            Tick(hotkeys, Key.Home);
-            Assert.StartsWith("List", Last);
-        }
-
-        [Fact]
         public void SpaceAndControlPressesLogTheModifierStateTheGameReports()
         {
             // Round 86 field diagnostic: a Ctrl+Space report where the game itself saw
-            // no Ctrl. The log names the modifier state at every Space press.
+            // no Ctrl. The log names the modifier state at every Space press. Here a list is
+            // up: the sweep of the log presses its keys where no screen is.
             var sink = new FakeLogSink();
             _registry.Register(typeof(FakeListScreen).FullName!, new ScreenDescriptor("List")
             {
@@ -135,23 +119,6 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.Contains(sink.Entries, e => e.Message == "Control key pressed.");
             Assert.Contains(sink.Entries, e => e.Message == "Space pressed: ctrl=True, shift=False.");
-        }
-
-        [Fact]
-        public void SpaceActivates_AndCtrlSpaceRunsTheAlternateAction()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-            Tick(hotkeys, Key.Down);
-
-            Tick(hotkeys, Key.Space);
-            Assert.Equal(new[] { 0 }, _activated);
-            Assert.Empty(_alternated);
-
-            _input.Hold(Key.LeftControl);
-            Tick(hotkeys, Key.Space);
-            Assert.Equal("Alternate 1", Last);
-            Assert.Equal(new[] { 0 }, _alternated);
-            Assert.Equal(new[] { 0 }, _activated);
         }
 
         /// <summary>
@@ -175,16 +142,10 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { 0 }, _alternated);
         }
 
-        [Fact]
-        public void UIsTheAlternateAction_UnlessTheScreenLeavesItToTheGame()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-            Tick(hotkeys, Key.Down);
-
-            Tick(hotkeys, Key.U);
-            Assert.Equal("Alternate 1", Last);
-        }
-
+        /// <summary>
+        /// U is the game's here and Space is not, as at a battle's deployment. In the sweep's
+        /// conversation both are, so it cannot tell whether U goes by its own flag or by Space's.
+        /// </summary>
         [Fact]
         public void AScreenThatYieldsU_StillAnswersCtrlSpace()
         {
@@ -228,20 +189,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void PeriodInspects_AndCtrlPeriodOpensTheEncyclopedia()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-            Tick(hotkeys, Key.Down);
-
-            Tick(hotkeys, Key.Period);
-            Assert.Equal("Details of item 1", Last);
-
-            _input.Hold(Key.LeftControl);
-            Tick(hotkeys, Key.Period);
-            Assert.Contains("No encyclopedia entry", Last);
-        }
-
-        [Fact]
         public void TabAndShiftTabSwitchTabs()
         {
             var screen = new FakeTabbedScreen();
@@ -263,23 +210,6 @@ namespace BannerlordAccess.Tests.Input
             _input.Hold(Key.LeftShift);
             Tick(hotkeys, Key.Tab);
             Assert.Equal(0, screen.Tab);
-        }
-
-        [Fact]
-        public void ConversationsKeepBareSpace_AndDigitsChoose()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen(d =>
-            {
-                d.SuppressBareSpaceActivation = true;
-                d.DigitItemActivation = true;
-            });
-            Tick(hotkeys, Key.Down);
-
-            Tick(hotkeys, Key.Space);
-            Assert.Empty(_activated);
-
-            Tick(hotkeys, Key.D2);
-            Assert.Equal(new[] { 1 }, _activated);
         }
 
         /// <summary>
@@ -446,52 +376,6 @@ namespace BannerlordAccess.Tests.Input
             Assert.Single(_screenReader.Announced, said => said.Text.StartsWith("Weight", StringComparison.Ordinal));
         }
 
-        [Fact]
-        public void EnterActivates_UnlessTheGameOwnsIt()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-            Tick(hotkeys, Key.Down);
-            Tap(hotkeys, Key.Enter);
-            Assert.Equal(new[] { 0 }, _activated);
-
-            _activated.Clear();
-            _registry.Register(typeof(FakeListScreen).FullName!, new ScreenDescriptor("Native")
-            {
-                CustomListSource = (vm, log) => ThreeItems(),
-                SuppressEnterActivation = true,
-            }, overwrite: true);
-            NarrationCoordinator coordinator = NewCoordinator();
-            coordinator.OnMovieLoaded("Native", new FakeListScreen());
-            var native = KeyTables.Navigation(coordinator, _input);
-            Tick(native, Key.Down);
-            Tap(native, Key.NumpadEnter);
-            Assert.Empty(_activated);
-        }
-
-        [Fact]
-        public void CtrlOReviewsOverlays_EvenWithoutAScreen()
-        {
-            var hotkeys = KeyTables.Navigation(NewCoordinator(), _input);
-
-            _input.Hold(Key.LeftControl);
-            Tick(hotkeys, Key.O);
-
-            Assert.Contains("No objectives", Last);
-        }
-
-        [Fact]
-        public void NothingHappensWithoutAScreen()
-        {
-            var hotkeys = KeyTables.Navigation(NewCoordinator(), _input);
-
-            Tick(hotkeys, Key.Down);
-            Tick(hotkeys, Key.Space);
-            Tap(hotkeys, Key.Enter);
-
-            Assert.Empty(_screenReader.Announced);
-            Assert.Empty(_activated);
-        }
-
         private sealed class FakePopup
         {
             public bool IsVisible { get; set; }
@@ -592,17 +476,6 @@ namespace BannerlordAccess.Tests.Input
             _input.Hold(Key.LeftShift);
             Tick(hotkeys, Key.H);
             Assert.Equal("Finances, heading, 1 of 3", Last);
-        }
-
-        [Fact]
-        public void HOnAScreenWithoutHeadingsSaysNothing()
-        {
-            NavigationHotkeys hotkeys = OpenListScreen();
-            int before = _screenReader.Announced.Count;
-
-            Tick(hotkeys, Key.H);
-
-            Assert.Equal(before, _screenReader.Announced.Count);
         }
 
         [Fact]

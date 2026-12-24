@@ -16,57 +16,6 @@ namespace BannerlordAccess.Tests.Input
         private SoundCheckHotkeys Create() => KeyTables.SoundCheck(_input, () => _runs++);
 
         [Fact]
-        public void F11_runs_the_sound_check()
-        {
-            SoundCheckHotkeys keys = Create();
-
-            _input.Press(Key.F11);
-            keys.Tick();
-
-            Assert.Equal(1, _runs);
-        }
-
-        [Fact]
-        public void With_Control_held_F11_is_the_options_screens_key_and_not_the_sound_checks()
-        {
-            SoundCheckHotkeys keys = Create();
-            _input.Hold(Key.LeftControl);
-
-            _input.Press(Key.F11);
-            keys.Tick();
-
-            Assert.Equal(0, _runs);
-        }
-
-        [Theory]
-        [InlineData(Key.LeftShift)]
-        [InlineData(Key.RightShift)]
-        public void With_Shift_held_F11_is_not_the_sound_checks(Key shift)
-        {
-            // Round 120: Shift plus F11 belongs to nothing since the hearing quiz moved to
-            // Ctrl plus Shift plus F11; the sound check stays on F11 alone.
-            SoundCheckHotkeys keys = Create();
-            _input.Hold(shift);
-
-            _input.Press(Key.F11);
-            keys.Tick();
-
-            Assert.Equal(0, _runs);
-        }
-
-        [Fact]
-        public void With_Control_and_Shift_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks()
-        {
-            SoundCheckHotkeys keys = Create();
-            _input.Hold(Key.LeftControl, Key.LeftShift);
-
-            _input.Press(Key.F11);
-            keys.Tick();
-
-            Assert.Equal(0, _runs);
-        }
-
-        [Fact]
         public void A_key_that_stays_down_runs_it_once()
         {
             SoundCheckHotkeys keys = Create();
@@ -82,20 +31,11 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void Other_keys_do_nothing()
-        {
-            SoundCheckHotkeys keys = Create();
-
-            _input.Press(Key.F9, Key.Enter, Key.Space);
-            keys.Tick();
-
-            Assert.Equal(0, _runs);
-        }
-
-        [Fact]
         public void Every_key_alone_with_Shift_with_Ctrl_and_with_both()
         {
             KeySweep.AssertEveryKey(
+                // With Ctrl F11 is the options screen's key, and with Ctrl and Shift the hearing quiz's.
+                // With Shift it belongs to nothing (round 120).
                 new[] { "F11: runs the sound check; Shift: nothing; Ctrl: nothing; Ctrl+Shift: nothing" },
                 (key, held) =>
                 {

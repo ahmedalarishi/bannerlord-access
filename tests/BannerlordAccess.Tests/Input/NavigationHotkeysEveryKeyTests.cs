@@ -15,8 +15,9 @@ namespace BannerlordAccess.Tests.Input
     /// changes what a key means (round 146): a list that has everything a list can have, a
     /// conversation, a popup that the game closes, the encyclopedia's search typed by the mod
     /// and typed by the game, a text field of the game's, a story notice over any of them, and
-    /// no screen at all. KeySweep says how a line is read. Why each rule is there stands in
-    /// NavigationHotkeysTests.
+    /// no screen at all. KeySweep says how a line is read. Where a rule has a reason, it stands
+    /// at the test here, in NavigationHotkeysTests, or at the key's entry in the catalog,
+    /// ScreenActions.
     /// </summary>
     public class NavigationHotkeysEveryKeyTests
     {
