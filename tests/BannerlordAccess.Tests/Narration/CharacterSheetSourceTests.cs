@@ -26,7 +26,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public string CurrentCharacterNameText { get; set; } = "Polmarc";
 
-            public FakeSelector CharacterList { get; } = new FakeSelector();
+            /// <summary>The heroes to choose from; the sheet starts with one.</summary>
+            public FakeSelector CharacterList { get; } = new FakeSelector(0, "Polmarc");
 
             public string SkillsText { get; set; } = "Skills";
 
@@ -34,28 +35,6 @@ namespace BannerlordAccess.Tests.Narration
             public string? PartyRoleText { get; set; } = "Party Role";
 
             public FakeHint LevelHint { get; } = new FakeHint("Level");
-        }
-
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-        private sealed class FakeSelector
-        {
-            public int SelectedIndex { get; set; }
-
-            public List<object> ItemList { get; } = new List<object> { new object() };
-
-            /// <summary>What the game does once another hero is selected: it puts them on the sheet.</summary>
-            [OnlyInTheFake]
-            public Action<int> Selected { get; set; } = index => { };
-
-            public void ExecuteSelectNextItem() => Select(Math.Min(SelectedIndex + 1, ItemList.Count - 1));
-
-            public void ExecuteSelectPreviousItem() => Select(Math.Max(SelectedIndex - 1, 0));
-
-            private void Select(int index)
-            {
-                SelectedIndex = index;
-                Selected(index);
-            }
         }
 
         [StandsFor(Developer + "CharacterDeveloperHeroItemVM")]
@@ -412,7 +391,7 @@ namespace BannerlordAccess.Tests.Narration
         public void A_hero_among_several_is_counted_and_Left_and_Right_switch_heroes()
         {
             FakeSheet sheet = Polmarc().Sheet;
-            sheet.CharacterList.ItemList.Add(new object());
+            sheet.CharacterList.ItemList.Add(new FakeSelectorItem("Gudra"));
             ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
             Assert.Equal("Hero: Polmarc, 1 of 2", source.TextAt(0));
@@ -689,16 +668,16 @@ namespace BannerlordAccess.Tests.Narration
                 (Hero: sheet.CurrentCharacter, Name: "Polmarc"),
                 (Hero: new FakeHero(), Name: "Ira"),
             };
-            sheet.CharacterList.ItemList.Add(new object());
-            sheet.CharacterList.ItemList.Add(new object());
+            sheet.CharacterList.ItemList.Insert(0, new FakeSelectorItem(first));
+            sheet.CharacterList.ItemList.Add(new FakeSelectorItem("Ira"));
             sheet.CharacterList.SelectedIndex = 1;
             var screen = new ScreenInPlay(registry.Find(Developer + "CharacterDeveloperVM")!, sheet, Log);
-            sheet.CharacterList.Selected = index =>
+            sheet.CharacterList.SetOnChangeAction(list =>
             {
-                sheet.CurrentCharacterNameText = heroes[index].Name;
-                sheet.CurrentCharacter = heroes[index].Hero;
+                sheet.CurrentCharacterNameText = heroes[list.SelectedIndex].Name;
+                sheet.CurrentCharacter = heroes[list.SelectedIndex].Hero;
                 screen.Report("CurrentCharacter");
-            };
+            });
             return (screen, sheet, oneHanded);
         }
 
@@ -758,8 +737,8 @@ namespace BannerlordAccess.Tests.Narration
             perk.Chosen = () =>
             {
                 perk.PerkState = 2;
-                sheet.CharacterList.Selected(0);
-                sheet.CharacterList.Selected(1);
+                sheet.CharacterList.SelectedIndex = 0;
+                sheet.CharacterList.SelectedIndex = 1;
             };
             Down(screen, 8);
             screen.Keys.AdjustCurrent(1);

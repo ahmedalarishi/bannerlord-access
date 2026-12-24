@@ -19,65 +19,6 @@ namespace BannerlordAccess.Tests.Narration
     [Collection(SpokenLanguageCollection.Name)]
     public class StartingOptionsSourceTests : ScreenBuilderTests
     {
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
-        private sealed class FakeSelectorItem
-        {
-            public FakeSelectorItem(string text, bool canBeSelected = true)
-            {
-                StringItem = text;
-                CanBeSelected = canBeSelected;
-            }
-
-            public string StringItem { get; }
-
-            public bool CanBeSelected { get; }
-
-            // The game shows it when the pointer rests on a choice that cannot be chosen.
-            public FakeHint? Hint { get; set; }
-        }
-
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-        private sealed class FakeSelector
-        {
-            public List<FakeSelectorItem> ItemList { get; } = new List<FakeSelectorItem>();
-
-            public int SelectedIndex { get; set; }
-
-            public FakeSelectorItem SelectedItem => ItemList[SelectedIndex];
-
-            // How often one of the game's two arrow methods was called.
-            [OnlyInTheFake]
-            public int Steps { get; private set; }
-
-            // A step that does not take: the method is called and the choice stays.
-            [OnlyInTheFake]
-            public bool Stuck { get; set; }
-
-            // The game's selector skips choices that cannot be selected, and wraps.
-            public void ExecuteSelectNextItem() => Step(+1);
-
-            public void ExecuteSelectPreviousItem() => Step(-1);
-
-            private void Step(int direction)
-            {
-                Steps++;
-                if (Stuck)
-                {
-                    return;
-                }
-
-                int count = ItemList.Count;
-                for (int i = (SelectedIndex + direction + count) % count; i != SelectedIndex; i = (i + direction + count) % count)
-                {
-                    if (ItemList[i].CanBeSelected)
-                    {
-                        SelectedIndex = i;
-                        return;
-                    }
-                }
-            }
-        }
-
         [StandsFor("SandBox.ViewModelCollection.CampaignStartingOptions.StartingOptionVM")]
         private sealed class FakeOption
         {
@@ -189,10 +130,8 @@ namespace BannerlordAccess.Tests.Narration
             general.Options.Add(seed);
 
             var scenarios = new FakeCategory { Name = "World Scenarios", DescriptionText = "United Empire" };
-            var selector = new FakeSelector();
-            selector.ItemList.Add(new FakeSelectorItem("None"));
-            selector.ItemList.Add(new FakeSelectorItem("Last Stand", canBeSelected: false));
-            selector.ItemList.Add(new FakeSelectorItem("United Empire"));
+            var selector = new FakeSelector(0, "None", "Last Stand", "United Empire");
+            selector.ItemList[1].CanBeSelected = false;
             var scenario = new FakeOption { Name = "Scenario", OptionType = 2, Selector = selector };
             var hidden = new FakeOption { Name = "Unifier", OptionType = 2, IsHidden = true, Selector = new FakeSelector() };
             scenarios.Options.Add(scenario);
@@ -208,6 +147,9 @@ namespace BannerlordAccess.Tests.Narration
             host.Categories.Add(modifiers);
             return (host, fastMode, seed, scenario, speed, hidden);
         }
+
+        /// <summary>How often one of the game's two arrows was asked.</summary>
+        private static int Steps(FakeSelector selector) => selector.NextCalls + selector.PreviousCalls;
 
         [Fact]
         public void StageOneOffersTheTwoStarts_AndSpaceChoosesOne()
@@ -451,7 +393,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Last Stand, disabled: Win a campaign to unlock this scenario, 2 of 3", source.AdjustAt!(4, 1));
 
             Assert.Equal(0, scenario.Selector.SelectedIndex);
-            Assert.Equal(0, scenario.Selector.Steps);
+            Assert.Equal(0, Steps(scenario.Selector));
             Assert.Equal("Scenario, selector, None, 1 of 3", source.TextAt(4));
         }
 
@@ -467,7 +409,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("United Empire, 3 of 3. The Empire stands united.", source.AdjustAt!(4, 1));
 
             Assert.Equal(2, scenario.Selector!.SelectedIndex);
-            Assert.Equal(1, scenario.Selector.Steps);
+            Assert.Equal(1, Steps(scenario.Selector));
         }
 
         /// <summary>Back from a closed choice to the chosen one: it is read, and nothing is asked of the game.</summary>
@@ -482,7 +424,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("None, 1 of 3. No scenario: the classic Calradia.", source.AdjustAt!(4, -1));
 
             Assert.Equal(0, scenario.Selector!.SelectedIndex);
-            Assert.Equal(0, scenario.Selector.Steps);
+            Assert.Equal(0, Steps(scenario.Selector));
         }
 
         /// <summary>A closed choice without a reason of the game's is plainly disabled.</summary>
@@ -528,7 +470,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(4, type.SelectedIndex);
             Assert.Equal("Default, 1 of 5", source.AdjustAt!(4, -1));
             Assert.Equal(0, type.SelectedIndex);
-            Assert.Equal(2, type.Steps);
+            Assert.Equal(2, Steps(type));
         }
 
         /// <summary>
@@ -562,7 +504,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("King, disabled, 2 of 4", source.AdjustAt!(4, -1));
             Assert.Equal("Default, 1 of 4", source.AdjustAt!(4, -1));
             Assert.Equal(0, type.SelectedIndex);
-            Assert.Equal(4, type.Steps);
+            Assert.Equal(4, Steps(type));
         }
 
         /// <summary>
@@ -582,7 +524,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("None, 1 of 2", source.AdjustAt!(4, 1));
             Assert.Equal("Last Stand, disabled, 2 of 2", source.AdjustAt!(4, -1));
 
-            Assert.Equal(0, selector.Steps);
+            Assert.Equal(0, Steps(selector));
             Assert.Equal(0, selector.SelectedIndex);
         }
 
@@ -666,11 +608,12 @@ namespace BannerlordAccess.Tests.Narration
         {
             var (host, _, _, scenario, _, _) = Advanced();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
-            scenario.Selector!.Stuck = true;
+            // The row puts the old choice back as soon as it is told of the new one.
+            scenario.Selector!.SetOnChangeAction(selector => selector.SelectedIndex = 0);
 
             Assert.Equal("None, 1 of 3", source.AdjustAt!(4, -1));
 
-            Assert.Equal(1, scenario.Selector.Steps);
+            Assert.Equal(1, Steps(scenario.Selector));
         }
 
         /// <summary>

@@ -57,7 +57,13 @@ namespace BannerlordAccess.Tests.Fakes
 
         public List<FakeItemFlag> WeaponFlagIconsList { get; } = new List<FakeItemFlag>();
 
-        public FakeUsageSelector SecondaryUsageSelector { get; } = new FakeUsageSelector();
+        /// <summary>
+        /// The uses of the weapon. The game sets the index to the first one while the list is empty,
+        /// so the selector has no choice yet, and then marks the first use itself
+        /// (RefreshAlternativeUsageList and TrySetSecondaryUsageIndex, read from the game's code,
+        /// v1.5.7). The selector leaves that mark on when another use is chosen. A click takes it off.
+        /// </summary>
+        public FakeSelector<FakeUsage> SecondaryUsageSelector { get; } = new FakeSelector<FakeUsage> { SelectedIndex = 0 };
 
         public List<FakeDesignProperty> PrimaryPropertyList { get; } = new List<FakeDesignProperty>();
 
@@ -272,65 +278,44 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeHint Hint { get; }
     }
 
-    /// <summary>
-    /// The uses of a weapon. The Forge tab marks the first one without telling the selector,
-    /// so the selector leaves that mark on when another use is chosen. A click takes it off.
-    /// </summary>
-    [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-    internal sealed class FakeUsageSelector
-    {
-        public List<FakeUsage> ItemList { get; } = new List<FakeUsage>();
-
-        public int SelectedIndex { get; set; }
-
-        public FakeUsage? SelectedItem { get; set; }
-
-        [OnlyInTheFake]
-        public FakeUsage Add(string name)
-        {
-            var usage = new FakeUsage(name, this) { IsSelected = ItemList.Count == 0 };
-            ItemList.Add(usage);
-            return usage;
-        }
-
-        [OnlyInTheFake]
-        public void Choose(FakeUsage usage)
-        {
-            if (SelectedItem != null)
-            {
-                SelectedItem.IsSelected = false;
-            }
-
-            SelectedIndex = ItemList.IndexOf(usage);
-            SelectedItem = usage;
-            usage.IsSelected = true;
-        }
-    }
-
+    /// <summary>One use of a weapon: a choice that a click gives to its selector.</summary>
     [StandsFor(SmithyTypes.Root + "CraftingSecondaryUsageItemVM")]
-    internal sealed class FakeUsage
+    internal sealed class FakeUsage : FakeSelectorItem
     {
-        [OnlyInTheFake]
-        private readonly FakeUsageSelector _selector;
+        private readonly FakeSelector<FakeUsage> _parentSelector;
 
-        public FakeUsage(string name, FakeUsageSelector selector)
+        public FakeUsage(string name, int index, FakeSelector<FakeUsage> parentSelector)
+            : base(name)
         {
-            StringItem = name;
-            _selector = selector;
+            SelectorIndex = index;
+            _parentSelector = parentSelector;
         }
 
-        public string StringItem { get; }
-
-        public bool IsSelected { get; set; }
+        public int SelectorIndex { get; }
 
         [OnlyInTheFake]
         public Action Taken { get; set; } = () => { };
 
         public void ExecuteSelect()
         {
-            _selector.Choose(this);
+            _parentSelector.SelectedIndex = SelectorIndex;
             Taken();
         }
+    }
+
+    /// <summary>How a test fills the list of a weapon's uses, and what it does when the game chooses one.</summary>
+    internal static class WeaponUses
+    {
+        /// <summary>One more use at the end. It comes marked where the selector's index waits for it, as on the Forge tab.</summary>
+        public static FakeUsage Add(this FakeSelector<FakeUsage> uses, string name)
+        {
+            int index = uses.ItemList.Count;
+            var use = new FakeUsage(name, index, uses) { IsSelected = index == uses.SelectedIndex };
+            uses.ItemList.Add(use);
+            return use;
+        }
+
+        public static void Choose(this FakeSelector<FakeUsage> uses, FakeUsage use) => uses.SelectedIndex = use.SelectorIndex;
     }
 
     [StandsFor(SmithyTypes.Root + "CraftingListPropertyItem")]
@@ -542,7 +527,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int CraftedWeaponFinalWorth { get; set; }
 
-        public FakeUsageSelector SecondaryUsageSelector { get; } = new FakeUsageSelector();
+        public FakeSelector<FakeUsage> SecondaryUsageSelector { get; } = new FakeSelector<FakeUsage>();
 
         public List<FakeItemFlag> WeaponFlagIconsList { get; } = new List<FakeItemFlag>();
 

@@ -58,39 +58,6 @@ namespace BannerlordAccess.Tests.Narration
             private void ExecuteSelection() => Selections++;
         }
 
-        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationClassSelectorItemVM")]
-        private sealed class FakeSelectorItem
-        {
-            public FakeSelectorItem(string stringItem, string localized)
-            {
-                StringItem = stringItem;
-                Hint = new FakeHint(localized);
-            }
-
-            public string StringItem { get; }
-
-            public FakeHint Hint { get; }
-        }
-
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-        private sealed class FakeSelector
-        {
-            public FakeSelectorItem SelectedItem { get; set; } = new FakeSelectorItem("Infantry", "Infantry");
-
-            [OnlyInTheFake]
-            public int Nexts { get; private set; }
-
-            public void ExecuteSelectNextItem()
-            {
-                Nexts++;
-                SelectedItem = new FakeSelectorItem("Ranged", "Ranged");
-            }
-
-            public void ExecuteSelectPreviousItem()
-            {
-            }
-        }
-
         [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationClassVM")]
         private sealed class FakeClass
         {
@@ -122,6 +89,7 @@ namespace BannerlordAccess.Tests.Narration
             public FakeFormation(string title)
             {
                 TitleText = title;
+                FormationClassSelector.ItemList.ForEach(item => item.Hint = new FakeHint(item.StringItem));
             }
 
             public string TitleText { get; }
@@ -138,7 +106,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHint CantAdjustHint { get; } = new FakeHint("You're not leading this battle.");
 
-            public FakeSelector FormationClassSelector { get; } = new FakeSelector();
+            // In the game's order, the unset one first, and each with its name in the hint too (v1.5.7).
+            public FakeSelector FormationClassSelector { get; } = new FakeSelector(1, "Unset", "Infantry", "Ranged");
 
             public List<FakeClass> Classes { get; } = new List<FakeClass>();
 
@@ -382,7 +351,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal("Formation 1: Ranged", source.AdjustAt!(2, +1));
-            Assert.Equal(1, formation.FormationClassSelector.Nexts);
+            Assert.Equal(1, formation.FormationClassSelector.NextCalls);
 
             // Adjust results stay short: the state, without the hint.
             Assert.Equal("Infantry: 65 percent, 12 of 30 troops", source.AdjustAt!(3, +1));

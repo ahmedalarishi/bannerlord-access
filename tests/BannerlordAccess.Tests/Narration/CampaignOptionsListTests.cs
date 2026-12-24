@@ -26,81 +26,6 @@ namespace BannerlordAccess.Tests.Narration
 
         private const string IronmanReason = "This option can only be changed in character creation.";
 
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
-        private sealed class FakeSelectorItem
-        {
-            public FakeSelectorItem(string text, bool canBeSelected = true)
-            {
-                StringItem = text;
-                CanBeSelected = canBeSelected;
-            }
-
-            public string StringItem { get; }
-
-            public bool CanBeSelected { get; }
-
-            // The game shows it when the pointer rests on a choice that cannot be chosen.
-            public FakeHint? Hint { get; set; }
-        }
-
-        // CampaignOptionSelectorVM takes all of these from SelectorVM.
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-        private sealed class FakeSelector
-        {
-            private int _selectedIndex;
-
-            public FakeSelector(int selectedIndex, params string[] choices)
-            {
-                foreach (string choice in choices)
-                {
-                    ItemList.Add(new FakeSelectorItem(choice));
-                }
-
-                _selectedIndex = selectedIndex;
-            }
-
-            public List<FakeSelectorItem> ItemList { get; } = new List<FakeSelectorItem>();
-
-            // The game's setter tells the row, which commits the choice and tells the
-            // controller, as here.
-            public int SelectedIndex
-            {
-                get => _selectedIndex;
-                set
-                {
-                    if (value != _selectedIndex)
-                    {
-                        _selectedIndex = value;
-                        OnChange?.Invoke();
-                    }
-                }
-            }
-
-            public FakeSelectorItem SelectedItem => ItemList[SelectedIndex];
-
-            [OnlyInTheFake]
-            public Action? OnChange { get; set; }
-
-            public void ExecuteSelectNextItem() => Step(1);
-
-            public void ExecuteSelectPreviousItem() => Step(-1);
-
-            // The game's arrows go round, and step over a choice that cannot be chosen.
-            private void Step(int direction)
-            {
-                for (int index = Next(SelectedIndex, direction); index != SelectedIndex; index = Next(index, direction))
-                {
-                    if (ItemList[index].CanBeSelected)
-                    {
-                        SelectedIndex = index;
-                        return;
-                    }
-                }
-            }
-
-            private int Next(int index, int direction) => (index + direction + ItemList.Count) % ItemList.Count;
-        }
-
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CampaignOptionDisableStatus")]
         private sealed class FakeDisableStatus
         {
@@ -162,6 +87,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsDiscrete { get; set; }
 
+            // A CampaignOptionSelectorVM, which takes from SelectorVM all that is used of it here.
             public FakeSelector? SelectionSelector { get; set; }
 
             public FakeHint Hint { get; } = new FakeHint();
@@ -242,20 +168,21 @@ namespace BannerlordAccess.Tests.Narration
                 updating = false;
             }
 
-            _preset.SelectionSelector!.OnChange = () => Follow(() =>
+            // The selector tells the row of a new choice, which commits it and tells the controller.
+            _preset.SelectionSelector!.SetOnChangeAction(_ => Follow(() =>
             {
                 if (_preset.SelectionSelector.SelectedIndex < 3)
                 {
                     _damage.SelectionSelector!.SelectedIndex = _preset.SelectionSelector.SelectedIndex;
                     _combat.SelectionSelector!.SelectedIndex = _preset.SelectionSelector.SelectedIndex;
                 }
-            });
-            Action fitThePreset = () => Follow(() =>
+            }));
+            void FitThePreset() => Follow(() =>
                 _preset.SelectionSelector.SelectedIndex = _damage.SelectionSelector!.SelectedIndex == _combat.SelectionSelector!.SelectedIndex
                     ? _damage.SelectionSelector.SelectedIndex
                     : 3);
-            _damage.SelectionSelector!.OnChange = fitThePreset;
-            _combat.SelectionSelector!.OnChange = fitThePreset;
+            _damage.SelectionSelector!.SetOnChangeAction(_ => FitThePreset());
+            _combat.SelectionSelector!.SetOnChangeAction(_ => FitThePreset());
         }
 
         private static FakeOption Selector(string name, int selected, params string[] choices) =>
