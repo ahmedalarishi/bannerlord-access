@@ -4,7 +4,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 165 is finished. Its record is `docs/history/0113-0199/round-0165-the-answers-of-round-164.md`.
+- Round 166 is open, and nothing is built until the owner has tested: `docs/history/0113-0199/round-0166-what-a-slaughter-tells.md`. Round 165 is finished.
 - New from round 165, not heard yet:
   - Space on a person beside a menu opens their popup, on "Visit": Space twice is the way to them. Who is at war with you is "hostile".
   - The party screen begins your side with "Upgrade Troops" and "Recruit Prisoners", each with a list of those who are ready.

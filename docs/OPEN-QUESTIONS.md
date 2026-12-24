@@ -24,9 +24,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## What the mouse can do, and no key yet
 
-- **Q127.** The clan screen's panel of a fief names its people and its villages in one row each, "Villages: Ryibelet, Hertogea", and Period does nothing on that screen. The proposal: as on the kingdom screen, "Villages, heading" and a row for each, with Period for its tooltip and Ctrl plus Period for its page. Period would then also read what a fief's numbers are made of. Or the rows alone, without Period. Or as it is. [164, 165]
-- **Q128.** Should U say what a slaughter brought? The proposal: "Slaughtered one Hog. Meat: 2." Or as now, "Slaughtered one Hog.", and the meat is heard on its own row. [165]
-- **Q129.** A slaughter makes final what was moved on the screen before it, and only the manual says so. Should the first U say it, where something was moved? The proposal: "Slaughter. You will not be able to undo this action. What you moved before becomes final too. U again does it." Or as now, the game's warning alone. [165]
+- **Q129.** A slaughter makes final what was moved on the inventory screen before it: Escape no longer takes it back. That is the game's own doing, and the owner finds it wrong. A warning at the first U is their word: "What you moved before becomes final too." Is the warning enough? The proposal: yes, since it leaves the player what the game allows. Or U refuses while something is moved and not confirmed, as the game itself does in a trade: "First confirm what you moved, then it can be slaughtered." [165, 166]
 - **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
 
 ## Wording that came from an either-or question

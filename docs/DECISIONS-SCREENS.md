@@ -69,6 +69,7 @@ What holds on every screen alike stays in `docs/DECISIONS.md`. The keys are in `
 - On the kingdom screen and in the rows before an election's options Period reads the tooltip of the picture that a row names, and Ctrl plus Period opens its page. A chosen fief reads as the fief, a chosen army as its leader. The assistant's, and easily undone. [164]
 - Several names under one title on those two screens are a heading and a row for each: "Members, heading", "Derthert", "Aldric". The owner's word. So are the two leaders of a vote between kingdoms, under "Leader", and the towns and castles of a ruler's election, under "Settlements(2)" and "Castles(1)". [165]
 - The assistant's within it, and easily undone: one name alone has its heading too, so that the list's shape does not go by how many there are, and no number of them is said; H goes on from the last list of names to the button or the line behind it; one row stays where nothing is behind the names: "Clans:", "At War:" and the active policies of a ruler's election. [165]
+- The clan screen's panel of a town or castle reads its people and its villages in the same way, a heading and a row for each, with Period for what the mouse shows and Ctrl plus Period for the page. On a number of the place Period says what it is made of. The owner's word, not built yet. [166]
 - Between the last Enter in an election and its outcome the mod says nothing, for the five seconds that the game shows its seal: the owner's answer. [158]
 
 ## The character sheet, the encyclopedia and the quests
