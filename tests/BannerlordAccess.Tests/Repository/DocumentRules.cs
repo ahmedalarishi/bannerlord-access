@@ -25,6 +25,16 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The size limit of the documents the owner reads.</summary>
         public const int OwnerReadLimit = 20000;
 
+        /// <summary>The size limit of the status. Every session loads it, and it counts what is open where it once listed it.</summary>
+        public const int StatusLimit = 5000;
+
+        /// <summary>The most lines the status may have.</summary>
+        public const int StatusLines = 45;
+
+        /// <summary>What to do about a status that has outgrown its limit.</summary>
+        public const string StatusRemedy = "The status says where things stand, counts what awaits a test and names what is first in line. "
+            + "What is open by name stands in the field-test files, and a round's story in its record.";
+
         /// <summary>The size limit of a document that is opened whole when a task calls for it.</summary>
         public const int OpenedWholeLimit = 40000;
 
@@ -49,10 +59,14 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The most characters the always-loaded file and what it pulls in may have together.</summary>
         public const int AlwaysLoadedCharacters = 20000;
 
-        private static readonly string[] OwnerRead = { "docs/STATUS.md", "docs/OPEN-QUESTIONS.md" };
+        /// <summary>How the name of the field tests and of each of their parts begins: a new part is one by its name.</summary>
+        public const string FieldTests = "docs/FIELD-TESTS";
 
-        // The field tests and each of their parts, which the owner reads too: a new part is one by its name.
-        private const string FieldTests = "docs/FIELD-TESTS";
+        /// <summary>The document of what awaits the owner's word.</summary>
+        public const string OpenQuestions = "docs/OPEN-QUESTIONS.md";
+
+        // Besides the field tests, which the owner reads too.
+        private static readonly string[] OwnerRead = { OpenQuestions };
 
         // Searched, never read whole. A limit on its size would press someone to trim what players need.
         private static readonly string[] Searched = { "PLAYING.md" };
@@ -250,6 +264,11 @@ namespace BannerlordAccess.Tests.Repository
                 return null;
             }
 
+            if (name == Status)
+            {
+                return StatusLimit;
+            }
+
             if (OwnerRead.Contains(name) || name.StartsWith(FieldTests, StringComparison.Ordinal))
             {
                 return OwnerReadLimit;
@@ -277,6 +296,10 @@ namespace BannerlordAccess.Tests.Repository
             {
                 remedy = "A round's record holds the owner's notes in the assistant's words, decisions with their reasons, what was verified and how, "
                     + "measurements, and pointers. An inventory, a list of keys or a standing rule belongs in its own document.";
+            }
+            else if (name == Status)
+            {
+                remedy = StatusRemedy;
             }
             else if (limit.Value == RuleFileLimit)
             {

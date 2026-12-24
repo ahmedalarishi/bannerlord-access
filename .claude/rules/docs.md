@@ -20,8 +20,8 @@ The project's documents are written for a screen reader as well as for the eye. 
 
 ## One purpose each, and one home for each fact
 
-- `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
-- `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is. Its first lines name its six other files, one for each kind of place.
+- `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to. It counts what awaits a test and holds no list by round: `tools/dev/field-tests-by-round.py` makes one.
+- `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is. Its first lines name its six other files, one for each kind of place. An item ends with its rounds in square brackets.
 - `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
 - `docs/DECISIONS.md`: what the owner has ruled. `docs/DECISIONS-SCREENS.md`: its part for the game's screens. `docs/DECISIONS-KEYS.md`: for keys.
@@ -39,7 +39,7 @@ A fact stands in one of them, and the others point to it. A procedure that a per
 
 ## Sizes
 
-A document's size follows from its use, and a test holds the limits: 20,000 characters for those the owner reads (status, the field-test files, open questions), 40,000 for the others, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
+A document's size follows from its use, and a test holds the limits: 5,000 characters and 45 lines for the status, 20,000 characters for the others the owner reads (the field-test files, open questions), 40,000 for the rest, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
 
 A document that has outgrown its limit is split by purpose. A tracked item is never trimmed to make room.
 

@@ -128,6 +128,23 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void The_field_tests_by_round_count_the_repositorys_own_files_as_the_rules_for_the_status_do()
+        {
+            IReadOnlyList<FieldTestItem> items = StatusRules.Items(DocumentRules.Documents(Root)
+                .Where(name => name.StartsWith(DocumentRules.FieldTests, StringComparison.Ordinal))
+                .Select(name => new KeyValuePair<string, string>(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
+
+            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", RepositoryTree.FullPath(Root, "docs"));
+
+            Assert.Equal(0, exitCode);
+            string[] lines = output.Replace("\r\n", "\n").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            Assert.Equal($"{items.Count} items, the oldest from round {items.Min(item => item.LastRound)}.", lines.Last());
+            Assert.Equal(
+                items.Select(item => item.LastRound).Distinct().OrderByDescending(round => round).Select(round => $"Round {round}: "),
+                lines.Take(lines.Length - 1).Select(line => line.Substring(0, line.IndexOf(':') + 2)));
+        }
+
+        [Fact]
         public void The_game_key_reads_list_each_read_of_a_game_key_or_a_hot_key_with_where_it_stands()
         {
             Write(

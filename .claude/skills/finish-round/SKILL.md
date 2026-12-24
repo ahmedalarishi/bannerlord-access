@@ -18,10 +18,10 @@ A round is one set of the owner's notes. Its number is the next one after the ne
 Only the ones this round touched:
 
 - `PLAYING.md`: every change of a key or of what the player hears.
-- `docs/FIELD-TESTS.md`: a new item for each thing that awaits its first check in the game, under the place where it can be tested; its first lines name its other files. An item has a short id, what to do, the words to expect, and a "Log:" line where the ear cannot tell. Take out only what the owner confirmed or a log showed.
+- `docs/FIELD-TESTS.md`: a new item for each thing that awaits its first check in the game, under the place where it can be tested; its first lines name its other files. An item has a short id, what to do, the words to expect, a "Log:" line where the ear cannot tell, and at its end the round in square brackets. Take out only what the owner confirmed or a log showed.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word. `docs/DECISIONS.md`, `docs/DECISIONS-SCREENS.md` for a screen of the game's and `docs/DECISIONS-KEYS.md` for keys: what they ruled in this round.
 - `docs/BACKLOG.md`, `docs/KEYS.md`, `docs/SOUND-ENGINE.md`, `docs/CODE-MAP.md`, `docs/BUILDING.md`: where the round changed their subject.
-- `docs/STATUS.md`: written anew. It is replaced, never added to.
+- `docs/STATUS.md`: written anew. It is replaced, never added to. One line counts what awaits a test, and `python tools/dev/field-tests-by-round.py docs` gives its two numbers. It names an item only where the item is open, and holds no list by round.
 
 ## 3. The commits
 

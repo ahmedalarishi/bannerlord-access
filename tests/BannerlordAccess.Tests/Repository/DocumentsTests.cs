@@ -157,7 +157,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("docs/FIELD-TESTS-SCREENS.md", DocumentRules.OwnerReadLimit)]
         [InlineData("docs/FIELD-TESTS-LANGUAGES.md", DocumentRules.OwnerReadLimit)]
         [InlineData("docs/OPEN-QUESTIONS.md", DocumentRules.OwnerReadLimit)]
-        [InlineData("docs/STATUS.md", DocumentRules.OwnerReadLimit)]
+        [InlineData("docs/STATUS.md", DocumentRules.StatusLimit)]
         [InlineData("docs/BACKLOG.md", DocumentRules.OpenedWholeLimit)]
         [InlineData("README.md", DocumentRules.OpenedWholeLimit)]
         [InlineData("docs/history/0113-0199/round-0113-the-documents.md", DocumentRules.RecordLimit)]
