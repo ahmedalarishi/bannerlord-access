@@ -46,7 +46,8 @@ namespace BannerlordAccess.Tests.Repository
                 .Select(name => new object[] { name });
         }
 
-        private static (int ExitCode, string Output) Python(string workingDirectory, string script, params string[] arguments)
+        /// <summary>Runs one of the scripts the way a person does, with Python 3: how it ended, and everything it wrote.</summary>
+        internal static (int ExitCode, string Output) Python(string workingDirectory, string script, params string[] arguments)
         {
             string line = "-I \"" + RepositoryTree.FullPath(Root, script) + "\""
                 + string.Concat(arguments.Select(argument => " \"" + argument + "\""));
