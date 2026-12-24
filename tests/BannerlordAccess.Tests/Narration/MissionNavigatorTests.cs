@@ -615,6 +615,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Hostile: 2 targets.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>Round 167: the brackets go by the list that somebody stands in, and not by what they are to the player.</summary>
+        [Fact]
+        public void SomebodyWithAListOfTheirOwn_IsInThatListAlone()
+        {
+            _source.Targets.Add(new NavTarget("agent:3", "Looter", 0f, 20f, 0f, NavTargetCategories.Hostile));
+            _source.Targets.Add(new NavTarget("agent:5", "Master", 0f, 8f, 0f, "Masters", kind: NavTargetCategories.Hostile));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Looter, straight ahead, 20 meters, 1 of 1.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Masters: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleNext();
+            Assert.Equal("Master, straight ahead, 8 meters, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>Whoever has no list of their own, and every thing, is of the kind that their list is.</summary>
+        [Fact]
+        public void WithoutAWordOnItsKind_ATargetIsOfTheKindOfItsList()
+        {
+            Assert.Equal(NavTargetCategories.Neutral, new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Neutral).Kind);
+            Assert.Equal(NavTargetCategories.PointsOfInterest, new NavTarget("door", "Tavern, door", 0f, 30f, 0f).Kind);
+        }
+
         [Fact]
         public void WithNobodyHostileTheOrderIsAsBefore()
         {

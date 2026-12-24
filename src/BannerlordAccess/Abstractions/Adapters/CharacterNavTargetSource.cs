@@ -70,7 +70,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// people the game names are read once in each call, from the game's own list
     /// (NameMarkerTargets).
     /// </summary>
-    public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetCategories, IMissionNavSpotSource
+    public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetKinds, IMissionNavSpotSource
     {
         /// <summary>The talk verdict is asked only this close; farther away nobody is reached by any rule.</summary>
         private const float VerdictWithinMeters = 6f;
@@ -94,7 +94,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>A person is hostile, friendly or neutral, and nothing else.</summary>
-        public IReadOnlyList<string> Categories => PersonRelationRule.Categories;
+        public IReadOnlyList<string> Kinds => PersonRelationRule.Categories;
 
         public void Collect(List<NavTarget> into)
         {

@@ -46,7 +46,8 @@ namespace BannerlordAccess.Abstractions
             string? status = null,
             bool? inReach = null,
             (float X, float Y, float Z)? facePoint = null,
-            System.Func<string?>? readStatus = null)
+            System.Func<string?>? readStatus = null,
+            string? kind = null)
         {
             Id = id;
             Name = name;
@@ -54,6 +55,7 @@ namespace BannerlordAccess.Abstractions
             Y = y;
             Z = z;
             Category = category;
+            Kind = kind ?? category;
             _status = status;
             _readStatus = readStatus;
             InReach = inReach;
@@ -129,7 +131,16 @@ namespace BannerlordAccess.Abstractions
 
         public float Z { get; }
 
+        /// <summary>The bracket list it stands in.</summary>
         public string Category { get; }
+
+        /// <summary>
+        /// What it is to the player, as the category that a sound goes by (round 167): the
+        /// list it stands in, but for somebody who has a list of their own. The brackets
+        /// find them there, and to a sound they are what they are at this moment, hostile,
+        /// friendly or neutral.
+        /// </summary>
+        public string Kind { get; }
     }
 
     /// <summary>Live player pose: position plus the ground-plane facing direction.</summary>
@@ -254,17 +265,17 @@ namespace BannerlordAccess.Abstractions
     }
 
     /// <summary>
-    /// A target as a bare place (round 144, for pulses): which one it is, its category and
+    /// A target as a bare place (round 144, for pulses): which one it is, its kind and
     /// where it stands. No name and nothing else that costs a read of the game: what
     /// sounds by itself is read many times a second and never speaks. Made afresh at
     /// every read; nothing in it is kept.
     /// </summary>
     public readonly struct NavSpot
     {
-        public NavSpot(string id, string category, float x, float y, float z)
+        public NavSpot(string id, string kind, float x, float y, float z)
         {
             Id = id;
-            Category = category;
+            Kind = kind;
             X = x;
             Y = y;
             Z = z;
@@ -273,7 +284,8 @@ namespace BannerlordAccess.Abstractions
         /// <summary>The target's identity: the same as its <see cref="NavTarget.Id"/>.</summary>
         public string Id { get; }
 
-        public string Category { get; }
+        /// <summary>What it is to the player: the same as its <see cref="NavTarget.Kind"/>.</summary>
+        public string Kind { get; }
 
         public float X { get; }
 
@@ -293,21 +305,21 @@ namespace BannerlordAccess.Abstractions
     }
 
     /// <summary>
-    /// A source that says beforehand which categories its targets can have (round 144).
+    /// A source that says beforehand of which kinds its targets can be (round 144).
     /// A read that wants none of them passes the source by and saves its work: a look
     /// for people does not scan the scene for doors. A source that does not say is
     /// always asked.
     /// </summary>
-    public interface INavTargetCategories
+    public interface INavTargetKinds
     {
-        /// <summary>Every category a target of this source can have. A target never has another.</summary>
-        IReadOnlyList<string> Categories { get; }
+        /// <summary>Every kind (<see cref="NavTarget.Kind"/>) a target of this source can be of. A target never is of another.</summary>
+        IReadOnlyList<string> Kinds { get; }
     }
 
     /// <summary>
     /// A source that can also give its targets as bare places (round 144): the same
     /// targets as <see cref="IMissionNavTargetSource.Collect"/>, with the same
-    /// identities, categories and places, and without what costs more to read. A source
+    /// identities, kinds and places, and without what costs more to read. A source
     /// without this is asked for whole targets, which is right and slower.
     /// </summary>
     public interface IMissionNavSpotSource

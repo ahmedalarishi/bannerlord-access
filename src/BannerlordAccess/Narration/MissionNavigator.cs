@@ -385,14 +385,14 @@ namespace BannerlordAccess.Narration
         /// What is around the player, for the sweep (round 111, step 3 of the sound
         /// engine), as it stands now, nearest first, with the pose it was read with. Until
         /// round 121 this was the category the brackets step through; by the owner's word
-        /// it is everything, or one category that the key names. The brackets' own
+        /// it is everything, or one kind that the key names. The brackets' own
         /// category and choice are left alone. With nothing at all to offer it says why, as
         /// a bracket key does ("No navigation targets.", "Navigation unavailable."), and
-        /// answers false. A named category with nothing in it is an answer, for the sweep
+        /// answers false. A named kind with nothing of it around is an answer, for the sweep
         /// to say.
         /// </summary>
-        /// <param name="category">The one category to look at, or null for everything.</param>
-        public bool TryReadSurroundings(string? category, out NavSurroundings surroundings)
+        /// <param name="kind">The one kind to look for (<see cref="NavTarget.Kind"/>), or null for everything.</param>
+        public bool TryReadSurroundings(string? kind, out NavSurroundings surroundings)
         {
             surroundings = default;
             NavPlayerState? player = ReadPlayerSafely();
@@ -404,9 +404,9 @@ namespace BannerlordAccess.Narration
 
             _surroundingSources.Clear();
             List<NavTarget> targets = QueryTargets(player.Value, _surroundingSources);
-            if (category != null)
+            if (kind != null)
             {
-                targets = targets.Where(target => target.Category == category).ToList();
+                targets = targets.Where(target => target.Kind == kind).ToList();
             }
             else if (targets.Count == 0)
             {
@@ -447,16 +447,16 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A look around that says nothing (round 144, for pulses): the things of the
-        /// wanted categories as bare places, as they stand now, in no order, with the pose
+        /// wanted kinds as bare places, as they stand now, in no order, with the pose
         /// they were read with. It is made a few times a second for as long as pulses are
         /// on, so it asks as little of the game as it can: a source that can have nothing
-        /// of what is wanted is passed by (<see cref="INavTargetCategories"/>), and a
+        /// of what is wanted is passed by (<see cref="INavTargetKinds"/>), and a
         /// source of bare places is asked for those (<see cref="IMissionNavSpotSource"/>).
         /// False when the player cannot be read. With nothing around it is an answer with
         /// nothing in it. It chooses nothing and changes nothing the brackets or a sweep
         /// go by.
         /// </summary>
-        /// <param name="wanted">Whether things of a category are wanted.</param>
+        /// <param name="wanted">Whether things of a kind are wanted (<see cref="NavTarget.Kind"/>).</param>
         /// <param name="into">The places are added here.</param>
         public bool TryReadSpots(Func<string, bool> wanted, List<NavSpot> into, out NavPlayerState player)
         {
@@ -482,7 +482,7 @@ namespace BannerlordAccess.Narration
             for (int source = 0; source < _sources.Count; source++)
             {
                 IMissionNavTargetSource asked = _sources[source];
-                if (asked is INavTargetCategories declared && !AnyWanted(declared.Categories, wanted))
+                if (asked is INavTargetKinds declared && !AnyWanted(declared.Kinds, wanted))
                 {
                     continue;
                 }
@@ -496,7 +496,7 @@ namespace BannerlordAccess.Narration
                         bare.CollectSpots(_spotScratch);
                         foreach (NavSpot spot in _spotScratch)
                         {
-                            if (wanted(spot.Category))
+                            if (wanted(spot.Kind))
                             {
                                 into.Add(spot);
                             }
@@ -508,7 +508,7 @@ namespace BannerlordAccess.Narration
                         asked.Collect(_courseScratch);
                         foreach (NavTarget target in _courseScratch)
                         {
-                            if (wanted(target.Category))
+                            if (wanted(target.Kind))
                             {
                                 into.Add(Bare(target));
                             }
@@ -541,7 +541,7 @@ namespace BannerlordAccess.Narration
         /// are due. Each source that had one of them is asked once, for all of its
         /// things together; no other source is asked. A thing that has left is not among
         /// them, and neither is one the last look did not have. A thing comes with the
-        /// category it has now, wanted or not: a person may have changed sides. False
+        /// kind it is of now, wanted or not: a person may have changed sides. False
         /// when the player cannot be read. It says nothing and changes nothing.
         /// </summary>
         /// <param name="into">The places are added here.</param>
@@ -615,11 +615,11 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        private static bool AnyWanted(IReadOnlyList<string> categories, Func<string, bool> wanted)
+        private static bool AnyWanted(IReadOnlyList<string> kinds, Func<string, bool> wanted)
         {
-            for (int index = 0; index < categories.Count; index++)
+            for (int index = 0; index < kinds.Count; index++)
             {
-                if (wanted(categories[index]))
+                if (wanted(kinds[index]))
                 {
                     return true;
                 }
@@ -630,7 +630,7 @@ namespace BannerlordAccess.Narration
 
         private static NavSpot Bare(NavTarget target)
         {
-            return new NavSpot(target.Id, target.Category, target.X, target.Y, target.Z);
+            return new NavSpot(target.Id, target.Kind, target.X, target.Y, target.Z);
         }
 
         /// <summary>The selected target as it stands now, or null: nothing is selected, or it has left the scene.</summary>

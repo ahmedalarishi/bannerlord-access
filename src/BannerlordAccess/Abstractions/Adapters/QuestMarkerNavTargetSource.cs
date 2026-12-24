@@ -19,7 +19,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// workshop/generic markers hold — all read by reflection: the marker classes live
     /// in SandBox, which the mod never references.
     /// </summary>
-    public sealed class QuestMarkerNavTargetSource : IMissionNavTargetSource, INavTargetCategories
+    public sealed class QuestMarkerNavTargetSource : IMissionNavTargetSource, INavTargetKinds
     {
         /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
         private const string Category = NavTargetCategories.Quests;
@@ -34,7 +34,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>Every marker is under "Quest markers".</summary>
-        public IReadOnlyList<string> Categories { get; } = new[] { Category };
+        public IReadOnlyList<string> Kinds { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {

@@ -112,6 +112,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_reader.Announced);
         }
 
+        /// <summary>Round 167: an enemy who stands in a list of their own is an enemy to the sweep of enemies all the same.</summary>
+        [Fact]
+        public void OneKindIsEverybodyOfThatKind_WhateverListTheyStandIn()
+        {
+            AddALooter();
+            _people.Targets.Add(new NavTarget("master", "Master", 0f, 5f, 0f, "Masters", kind: NavTargetCategories.Hostile));
+            _people.Targets.Add(new NavTarget("friend", "Master", 0f, 6f, 0f, "Masters", kind: NavTargetCategories.Friendly));
+            MissionNavigator navigator = CreateNavigator();
+
+            Assert.True(navigator.TryReadSurroundings(NavTargetCategories.Hostile, out NavSurroundings surroundings));
+
+            Assert.Equal(new[] { "master", "looter" }, surroundings.Things.Select(thing => thing.Id));
+        }
+
         [Fact]
         public void ACategoryWithNothingInIt_IsAnAnswerToo_AndIsTheSweepsToSay()
         {

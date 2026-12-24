@@ -19,7 +19,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// a character is walking to says "reserved" (the game refuses it to the player once
     /// they arrive; round 78, the user's ask). Re-scans live per query.
     /// </summary>
-    public sealed class ChairNavTargetSource : IMissionNavTargetSource, INavTargetCategories
+    public sealed class ChairNavTargetSource : IMissionNavTargetSource, INavTargetKinds
     {
         /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
         private const string Category = NavTargetCategories.Objects;
@@ -34,7 +34,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>Every seat is under "Objects".</summary>
-        public IReadOnlyList<string> Categories { get; } = new[] { Category };
+        public IReadOnlyList<string> Kinds { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {

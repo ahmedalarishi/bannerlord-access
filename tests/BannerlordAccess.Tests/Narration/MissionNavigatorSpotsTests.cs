@@ -40,10 +40,10 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        /// <summary>A source that says beforehand which categories its targets can have.</summary>
-        private class DeclaringSource : PlainSource, INavTargetCategories
+        /// <summary>A source that says beforehand of which kinds its targets can be.</summary>
+        private class DeclaringSource : PlainSource, INavTargetKinds
         {
-            public IReadOnlyList<string> Categories { get; set; } = new[] { NavTargetCategories.PointsOfInterest, NavTargetCategories.Objects };
+            public IReadOnlyList<string> Kinds { get; set; } = new[] { NavTargetCategories.PointsOfInterest, NavTargetCategories.Objects };
         }
 
         /// <summary>A source that can also give its targets as bare places, and find some of them again by identity.</summary>
@@ -75,7 +75,7 @@ namespace BannerlordAccess.Tests.Narration
                 into.AddRange(Targets.Where(target => ids.Contains(target.Id)).Select(Bare));
             }
 
-            private static NavSpot Bare(NavTarget target) => new NavSpot(target.Id, target.Category, target.X, target.Y, target.Z);
+            private static NavSpot Bare(NavTarget target) => new NavSpot(target.Id, target.Kind, target.X, target.Y, target.Z);
         }
 
         private static readonly string[] People =
@@ -87,7 +87,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly PlainSource _marks = new PlainSource();
         private readonly DeclaringSource _places = new DeclaringSource();
-        private readonly SpotSource _people = new SpotSource { Categories = People };
+        private readonly SpotSource _people = new SpotSource { Kinds = People };
         private readonly List<NavSpot> _spots = new List<NavSpot>();
         private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
 
@@ -161,11 +161,11 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "companion", "guard", "looter" }, Ids);
             NavSpot guard = _spots.Single(spot => spot.Id == "guard");
-            Assert.Equal(NavTargetCategories.Neutral, guard.Category);
+            Assert.Equal(NavTargetCategories.Neutral, guard.Kind);
             Assert.Equal(4f, guard.X);
             Assert.Equal(3f, guard.Y);
             Assert.Equal(0.5f, guard.Z);
-            Assert.Equal(NavTargetCategories.Hostile, _spots.Single(spot => spot.Id == "looter").Category);
+            Assert.Equal(NavTargetCategories.Hostile, _spots.Single(spot => spot.Id == "looter").Kind);
             Assert.Equal(1f, player.X);
             Assert.Equal(2f, player.Y);
             Assert.Equal(3f, player.Z);
@@ -181,6 +181,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(navigator.TryReadSpots(Everything, _spots, out _));
 
             Assert.Equal(new[] { "companion", "door", "guard", "looter", "mark", "seat" }, Ids);
+        }
+
+        /// <summary>
+        /// Round 167: somebody with a list of their own among the brackets' lists is to a sound
+        /// what they are to the player. By their list they would be no person at all, and would
+        /// sound as a thing.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Somebody_with_a_list_of_their_own_is_looked_for_by_what_they_are_to_the_player(bool givesBarePlaces)
+        {
+            var source = givesBarePlaces ? _people : _marks;
+            source.Targets.Add(new NavTarget("master", "Master", 0f, 5f, 0f, "Masters", kind: NavTargetCategories.Hostile));
+            source.Targets.Add(new NavTarget("friend", "Master", 0f, 6f, 0f, "Masters", kind: NavTargetCategories.Friendly));
+            MissionNavigator navigator = CreateNavigator();
+
+            Assert.True(navigator.TryReadSpots(kind => kind == NavTargetCategories.Hostile, _spots, out _));
+
+            NavSpot master = Assert.Single(_spots);
+            Assert.Equal("master", master.Id);
+            Assert.Equal(NavTargetCategories.Hostile, master.Kind);
+
+            _spots.Clear();
+            Assert.True(navigator.TryFindSpots(new[] { "master" }, _spots, out _));
+            Assert.Equal(NavTargetCategories.Hostile, Assert.Single(_spots).Kind);
         }
 
         [Fact]
@@ -345,7 +371,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(7f, guard.X);
             Assert.Equal(8f, guard.Y);
             Assert.Equal(9f, guard.Z);
-            Assert.Equal(NavTargetCategories.Hostile, guard.Category); // the category it has now, wanted or not
+            Assert.Equal(NavTargetCategories.Hostile, guard.Kind); // the kind it is of now, wanted or not
             Assert.Equal(5f, player.X);
             Assert.Equal(1f, player.FacingX);
         }

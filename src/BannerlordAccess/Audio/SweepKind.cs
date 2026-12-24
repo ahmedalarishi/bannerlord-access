@@ -46,7 +46,11 @@ namespace BannerlordAccess.Audio
         /// <summary>The kind as it is said after its count: "1 thing", "2 things", "2 hostile".</summary>
         public string Words(int count) => count == 1 ? _one : _more;
 
-        /// <summary>The kind a category of the bracket lists stands for. One that is no kind of person is a thing.</summary>
+        /// <summary>
+        /// The kind a category of the bracket lists stands for. One that is no kind of person is
+        /// a thing. For a target it is asked with <see cref="NavTarget.Kind"/>, never with the
+        /// list it stands in: a trainer has a list of their own, and is no thing.
+        /// </summary>
         public static SweepKind Of(string category)
         {
             // Asked for every person of every look that pulses make: a plain loop, so

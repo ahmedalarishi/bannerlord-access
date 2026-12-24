@@ -73,7 +73,7 @@ namespace BannerlordAccess.Hooks
             _pulses = pulses;
             _lookForPulses = LookForPulses;
             _readForPulses = ReadForPulses;
-            _pulsesWant = category => _pulses != null && _pulses.IsOnFor(SweepKind.Of(category));
+            _pulsesWant = kind => _pulses != null && _pulses.IsOnFor(SweepKind.Of(kind));
         }
 
         /// <summary>Whether the path beacon sounds: the tracking key's answer depends on it.</summary>
@@ -246,7 +246,7 @@ namespace BannerlordAccess.Hooks
             var things = new List<SweepThing>(_spots.Count);
             foreach (NavSpot spot in _spots)
             {
-                things.Add(new SweepThing(spot.Id, SweepKind.Of(spot.Category), spot.X, spot.Y, spot.Z));
+                things.Add(new SweepThing(spot.Id, SweepKind.Of(spot.Kind), spot.X, spot.Y, spot.Z));
             }
 
             return new PulseScene(ListenerOf(player), things);
@@ -254,13 +254,13 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// What is around the player, for a sweep that begins, as the navigator reads it
-        /// now: everything, or the things of one category. With nothing to offer the
+        /// now: everything, or the things of one kind. With nothing to offer the
         /// navigator has said why.
         /// </summary>
-        private SweepScene? ReadSweepScene(string? category)
+        private SweepScene? ReadSweepScene(string? kind)
         {
             MissionNavigator? navigator = _navigation.Navigator;
-            if (navigator == null || !navigator.TryReadSurroundings(category, out NavSurroundings around))
+            if (navigator == null || !navigator.TryReadSurroundings(kind, out NavSurroundings around))
             {
                 return null;
             }
@@ -271,13 +271,13 @@ namespace BannerlordAccess.Hooks
                 things.Add(ForTheSweep(thing));
             }
 
-            return new SweepScene(category, ListenerOf(around.Player), things);
+            return new SweepScene(kind, ListenerOf(around.Player), things);
         }
 
         /// <summary>A target as the sweep takes it: which one it is, what kind, and where.</summary>
         private static SweepThing ForTheSweep(NavTarget target)
         {
-            return new SweepThing(target.Id, SweepKind.Of(target.Category), target.X, target.Y, target.Z);
+            return new SweepThing(target.Id, SweepKind.Of(target.Kind), target.X, target.Y, target.Z);
         }
 
         /// <summary>One thing of a sweep as it stands at the moment its sound is due, or null when it has left.</summary>

@@ -12,7 +12,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// "Rusty Falchion"). Radius-limited so battlefields don't flood the list. Re-scans live
     /// per query.
     /// </summary>
-    public sealed class ItemNavTargetSource : IMissionNavTargetSource, INavTargetCategories
+    public sealed class ItemNavTargetSource : IMissionNavTargetSource, INavTargetKinds
     {
         /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
         private const string Category = NavTargetCategories.Items;
@@ -27,7 +27,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>Everything that lies about is under "Items".</summary>
-        public IReadOnlyList<string> Categories { get; } = new[] { Category };
+        public IReadOnlyList<string> Kinds { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {
