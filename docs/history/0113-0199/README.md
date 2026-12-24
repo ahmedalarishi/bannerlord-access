@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 169: a sweep of the code, the tests and the tools](round-0169-a-sweep-of-code-tests-and-tools.md)
 - [Round 168: the money rows leave the clan screen, and four answers on the inventory](round-0168-the-money-rows-leave.md)
 - [Round 167: a list for trainers, and what the field tests showed](round-0167-a-list-for-trainers.md)
 - [Round 166: what a slaughter tells, and the names on the clan screen](round-0166-what-a-slaughter-tells.md)
