@@ -561,9 +561,14 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>The screen that a popup stood over; null where that went away too.</summary>
+        /// <summary>
+        /// The screen that a popup stood over; null where that went away too: with its layer, or by
+        /// the release of its movie, which takes it off the stack while its layer may still stand.
+        /// </summary>
         private NarrationContext? OpenerOf(NarrationContext closed) =>
-            closed.Opener is NarrationContext opener && ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive)
+            closed.Opener is NarrationContext opener
+                && _contexts.Contains(opener)
+                && ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive)
                 ? opener
                 : null;
 

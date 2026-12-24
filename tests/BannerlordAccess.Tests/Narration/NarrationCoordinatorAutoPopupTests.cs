@@ -466,16 +466,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhatACloseLeft_IsReadOnceTheGameHasDoneWithIt(bool underAQuestion)
         {
             _registry.Register(typeof(FakeDialog).FullName!, new ScreenDescriptor("Dialog"));
-            _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
-            {
-                AutoPopups = new[]
-                {
-                    ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
-                    {
-                        PopupClosedText = (host, _) => "Smith: " + ((FakeSmithsHost)host).Smiths.Current,
-                    }),
-                },
-            });
+            RegisterTheSmithy();
             var coordinator = CreateCoordinator();
             var host = new FakeSmithsHost();
             var dialog = new FakeDialog();
@@ -502,6 +493,56 @@ namespace BannerlordAccess.Tests.Narration
 
             string[] said = underAQuestion ? new[] { "Smithy", "Smith: Gudra" } : new[] { "Smith: Gudra" };
             Assert.Equal(said, _screenReader.Announced.Skip(before).Select(one => one.Text));
+        }
+
+        /// <summary>
+        /// The screen can go in the frame in which its popup closed, with its layer or by the release
+        /// of its movie alone. What the close left is of no use to anybody then.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WhatACloseLeft_IsNotSaidOfAScreenThatWentRightAfterIt(bool withItsLayer)
+        {
+            RegisterTheSmithy();
+            var coordinator = CreateCoordinator();
+            var host = new FakeSmithsHost();
+            bool alive = true;
+            coordinator.OnMovieLoaded("Crafting", host, isAlive: () => alive);
+            host.Smiths.IsVisible = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            int before = _screenReader.Announced.Count;
+
+            coordinator.NoteEscapePressed();
+            host.Smiths.IsVisible = false;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            if (withItsLayer)
+            {
+                alive = false;
+            }
+            else
+            {
+                coordinator.OnMovieReleased(host);
+            }
+
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Empty(_screenReader.Announced.Skip(before));
+        }
+
+        private void RegisterTheSmithy()
+        {
+            _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
+            {
+                AutoPopups = new[]
+                {
+                    ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
+                    {
+                        PopupClosedText = (host, _) => "Smith: " + ((FakeSmithsHost)host).Smiths.Current,
+                    }),
+                },
+            });
         }
 
         private sealed class FakeChooser
