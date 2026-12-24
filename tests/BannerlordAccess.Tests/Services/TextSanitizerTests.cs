@@ -271,6 +271,17 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(said, TextSanitizer.Sanitize(text));
         }
 
+        /// <summary>
+        /// The picture of a horse, which the party screen's list of upgrades has beside the number
+        /// of horses they use (round 165). The word is the game's name for that kind of item, its
+        /// str_item_category.horse, read from its text file, v1.5.7.
+        /// </summary>
+        [Fact]
+        public void ThePictureOfAHorse_IsTheGamesWordForIt()
+        {
+            Assert.Equal("-2 Mount", TextSanitizer.Sanitize("-2<img src=\"StdAssets\\ItemIcons\\Mount\" extend=\"14\">"));
+        }
+
         /// <summary>Two of the game's sentences name influence before the number: the word is not said twice.</summary>
         [Theory]
         [InlineData("You don't have enough influence for this solution. (30" + Influence + ")", "You don't have enough influence for this solution. (30)")]
