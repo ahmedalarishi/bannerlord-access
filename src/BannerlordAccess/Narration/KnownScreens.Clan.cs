@@ -6,7 +6,7 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The clan screen: identity and finance rows, tab headers, the rows of the four tabs,
+    /// The clan screen: identity rows, tab headers, the rows of the four tabs,
     /// each row's right-hand panel (KnownScreens.ClanPanels.cs), and its card popup.
     /// </summary>
     public static partial class KnownScreens
@@ -98,8 +98,7 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Summary rows read from the host VM, mirroring the sighted screen's top strip:
-        /// the identity rows (leader, tier, renown) stand alone; the money rows sit
-        /// under the game's own Finance header. Most *Text properties are LOCALIZED
+        /// the identity rows (leader, tier, renown) stand alone. Most *Text properties are LOCALIZED
         /// LABELS ("Total Income" — verified v1.4.8) paired with int values;
         /// str_clan_tier is the exception, a SELF-CONTAINED "Clan Tier: {TIER} " string
         /// (field round: pairing it doubled the number as "Clan Tier: 0 : 0").
@@ -109,17 +108,6 @@ namespace BannerlordAccess.Narration
             ClanIdentityRows =
         {
             ("CurrentRenownText", "Clan tier", "CurrentTier", true),
-        };
-
-        private static readonly
-            (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[]
-            ClanFinanceRows =
-        {
-            ("CurrentGoldText", "Gold", "CurrentGold", false),
-            ("TotalIncomeText", "Income", "TotalIncome", false),
-            ("TotalExpensesText", "Expenses", "TotalExpenses", false),
-            ("DailyChangeText", "Daily change", "DailyChange", false),
-            ("ExpectedGoldText", "Expected gold", "ExpectedGold", false),
         };
 
         /// <summary>
@@ -387,11 +375,8 @@ namespace BannerlordAccess.Narration
                     : $"Renown: {renown} of {nextTier} for the next tier";
                 rows.Add(InfoRow(() => renownText, nextTierBrings, "CurrentRenown"));
 
-                // The money rows sit under the game's own Finance header. A heading is a stop for
-                // the heading key (round 95).
-                rows.Add(PanelTitle(() => HostLabel("FinanceText", "Finances"), identity: "FinanceText"));
-                AddSummaryRows(rows, ClanFinanceRows);
-
+                // No money rows: the game took the finance part out of this screen in v1.5.0. Its
+                // view model still holds the numbers, and the list mirrors the screen (round 168).
                 foreach ((string mainLabelProperty, string mainFallback, int firstSection, int lastSection)
                     in ClanMainHeaders)
                 {
@@ -607,7 +592,7 @@ namespace BannerlordAccess.Narration
             PopupCanceledAnnouncement = "Canceled.",
         };
 
-        /// <summary>The clan screen: identity and finance rows, tab headers, the tabs' rows, their panels, and the card popup.</summary>
+        /// <summary>The clan screen: identity rows, tab headers, the tabs' rows, their panels, and the card popup.</summary>
         private static void RegisterClan(ScreenDescriptorRegistry registry, IGameTooltips tooltips)
         {
             // The clan screen (movie 'ClanScreen', L on the map): all four tabs as one

@@ -14,7 +14,7 @@ namespace BannerlordAccess.Narration
     {
         None = 0,
 
-        /// <summary>A heading over the rows that follow: read "Finances, heading"; a stop for the heading key.</summary>
+        /// <summary>A heading over the rows that follow: read "Members, heading"; a stop for the heading key.</summary>
         Heading = 1,
 
         /// <summary>

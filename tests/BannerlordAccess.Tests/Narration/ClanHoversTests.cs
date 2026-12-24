@@ -259,8 +259,6 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>Where the mouse shows nothing the row does not say already, both keys say that there is nothing more.</summary>
         [Theory]
-        [InlineData(null, "Finance, heading")]
-        [InlineData(null, "Denars: 5230")]
         [InlineData(null, "Companions (1 / 3), heading")]
         [InlineData(null, "Create New Party")]
         [InlineData("Galend", "Profit, heading")]

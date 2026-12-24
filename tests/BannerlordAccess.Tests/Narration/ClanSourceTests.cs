@@ -86,7 +86,7 @@ namespace BannerlordAccess.Tests.Narration
             var (clan, _, _, _, _) = PartyClan();
             ListSource source = SourceOf(clan);
 
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Finance")));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Members")));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Parties")));
             Assert.Equal(RowMarks.Submenu, source.MarksAt!(IndexOf(source, "Polmarc's Party")));
             Assert.Equal(RowMarks.None, source.MarksAt!(IndexOf(source, "Renown")));
@@ -578,12 +578,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, player.TalkCalls);
         }
 
+        /// <summary>
+        /// Round 168: the game took the finance part out of the clan screen in v1.5.0, and its
+        /// view model still holds the five numbers. The list mirrors the screen, by the owner's
+        /// word: after the renown comes the first tab's heading.
+        /// </summary>
         [Fact]
-        public void AFinanceLabelWithATrailingSpaceJoinsCleanly()
+        public void TheMoneyThatTheScreenNoLongerDraws_IsNotRead()
         {
             ListSource source = SourceOf(new FakeClan());
 
-            Assert.Equal("Total Expenses: -188", source.TextAt(IndexOf(source, "Total Expenses")));
+            foreach (string gone in new[] { "Finance", "Denars", "Total Income", "Total Expenses", "Daily Change", "Expected" })
+                Assert.Equal(-1, TryIndexOf(source, gone));
+            Assert.Equal("Members", source.TextAt(IndexOf(source, "Renown") + 1));
         }
 
         [Fact]
@@ -704,12 +711,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The whole list, top to bottom: the clan's strip, the money under Finance, then the
+        /// The whole list, top to bottom: the clan's strip, then the
         /// four tabs, each part under the game's own header with its count. The list has been
         /// in the field since round 36.
         /// </summary>
         [Fact]
-        public void TheListReadsTheStripTheMoneyAndEveryPartOfTheFourTabs()
+        public void TheListReadsTheStripAndEveryPartOfTheFourTabs()
         {
             ListSource source = SourceOf(Everything());
 
@@ -719,12 +726,6 @@ namespace BannerlordAccess.Tests.Narration
                     "Leader: Polmarc",
                     "Clan Tier: 2",
                     "Renown: 350 of 600 for the next tier",
-                    "Finance",
-                    "Denars: 5230",
-                    "Total Income: 412",
-                    "Total Expenses: -188",
-                    "Daily Change: 224",
-                    "Expected: 5454",
                     "Members",
                     "Family (2)",
                     "Polmarc",
