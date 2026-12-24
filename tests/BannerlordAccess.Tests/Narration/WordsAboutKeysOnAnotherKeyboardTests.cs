@@ -78,6 +78,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("You are sitting. U stands you up.", SeatedMoveNotice.Line);
             Assert.Equal("Talk or Remove: choose with Left and Right, then G does it.", HeroCardWords.ChooseFirst(new[] { "Talk", "Remove" }));
             Assert.Equal("Up and Down browse. Space opens a notice, G puts it away. Escape closes.", MapNoticeWords.Hint(2));
+            Assert.Equal("Slaughter 5. This cannot be undone. Shift plus G again does it.", SlaughterWords.Ask(null, 5, "Shift plus {U}"));
         }
 
         [Fact]

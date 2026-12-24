@@ -20,6 +20,9 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's own id of the item and its quality, the key of its lock list (ItemVM.StringId).</summary>
         public string StringId { get; }
 
+        /// <summary>The item's type by the game's own word (ItemVM.TypeName): "Horse" for every mount and pack animal, "Animal" for the others.</summary>
+        public string TypeName { get; set; } = "Goods";
+
         public int ItemCost { get; }
 
         public int ItemCount { get; set; }
@@ -45,6 +48,32 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's price colour (SPItemVM.ProfitType); zero without the Trade perks.</summary>
         public int ProfitType { get; set; }
 
+        /// <summary>Whether whoever is chosen in the row at the top has the skill for it.</summary>
+        public bool CanCharacterUseItem { get; set; } = true;
+
+        /// <summary>
+        /// Whether the row's card shows the button. The game works it out as it makes the row, after
+        /// a move on the rows that moved, and as the mouse comes over the row, so in between it can
+        /// be old (SPItemVM.UpdateCanBeSlaughtered and what calls it, read from the game's code,
+        /// v1.5.7).
+        /// </summary>
+        public bool CanBeSlaughtered { get; private set; }
+
+        /// <summary>A reason of the game's that the mod does not know.</summary>
+        [OnlyInTheFake]
+        public bool IsKept { get; set; }
+
+        /// <summary>
+        /// Over that button: two lines, and behind them what the mouse does while a key is held, for
+        /// five only where there are five (SPItemVM.UpdateHintTexts and
+        /// CampaignUIHelper.GetStackModifierString, read from the game's code, v1.5.7).
+        /// </summary>
+        public FakeBasicTooltip SlaughterHint => new FakeBasicTooltip(() =>
+            "Slaughter\nYou will not be able to undo this action.\nHold [Ctrl] to discard all" + (ItemCount >= 5 ? "\nHold [Shift] to discard x5" : string.Empty));
+
+        [OnlyInTheFake]
+        public int PutOn { get; private set; }
+
         [OnlyInTheFake]
         public int Bought { get; private set; }
 
@@ -66,6 +95,18 @@ namespace BannerlordAccess.Tests.Fakes
             Sold++;
             Screen?.Move(StringId, Screen.RightItemListVM, Screen.LeftItemListVM);
         }
+
+        public void ExecuteEquipItem() => PutOn++;
+
+        public void UpdateCanBeSlaughtered() => CanBeSlaughtered = Screen?.LetsSlaughter(this) == true;
+
+        public void ExecuteSlaughterItem()
+        {
+            if (CanBeSlaughtered)
+            {
+                Screen!.Slaughter(this);
+            }
+        }
     }
 
     /// <summary>The sides of the screen that a row can stand on, two of the game's (InventoryLogic.InventorySide).</summary>
@@ -85,11 +126,44 @@ namespace BannerlordAccess.Tests.Fakes
         Warehouse,
     }
 
-    /// <summary>The goods behind the screen: whose the other side is, where it is a party's or a market's.</summary>
+    /// <summary>The goods behind the screen: whose the other side is, where it is a party's or a market's, and what was moved so far.</summary>
     [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic")]
     internal sealed class FakeInventoryLogic
     {
+        private readonly FakeTransactionHistory _transactionHistory = new FakeTransactionHistory();
+
         public object? OtherParty { get; set; }
+
+        /// <summary>Whether things can be slaughtered here at all: not in a stash or a warehouse, and not with another party of yours (InventoryScreenHelper, v1.5.7).</summary>
+        public bool IsSpecialActionsPermitted { get; set; }
+
+        [OnlyInTheFake]
+        public void Record(string item, int taken) => _transactionHistory.Record(item, taken);
+
+        /// <summary>
+        /// Whether an animal of yours may be slaughtered as things stand: in a trade only while
+        /// nothing has moved, and elsewhere where you have not taken any of the same kind on this
+        /// screen (InventoryLogic.CanSlaughterItem, read from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public bool LetsSlaughter(string item, bool trading) =>
+            IsSpecialActionsPermitted && !(trading && !_transactionHistory.IsEmpty) && !_transactionHistory.HasTaken(item);
+    }
+
+    /// <summary>What was moved so far. A thing that was moved and brought back stays in it, with nothing moved (read from the game's code, v1.5.7).</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic+TransactionHistory")]
+    internal sealed class FakeTransactionHistory
+    {
+        [OnlyInTheFake]
+        private readonly Dictionary<string, int> _taken = new Dictionary<string, int>();
+
+        public bool IsEmpty => _taken.Count == 0;
+
+        [OnlyInTheFake]
+        public void Record(string item, int taken) => _taken[item] = (_taken.TryGetValue(item, out int before) ? before : 0) + taken;
+
+        [OnlyInTheFake]
+        public bool HasTaken(string item) => _taken.TryGetValue(item, out int taken) && taken > 0;
     }
 
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
@@ -124,8 +198,70 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeTrade(InventoryMode usage = InventoryMode.Trade, bool withAnotherParty = true)
         {
             _usageType = usage;
-            _inventoryLogic = new FakeInventoryLogic { OtherParty = withAnotherParty ? new object() : null };
+            bool isAStoreOrAPartyOfYours = usage == InventoryMode.Stash || usage == InventoryMode.Warehouse
+                || (usage == InventoryMode.Default && withAnotherParty);
+            _inventoryLogic = new FakeInventoryLogic
+            {
+                OtherParty = withAnotherParty ? new object() : null,
+                IsSpecialActionsPermitted = !isAStoreOrAPartyOfYours,
+            };
             IsTrading = usage == InventoryMode.Trade;
+        }
+
+        /// <summary>A row of yours as the game makes one: it says at once whether it can be slaughtered, as things stand then.</summary>
+        [OnlyInTheFake]
+        public FakeTradeItem AddYours(string name, int cost, int count, string type) => Add(RightItemListVM, name, cost, count, type);
+
+        /// <summary>A row of the other side's, made the same way.</summary>
+        [OnlyInTheFake]
+        public FakeTradeItem AddTheirs(string name, int cost, int count, string type) => Add(LeftItemListVM, name, cost, count, type);
+
+        private FakeTradeItem Add(List<FakeTradeItem> side, string name, int cost, int count, string type)
+        {
+            var row = new FakeTradeItem(name, cost, count)
+            {
+                Screen = this,
+                TypeName = type,
+                InventorySide = ReferenceEquals(side, RightItemListVM) ? InventorySide.PlayerInventory : InventorySide.OtherInventory,
+            };
+            side.Add(row);
+            row.UpdateCanBeSlaughtered();
+            return row;
+        }
+
+        /// <summary>Whether the game lets you slaughter what is on this row: a horse too, and nothing of the other side's.</summary>
+        [OnlyInTheFake]
+        public bool LetsSlaughter(FakeTradeItem row) =>
+            (row.TypeName == "Animal" || row.TypeName == "Horse")
+            && row.InventorySide == InventorySide.PlayerInventory
+            && row.ItemCount > 0
+            && !row.IsKept
+            && _inventoryLogic.LetsSlaughter(row.StringId, IsTrading);
+
+        /// <summary>Whether the game does it when it says that it can.</summary>
+        [OnlyInTheFake]
+        public bool DoesNotSlaughter { get; set; }
+
+        /// <summary>
+        /// As the game slaughters: each hog leaves two of meat on your side and each sheep one, in a
+        /// row of its own at the end where there was none, and a row left with none goes
+        /// (HorseComponent.MeatCount, SPInventoryVM.SlaughterItem and ProcessItemSlaughter, read
+        /// from the game's code, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public void Slaughter(FakeTradeItem row)
+        {
+            if (DoesNotSlaughter)
+            {
+                return;
+            }
+
+            int going = Math.Min(AtOnce, row.ItemCount);
+            row.ItemCount -= going;
+            FakeTradeItem meat = RightItemListVM.Find(other => other.ItemDescription == "Meat") ?? AddYours("Meat", 20, 0, "Goods");
+            meat.ItemCount += going * (row.ItemDescription == "Sheep" ? 1 : 2);
+            row.UpdateCanBeSlaughtered();
+            RightItemListVM.RemoveAll(other => other.ItemCount == 0);
         }
 
         /// <summary>Money changes hands here.</summary>
@@ -137,6 +273,11 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
         [OnlyInTheFake]
         public int AtOnce { get; set; } = 1;
+
+        /// <summary>Whether Shift is held, and Ctrl: the screen tells its view model in every frame (GauntletInventoryScreen.OnFrameTick, v1.5.7).</summary>
+        public bool IsFiveStackModifierActive => AtOnce == 5;
+
+        public bool IsEntireStackModifierActive => AtOnce > 5;
 
         /// <summary>
         /// As the game moves some of an item: both rows have their new numbers at once, or a
@@ -179,15 +320,14 @@ namespace BannerlordAccess.Tests.Fakes
             }
 
             FakeTradeItem? there = to.Find(row => row.StringId == item);
-            if (there == null)
-            {
-                there = new FakeTradeItem(here.ItemDescription, here.ItemCost, 0) { Screen = this };
-                to.Add(there);
-            }
+            there ??= Add(to, here.ItemDescription, here.ItemCost, 0, here.TypeName);
 
             int going = Math.Min(most, here.ItemCount);
             here.ItemCount -= going;
             there.ItemCount += going;
+            _inventoryLogic.Record(item, ReferenceEquals(to, RightItemListVM) ? going : -going);
+            here.UpdateCanBeSlaughtered();
+            there.UpdateCanBeSlaughtered();
             from.RemoveAll(row => row.ItemCount == 0);
         }
 

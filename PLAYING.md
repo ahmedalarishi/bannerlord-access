@@ -330,10 +330,10 @@ keyboard has it: "Another keyboard" below.
   now!". On a row without one Ctrl plus Space says "No second action here.", and U
   says nothing.
 - On the party screen, in the inventory and in a trade the alternate action is on U
-  alone: it upgrades, recruits, or does what a hero's card offers, and it equips or
-  unequips. Space moves things there, and the game's own modifiers count for it: Shift
-  plus Space moves five, and Ctrl plus Space the whole stack. In the Manage Troops popup
-  they count the same way.
+  alone: it upgrades, recruits, or does what a hero's card offers, and it equips,
+  unequips, or slaughters an animal. Space moves things there, and the game's own
+  modifiers count for it: Shift plus Space moves five, and Ctrl plus Space the whole
+  stack. In the Manage Troops popup they count the same way.
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
@@ -1222,8 +1222,9 @@ colour and nothing extra is spoken.
   nothing there, Space says "Nothing focused", and Up or Down go on from that place.
 
 Important: Enter completes the trade and keeps everything; Escape cancels and reverts
-it all. The opening announcement tells you the merchant's name and your gold. Looting
-and your town stash use the same screen without money, and Enter simply confirms.
+it all, but for what a slaughter has made final, see U below. The opening announcement
+tells you the merchant's name and your gold. Looting and your town stash use the same
+screen without money, and Enter simply confirms.
 A warehouse of yours has a limit. While more lies in it, Enter does nothing, and says what
 the screen shows: "Warehouse Capacity Exceeded".
 
@@ -1269,6 +1270,21 @@ Two more keys work on any focused item in this screen:
   reminds you to buy it first, and if the selected character lacks the skill for an
   item (a horse needing more Riding, a war bow needing more Bow), it says "This
   character cannot use it" instead of failing silently.
+- On an animal of yours, such as a hog or a cow, U slaughters one. Its meat is in your
+  list then, and a cow's hides. The first press says what the game warns of: "Slaughter.
+  You will not be able to undo this action. U again does it." The second press does it:
+  "Slaughtered one Hog." It asks again after each one, on another row, and after you
+  moved something. A horse is not slaughtered: U puts it on.
+- Shift plus U slaughters five, or as many as there are, and Ctrl plus U all of them. The
+  first press says how many: "Slaughter 12. You will not be able to undo this action.
+  Ctrl plus U again does it."
+- A slaughter also makes final what you did on this screen before it: Escape takes back
+  only what came after. What lies on the discard pile by then is lost with Escape too, so
+  take back first what you want to keep.
+- Where it cannot be done, U says why. In a stash, in a warehouse and with another party
+  of yours: "Nothing can be slaughtered here." In a trade once anything was moved, and
+  elsewhere once you took some of the same kind: "First confirm what you moved, then it
+  can be slaughtered."
 
 To give a companion better gear: open the inventory with I, arrow to the Equipping
 row and press Right until their name announces, then browse to any item you own and

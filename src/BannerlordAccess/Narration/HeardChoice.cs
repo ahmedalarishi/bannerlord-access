@@ -1,11 +1,13 @@
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// What Left and Right said last on a row where U does one of several things: a troop's
-    /// upgrade path, or a button on a hero's card. It counts on that row alone, and while the
-    /// cursor stays there (round 159 for heroes, round 160 for troops, the owner's word). A
-    /// player who comes back to the row later may not remember what they heard, and neither an
-    /// upgrade nor an execution can be taken back once the screen is confirmed.
+    /// What was said last on a row where U waits for it. Where U does one of several things,
+    /// Left and Right say which: a troop's upgrade path, or a button on a hero's card. On an
+    /// animal in the inventory U itself says how many it would slaughter (round 165). It counts
+    /// on that row alone, and while the cursor stays there (round 159 for heroes, round 160 for
+    /// troops, the owner's word). A player who comes back to the row later may not remember what
+    /// they heard, and neither an upgrade nor an execution can be taken back once the screen is
+    /// confirmed, and a slaughter not even before that.
     /// </summary>
     internal sealed class HeardChoice
     {

@@ -65,10 +65,13 @@ namespace BannerlordAccess.Narration
 
         private readonly object _viewModel;
 
+        private readonly AnimalSlaughter _slaughter;
+
         internal TradeList(object viewModel, LogService log)
             : base(log)
         {
             _viewModel = viewModel;
+            _slaughter = new AnimalSlaughter(viewModel, log);
         }
 
         /// <summary>The rows, made anew from the screen at each read: the three control rows, the other side's goods, your items, what is equipped.</summary>
@@ -214,14 +217,22 @@ namespace BannerlordAccess.Narration
                 disabled: Stays,
                 disabledReason: WhyItStays,
                 item: () => item,
-                // U pre-check with HOST context (round 66): the game's own equip
-                // gate refuses non-set items silently (IsItemEquipmentPossible
-                // no-ops), so claiming "Equipped" was a lie. A null result falls
-                // through to the descriptor's equip handling.
-                alternate: theirSide ? null : () => RefuseTheWrongSet(item),
+                alternate: () => SecondAction(item, theirSide),
+                focus: _slaughter.Forget,
                 marks: RowMarks.Scale,
                 stock: new RowStock(() => Number(item, "ItemCount"), went => Moved(item, theirSide, went)));
         }
+
+        /// <summary>
+        /// U: an animal is slaughtered (round 165). Everything else is put on, which is left to the
+        /// descriptor with a null, after a check with HOST context (round 66): the game's own equip
+        /// gate refuses non-set items silently (IsItemEquipmentPossible no-ops), so claiming
+        /// "Equipped" was a lie.
+        /// </summary>
+        private string? SecondAction(object item, bool theirSide) =>
+            _slaughter.Concerns(item) ? _slaughter.Press(item, theirSide)
+            : theirSide ? null
+            : RefuseTheWrongSet(item);
 
         /// <summary>
         /// The number is the row's own, before and after: the game writes the new one into it,
@@ -229,6 +240,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string Transfer(object item, bool theirSide)
         {
+            _slaughter.Forget();
             int moved = Gone(
                 () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
             return Moved(item, theirSide, moved);
@@ -247,6 +259,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private string Step(object item, bool theirSide, string method)
         {
+            _slaughter.Forget();
             Run(item, method);
             return ItemText(item, theirSide);
         }
