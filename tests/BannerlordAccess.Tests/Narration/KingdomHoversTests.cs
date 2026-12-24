@@ -11,7 +11,7 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// What the mouse shows on the kingdom screen (round 164): Period reads it on the row that
     /// names the picture, the number or the bar it stands over, and Ctrl plus Period opens the page
-    /// that a click on a row's one picture opens. What the rows themselves say is held in
+    /// that a click on the picture opens. What the rows themselves say is held in
     /// KingdomSourceTests. The tests' tooltips name the thing the mouse is over, and in brackets
     /// what the screen hands the game beside it, which differs from one picture to the next.
     /// </summary>
@@ -35,34 +35,33 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// The members and the fiefs of a clan stand in one row each, a picture for every name:
-        /// their tooltips come one after the other, in the order of the names. A page belongs to
-        /// one picture, so only a row with a single one has a page.
+        /// The members and the fiefs of a clan, each a picture with a name (round 165, the owner's
+        /// answer to Q126): every name has its own tooltip and its own page.
         /// </summary>
-        [Fact]
-        public void AClansMembersAndFiefs_ReadTheTooltipOfEachPicture()
+        [Theory]
+        [InlineData("Derthert", "Derthert (False)", "Page of Derthert")]
+        [InlineData("Aldric", "Aldric (False)", "Page of Aldric")]
+        [InlineData("Pravend", "The settlement Pravend (True)", "Page of Pravend")]
+        [InlineData("Sargot", "The settlement Sargot (True)", "Page of Sargot")]
+        public void EachMemberAndEachFiefOfAClan_ReadsItsTooltip_AndOpensItsPage(string name, string tooltip, string page)
         {
-            _kingdom.Clan.Add("dey Meroc", 1, 6, 2, 1, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend");
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 2, 2, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
+            ScreenInPlay play = On(name);
 
-            ScreenInPlay members = On("Members: Derthert, Aldric");
-            Assert.Equal("Derthert (False). Aldric (False)", Period(members));
-            Assert.Equal(NoPage, Page(members));
-
-            ScreenInPlay fief = On("Fiefs: Pravend");
-            Assert.Equal("The settlement Pravend (True)", Period(fief));
-            Assert.Equal("Page of Pravend", Page(fief));
+            Assert.Equal(tooltip, Period(play));
+            Assert.Equal(page, Page(play));
         }
 
-        /// <summary>A picture whose tooltip the game leaves empty is passed over; where none of them has one, the key says so.</summary>
+        /// <summary>Where the game leaves a picture's tooltip empty, the key says that there is nothing more. The page opens all the same.</summary>
         [Fact]
-        public void APictureWithoutATooltip_IsPassedOver()
+        public void APictureWithoutATooltip_SaysThatThereIsNothingMore()
         {
             FakeKingdomClan clan = _kingdom.Clan.Add("dey Meroc", 1, 6, 2, 0, 1650).WithMembers("Derthert", "Aldric");
             _tooltips.ShowsNothing.Add(clan.Members[0].Hero!);
-            Assert.Equal("Aldric (False)", Period(On("Members: Derthert, Aldric")));
+            ScreenInPlay play = On("Derthert");
 
-            _tooltips.ShowsNothing.Add(clan.Members[1].Hero!);
-            Assert.Equal(Nothing, Period(On("Members: Derthert, Aldric")));
+            Assert.Equal(Nothing, Period(play));
+            Assert.Equal("Page of Derthert", Page(play));
         }
 
         /// <summary>
@@ -109,9 +108,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Loyalty. Security: -1", Period(On("Loyalty: 22")));
             Assert.Equal(Nothing, Period(On("Garrison: 220")));
 
-            ScreenInPlay villages = On("Villages: Ryibelet, Hertogea");
-            Assert.Equal("The settlement Ryibelet (True). The settlement Hertogea (True)", Period(villages));
-            Assert.Equal(NoPage, Page(villages));
+            ScreenInPlay village = On("Ryibelet");
+            Assert.Equal("The settlement Ryibelet (True)", Period(village));
+            Assert.Equal("Page of Ryibelet", Page(village));
+            village.SaidAt(Key.Down);
+            Assert.Equal("The settlement Hertogea (True)", Period(village));
+            Assert.Equal("Page of Hertogea", Page(village));
         }
 
         /// <summary>An army's row shows its leader's portrait, and its panel a picture of every party, with the troops in the tooltip.</summary>
@@ -119,18 +121,18 @@ namespace BannerlordAccess.Tests.Narration
         public void AnArmy_ReadsItsLeadersTooltip_AndThatOfEachParty()
         {
             _kingdom.SetSelectedCategory(3);
-            FakeKingdomArmy army = _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Besieging Sargot");
 
             ScreenInPlay play = On("Armies, selector, Derthert's Army");
             Assert.Equal("Derthert (False)", Period(play));
             Assert.Equal("Page of Derthert", Page(play));
 
-            play = On("Parties: party 1, party 2");
-            Assert.Equal("The troops of party 1 (True, False). The troops of party 2 (True, False)", Period(play));
-            Assert.Equal(NoPage, Page(play));
-
-            army.WithParties("Derthert's Party");
-            Assert.Equal("Page of the leader of Derthert's Party", Page(On("Parties: Derthert's Party")));
+            play = On("party 1");
+            Assert.Equal("The troops of party 1 (True, False)", Period(play));
+            Assert.Equal("Page of the leader of party 1", Page(play));
+            play.SaidAt(Key.Down);
+            Assert.Equal("The troops of party 2 (True, False)", Period(play));
+            Assert.Equal("Page of the leader of party 2", Page(play));
         }
 
         /// <summary>
@@ -196,13 +198,14 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Where the mouse shows nothing the row does not say already, both keys say that there is
-        /// nothing more: the tabs, a clan's row, a line of text, a banner named by its hover, and a
-        /// button, whose hover is the reason that the row says with it.
+        /// nothing more: the tabs, a clan's row, the title over names, a line of text, a banner
+        /// named by its hover, and a button, whose hover is the reason that the row says with it.
         /// </summary>
         [Theory]
         [InlineData(0, "Clans tab")]
         [InlineData(0, "Clans, selector, dey Meroc")]
         [InlineData(0, "dey Meroc, Clan Tier: 6")]
+        [InlineData(0, "Members, heading")]
         [InlineData(0, "Support dey Meroc")]
         [InlineData(4, "Vlandia, At War, Battania")]
         [InlineData(4, "Clans: fen Derngil")]
@@ -211,7 +214,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData(4, "Leave Kingdom")]
         public void WhereThereIsNothingMore_BothKeysSaySo(int tab, string row)
         {
-            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert");
             _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days").Faction2OwnedClans.Add(new FakeDiplomacyFaction("fen Derngil"));
             _kingdom.SetSelectedCategory(tab);
             ScreenInPlay play = On(row);

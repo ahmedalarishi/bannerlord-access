@@ -57,6 +57,23 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 165, the owner's answer to Q126: each name of a list has a row, and the key passes
+        /// over them, from one title of the panel's to the next and then to the options.
+        /// </summary>
+        [Fact]
+        public void TheHeadingKey_PassesOverTheNames_FromTitleToTitle_ThenToTheOptions()
+        {
+            Show(new FakeSettlementDecision());
+            var navigator = new ListNavigator(Source());
+
+            Assert.Equal("Pravend, heading, 1 of 18", navigator.MoveToHeading(+1));
+            Assert.Equal("Details, heading, 2 of 18", navigator.MoveToHeading(+1));
+            Assert.Equal("Notable Characters, heading, 11 of 18", navigator.MoveToHeading(+1));
+            Assert.Equal("Villages, heading, 14 of 18", navigator.MoveToHeading(+1));
+            Assert.Equal("Enact, 17 of 18", navigator.MoveToHeading(+1));
+        }
+
+        /// <summary>
         /// A town or castle to give: its name, the screen's "Details" over its owner and its
         /// numbers, each number named by the game's word for its picture, in the panel's order,
         /// the left column first; then the notables and the villages, by their names.
@@ -80,14 +97,19 @@ namespace BannerlordAccess.Tests.Narration
                     "Security: 45.5",
                     "Garrison: 210",
                     "Food: 45.0",
-                    "Notable Characters: Ira, Bortun",
-                    "Villages: Ulbas, Tirby",
+                    "Notable Characters",
+                    "Ira",
+                    "Bortun",
+                    "Villages",
+                    "Ulbas",
+                    "Tirby",
                     "Enact",
                     "Abstain",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
+            Assert.Equal(
+                Enumerable.Repeat("No action here.", 16),
+                Enumerable.Range(0, 16).Select(source.ActivationRefusalAt!));
         }
 
         /// <summary>
@@ -107,45 +129,47 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Every name on a panel stands under a picture, and Period reads what the mouse shows over
-        /// each of the row's, one after the other (round 164): of a person, and of a village or a fief.
+        /// it (round 164): of a person, and of a village or a fief.
         /// </summary>
         [Fact]
-        public void PeriodOnNames_ReadsWhatTheMouseShowsOverEachPicture()
+        public void PeriodOnAName_ReadsWhatTheMouseShowsOverItsPicture()
         {
             Show(new FakeSettlementDecision());
             ListSource town = Source();
             Assert.Equal("Derthert (False)", Period(town, "Owner: Derthert"));
-            Assert.Equal("Ira (False). Bortun (False)", Period(town, "Notable Characters: Ira, Bortun"));
-            Assert.Equal("The settlement Ulbas (). The settlement Tirby ()", Period(town, "Villages: Ulbas, Tirby"));
+            Assert.Equal("Ira (False)", Period(town, "Ira"));
+            Assert.Equal("Bortun (False)", Period(town, "Bortun"));
+            Assert.Equal("The settlement Ulbas ()", Period(town, "Ulbas"));
+            Assert.Equal("The settlement Tirby ()", Period(town, "Tirby"));
 
             Show(new FakeExpelClanDecision());
             ListSource clan = Source();
             Assert.Equal("Meroc (False)", Period(clan, "Leader: Meroc"));
-            Assert.Equal("Ealric (False). Ylda (False)", Period(clan, "Members: Ealric, Ylda"));
-            Assert.Equal("The settlement Haringoth Castle ()", Period(clan, "Fiefs: Haringoth Castle"));
+            Assert.Equal("Ealric (False)", Period(clan, "Ealric"));
+            Assert.Equal("Ylda (False)", Period(clan, "Ylda"));
+            Assert.Equal("The settlement Haringoth Castle ()", Period(clan, "Haringoth Castle"));
 
             Show(Between(4));
             Assert.Equal("Derthert (False). Caladog (False)", Period(Source(), "Leader: Derthert, Caladog"));
         }
 
-        /// <summary>
-        /// A click on a picture opens its page, and so does Ctrl plus Period on a row that has one
-        /// picture alone. Which page it would be on a row with several, nothing tells.
-        /// </summary>
+        /// <summary>A click on a picture opens its page, and so does Ctrl plus Period on the row of its name.</summary>
         [Fact]
-        public void CtrlPlusPeriod_OpensThePageOfARowsOnePicture()
+        public void CtrlPlusPeriod_OpensThePageOfTheRowsPicture()
         {
             Show(new FakeSettlementDecision());
             ListSource town = Source();
             Assert.Equal("Page of Derthert", Page(town, "Owner: Derthert"));
-            Assert.Null(Page(town, "Notable Characters: Ira, Bortun"));
+            Assert.Equal("Page of Bortun", Page(town, "Bortun"));
+            Assert.Equal("Page of Ulbas", Page(town, "Ulbas"));
             Assert.Null(Page(town, "Loyalty: 60"));
             Assert.Null(Page(town, "Enact"));
 
             Show(new FakeExpelClanDecision());
             ListSource clan = Source();
             Assert.Equal("Page of Meroc", Page(clan, "Leader: Meroc"));
-            Assert.Equal("Page of Haringoth Castle", Page(clan, "Fiefs: Haringoth Castle"));
+            Assert.Equal("Page of Ylda", Page(clan, "Ylda"));
+            Assert.Equal("Page of Haringoth Castle", Page(clan, "Haringoth Castle"));
 
             Show(Between(4));
             Assert.Null(Page(Source(), "Leader: Derthert, Caladog"));
@@ -199,9 +223,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Security: 45.5", rows);
         }
 
-        /// <summary>A settlement without notables has no line for them, as the kingdom screen has none for a list that is empty.</summary>
+        /// <summary>A settlement without notables has no title for them, as the kingdom screen has none over a list that is empty.</summary>
         [Fact]
-        public void ASettlementWithoutNotables_HasNoLineForThem()
+        public void ASettlementWithoutNotables_HasNoTitleForThem()
         {
             var decision = new FakeSettlementDecision { HasNotables = false };
             decision.NotableCharacters.Clear();
@@ -225,8 +249,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Leader: Meroc",
                     "Prosperity: 23000",
                     "Strength: 345.5",
-                    "Members: Ealric, Ylda",
-                    "Fiefs: Haringoth Castle",
+                    "Members",
+                    "Ealric",
+                    "Ylda",
+                    "Fiefs",
+                    "Haringoth Castle",
                     "Enact",
                     "Abstain",
                 },

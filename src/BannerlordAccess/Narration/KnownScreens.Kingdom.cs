@@ -96,19 +96,29 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The names a panel shows under a title of the game's, as "Members: Derthert, Aldric", each
-        /// beside a picture of its own; no line where the list is empty.
+        /// The names a panel shows under a title of the game's, as a clan's members (round 165, the
+        /// owner's answer to Q126): the title is a heading, and each name under it a row of its own,
+        /// in the screen's order, with the tooltip and the page of its picture behind it. It is so
+        /// for one name as well, so that a panel has the same shape whatever stands in it. Without a
+        /// name there is no title. What stands behind the last names begins a part
+        /// (RowMarks.SectionStart), so that the heading key passes over them all.
         /// </summary>
         private static void AddNames(
             List<PanelRow> rows, object target, string labelPath, string listPath, Pictures.Kind kind, Pictures pictures,
             Services.LogService log)
         {
-            if (ReflectionAccess.ReadList(target, listPath, log).Count > 0)
+            // A row is told by who or what is in its picture: the game makes the pictures anew.
+            List<PanelRow> names = ReflectionAccess.ReadList(target, listPath, log)
+                .Where(picture => PanelText(picture, kind.Name, log).Length > 0)
+                .Select(picture => InfoRow(
+                    () => PanelText(picture, kind.Name, log),
+                    pictures.Of(kind, () => new[] { picture }),
+                    ReflectionAccess.ReadProperty<object>(picture, kind.Thing, log)))
+                .ToList();
+            if (names.Count > 0)
             {
-                rows.Add(InfoRow(
-                    () => Services.LabelValue.Join(PanelText(target, labelPath, log), ClanNames(target, listPath, kind.Name, log)),
-                    pictures.InList(kind, target, listPath),
-                    listPath));
+                rows.Add(PanelTitle(() => Services.LabelValue.Join(PanelText(target, labelPath, log), null), identity: labelPath));
+                rows.AddRange(names);
             }
         }
 
@@ -258,6 +268,7 @@ namespace BannerlordAccess.Narration
                     AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", Pictures.ClansFief, pictures, log);
                     rows.Add(new PanelRow(
                         identity: "ExecuteSupport",
+                        marks: RowMarks.SectionStart,
                         text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
                             + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSupport", log),
@@ -337,6 +348,7 @@ namespace BannerlordAccess.Narration
                     AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", Pictures.FiefsVillage, pictures, log);
                     rows.Add(new PanelRow(
                         identity: "ExecuteAnnex",
+                        marks: RowMarks.SectionStart,
                         text: () =>
                         {
                             string cost = ReflectionAccess.ReadProperty<bool>(tab, "HasCost", log)
@@ -475,6 +487,7 @@ namespace BannerlordAccess.Narration
                     {
                         rows.Add(new PanelRow(
                             identity: "ExecuteManageArmy",
+                            marks: RowMarks.SectionStart,
                             text: () => $"{Text(tab, "ManageText")}: {Text(tab, "CurrentSelectedArmy.ArmyName")}. "
                                 + Text(tab, "ManageActionExplanationText"),
                             activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
@@ -485,6 +498,7 @@ namespace BannerlordAccess.Narration
                     {
                         rows.Add(new PanelRow(
                             identity: "ExecuteDisbandCurrentArmy",
+                            marks: RowMarks.SectionStart,
                             text: () => $"{Text(tab, "DisbandText")}: {Text(tab, "CurrentSelectedArmy.ArmyName")}, "
                                 + $"costs {Int(tab, "DisbandCost")} influence. {Text(tab, "DisbandActionExplanationText")}",
                             activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),

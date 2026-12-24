@@ -191,7 +191,7 @@ namespace BannerlordAccess.Narration
                 pictures.At(Pictures.Person, decision, people),
                 labelPath));
 
-        /// <summary>The names under a title of the game's, as "Members: Ealric, Ylda"; no line where there are none.</summary>
+        /// <summary>The names under a title of the game's: the title a heading, and a row for each name (AddNames).</summary>
         private static DecisionPanelPart NamesPart(string labelPath, string listPath, Pictures.Kind kind) =>
             (rows, decision, pictures, log) => AddNames(rows, decision, labelPath, listPath, kind, pictures, log);
 

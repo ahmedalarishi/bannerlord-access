@@ -7,11 +7,12 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The pictures of people, places and parties that a row names, as in "Owner: Derthert" or
-    /// "Members: Derthert, Aldric" (round 164). Over each the mouse shows the tooltip of the thing in
-    /// it, and a click opens that thing's page of the encyclopedia. Period reads the tooltips one
-    /// after the other. Ctrl plus Period opens the page where the row has one picture alone. Each
-    /// kind of picture is a declaration, and nothing read is kept.
+    /// The pictures of people, places and parties that a row names, as in "Owner: Derthert" (round
+    /// 164). Over one the mouse shows the tooltip of the thing in it, and a click opens that thing's
+    /// page of the encyclopedia: Period reads the one, and Ctrl plus Period opens the other. A list
+    /// of them is a row for each (KnownScreens.AddNames, round 165). A row that still names two has
+    /// their tooltips one after the other, and no page. Each kind of picture is a declaration, and
+    /// nothing read is kept.
     /// </summary>
     internal sealed class Pictures
     {
@@ -73,10 +74,6 @@ namespace BannerlordAccess.Narration
         /// <summary>What Period and Ctrl plus Period find behind a row with the pictures at these places of the screen.</summary>
         internal Func<object?> At(Kind kind, object owner, params string[] paths) =>
             Of(kind, () => paths.Select(path => ReflectionAccess.ReadProperty<object>(owner, path, _log)));
-
-        /// <summary>The same for a row that names a whole list of them.</summary>
-        internal Func<object?> InList(Kind kind, object owner, string listPath) =>
-            Of(kind, () => ReflectionAccess.ReadList(owner, listPath, _log));
 
         /// <summary>The same for pictures that are at hand.</summary>
         /// <param name="further">What the mouse shows over the rest of the row, read after them.</param>

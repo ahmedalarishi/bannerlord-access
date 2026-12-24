@@ -2235,6 +2235,10 @@ kingdom's name, then browses as one list:
 - The rows after the selector belong to the entry you chose, as the screen's panel
   shows it, and its buttons act on that entry. With nothing chosen, the screen's own
   words stand there instead, such as "No Clan Selected".
+- Where the panel shows names under a title, such as the members of a clan, the title
+  is a heading and each name has a row of its own: "Members, heading", then
+  "Derthert", then "Aldric". One name alone stands so too. H passes over the names:
+  it goes to the next heading, and from the last list to the button behind it.
 - At the end come the kingdom actions: leave the kingdom (or abdicate, if you rule)
   and change the kingdom's name (rulers only). Each says the game's reason when it
   is unavailable.
@@ -2244,8 +2248,8 @@ What each category holds:
 - Clans: every clan with its influence, members, and fiefs, in the order of the
   screen's columns: "dey Tervagne, influence 610, members 7, fiefs 2". The ruling
   clan and mercenaries say so. The chosen clan's panel starts with its name and
-  tier as a heading, "dey Meroc, Clan Tier: 6", then names its members and its
-  fiefs: "Members: Derthert, Aldric". Two action rows follow: support the clan
+  tier as a heading, "dey Meroc, Clan Tier: 6". Then come its members under
+  "Members", and its fiefs under "Fiefs". Two action rows follow: support the clan
   (spends your influence to raise the clan's) and propose expelling it, each
   reading its influence cost, the game's explanation, and the reason when it is
   unavailable.
@@ -2253,8 +2257,8 @@ What each category holds:
   screen's row shows them: "Pravend, owner Derthert, prosperity 5200, defenders
   220". The chosen fief's panel starts with its name as a heading, then its
   owner, its stats with their daily change as the clan screen reads them
-  ("Loyalty: 22 (-1), warning"), and its villages: "Villages: Ryibelet,
-  Hertogea". The action row proposes annexing the fief, or offers to give a fief
+  ("Loyalty: 22 (-1), warning"), and its villages under "Villages". The action
+  row proposes annexing the fief, or offers to give a fief
   away when you own it and rule the kingdom, with the game's reason when it is
   unavailable. Giving a fief opens a popup listing your clans; browsing selects
   the receiver, Enter gives it, Escape cancels. Where the kingdom has nobody to give
@@ -2278,7 +2282,7 @@ What each category holds:
   any. Then what the army is doing, such as "Besieging Sargot", and Show on map,
   which closes the kingdom screen and moves the map's view to the army. The screen
   shows those two only while the army's aim is a settlement or a party. Then its
-  parties: "Parties: Derthert's Party, Aldric's Party". The last row manages your
+  parties under "Parties", such as "Derthert's Party". The last row manages your
   own army, or disbands another army, with the game's line: "Disband: Derthert's Army,
   costs 100 influence. Force this army to disband". Each button says the game's
   reason when it is unavailable.
@@ -2310,13 +2314,12 @@ What each category holds:
 Period reads what the mouse shows on this screen over the pictures, the numbers and
 the bars that a row names:
 
-- Of a person, such as the ruler, a fief's owner or an army's leader: their rank and
-  their clan, what they own, how they stand to you, and their home.
-- Of a fief: its clan and its kingdom, and how it is doing. Of one of a fief's numbers:
-  what makes it up.
-- "Members: Derthert, Aldric" reads both of them, one after the other. So do a clan's
-  fiefs, a fief's villages and an army's parties, these with their speed and the kinds
-  of their troops.
+- Of a person, such as the ruler, a fief's owner, an army's leader or one of a clan's
+  members: their rank and their clan, what they own, how they stand to you, and their
+  home.
+- Of a fief: its clan and its kingdom, and how it is doing. Of a village the same, with
+  its town and what it makes. Of one of a fief's numbers: what makes it up.
+- Of one of an army's parties: its speed and the kinds of its troops.
 - In Diplomacy each kingdom reads its leader, then the tribute it pays in full: "Vlandia
   is paying 50 Denars as tribute to Sturgia, 20 days remaining." The war strategy reads
   what the chosen one does, such as "There is no effect on decision making." Some bars
@@ -2324,9 +2327,9 @@ the bars that a row names:
   what makes up the progress of a war.
 
 Ctrl plus Period opens the page of the person or the place, as a click on the picture
-does. On the selector of the fiefs that is the chosen fief, and on the one of the armies
-the leader. A row that names several has no page of its own, and says "No encyclopedia
-entry here."
+does. On the selector of the fiefs that is the chosen fief. On the one of the armies it
+is the army's leader, and on one of an army's parties the leader of that party. A row
+without a page says "No encyclopedia entry here."
 
 Space or Enter acts on the focused row. A line of a panel has nothing to press, and
 the key says "No action here." there. On the category row and on a selector it says
@@ -2358,16 +2361,17 @@ than one clan:
 - The options are at most three lords, those with the best claims. Your own name is
   among them when your claim is one of the three, and you choose it like any other.
 
-The panel's title is a heading, and H goes from it to the first option. On a town or
-castle it stops at "Details" on the way. What the panel reads depends on the decision:
+The panel's title is a heading. Names under a title of the panel read as on the kingdom
+screen: the title is a heading, with a row for each name. H goes from one heading to the
+next, and then to the first option. What the panel reads depends on the decision:
 
 - A policy: its name, what it does, and each of its effects, as on the kingdom
   screen's Policies tab.
-- A town or castle to give: its name, then under "Details" its owner and its
-  numbers, each named for its picture, such as "Loyalty: 60". Then its notables
-  and its villages.
+- A town or castle to give: its name, then under the heading "Details" its owner and
+  its numbers, each named for its picture, such as "Loyalty: 60". Then its notables
+  under "Notable Characters", and its villages under "Villages".
 - A clan to expel: what the encyclopedia says of it, its leader, its prosperity
-  and strength, its members and its fiefs.
+  and strength. Then its members under "Members", and its fiefs under "Fiefs".
 - A ruler's election: the kingdom's settlements and castles, its total strength,
   and its active policies.
 - War, peace, an alliance, a call to war, or a trade agreement: what is proposed,

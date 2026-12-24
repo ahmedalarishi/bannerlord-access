@@ -31,7 +31,7 @@ namespace BannerlordAccess.Tests.Narration
         /// filled (FiefTuple and KingdomSettlementItemVM, read from the screen's prefab and the
         /// game's code, v1.5.7). The chosen fief's panel follows as rows of its own, in the
         /// screen's order: its name, its owner, its stats as the clan screen reads them, its
-        /// villages, then the action. The owner's answer to Q42.
+        /// villages under their title, then the action. The owner's answers to Q42 and Q126.
         /// </summary>
         [Fact]
         public void AFiefReadsTheColumnsOfTheScreensRow_ThenTheChosenFiefsPanel()
@@ -55,17 +55,18 @@ namespace BannerlordAccess.Tests.Narration
                     "Walls: 3",
                     "Garrison: 220 (+2)",
                     "Loyalty: 22 (-1), warning",
-                    "Villages: Ryibelet, Hertogea",
+                    "Villages",
+                    "Ryibelet",
+                    "Hertogea",
                     "Propose: Pravend, costs 100 influence. "
                         + "Bring forward the proposal to give this settlement to someone else (Low support)",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
-                new[] { "No action here.", "No action here.", "No action here." },
-                new[] { 4, 7, 8 }.Select(source.ActivationRefusalAt!));
+                Enumerable.Repeat("No action here.", 8),
+                Enumerable.Range(3, 8).Select(source.ActivationRefusalAt!));
             Assert.Equal("Sargot, owner Aldric, prosperity 1850, defenders 120, 2 of 2", Step(source, 1));
         }
 
@@ -506,7 +507,7 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>Two entries in the list of every tab, the first one chosen, with all that the game can show of either.</summary>
         private void FillEveryTab()
         {
-            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric", "Aldric").WithFiefs("Pravend", "Sargot");
             _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120).WithMembers("Ira");
 
             foreach (string name in new[] { "Pravend", "Sargot" })
@@ -544,6 +545,86 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.Actions.Add(new FakeDiplomacyAction("Propose", "Consider declaring war (Low support)", 150));
         }
 
+        // ---- the names in a panel ----
+
+        /// <summary>
+        /// Round 165, the owner's answer to Q126: each name of a list has a row. H passes over them,
+        /// however many there are: it goes from title to title, and from the last list to the
+        /// button that stands behind it.
+        /// </summary>
+        [Theory]
+        [InlineData(0, "Clans, selector", "dey Meroc, Clan Tier: 6, heading", "Members, heading", "Fiefs, heading", "Support dey Meroc")]
+        [InlineData(1, "Fiefs, selector", "Pravend, heading", "Villages, heading", "Propose: Pravend")]
+        [InlineData(3, "Armies, selector", "Derthert's Army, heading", "Parties, heading", "Disband: Derthert's Army")]
+        public void HGoesFromTitleToTitle_AndFromTheLastNamesToTheButtonBehindThem(int tab, params string[] stops)
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
+            _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220, "Ryibelet", "Hertogea");
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.SetSelectedCategory(tab);
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+
+            foreach (string stop in stops)
+            {
+                Assert.StartsWith(stop, Assert.Single(play.SaidAt(Key.H)), StringComparison.Ordinal);
+            }
+
+            Assert.Equal(new[] { "No more headings." }, play.SaidAt(Key.H));
+        }
+
+        /// <summary>
+        /// A name's row is that person's, wherever it stands: when the game makes the panel anew and
+        /// somebody has come in above, the cursor is still on the same one. The name is read again
+        /// at every reading.
+        /// </summary>
+        [Fact]
+        public void TheCursorStaysOnItsName_WhenTheGameMakesThePanelAnew()
+        {
+            FakeKingdomClan clan = _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric", "Ira");
+            ScreenInPlay play = On("Aldric, 7 of ");
+
+            clan.Members.Insert(0, new FakeHeroVM("Erdurand"));
+            clan.Members[2].NameText = "Aldric the Old";
+            _kingdom.Clan.RefreshClan();
+
+            Assert.StartsWith("Aldric the Old, 8 of ", Assert.Single(play.Said(play.Keys.ReadCurrent)), StringComparison.Ordinal);
+            Assert.StartsWith("Ira, 9 of ", Assert.Single(play.Said(play.Keys.MoveNext)), StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Left and Right on the selector change how many names stand below it. The cursor stays on
+        /// the selector, and Down goes through the names of the clan that was chosen.
+        /// </summary>
+        [Fact]
+        public void WhileTheClansChange_TheCursorStaysOnTheSelector_AndTheNamesBelowAreTheChosenClans()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric", "Ira").WithFiefs("Pravend", "Sargot");
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610).WithMembers("Bortun");
+            ScreenInPlay play = On("Clans, selector");
+
+            play.Said(() => play.Keys.AdjustCurrent(1));
+
+            Assert.StartsWith("Clans, selector, dey Tervagne", Assert.Single(play.Said(play.Keys.ReadCurrent)), StringComparison.Ordinal);
+            Assert.Equal(
+                new[] { "dey Tervagne, Clan Tier: 4, heading, 4 of 10", "Members, heading, 5 of 10", "Bortun, 6 of 10" },
+                Enumerable.Range(0, 3).SelectMany(_ => play.Said(play.Keys.MoveNext)));
+        }
+
+        /// <summary>A picture that the game shows without a name is left out, and with no name at all there is no title.</summary>
+        [Fact]
+        public void APictureWithoutAName_HasNoRow_AndATitleWithoutNamesHasNoneEither()
+        {
+            FakeKingdomClan clan = _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers(" ", "Aldric");
+            ListSource source = Source();
+            Assert.Equal(new[] { "dey Meroc, Clan Tier: 6", "Members", "Aldric", SupportRow }, Spoken(source).Skip(3).Take(4));
+
+            clan.Members[1].NameText = string.Empty;
+            Assert.Equal(new[] { "dey Meroc, Clan Tier: 6", SupportRow }, Spoken(source).Skip(3).Take(2));
+        }
+
+        private const string SupportRow =
+            "Support dey Meroc: costs 50 influence. Spend your own influence to increase the influence of the selected clan";
+
         // ---- Clans ----
 
         /// <summary>
@@ -552,7 +633,8 @@ namespace BannerlordAccess.Tests.Narration
         /// own, in the screen's order: its name with its tier, its members and its fiefs under
         /// the game's words, then Support and Expel, each with its cost and the game's
         /// explanation (ClanTuple and ClansPanel, read from the screen's prefabs, v1.5.7). The
-        /// owner's answer to Q42. Q43 kept the words for the clan's kind, an icon on the screen.
+        /// owner's answers to Q42 and Q126. Q43 kept the words for the clan's kind, an icon on the
+        /// screen.
         /// </summary>
         [Fact]
         public void TheClansTabReadsEachClansColumns_ThenTheChosenClansPanel()
@@ -569,38 +651,41 @@ namespace BannerlordAccess.Tests.Narration
                     "Leader: Derthert",
                     "Clans, selector, dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, 1 of 3",
                     "dey Meroc, Clan Tier: 6",
-                    "Members: Derthert, Aldric",
-                    "Fiefs: Pravend, Sargot",
-                    "Support dey Meroc: costs 50 influence. "
-                        + "Spend your own influence to increase the influence of the selected clan",
+                    "Members",
+                    "Derthert",
+                    "Aldric",
+                    "Fiefs",
+                    "Pravend",
+                    "Sargot",
+                    SupportRow,
                     "Propose: expel dey Meroc, costs 200 influence. "
                         + "Propose to expel this clan from the kingdom (Low support)",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(
-                new[] { "No action here.", "No action here.", "No action here." },
-                new[] { 3, 4, 5 }.Select(source.ActivationRefusalAt!));
+                Enumerable.Repeat("No action here.", 7),
+                Enumerable.Range(3, 7).Select(source.ActivationRefusalAt!));
             Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, 2 of 3", Step(source, 1));
             Assert.Equal("Company of the Golden Boar, mercenary, influence 120, members 5, fiefs 0, 3 of 3", Step(source, 1));
         }
 
         /// <summary>
-        /// A clan without fiefs has no fiefs line in its panel: the screen shows the heading over
-        /// an empty grid, and the clan's row already says "fiefs 0". The game's labels are read,
-        /// as "Membres" in another language.
+        /// A clan without fiefs has no fiefs title in its panel: the screen shows the title over
+        /// an empty grid, and the clan's row already says "fiefs 0". One name alone stands under its
+        /// title as several do, so the panel has the same shape for every clan. The titles are the
+        /// game's, as "Membres" in another language, without a colon at the end.
         /// </summary>
         [Fact]
-        public void AClanWithoutFiefsHasNoFiefsLine_AndTheLabelsAreTheGames()
+        public void AClanWithoutFiefsHasNoFiefsTitle_OneNameHasItsTitleToo_AndTheTitlesAreTheGames()
         {
-            _kingdom.Clan.MembersText = "Membres";
+            _kingdom.Clan.MembersText = "Membres :";
             _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120).WithMembers("Ira");
 
             Assert.Equal(
-                new[] { "Company of the Golden Boar, Clan Tier: 3", "Membres: Ira" },
-                Spoken(Source()).Skip(3).Take(2));
+                new[] { "Company of the Golden Boar, Clan Tier: 3", "Membres", "Ira" },
+                Spoken(Source()).Skip(3).Take(3));
             Assert.DoesNotContain(Spoken(Source()), line => line.StartsWith("Fiefs", StringComparison.Ordinal));
         }
 
@@ -905,8 +990,8 @@ namespace BannerlordAccess.Tests.Narration
         /// a heading; its men and its cohesion in the game's words; what it does, which the game
         /// writes with a link, and the map button beside it; its parties by name under the
         /// game's heading; then the buttons (ArmiesPanel, read from the screen's prefab, v1.5.7).
-        /// The owner's answer to Q42. Q43 kept "your army", where the screen shows the player's
-        /// portrait.
+        /// The owner's answers to Q42 and Q126. Q43 kept "your army", where the screen shows the
+        /// player's portrait.
         /// </summary>
         [Fact]
         public void TheArmiesTabReadsEachArmysColumns_ThenTheChosenArmysPanel()
@@ -931,24 +1016,26 @@ namespace BannerlordAccess.Tests.Narration
                     "Cohesion: 80",
                     "Besieging Sargot",
                     "Show on map",
-                    "Parties: Derthert's Party, Aldric's Party",
+                    "Parties",
+                    "Derthert's Party",
+                    "Aldric's Party",
                     "Disband: Derthert's Army, costs 100 influence. Force this army to disband",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
             Assert.Equal(
-                new[] { "No action here.", "No action here.", "No action here.", "No action here." },
-                new[] { 5, 6, 7, 9 }.Select(source.ActivationRefusalAt!));
+                Enumerable.Repeat("No action here.", 7),
+                new[] { 4, 5, 6, 7, 9, 10, 11 }.Select(source.ActivationRefusalAt!));
             Assert.Equal("Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, your army, 2 of 2", Step(source, 1));
         }
 
         /// <summary>
         /// The panel's one button goes by whose army it is, as the screen shows one at a time:
         /// Manage for your own army, Disband for another's, each with the game's line over it
-        /// (ArmiesPanel, read from the screen's prefab, v1.5.7). The map button is an icon, and
-        /// reads the game's name for it alone. The owner's answer to Q40.
+        /// (ArmiesPanel, read from the screen's prefab, v1.5.7). H goes to either from the names.
+        /// The map button is an icon, and reads the game's name for it alone. The owner's answer
+        /// to Q40.
         /// </summary>
         [Fact]
         public void YourOwnArmyHasManage_AnotherHasDisband_EachWithTheGamesLine()
@@ -965,11 +1052,14 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "Montrer sur la carte",
-                    "Parties: party 1, party 2",
+                    "Parties",
+                    "party 1",
+                    "party 2",
                     "Manage: Polmarc's Army. Manage your army",
                     "Leave Kingdom",
                 },
-                Spoken(source).Skip(8).Take(4));
+                Spoken(source).Skip(8).Take(6));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(12));
         }
 
         /// <summary>
@@ -1004,7 +1094,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Waiting");
             _kingdom.Army.CanShowLocationOfCurrentArmy = false;
 
-            Assert.Equal(new[] { "Cohesion: 80", "Parties: party 1, party 2" }, Spoken(Source()).Skip(6).Take(2));
+            Assert.Equal(new[] { "Cohesion: 80", "Parties", "party 1", "party 2" }, Spoken(Source()).Skip(6).Take(4));
         }
 
         /// <summary>
@@ -1023,10 +1113,10 @@ namespace BannerlordAccess.Tests.Narration
 
             Step(source, 1);
             new ListNavigator(source).Activate(3);
-            new ListNavigator(source).Activate(10);
+            new ListNavigator(source).Activate(13);
             new ListNavigator(source).Activate(8);
             Step(source, -1);
-            new ListNavigator(source).Activate(10);
+            new ListNavigator(source).Activate(14);
 
             Assert.Equal(
                 new[] { "Manage Polmarc's Army", "Manage Polmarc's Army", "Show Polmarc's Army", "Disband Derthert's Army" },
@@ -1048,24 +1138,24 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.CanDisbandCurrentArmy = false;
             _kingdom.Army.DisbandHint.HintText = "You cannot disband an army while you're in that army.";
             ListSource source = Source();
-            int[] buttons = { 3, 10 };
+            int[] buttons = { 3, 14 };
 
             Assert.Equal(new[] { true, true }, buttons.Select(source.IsDisabledAt));
             Assert.Equal(
                 new[] { "You don't have enough influence.", "You cannot disband an army while you're in that army." },
                 buttons.Select(source.DisabledReasonAt!));
             army.IsMainArmy = true;
-            Assert.True(source.IsDisabledAt(10));
-            Assert.Equal("You cannot manage an army during a battle.", source.DisabledReasonAt!(10));
+            Assert.True(source.IsDisabledAt(14));
+            Assert.Equal("You cannot manage an army during a battle.", source.DisabledReasonAt!(14));
 
             _kingdom.Army.CanCreateArmy = true;
             Assert.Equal(new[] { false, true }, buttons.Select(source.IsDisabledAt));
             _kingdom.Army.CanManageCurrentArmy = true;
             Assert.Equal(new[] { false, false }, buttons.Select(source.IsDisabledAt));
             army.IsMainArmy = false;
-            Assert.True(source.IsDisabledAt(10));
+            Assert.True(source.IsDisabledAt(14));
             _kingdom.Army.CanDisbandCurrentArmy = true;
-            Assert.False(source.IsDisabledAt(10));
+            Assert.False(source.IsDisabledAt(14));
         }
 
         // ---- Diplomacy ----
