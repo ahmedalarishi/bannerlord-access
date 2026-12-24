@@ -193,7 +193,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string CastlesText { get; set; } = "Castles(1)";
 
-        public string CastlesListText { get; set; } = "<a style=\"Link.Settlement\" href=\"event:Settlement-castle_V1\"><b>Haringoth Castle</b></a>";
+        /// <summary>None where the realm has no castle: the game writes the text with the first one.</summary>
+        public string? CastlesListText { get; set; } = "<a style=\"Link.Settlement\" href=\"event:Settlement-castle_V1\"><b>Haringoth Castle</b></a>";
 
         public string TotalStrengthText { get; set; } = "Total Strength";
 

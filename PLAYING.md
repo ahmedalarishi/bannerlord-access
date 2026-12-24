@@ -2372,17 +2372,20 @@ next, and then to the first option. What the panel reads depends on the decision
   under "Notable Characters", and its villages under "Villages".
 - A clan to expel: what the encyclopedia says of it, its leader, its prosperity
   and strength. Then its members under "Members", and its fiefs under "Fiefs".
-- A ruler's election: the kingdom's settlements and castles, its total strength,
-  and its active policies.
+- A ruler's election: the kingdom's towns under a heading with their count, such as
+  "Settlements(2)", and its castles under one such as "Castles(1)", a row for each.
+  Then its total strength, where H stops too, and its active policies.
 - War, peace, an alliance, a call to war, or a trade agreement: what is proposed,
-  the two kingdoms' leaders, then each bar with the number at either end by its
-  kingdom, such as "Strength: Vlandia 5200, Battania 4100". When the other
-  kingdom is at war with others, a line says so: "Battania, At War: Sturgia".
+  then the leaders of the two kingdoms under "Leader", a row for each. Then each bar
+  with the number at either end by its kingdom, such as "Strength: Vlandia 5200,
+  Battania 4100". When the other kingdom is at war with others, a line says so:
+  "Battania, At War: Sturgia".
 
 A line of the panel has nothing to press, and Space there says "No action here."
 Period and Ctrl plus Period do on it what they do on the kingdom screen: they read what
-the mouse shows over its pictures, its number or its bar, and open the page of a person
-or a place that stands there alone.
+the mouse shows over its picture, its number or its bar, and open the page of the person
+or the place. Over the towns and the castles of a ruler's election the mouse shows
+nothing, so Period says "No details." there. Ctrl plus Period opens their pages.
 
 Each option reads its name, description, win chance, and sponsor, then who backs
 it, each with the weight they put behind it, as the option's card shows them:

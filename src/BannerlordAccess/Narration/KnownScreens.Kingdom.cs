@@ -95,32 +95,42 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>The names of a list of the game's under a title on its panel, as a clan's members (AddPictures).</summary>
+        private static void AddNames(
+            List<PanelRow> rows, object target, string labelPath, string listPath, Pictures.Kind kind, Pictures pictures,
+            Services.LogService log) =>
+            AddPictures(rows, target, labelPath, ReflectionAccess.ReadList(target, listPath, log), kind, pictures, log);
+
         /// <summary>
-        /// The names a panel shows under a title of the game's, as a clan's members (round 165, the
+        /// Several pictures under one title of the game's, each with its name (round 165, the
         /// owner's answer to Q126): the title is a heading, and each name under it a row of its own,
         /// in the screen's order, with the tooltip and the page of its picture behind it. It is so
         /// for one name as well, so that a panel has the same shape whatever stands in it. Without a
-        /// name there is no title. What stands behind the last names begins a part
+        /// name there is no title. What stands behind a list of names begins a part
         /// (RowMarks.SectionStart), so that the heading key passes over them all.
         /// </summary>
-        private static void AddNames(
-            List<PanelRow> rows, object target, string labelPath, string listPath, Pictures.Kind kind, Pictures pictures,
+        private static void AddPictures(
+            List<PanelRow> rows, object target, string labelPath, IEnumerable<object?> shown, Pictures.Kind kind, Pictures pictures,
             Services.LogService log)
         {
             // A row is told by who or what is in its picture: the game makes the pictures anew.
-            List<PanelRow> names = ReflectionAccess.ReadList(target, listPath, log)
+            List<PanelRow> names = shown.OfType<object>()
                 .Where(picture => PanelText(picture, kind.Name, log).Length > 0)
                 .Select(picture => InfoRow(
                     () => PanelText(picture, kind.Name, log),
-                    pictures.Of(kind, () => new[] { picture }),
+                    pictures.Of(kind, picture),
                     ReflectionAccess.ReadProperty<object>(picture, kind.Thing, log)))
                 .ToList();
             if (names.Count > 0)
             {
-                rows.Add(PanelTitle(() => Services.LabelValue.Join(PanelText(target, labelPath, log), null), identity: labelPath));
+                rows.Add(NamesTitle(target, labelPath, log));
                 rows.AddRange(names);
             }
         }
+
+        /// <summary>The title over names that have a row each: a heading, without the colon that a label can end in.</summary>
+        private static PanelRow NamesTitle(object target, string labelPath, Services.LogService log) =>
+            PanelTitle(() => Services.LabelValue.Join(PanelText(target, labelPath, log), null), identity: labelPath);
 
         /// <summary>
         /// A policy's panel, as the kingdom screen's Policies tab and the election popup both
@@ -321,7 +331,7 @@ namespace BannerlordAccess.Narration
                 AddSelector(rows, tab, new ListSelector.Part(
                     () => ReflectionAccess.ReadList(tab, "Settlements", log),
                     FiefWords,
-                    behind: fief => pictures.Of(Pictures.KingdomsFief, () => new[] { fief })()));
+                    behind: fief => pictures.Of(Pictures.KingdomsFief, fief)()));
                 AddSelectedPanel(rows, tab, () =>
                 {
                     // The selected fief's panel, in the screen's order (FiefsPanel, read from
@@ -745,10 +755,8 @@ namespace BannerlordAccess.Narration
                         AddPart(parts, Text(tab, Item + tribute));
                         return Join(parts);
                     },
-                    pictures.Of(
-                        Pictures.Person,
-                        () => new[] { ReflectionAccess.ReadProperty<object>(tab, Item + leader, log) },
-                        further: () => TooltipReader.ReadHint(tab, Item + tributeHint, log)),
+                    pictures.At(
+                        Pictures.Person, tab, Item + leader, further: () => TooltipReader.ReadHint(tab, Item + tributeHint, log)),
                     name));
                 if (ReflectionAccess.ReadList(tab, Item + clans, log).Count > 0)
                 {

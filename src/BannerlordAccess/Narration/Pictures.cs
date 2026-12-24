@@ -1,18 +1,15 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The pictures of people, places and parties that a row names, as in "Owner: Derthert" (round
-    /// 164). Over one the mouse shows the tooltip of the thing in it, and a click opens that thing's
-    /// page of the encyclopedia: Period reads the one, and Ctrl plus Period opens the other. A list
-    /// of them is a row for each (KnownScreens.AddNames, round 165). A row that still names two has
-    /// their tooltips one after the other, and no page. Each kind of picture is a declaration, and
-    /// nothing read is kept.
+    /// The picture of a person, a place or a party that a row names, as in "Owner: Derthert" (round
+    /// 164). Over it the mouse shows the tooltip of the thing in it, and a click opens that thing's
+    /// page of the encyclopedia: Period reads the one, and Ctrl plus Period opens the other. A row
+    /// has one picture at most, so several under one title are a row each (KnownScreens.AddPictures,
+    /// round 165). Each kind of picture is a declaration, and nothing read is kept.
     /// </summary>
     internal sealed class Pictures
     {
@@ -71,21 +68,19 @@ namespace BannerlordAccess.Narration
             public object[] Switches { get; }
         }
 
-        /// <summary>What Period and Ctrl plus Period find behind a row with the pictures at these places of the screen.</summary>
-        internal Func<object?> At(Kind kind, object owner, params string[] paths) =>
-            Of(kind, () => paths.Select(path => ReflectionAccess.ReadProperty<object>(owner, path, _log)));
+        /// <summary>What Period and Ctrl plus Period find behind a row with the picture at this place of the screen.</summary>
+        /// <param name="further">What the mouse shows over the rest of the row, read after the picture's.</param>
+        internal Func<object?> At(Kind kind, object owner, string path, Func<string?>? further = null) =>
+            Behind(kind, () => ReflectionAccess.ReadProperty<object>(owner, path, _log), further);
 
-        /// <summary>The same for pictures that are at hand.</summary>
-        /// <param name="further">What the mouse shows over the rest of the row, read after them.</param>
-        internal Func<object?> Of(Kind kind, Func<IEnumerable<object?>> pictures, Func<string?>? further = null)
-        {
-            List<object> Shown() => pictures().OfType<object>().ToList();
-            return ScreenRows.Details(
-                () => TooltipReader.Together(Shown().Select(picture => Tooltip(kind, picture)).Append(further?.Invoke())),
-                () => Shown() is { Count: 1 } one ? ReflectionAccess.ReadProperty<string>(one[0], kind.Page, _log) : null);
-        }
+        /// <summary>The same for a picture that is at hand.</summary>
+        internal Func<object?> Of(Kind kind, object picture) => Behind(kind, () => picture, further: null);
 
-        private string? Tooltip(Kind kind, object picture) =>
+        private Func<object?> Behind(Kind kind, Func<object?> picture, Func<string?>? further) => ScreenRows.Details(
+            () => TooltipReader.Together(new[] { Tooltip(kind, picture()), further?.Invoke() }),
+            () => ReflectionAccess.ReadProperty<string>(picture(), kind.Page, _log));
+
+        private string? Tooltip(Kind kind, object? picture) =>
             ReflectionAccess.ReadProperty<object>(picture, kind.Thing, _log) is object thing ? _tooltips.Over(thing, kind.Switches) : null;
     }
 }

@@ -11,9 +11,10 @@ namespace BannerlordAccess.Narration
     /// GUI/Prefabs/KingdomManagement/Decision, and the decision's item view models, read from the
     /// game's files and code, v1.5.7). The panel stands left of the options, so its rows come
     /// before them: its title is a heading, as on the kingdom screen's panels, and the options
-    /// begin a part of their own. A number beside a picture is named by the game's own word for
-    /// the picture. Period reads what the mouse shows over it, over a portrait or a picture of a
-    /// place, and over the two ends of a bar (round 164). Nothing read is kept.
+    /// begin a part of their own. Several names under one title are a heading and a row for each
+    /// (round 165). A number beside a picture is named by the game's own word for the picture.
+    /// Period reads what the mouse shows over it, over a portrait or a picture of a place, and over
+    /// the two ends of a bar (round 164). Nothing read is kept.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -48,7 +49,7 @@ namespace BannerlordAccess.Narration
             {
                 PanelTitlePart("SettlementName"),
                 SubtitlePart("DetailsText"),
-                PeoplePart("OwnerText", "Owner"),
+                PersonPart("OwnerText", "Owner"),
                 NumberPart(WallsWord, "WallsText", "WallsHint"),
                 NumberPart(LoyaltyWord, "LoyaltyText", "LoyaltyHint"),
                 NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
@@ -65,7 +66,7 @@ namespace BannerlordAccess.Narration
             {
                 PanelTitlePart("NameText"),
                 LinePart("InformationText"),
-                PeoplePart("LeaderText", "Leader"),
+                PersonPart("LeaderText", "Leader"),
                 NumberPart(ProsperityWord, "ProsperityText", "ProsperityHint"),
                 NumberPart(StrengthWord, "StrengthText", "StrengthHint"),
                 NamesPart("MembersText", "Members", Pictures.Person),
@@ -81,14 +82,15 @@ namespace BannerlordAccess.Narration
             [4] = KingdomsPanel("WarDescriptionText", "_sourceFaction"),
             [5] = KingdomsPanel("PeaceDescriptionText", "_sourceFaction"),
 
-            // A ruler's election (KingSelectionDecisionPanel): each title of the game's over the
-            // names, the counts glued to the titles as the game writes them.
+            // A ruler's election (KingSelectionDecisionPanel): the towns and the castles as links,
+            // each kind under its title with the count glued to it, as the game writes it. The
+            // policies are one text, and the screen has nothing behind their names.
             [6] = new[]
             {
                 PanelTitlePart("NameText"),
-                LabeledPart("SettlementsText", "SettlementsListText"),
-                LabeledPart("CastlesText", "CastlesListText"),
-                LabeledPart("TotalStrengthText", "TotalStrength"),
+                LinksPart("SettlementsText", "SettlementsListText"),
+                LinksPart("CastlesText", "CastlesListText"),
+                LabeledPart("TotalStrengthText", "TotalStrength", RowMarks.SectionStart),
                 LabeledPart("ActivePoliciesText", "ActivePoliciesListText"),
             },
 
@@ -129,10 +131,11 @@ namespace BannerlordAccess.Narration
         /// The six panels of a decision between two kingdoms, alike but for their description and
         /// the kingdom on the left (DeclareWarDecisionPanel and the five beside it, read from the
         /// game's files, v1.5.7): the title and the description; beside the two banners the other
-        /// kingdom's other wars; the leaders under the game's "Leader"; then the bars. The banners
-        /// are pictures with no tooltip, and the bars are read by the kingdoms' names, as on the
-        /// kingdom screen. The kingdom on the left is yours, or the one that calls or is called to
-        /// a war, which the view model keeps under its own name; the other is its TargetFaction.
+        /// kingdom's other wars; the leaders under the game's "Leader", the left one first; then the
+        /// bars, no stop of the heading key, since two names are soon passed. The banners are
+        /// pictures with no tooltip, and the bars are read by the kingdoms' names, as on the kingdom
+        /// screen. The kingdom on the left is yours, or the one that calls or is called to a war,
+        /// which the view model keeps under its own name; the other is its TargetFaction.
         /// </summary>
         private static DecisionPanelPart[] KingdomsPanel(string descriptionPath, string leftKingdomPath) => new DecisionPanelPart[]
         {
@@ -148,7 +151,12 @@ namespace BannerlordAccess.Narration
                         identity: "TargetFactionOtherWars"));
                 }
             },
-            PeoplePart("LeaderText", "SourceFactionLeader", "TargetFactionLeader"),
+            (rows, decision, pictures, log) =>
+            {
+                object? Leader(string path) => ReflectionAccess.ReadProperty<object>(decision, path, log);
+                AddPictures(
+                    rows, decision, "LeaderText", new[] { Leader("SourceFactionLeader"), Leader("TargetFactionLeader") }, Pictures.Person, pictures, log);
+            },
             (rows, decision, _, log) =>
             {
                 foreach ((object stat, object identity) in Placed(decision, "ComparedStats", log))
@@ -172,28 +180,46 @@ namespace BannerlordAccess.Narration
             (rows, decision, _, log) => AddLine(rows, decision, path, log);
 
         /// <summary>A title of the game's with the text under it, as "Total Strength: 12000"; the title alone where there is none.</summary>
-        private static DecisionPanelPart LabeledPart(string labelPath, string valuePath) =>
+        /// <param name="marks">A stop of the heading key where a list of names stands before it (AddPictures).</param>
+        private static DecisionPanelPart LabeledPart(string labelPath, string valuePath, RowMarks marks = RowMarks.None) =>
             (rows, decision, _, log) => rows.Add(InfoRow(
                 () => LabelValue.Join(PanelText(decision, labelPath, log), PanelText(decision, valuePath, log)),
-                identity: valuePath));
+                identity: valuePath).Marked(marks));
 
-        /// <summary>
-        /// A title of the game's with the portraits under it, as "Owner: Derthert" or "Leader:
-        /// Derthert, Caladog"; the title alone where nobody stands under it.
-        /// </summary>
-        private static DecisionPanelPart PeoplePart(string labelPath, params string[] people) =>
+        /// <summary>A title of the game's with one portrait under it, as "Owner: Derthert"; the title alone where nobody stands under it.</summary>
+        private static DecisionPanelPart PersonPart(string labelPath, string person) =>
             (rows, decision, pictures, log) => rows.Add(InfoRow(
                 () => LabelValue.Join(
-                    PanelText(decision, labelPath, log),
-                    string.Join(", ", people
-                        .Select(person => PanelText(decision, $"{person}.{Pictures.Person.Name}", log))
-                        .Where(name => name.Length > 0))),
-                pictures.At(Pictures.Person, decision, people),
+                    PanelText(decision, labelPath, log), PanelText(decision, $"{person}.{Pictures.Person.Name}", log)),
+                pictures.At(Pictures.Person, decision, person),
                 labelPath));
 
-        /// <summary>The names under a title of the game's: the title a heading, and a row for each name (AddNames).</summary>
+        /// <summary>The names under a title of the game's: the title a heading, and a row for each name (AddPictures).</summary>
         private static DecisionPanelPart NamesPart(string labelPath, string listPath, Pictures.Kind kind) =>
             (rows, decision, pictures, log) => AddNames(rows, decision, labelPath, listPath, kind, pictures, log);
+
+        /// <summary>
+        /// The places that the game names in one text of links, under a title with their count: a
+        /// row for each name here too, with the page that a click on its link opens. The mouse shows
+        /// nothing over a link. The title stands over no name as well, for its count: "Castles(0)".
+        /// </summary>
+        private static DecisionPanelPart LinksPart(string labelPath, string textPath) =>
+            (rows, decision, _, log) =>
+            {
+                rows.Add(NamesTitle(decision, labelPath, log));
+                string text = PanelText(decision, textPath, log);
+                IReadOnlyList<(string Name, string Page)> links = TextLinks.In(text);
+                foreach ((string name, string page) in links)
+                {
+                    rows.Add(InfoRow(() => name, ScreenRows.Details(() => null, () => page), page));
+                }
+
+                if (links.Count == 0 && text.Length > 0)
+                {
+                    log.WarnOnce($"The names in an election's {textPath} have no links any more. They are read in one row.");
+                    AddLine(rows, decision, textPath, log);
+                }
+            };
 
         /// <summary>
         /// A number beside a picture, named by the game's word for the picture, as "Loyalty: 60".

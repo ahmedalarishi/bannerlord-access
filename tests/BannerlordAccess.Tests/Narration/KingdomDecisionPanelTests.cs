@@ -74,6 +74,23 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// In a ruler's election what stands behind the names is no title of its own, but the key
+        /// goes on to it: a realm can have many towns and castles.
+        /// </summary>
+        [Fact]
+        public void TheHeadingKey_GoesFromTheLastCastle_ToTheRealmsStrength()
+        {
+            Show(new FakeKingSelectionDecision());
+            var navigator = new ListNavigator(Source());
+
+            Assert.Equal("Vlandia Ruler Election, heading, 1 of 10", navigator.MoveToHeading(+1));
+            Assert.Equal("Settlements(2), heading, 2 of 10", navigator.MoveToHeading(+1));
+            Assert.Equal("Castles(1), heading, 5 of 10", navigator.MoveToHeading(+1));
+            Assert.Equal("Total Strength: 12000, 7 of 10", navigator.MoveToHeading(+1));
+            Assert.Equal("Enact, 9 of 10", navigator.MoveToHeading(+1));
+        }
+
+        /// <summary>
         /// A town or castle to give: its name, the screen's "Details" over its owner and its
         /// numbers, each number named by the game's word for its picture, in the panel's order,
         /// the left column first; then the notables and the villages, by their names.
@@ -150,7 +167,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("The settlement Haringoth Castle ()", Period(clan, "Haringoth Castle"));
 
             Show(Between(4));
-            Assert.Equal("Derthert (False). Caladog (False)", Period(Source(), "Leader: Derthert, Caladog"));
+            Assert.Equal("Derthert (False)", Period(Source(), "Derthert"));
+            Assert.Equal("Caladog (False)", Period(Source(), "Caladog"));
         }
 
         /// <summary>A click on a picture opens its page, and so does Ctrl plus Period on the row of its name.</summary>
@@ -172,19 +190,36 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Page of Haringoth Castle", Page(clan, "Haringoth Castle"));
 
             Show(Between(4));
-            Assert.Null(Page(Source(), "Leader: Derthert, Caladog"));
+            Assert.Equal("Page of Derthert", Page(Source(), "Derthert"));
+            Assert.Equal("Page of Caladog", Page(Source(), "Caladog"));
         }
 
-        /// <summary>A leader the game does not show is no picture: the other one is then the row's only one.</summary>
+        /// <summary>
+        /// A leader the game does not show, or shows without a name, has no row. The other one
+        /// stands under the title all the same.
+        /// </summary>
         [Fact]
-        public void ALeaderWithoutAPortrait_LeavesTheOthersTooltipAndPage()
+        public void ALeaderTheGameDoesNotShow_HasNoRow_AndTheOtherStandsUnderTheTitle()
         {
             FakeKingdomsDecision decision = Between(4);
             decision.SourceFactionLeader = null;
             Show(decision);
+            Assert.Equal(new[] { "Leader", "Caladog", "Strength: Vlandia 5200, Battania 4100" }, Spoken(Source()).Skip(2).Take(3));
 
-            Assert.Equal("Caladog (False)", Period(Source(), "Leader: Caladog"));
-            Assert.Equal("Page of Caladog", Page(Source(), "Leader: Caladog"));
+            decision.SourceFactionLeader = new FakeHeroVM(string.Empty);
+            Assert.Equal(new[] { "Leader", "Caladog", "Strength: Vlandia 5200, Battania 4100" }, Spoken(Source()).Skip(2).Take(3));
+        }
+
+        /// <summary>One person under a title is one row with it, as "Owner: Derthert". Where nobody stands there, the title is read alone.</summary>
+        [Fact]
+        public void ATitleOverOnePerson_IsOneRowWithThem_AndStandsAloneWithoutThem()
+        {
+            var decision = new FakeSettlementDecision();
+            Show(decision);
+            Assert.Equal("Owner: Derthert", Spoken(Source())[2]);
+
+            decision.Owner = new FakeHeroVM(string.Empty);
+            Assert.Equal("Owner", Spoken(Source())[2]);
         }
 
         /// <summary>The progress of a war has a tooltip over either end of its bar, in a vote on peace; the other bars have none.</summary>
@@ -262,34 +297,83 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A ruler's election: the kingdom's towns and castles, each under its title with the count
-        /// the game glues to it, then its strength and its active policies, in the game's words.
-        /// The game writes the names as links, and only their words are said.
+        /// A ruler's election: the kingdom's towns and castles, each kind under its title with the
+        /// count the game glues to it and a row for each name, then its strength and its active
+        /// policies, in the game's words. The policies are one text with nothing behind their names.
         /// </summary>
         [Fact]
         public void ARulersElection_ReadsTheKingdomsSettlements_Castles_StrengthAndPolicies()
         {
             Show(new FakeKingSelectionDecision());
+            ListSource source = Source();
 
             Assert.Equal(
                 new[]
                 {
                     "Vlandia Ruler Election",
-                    "Settlements(2): Pravend, Sargot",
-                    "Castles(1): Haringoth Castle",
+                    "Settlements(2)",
+                    "Pravend",
+                    "Sargot",
+                    "Castles(1)",
+                    "Haringoth Castle",
                     "Total Strength: 12000",
                     "Active Policies: Feudal Inheritance, Serfdom",
                     "Enact",
                     "Abstain",
                 },
-                Spoken(Source()));
+                Spoken(source));
+            Assert.Equal(
+                Enumerable.Repeat("No action here.", 8),
+                Enumerable.Range(0, 8).Select(source.ActivationRefusalAt!));
         }
 
         /// <summary>
-        /// The six decisions between two kingdoms read alike: the title, the description, the
-        /// leaders under the screen's "Leader", then each bar with the number at either end by the
-        /// kingdom whose banner stands on that side, as the kingdom screen's bars are read. Your
-        /// kingdom is on the left, or the kingdom that calls or is called to a war.
+        /// The game writes the towns and the castles of a realm as links in a text, with no tooltip
+        /// over them: Ctrl plus Period opens the page that a click on the link opens, and Period
+        /// has nothing.
+        /// </summary>
+        [Theory]
+        [InlineData("Pravend", "Settlement-town_V1")]
+        [InlineData("Sargot", "Settlement-town_V2")]
+        [InlineData("Haringoth Castle", "Settlement-castle_V1")]
+        public void ATownOfTheRealm_OpensThePageOfItsLink(string name, string page)
+        {
+            Show(new FakeKingSelectionDecision());
+
+            Assert.Equal(page, Page(Source(), name));
+            Assert.Null(Period(Source(), name));
+        }
+
+        /// <summary>A realm without a castle keeps the title, whose count says so.</summary>
+        [Fact]
+        public void ARealmWithoutCastles_KeepsTheTitleWithItsCount()
+        {
+            Show(new FakeKingSelectionDecision { CastlesText = "Castles(0)", CastlesListText = null });
+            var navigator = new ListNavigator(Source());
+
+            Assert.Equal(new[] { "Sargot", "Castles(0)", "Total Strength: 12000" }, Spoken(Source()).Skip(3).Take(3));
+            Assert.NotNull(navigator.MoveToHeading("Castles(0)"));
+        }
+
+        /// <summary>
+        /// Should the game write the names without links, as after an update, they cannot be told
+        /// apart: they are read in one row under their title, and the log says so once.
+        /// </summary>
+        [Fact]
+        public void NamesWithoutLinks_AreOneRowUnderTheirTitle_AndLoggedOnce()
+        {
+            Show(new FakeKingSelectionDecision { SettlementsListText = "Pravend, Sargot" });
+
+            Assert.Equal(new[] { "Settlements(2)", "Pravend, Sargot", "Castles(1)" }, Spoken(Source()).Skip(1).Take(3));
+            Assert.Null(Page(Source(), "Pravend, Sargot"));
+            Assert.Contains("SettlementsListText", Assert.Single(TakeWarnings()));
+        }
+
+        /// <summary>
+        /// The six decisions between two kingdoms read alike: the title, the description, the two
+        /// leaders under the screen's "Leader", the left one first, then each bar with the number at
+        /// either end by the kingdom whose banner stands on that side, as the kingdom screen's bars
+        /// are read. Your kingdom is on the left, or the kingdom that calls or is called to a war.
         /// </summary>
         [Theory]
         [InlineData(4, "War Declaration", "Declare War Against Battania", "Vlandia")]
@@ -309,25 +393,16 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     title,
                     description,
-                    "Leader: Derthert, Caladog",
+                    "Leader",
+                    "Derthert",
+                    "Caladog",
                     $"Strength: {leftKingdom} 5200, Battania 4100",
                     $"Armies: {leftKingdom} 2, Battania 1",
                     "Enact",
                     "Abstain",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
-        }
-
-        /// <summary>A name the game leaves empty under a title is left out of the line, with no comma for it.</summary>
-        [Fact]
-        public void ANameTheGameLeavesEmpty_IsLeftOutOfItsLine()
-        {
-            FakeKingdomsDecision decision = Between(4);
-            decision.SourceFactionLeader = new FakeHeroVM(string.Empty);
-            Show(decision);
-
-            Assert.Equal("Leader: Caladog", Spoken(Source())[2]);
+            Assert.Equal(new[] { 0, 2, 7 }, Enumerable.Range(0, 9).Where(row => source.MarksAt!(row) != RowMarks.None));
         }
 
         /// <summary>
