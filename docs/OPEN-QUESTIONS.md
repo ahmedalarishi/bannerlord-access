@@ -59,3 +59,7 @@ What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md`.
 ## The unattended tour
 
 - **Q71.** A save can be of a campaign in Ironman mode, and a tour stops on one at the map. May the tour's first full run walk such a save? A write past the belt would replace such a campaign's only save. `docs/UNATTENDED-TOUR.md` has what the game does with one. The owner's word in round 140: not now; the tour waits, and this is asked again when it is taken up. [139, 140]
+
+## The documents
+
+- **Q134.** Eight items of the field tests are named as a key is: F1, F2, F5, F6, F7, F9, F10 and F12. The item and the key have the same name, and the status reads these names as keys, so it cannot name the eight. The proposal: they take their family's next free numbers, F30 to F37, and the field tests' first file says once which was which. Or they keep their names, and a document says "the item F1" each time. [169]
