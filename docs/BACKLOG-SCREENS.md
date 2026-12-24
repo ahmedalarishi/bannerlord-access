@@ -5,7 +5,7 @@ The part of `docs/BACKLOG.md` for the game's screens, its menus and its popups. 
 The number in brackets is the round whose record has the details.
 
 - Left and Right stop on a closed choice on the campaign start screen only (`Narration/SelectorWalk.cs`). Every other selector of the mod steps through the game's own arrows, which pass over a closed choice. The game closes choices in one more place, the custom battle screen (its library calls the same setter, v1.5.7), and the mod has no custom battle screen yet. [129]
-- Clan screen: the clan's rename and banner buttons, the troop lists behind the troop-kind icons, sorting. [90]
+- Clan screen: the clan's rename and banner buttons, sorting. [90]
 - Encyclopedia: filters and sorting, inline links in concept texts, equipment sets on troop pages. [59]
 - Trade: the search fields. [96]
 - Board games: Seega's stage of removing a blocked pawn, Puluc's stacked pawns, names for special pawns. [78]
@@ -50,7 +50,10 @@ The number in brackets is the round whose record has the details.
 - Where the mod's own work fails in every frame, "Navigation tick failed" is in the log and the player hears nothing: every key of the mod is then dead, among them Enter in the smithy, in a barter and on an offer of marriage, and Escape on one. The keys are kept from the game all the same, since what they do there cannot be taken back. To be weighed: say it once. Found by a review. [160]
 - Where a title of the mod's still differs from the screen's, counted in round 158: the tournament's "Prize" and "Round 2 of 4" for "Tournament Prize" and "II"; a barter's "items" for "Item"; the character sheet's "Traits" for "Trait(s)"; the names "Encounter panel" for "Battle" or "Siege", "Settlement panel" for the settlement's name, "Brightness calibration" for "Display Calibration". Left as they are. [158]
 - The scoreboard's line says "Your side" and "Enemy side", which the screen tells by color; its own titles, "Attacker Side" and "Defender Side", are not said. [158]
-- The clan screen has no Period at all, and a fief's numbers have the tooltips there that the kingdom screen reads since round 164 (`Narration/KnownScreens.ClanPanels.cs`). Its people and villages, one row each now, are pictures with a tooltip and a page there too (`ClanNotableItem.xml`, `ClanVillageItem.xml`). The owner wants a row for each, and Period: `docs/DECISIONS-SCREENS.md`. It waits until they say that building goes on. [164, 165, 166]
+- The clan screen: an alley's row says its name, its town and its income. Who leads it only the picture shows, and Period reads that person. [166]
+- The clan screen: a leader whose party is still to be made stands among the parties in paler letters (`IsPendingPartyCreation`, v1.5.7), and a member on the way to a post has a picture of it beside the place (`IsTeleporting`). The game has no word for either. The mod says "0 / 85" of the first and where the second one goes. [166]
+- The clan screen: after a governor is chosen the mod says "Done.", and the row says who it is. A role says it right away, "Ellea assigned as Scout." [166]
+- The clan screen: while the map's actions are locked, the game fills the reason of a role and of the wage's limit one reading late (`ClanPartyItemWithPartyVM.UpdateProperties`, v1.5.7). A role can then say the mod's own "This role cannot be changed." once. [166]
 - The settlement's panel has a button that leaves members of your clan in the town (`ExecuteAddCompanion`), and the mod has no row for it. It also turns the garrison and the loyalty to the color of a warning (`IsNoGarrisonWarning`, `IsLoyaltyRebellionWarning`), and the mod says no "warning" there, as it does on the clan screen. [164]
 - A game menu can show a bar with the hours that are left, and what a raid has brought so far (`ProgressItemList` and `PlunderItems` in `GameMenu.xml`). The mod says neither. [164]
 - A tournament's fighters open a page with a click, and with no key. [164]

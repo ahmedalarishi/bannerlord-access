@@ -48,6 +48,10 @@ The part of `docs/FIELD-TESTS.md` for the screens that open over a town's menu o
 - **P1.** Clan screen, Right on a family member. Expect a panel with Talk, Recall, Show on map, Change name, traits and skills. [90]
 - **P3.** Clan screen, a party's panel: Space on a switch, such as "Allow raiding villages: on"; Left, Right and Space on the wage limit. [90]
 - **P6.** Clan screen, Space on a family member who is not selected. Expect: the talk goes to that person. [88]
+- **P80.** Clan screen, L on the map: Period on the first row, the clan's leader. Expect what the mouse shows over the portrait: their rank, their clan, what they own. Then Period on "Renown". Expect what the next tier asks for, and what it brings. A row over which the mouse shows nothing, such as "Finance", says "No details." [166]
+- **P81.** Clan screen: Period on a family member or a companion. Expect their rank, their clan and what they own. Then Right, and Period on "Recall to your party": "Recall this member to your party." On a skill: what it is good for. Ctrl plus Period opens their page from every row, and Escape there brings you back to that row. [166]
+- **P82.** Clan screen, Right on your own party: Period on the row of its troops. Expect the troops of each kind by name, as in "Infantry. Imperial Recruit: 5." A kind that you have none of is left out. On a role that nobody holds: "Party leader is default for unassigned roles". [166]
+- **P83.** There, with a companion in the party: Space on a role, choose somebody else, Enter. Expect who has the role now, and Up and Down going on from that role. The builds before could read the old state after such an order. [166]
 
 ## The character sheet
 
