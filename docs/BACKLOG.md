@@ -160,6 +160,34 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - A pass through the history for explanations a player would want and that only the record holds.
 - The setup program has no log service, and the guard over the catches does not read it. A few of its 29 catches keep silent on purpose, most with the reason beside them; four files, `Speech.cs`, `SteamClient.cs`, `Core/ModuleManifest.cs` and `Core/ReleaseFeed.cs` under `src/BannerlordAccess.Setup`, have some without one. [164]
 
+## Code and tests, deferred from the review of round 169
+
+`docs/CODE-REVIEW-ROUND-169.md` has the findings, and `docs/PLAN-ROUND-169.md` what is built of them. These are the smaller ones that no step of the plan takes up.
+
+Tests:
+
+- Five tests repeat what another one holds: a row past the end, in the party roster's list and in the recruitment's; the practice panel's first step; the scheduler's first announcement; the achievements' switch. And the row for leaning on a wall stands twice in the words for what a character does. [169]
+- What the mod's own screens share is tested once for each of five screens: that something else may refuse to let one open, and that Slash and Escape close it. It belongs to the tests of their base. [169]
+- 22 members of the tests' stand-ins are read by nobody, and 5 of their setters are used by nobody. [169]
+- 21 types of the game besides the selector have more than one stand-in in the tests. [169]
+- Four tests hold exact pieces of the code that chooses a thing's sound and a character's list, in three files. A harmless rename fails them, and a value that is worked out right and then not used passes them. Better, when that code is next touched: the choice in a pure class, with a test. [169]
+- A third setting of the test run, tests without a domain of their own, would save about ten seconds more. It needs 64 test files changed, so that they ask their own assembly for their folder; a guard that no test asks the domain; and the cause of one memory check that failed in one of 12 runs with it. [169]
+- What tests only read, prepared once, and two long classes split: 2 to 6 seconds. The game's snapshot for the tests of the game files' script; the scratch repository of the push scan's tests; the names of the game's members; the repository's folder, asked of git once; and the three real runs of the check of each commit in classes of their own. [169]
+- Hints for three rules of the privacy scan that run their pattern on every line. Over the whole repository: 9.4 seconds where it takes 11.7, with the same hits. The scan before a push gains too. Each hint needs a test that a planted hit is still found. [169]
+- The listening files' tests in three classes, and fewer rendering threads there. Written down, not measured. [169]
+- Three test names say other than their test asserts, all among the tests of single keys. [169]
+
+Code:
+
+- A sound that moves, stops or loops stands on the sound device's seam, and nothing in the mod calls it. Whether the warnings in a fight need a sound that moves is asked when step 5 of the sound plan is designed. If not, the three leave the seam and its stand-in, and stay on the device for the listening files. [169]
+- 15 small members that nobody uses, or tests alone, among them the speech controller's `IsReady`, the quiz score's `Replays`, the registry's `overwrite`, and a log field that is written and never read. Two more stand on seams, and nobody asks through them. [169]
+- The five settings of the tabbed options' description keep their first value everywhere. They can be constants. [169]
+- The clan screen's table of labels has one row since the money rows left, and a column that is always true. [169]
+- The order panel's name stands as a text at one place of `src/BannerlordAccess/Hooks/SceneOrders.cs`, where the same file elsewhere uses the catalog's name for it. [169]
+- The sound device borrows the speech library's class to load a library, against that class's own comment. [169]
+- Six summaries stand above another member than the one they describe, five of them in the source. [169]
+- 15 comments tell what was overtaken since: a settings file that falls back to its defaults, a slaughter still to be thought through, the game's keys waiting for a later round, and field-test names that are on no list any more. They go with the rule for comments of the plan's step 5. [169]
+
 ## Things to check when their time comes
 
 - When the check start is next touched: its report of a tour prints the stop line twice, once among the errors and once among the tour's lines. [131]
