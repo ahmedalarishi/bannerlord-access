@@ -1,6 +1,6 @@
 # Round 166: what a slaughter tells, and the names on the clan screen
 
-Started 2026-12-24. State: open. The answers are written down, and nothing is built: the owner tests the build of round 165 first, and says when it goes on.
+Started 2026-12-24. State: open. The owner has said that building goes on.
 
 ## What the owner answered
 
@@ -39,6 +39,7 @@ The privacy scan once ended after a second with "exit 0" and without a word, whi
 
 ## Progress
 
-- The answers stand in `docs/DECISIONS-KEYS.md` and `docs/DECISIONS-SCREENS.md` with [166], each marked as not built.
-- The build in the game's folder is still the one from b7f1e1ee, of round 165.
-- Next: the owner's word that building goes on. Then Q129 is asked, and the three points are built, tests first.
+- Built: slaughtering is switched off, by the owner's newer word. The warning was never the trouble, the process is. How it should go is Q129.
+- Built: the privacy scan fails, and says so, where its program did not run to its end.
+- Under way: the names on the clan screen, and Period there. A helper builds it, and it is not on `main` yet.
+- Next: the clan screen joined, the whole tested, and the build for the game's folder.

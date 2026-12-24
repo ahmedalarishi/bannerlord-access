@@ -52,5 +52,6 @@ The log is to be read for the rest.
 
 ## Progress
 
-- Read: the log, against the notes, the field tests and `docs/LOG-WATCH.md`.
-- Under way: the list for trainers; the small pictures on an item's card, which Period does not say yet; and round 166's points.
+- Read: the log, against the notes, the field tests and `docs/LOG-WATCH.md`. The field tests have the result.
+- Built: the trainers' list, and the small pictures of an item's card, which Period says.
+- Next: round 166's last part, then the build for the game's folder, and Q129 to Q132 put to the owner.
