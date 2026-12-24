@@ -18,137 +18,8 @@ namespace BannerlordAccess.Tests
     /// parts from the seams the start hands it, and runs them frame by frame. Here it is built
     /// from fakes, as the start builds it from the game's side.
     /// </summary>
-    public class ModRootTests : IDisposable
+    public class ModRootTests : ModRootHarness
     {
-        private const string FleetRefusal = "The fleet cannot be shown here.";
-        private const float Frame = 0.016f;
-
-        private readonly FakeLogSink _sink = new FakeLogSink();
-        private readonly FakeClock _clock = new FakeClock();
-        private readonly FakeSpeechProvider _speech = new FakeSpeechProvider();
-        private readonly FakeInputSource _input = new FakeInputSource();
-        private readonly FakeKeyboardFilter _filter = new FakeKeyboardFilter();
-        private readonly FakeGameKeyBindings _gameKeys = new FakeGameKeyBindings();
-        private readonly FakeGameLocation _location = new FakeGameLocation();
-        private readonly FakeAudioDevice _device = new FakeAudioDevice();
-        private readonly FakeModalHost _modalHost = new FakeModalHost();
-        private readonly FakeGameScreens _screens = new FakeGameScreens();
-        private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
-        private readonly FakeGameActions _game = new FakeGameActions();
-        private readonly FakeTroopPopup _troops = new FakeTroopPopup();
-        private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
-        private readonly FakeMapLookupProvider _camera = new FakeMapLookupProvider();
-        private readonly FakeWaitMenu _waitMenu = new FakeWaitMenu();
-        private readonly FakePlayerSiege _siege = new FakePlayerSiege();
-        private readonly FakeMapNotices _onTheMap = new FakeMapNotices();
-        private readonly FakeArmyPanel _army = new FakeArmyPanel();
-        private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
-        private readonly FakeTextCaret _caret = new FakeTextCaret();
-        private readonly FakeConsoleGame _console;
-        private readonly FakeGameKeyOptions _gameKeyOptions;
-        private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
-        private readonly List<string> _renderings = new List<string>();
-        private ModSettings _file = new ModSettings();
-        private Exception? _unreadable;
-
-        /// <summary>keys.txt as it is now: null where there is none.</summary>
-        private string? _keys;
-
-        /// <summary>Why keys.txt cannot be read, where it cannot.</summary>
-        private Exception? _keysUnreadable;
-        private ModRoot? _root;
-
-        public ModRootTests()
-        {
-            _game.Texts[SceneMessageMutes.FleetRefusalTextId] = FleetRefusal;
-            _console = new FakeConsoleGame(() => Root.Coordinator);
-            _gameKeyOptions = new FakeGameKeyOptions(_gameKeys);
-        }
-
-        public void Dispose() => _root?.Dispose();
-
-        private ModRoot Root => _root ??= new ModRoot(
-            new LogService(_sink),
-            _clock,
-            new OutputCost(),
-            _speech,
-            () => _unreadable == null ? _file : throw _unreadable,
-            saved => _file = saved,
-            () => _keysUnreadable == null ? _keys : throw _keysUnreadable,
-            written => _keys = written,
-            _input,
-            _filter,
-            _gameKeys,
-            _gameKeyOptions,
-            _location,
-            new FakeCampaignStatus(),
-            _travel,
-            _camera,
-            _onTheMap,
-            _army,
-            new FakeStuckLockSentry(),
-            _waitMenu,
-            _siege,
-            rendering =>
-            {
-                _renderings.Add(rendering);
-                return _device;
-            },
-            _modalHost,
-            _screens,
-            _timing,
-            _game,
-            new FakeItemPopup(),
-            _troops,
-            new FakeGameTooltips(),
-            new FakeSmithyGame(),
-            new KnownScreens.NoGame(),
-            new FakeNameDialog(),
-            _caret,
-            _engineConsole,
-            _console,
-            name => _variables.TryGetValue(name, out string? value) ? value : null,
-            runElsewhere: work => work());
-
-        private List<string> Spoken => _speech.Spoken.Select(line => line.Text).ToList();
-
-        private List<string> Logged(LogLevel level) =>
-            _sink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message).ToList();
-
-        /// <summary>Ctrl plus F11, the options screen's key, and the frame it is read in.</summary>
-        private void PressTheOptionsKey()
-        {
-            _input.Hold(Key.LeftControl);
-            _input.Press(Key.F11);
-            NextFrame();
-        }
-
-        /// <summary>One frame, a second after the last: past the time in which a repeated line is left unsaid. The game reads its keyboard in it before the mod's turn comes.</summary>
-        private void NextFrame()
-        {
-            _clock.Advance(TimeSpan.FromSeconds(1));
-            _filter.Frame();
-            Root.Tick(Frame);
-        }
-
-        /// <summary>The frames of so many seconds, and one more.</summary>
-        private void Wait(float seconds)
-        {
-            for (float passed = 0f; passed < seconds + Frame; passed += Frame)
-            {
-                NextFrame();
-            }
-        }
-
-        /// <summary>A key goes down in one frame, and comes up in the next.</summary>
-        private void Tap(Key key)
-        {
-            _input.Press(key);
-            NextFrame();
-            _input.Press();
-            NextFrame();
-        }
-
         private sealed class AViewOfTheMap
         {
         }
@@ -231,27 +102,6 @@ namespace BannerlordAccess.Tests
         }
 
         // ---- the game's time keys (round 158) ----
-
-        private FakeGameMenuVM? _menu;
-
-        /// <summary>The siege's menu, up on the campaign map with time running, its first option in focus.</summary>
-        private FakeGameMenuItemVM OnTheFirstOptionOfASiege(bool isEnabled)
-        {
-            _location.IsOnCampaignMap = true;
-            _waitMenu.IsASiege("UnstoppablePlay");
-            _travel.Party = FakeMapTravelProvider.PartyAt(0f, 0f, paused: false);
-            FakeGameMenuVM menu = _menu = new FakeGameMenuVM { MenuId = FakeWaitMenu.Siege, ContextText = "You are besieging Vostrum." };
-            menu.MenuContext.GameMenu.IsWaitActive = true;
-            var option = new FakeGameMenuItemVM("Lead an assault") { IsEnabled = isEnabled };
-            option.ItemHint.HintText = "You need to wait for the siege equipment to be prepared.";
-            menu.ItemList.Add(option);
-            Root.Catalog.Register(
-                typeof(FakeGameMenuVM).FullName!, Root.Catalog.Find("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM")!);
-            Root.BeforeInitialScreen();
-            Root.Coordinator.OnMovieLoaded("GameMenu", menu);
-            Tap(Key.Down);
-            return option;
-        }
 
         /// <summary>
         /// Space goes down in the siege's menu, and the game has the key before the mod's turn in
@@ -1106,14 +956,6 @@ namespace BannerlordAccess.Tests
         private const string OpenedAtTheMenu =
             "The sound output is opened at the main menu, for the sound cues that are on (SoundOutputAtMainMenu in settings.txt).";
 
-        /// <summary>The game shows its main menu, speech is ready, and one frame has passed there.</summary>
-        private void ArriveAtTheMainMenu()
-        {
-            Root.BeforeInitialScreen();
-            _location.IsAtMainMenu = true;
-            NextFrame();
-        }
-
         /// <summary>
         /// The owner's word in round 145: the mechanism is built and left inactive, until
         /// it is understood why an opening in the first scene is slow.
@@ -1548,16 +1390,6 @@ namespace BannerlordAccess.Tests
             Assert.StartsWith("Campaign map. ", Spoken.Last());
         }
 
-        /// <summary>The list of the map's notices, open over two of them.</summary>
-        private void OpenTheNotices()
-        {
-            _onTheMap.Add("WarMapNotification", "Declaration of War", "War was declared.");
-            _onTheMap.Add("RansomOfferMapNotification", "Ransom Offer", "A courier waits.");
-            _location.IsOnCampaignMap = true;
-            Root.BeforeInitialScreen();
-            Tap(Key.Slash);
-        }
-
         /// <summary>Round 162: the place of a notice reaches the map's keys, and is said as the list closes. A notice that gives none has the ground said where the camera goes.</summary>
         [Theory]
         [InlineData("castle_S5", "Sestadaim Castle. Steppe, north, about 3 hours away.")]
@@ -1653,16 +1485,6 @@ namespace BannerlordAccess.Tests
             Assert.True(_modalHost.IsHeld);
             Assert.Equal("Declaration of War. War was declared. 1 of 1", Spoken.Last());
         }
-
-        /// <summary>A menu that covers the map, with its way out.</summary>
-        private static FakeGameMenuVM ATownsMenu()
-        {
-            var menu = new FakeGameMenuVM { TitleText = "Town Center", ContextText = "You have arrived." };
-            menu.ItemList.Add(new FakeGameMenuItemVM("Leave", leaves: true));
-            return menu;
-        }
-
-        private const string GameMenu = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM";
 
         /// <summary>The screens' own table opens the list there, with the same key, and that press is not the one that closes it.</summary>
         [Fact]
@@ -2288,24 +2110,6 @@ namespace BannerlordAccess.Tests
 
         // ---- parties in sight on the campaign map (round 158) ----
 
-        /// <summary>The campaign map is up and has been the player's for a while: whoever comes into sight now is new.</summary>
-        private void OnTheCampaignMap()
-        {
-            Root.BeforeInitialScreen();
-            _location.IsOnCampaignMap = true;
-            Root.MapScreenPushed();
-            for (int frame = 0; frame < 100; frame++)
-            {
-                NextFrame();
-            }
-        }
-
-        private void ComesIntoSight(string id, string name, PartyType type)
-        {
-            _travel.Parties[id] = new MapParty(name, type, isInAnArmy: false);
-            _travel.InSight.Add(id);
-        }
-
         /// <summary>An enemy cuts off a line of the message log, and waits behind the answer to a key, also to one of the same frame.</summary>
         [Fact]
         public void An_enemy_that_comes_into_sight_cuts_off_the_message_log_and_waits_behind_a_keys_answer()
@@ -2785,14 +2589,6 @@ namespace BannerlordAccess.Tests
             public bool IsTransferActive { get; set; }
         }
 
-        private void TheGameLoads(string screen, object viewModel)
-        {
-            Root.Catalog.Register(viewModel.GetType().FullName!, Root.Catalog.Find(screen)!);
-            Root.BeforeInitialScreen();
-            Root.Coordinator.OnMovieLoaded("a scene's part", viewModel);
-            NextFrame();
-        }
-
         [Fact]
         public void The_way_back_over_the_edge_of_an_area_is_asked_of_the_scene()
         {
@@ -2961,29 +2757,6 @@ namespace BannerlordAccess.Tests
 
         // ---- the console ----
 
-        /// <summary>The narration knows the fake of the game's dialog for a text as it knows the game's own, and speech is ready.</summary>
-        private void BeforeTheConsolesKey()
-        {
-            Root.Catalog.Register(
-                typeof(FakeTextDialog).FullName!,
-                Root.Catalog.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM")!);
-            Root.BeforeInitialScreen();
-            NextFrame();
-        }
-
-        /// <summary>Alt plus Tilde, held until it is sure what that did. The engine's window opens and shuts with it, and hides the keys while it is open.</summary>
-        private void PressTheConsolesKey()
-        {
-            _engineConsole.Frame(Key.LeftAlt, Key.Tilde);
-            for (int frame = 0; frame < EngineConsoleWatch.FramesToBeSure; frame++)
-            {
-                NextFrame();
-            }
-
-            _engineConsole.Frame();
-            NextFrame();
-        }
-
         [Fact]
         public void The_consoles_key_brings_up_the_mods_console_in_the_place_of_the_engines_window()
         {
@@ -3127,10 +2900,6 @@ namespace BannerlordAccess.Tests
             Assert.Equal(said, Spoken.Last());
             Assert.Null(_console.Window);
             Assert.False(_engineConsole.IsOpen);
-        }
-
-        private sealed class FakeMenu
-        {
         }
 
         private void AStoryNoticeComes()
@@ -3368,47 +3137,6 @@ namespace BannerlordAccess.Tests
 
             NextFrame();
             Assert.Empty(_onTheMap.PutAwayOnes);
-        }
-
-        /// <summary>A tour's game whose every read fails, as a course that fails does.</summary>
-        private sealed class FailingTourGame : ITourGame
-        {
-            private readonly Action _onRead;
-
-            internal FailingTourGame(Action onRead) => _onRead = onRead;
-
-            internal int Reads { get; private set; }
-
-            public bool IsMapUp => Fail<bool>();
-
-            public bool IsIronman => Fail<bool>();
-
-            public string TimeControl => Fail<string>();
-
-            public bool IsQuestionUp => Fail<bool>();
-
-            public int SavesRefused => Fail<int>();
-
-            public string? Fault => Fail<string?>();
-
-            public string? MapPopup => Fail<string?>();
-
-            public IReadOnlyList<string> BarElements => Fail<IReadOnlyList<string>>();
-
-            public string? Refusal(TourStop stop) => Fail<string?>();
-
-            public void Open(TourStop stop) => Fail<bool>();
-
-            public bool IsOpen(TourStop stop) => Fail<bool>();
-
-            public bool Close(TourStop stop) => Fail<bool>();
-
-            private T Fail<T>()
-            {
-                Reads++;
-                _onRead();
-                throw new InvalidOperationException("A planted failure of the tour's game.");
-            }
         }
     }
 }
