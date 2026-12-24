@@ -76,12 +76,6 @@ namespace BannerlordAccess.Narration
                     object? item = ItemAt(index);
                     string? text = ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextProperty, log);
                     string named = string.IsNullOrEmpty(text) ? ShortWords.Unnamed() : text!;
-                    if (descriptor.ItemTextSecondaryProperty != null)
-                    {
-                        named = LabelValue.Join(
-                            named, ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextSecondaryProperty, log));
-                    }
-
                     string rest = string.Empty;
                     if (descriptor.ItemTextExtraParts != null)
                     {

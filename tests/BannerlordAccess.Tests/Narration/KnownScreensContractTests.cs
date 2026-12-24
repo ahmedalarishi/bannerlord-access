@@ -480,7 +480,6 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(item, descriptor.ItemHiddenProperty, "item flag", missing);
             CheckPath(item, descriptor.ItemDisabledDetailProperty, "item reason", missing);
             CheckPath(item, descriptor.ItemActivateToggleProperty, "item toggle", missing);
-            CheckPath(item, descriptor.ItemTextSecondaryProperty, "item text", missing);
             CheckPath(item, descriptor.ItemSelectedProperty, "item flag", missing);
             CheckPath(item, descriptor.ItemEncyclopediaLinkProperty, "item link", missing);
             CheckMethod(item, descriptor.ItemActivateMethod, "item method", missing);

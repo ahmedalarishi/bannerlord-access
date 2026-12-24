@@ -110,12 +110,6 @@ namespace BannerlordAccess.Narration
         public IReadOnlyList<string> ChildViewModelProperties { get; set; } = Array.Empty<string>();
 
         /// <summary>
-        /// Optional second string property composed as "text: secondary" — e.g. a review
-        /// row's label and its chosen value. Skipped when empty.
-        /// </summary>
-        public string? ItemTextSecondaryProperty { get; set; }
-
-        /// <summary>
         /// Labeled value parts appended to every item line, read live: ("cost", "ItemCost",
         /// skipWhenZero). A part whose value reads empty is skipped; skipWhenZero also
         /// drops "0" values (pending-transaction counts and similar).
@@ -981,7 +975,7 @@ namespace BannerlordAccess.Narration
             bool hasItemOptions = ItemTextProperty != null || ItemDisabledProperty != null
                 || ItemEnabledProperty != null || ItemHiddenProperty != null
                 || ItemDisabledDetailProperty != null || ItemActivateMethod != null
-                || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
+                || ItemActivateToggleProperty != null
                 || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null || ItemPictures != null
                 || ItemSelectedProperty != null || ItemDetailProperties.Count > 0 || ItemDetailList != null || ItemIdentity != null
                 || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null

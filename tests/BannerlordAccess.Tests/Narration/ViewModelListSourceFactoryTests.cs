@@ -199,28 +199,6 @@ namespace BannerlordAccess.Tests.Narration
                 && e.Message.Contains("Live text read failed"));
         }
 
-        [Fact]
-        public void SecondaryTextProperty_ComposesTitleColonValue()
-        {
-            var descriptor = new ScreenDescriptor("Review")
-            {
-                ListPropertyName = "MenuOptions",
-                ItemTextProperty = "NameText",
-                ItemTextSecondaryProperty = "SecondaryText",
-            };
-            var vm = new FakeMenuViewModel();
-            vm.MenuOptions.Add(new FakeMenuOption("Culture") { SecondaryText = "Vlandia" });
-            vm.MenuOptions.Add(new FakeMenuOption("Age") { SecondaryText = string.Empty });
-            // As the game has it on the last stage of character creation (round 149: "Culture:: Vlandia").
-            vm.MenuOptions.Add(new FakeMenuOption("Culture:") { SecondaryText = "Vlandia" });
-
-            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
-
-            Assert.Equal("Culture: Vlandia", source.TextAt(0));
-            Assert.Equal("Age", source.TextAt(1)); // empty secondary adds nothing
-            Assert.Equal("Culture: Vlandia", source.TextAt(2));
-        }
-
         /// <summary>Round 149, from a log: every choice of character creation that was taken read "your way with people., selected".</summary>
         [Fact]
         public void ATextThatIsASentence_LosesItsPeriod_BeforeWhatFollowsIt()

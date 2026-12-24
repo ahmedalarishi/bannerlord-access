@@ -153,7 +153,6 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 - Two extractions from the coordinator: the search session and the popup mechanics.
 - Fakes that are written again in many test files.
-- Four descriptor options that nothing sets.
 - A second assembly, so that the compiler keeps pure code and game-facing code apart.
 - Grouping the descriptor's options.
 - Interfaces and fakes for the adapters that have none.
