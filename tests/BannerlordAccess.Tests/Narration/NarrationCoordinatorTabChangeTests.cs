@@ -66,6 +66,7 @@ namespace BannerlordAccess.Tests.Narration
                 TabShown = (_, __) => _shown.Add(TabLine()),
                 TabAnnounce = (_, __) => TabLine(),
                 TabChangeProperty = "MainActionText",
+                ChildViewModelProperties = new[] { "Popup" },
                 AutoPopups = new[]
                 {
                     ("Popup", "IsVisible", new ScreenDescriptor("Smiths")

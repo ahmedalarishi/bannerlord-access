@@ -99,6 +99,7 @@ namespace BannerlordAccess.Tests.Narration
             {
                 ListPropertyName = "Rows",
                 ItemTextProperty = "Name",
+                ChildViewModelProperties = new[] { "Decision" },
                 AutoPopups = new[] { ("Decision", "IsActive", DecisionPopupDescriptor()) },
             });
             return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
@@ -154,6 +155,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakeKingdomScreen).FullName!, new ScreenDescriptor("Kingdom")
             {
+                ChildViewModelProperties = new[] { "Decision" },
                 AutoPopups = new[]
                 {
                     ("Decision", "IsActive", new ScreenDescriptor("Decision")
@@ -276,6 +278,7 @@ namespace BannerlordAccess.Tests.Narration
             var host = new FakeVoteHost();
             _registry.Register(typeof(FakeVoteHost).FullName!, new ScreenDescriptor("Kingdom")
             {
+                ChildViewModelProperties = new[] { "Vote" },
                 AutoPopups = new[]
                 {
                     ("Vote", "IsActive", new ScreenDescriptor("Decision")
@@ -333,6 +336,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakeSmithy).FullName!, new ScreenDescriptor("Smithy")
             {
+                ChildViewModelProperties = new[] { "WeaponDesign" },
                 AutoPopups = new[]
                 {
                     ("WeaponDesign", "IsInFinalCraftingStage", new ScreenDescriptor("Weapon crafted")
@@ -388,6 +392,7 @@ namespace BannerlordAccess.Tests.Narration
             var host = new FakeSmithsHost();
             _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
             {
+                ChildViewModelProperties = new[] { "Smiths" },
                 AutoPopups = new[]
                 {
                     ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
@@ -428,6 +433,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
             {
+                ChildViewModelProperties = new[] { "Smiths" },
                 AutoPopups = new[]
                 {
                     ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
@@ -535,6 +541,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
             {
+                ChildViewModelProperties = new[] { "Smiths" },
                 AutoPopups = new[]
                 {
                     ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")

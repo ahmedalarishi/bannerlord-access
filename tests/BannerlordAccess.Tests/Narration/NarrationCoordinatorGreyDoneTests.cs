@@ -132,7 +132,11 @@ namespace BannerlordAccess.Tests.Narration
                 DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" },
                 PopupConfirmedAnnouncement = "Done.",
             };
-            return Open(screen => screen.AutoPopups = new[] { ("Popup", "IsVisible", popup) });
+            return Open(screen =>
+            {
+                screen.ChildViewModelProperties = new[] { "Popup" };
+                screen.AutoPopups = new[] { ("Popup", "IsVisible", popup) };
+            });
         }
     }
 }

@@ -223,21 +223,25 @@ namespace BannerlordAccess.Tests.Narration
         public void A_choice_that_closes_its_popup_waits_behind_the_games_line_too(bool theGameSaysALine)
         {
             _kingdom.Question.IsVisible = true;
-            Open(Support(), screen => screen.AutoPopups = new[]
+            Open(Support(), screen =>
             {
-                ("Question", "IsVisible", new ScreenDescriptor("Question")
+                screen.ChildViewModelProperties = new[] { "Question" };
+                screen.AutoPopups = new[]
                 {
-                    CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+                    ("Question", "IsVisible", new ScreenDescriptor("Question")
                     {
-                        new PanelRow(() => "Yes", activateForResult: () =>
+                        CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
                         {
-                            _kingdom.Question.IsVisible = false;
-                            _coordinator.OnViewModelPropertyChanged(_kingdom, "Question");
-                            _theGame();
-                            return "Supported.";
+                            new PanelRow(() => "Yes", activateForResult: () =>
+                            {
+                                _kingdom.Question.IsVisible = false;
+                                _coordinator.OnViewModelPropertyChanged(_kingdom, "Question");
+                                _theGame();
+                                return "Supported.";
+                            }),
                         }),
                     }),
-                }),
+                };
             });
             _theGame = theGameSaysALine ? TheGameSaysItInItsMessageLog : () => { };
 

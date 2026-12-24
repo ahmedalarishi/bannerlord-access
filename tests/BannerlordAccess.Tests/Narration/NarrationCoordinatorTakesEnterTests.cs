@@ -71,6 +71,7 @@ namespace BannerlordAccess.Tests.Narration
         public void APopupOverSuchAScreen_LeavesEnterToTheGame()
         {
             ScreenDescriptor screen = ThatTakesEnterFromTheGame();
+            screen.ChildViewModelProperties = new[] { "Result" };
             screen.AutoPopups = new[] { ("Result", "IsVisible", new ScreenDescriptor("Selection") { SuppressEnterActivation = true }) };
             NarrationCoordinator coordinator = Open(screen, () => true);
 
@@ -86,6 +87,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             NarrationCoordinator coordinator = Open(new ScreenDescriptor("Smithy")
             {
+                ChildViewModelProperties = new[] { "Result" },
                 AutoPopups = new[] { ("Result", "IsVisible", new ScreenDescriptor("Weapon crafted")) },
             });
 

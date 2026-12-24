@@ -266,7 +266,8 @@ namespace BannerlordAccess.Narration
         /// opens from a game-driven flow. Each entry names the property holding the popup
         /// ViewModel and the bool that marks it showing: the popup's own, or this screen's where
         /// the popup's descriptor says so (PopupFlagOnHost). Visibility is checked at attach
-        /// and on every routed property change of this screen's ViewModel; when it turns
+        /// and on every routed property change of this screen's ViewModel, so a popup with a flag
+        /// of its own has to be among ChildViewModelProperties; when it turns
         /// true, the same synthetic context the activation-popup mechanic uses is pushed,
         /// its liveness riding the visibility probe.
         /// </summary>
@@ -1514,9 +1515,14 @@ namespace BannerlordAccess.Narration
             ActivationPopupDescriptor?.Validate(problems, prefix + "ActivationPopupDescriptor: ");
             if (AutoPopups != null)
             {
-                foreach ((_, _, ScreenDescriptor popup) in AutoPopups)
+                foreach ((string property, _, ScreenDescriptor popup) in AutoPopups)
                 {
                     popup.Validate(problems, prefix + "AutoPopups: ");
+                    if (!popup.PopupFlagOnHost && !ChildViewModelProperties.Contains(property))
+                    {
+                        Problem($"AutoPopups: '{property}' shows by a flag of its own, and nothing tells the screen of it: "
+                            + "ChildViewModelProperties has to name it too.");
+                    }
                 }
             }
         }

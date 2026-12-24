@@ -694,6 +694,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(descriptor));
         }
 
+        /// <summary>
+        /// A popup that shows by a flag of its own raises that change on itself alone. Without a route
+        /// to the screen it would open for the eye and stay silent (round 165, found by taking the
+        /// party screen's route away on purpose). A flag on the screen needs none.
+        /// </summary>
+        [Fact]
+        public void APopupWithAFlagOfItsOwn_NeedsARouteToTheScreen()
+        {
+            ScreenDescriptor screen = ListScreen();
+            screen.AutoPopups = new[] { ("Popup", "IsOpen", new ScreenDescriptor("Popup")) };
+            Assert.Contains(Problems(screen), p => p.Contains("'Popup'") && p.Contains("ChildViewModelProperties"));
+
+            screen.ChildViewModelProperties = new[] { "Popup" };
+            Assert.Empty(Problems(screen));
+
+            ScreenDescriptor town = ListScreen();
+            town.AutoPopups = new[] { ("Popup", "IsChoosing", new ScreenDescriptor("Popup") { PopupFlagOnHost = true }) };
+            Assert.Empty(Problems(town));
+        }
+
         [Fact]
         public void RoutedChildChanges_AreConsumedByAnOverlaySession()
         {
