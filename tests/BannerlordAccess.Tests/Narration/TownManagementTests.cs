@@ -89,20 +89,6 @@ namespace BannerlordAccess.Tests.Narration
         private string? Period(ListSource source, string row) =>
             Descriptor().ItemInspect!(source.ItemAt!(At(source, row))!, Log);
 
-        /// <summary>Down until the cursor stands on the row.</summary>
-        private static void MoveTo(ScreenInPlay play, string row)
-        {
-            for (int step = 0; step < 60; step++)
-            {
-                if (play.Said(play.Keys.MoveNext).Any(line => line.StartsWith(row, StringComparison.Ordinal)))
-                {
-                    return;
-                }
-            }
-
-            throw new InvalidOperationException($"The cursor never came to '{row}'.");
-        }
-
         private ScreenInPlay Play(FakeTownManagement town)
         {
             var play = new ScreenInPlay(Descriptor(), town, Log);
@@ -190,12 +176,12 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Governor: Aldric");
+            play.GoTo("Governor: Aldric");
 
             play.SaidAtEnter();
             Assert.True(town.IsSelectingGovernor);
 
-            MoveTo(play, "Gudra");
+            play.GoTo("Gudra");
             play.SaidAtEnter();
             Assert.False(town.IsSelectingGovernor);
             Assert.Equal(1, town.GovernorSelection.AvailableGovernors[2].Questions);
@@ -212,10 +198,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Brewery");
+            play.GoTo("Brewery");
 
             Assert.Equal(new[] { "The workshop Brewery ()" }, play.SaidAt(Key.Period));
-            MoveTo(play, "Ilvia");
+            play.GoTo("Ilvia");
             Assert.Equal(new[] { "The settlement Ilvia ()" }, play.SaidAt(Key.Period));
             Assert.Equal("No action here.", Press(Source(town), "Brewery").Announcement);
         }
@@ -227,7 +213,7 @@ namespace BannerlordAccess.Tests.Narration
             var town = new FakeTownManagement();
             town.Shops[0].IsEmpty = true;
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Brewery");
+            play.GoTo("Brewery");
 
             Assert.Equal(new[] { "No details." }, play.SaidAt(Key.Period));
         }
@@ -289,7 +275,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Governor: Aldric");
+            play.GoTo("Governor: Aldric");
 
             string[] said = play.SaidAt(Key.Space);
 
@@ -308,7 +294,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Governor: Aldric");
+            play.GoTo("Governor: Aldric");
 
             play.SaidAt(Key.Space);
 
@@ -321,7 +307,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Governor: Aldric");
+            play.GoTo("Governor: Aldric");
             play.SaidAt(Key.Space);
 
             string[] said = play.Said(() => town.IsSelectingGovernor = false);
@@ -357,9 +343,9 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Governor: Aldric");
+            play.GoTo("Governor: Aldric");
             play.SaidAt(Key.Space);
-            MoveTo(play, "Aldric");
+            play.GoTo("Aldric");
 
             string[] said = play.SaidAt(Key.Space);
 
@@ -520,7 +506,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ShiftAndCtrl_TakeTheirStepsToTheGold()
         {
             ScreenInPlay play = Play(new FakeTownManagement());
-            MoveTo(play, "Add gold to the reserve");
+            play.GoTo("Add gold to the reserve");
 
             Assert.Equal(new[] { "Add gold to the reserve: 1000 of 5432" }, play.SaidAt(Key.Right, Key.LeftShift));
             Assert.Equal(new[] { "Add gold to the reserve: 5432 of 5432" }, play.SaidAt(Key.Right, Key.LeftControl));
@@ -760,7 +746,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var town = new FakeTownManagement();
             ScreenInPlay play = Play(town);
-            MoveTo(play, "Granary, Completion");
+            play.GoTo("Granary, Completion");
 
             play.SaidAt(Key.Right);
             string[] said = play.SaidAt(Key.Down);

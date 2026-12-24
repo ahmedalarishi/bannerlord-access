@@ -37,6 +37,26 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>Every row of a list as speech gets it: the game's markup and tokens are taken out.</summary>
         protected static string[] Spoken(ListSource source) => Rows(source).Select(TextSanitizer.Sanitize).ToArray();
 
+        /// <summary>
+        /// The place of the one row that says this. A test names the row it means, and a row that
+        /// comes to stand in front of it changes nothing for the test (round 165).
+        /// </summary>
+        protected static int RowOf(ListSource source, string words)
+        {
+            string[] rows = Spoken(source);
+            int[] found = Enumerable.Range(0, rows.Length).Where(index => rows[index].Contains(words)).ToArray();
+            Assert.True(found.Length == 1, $"{found.Length} rows say \"{words}\":\n{string.Join("\n", rows)}");
+            return found[0];
+        }
+
+        /// <summary>The list with its cursor on the row that says this.</summary>
+        private protected static ListNavigator CursorOn(ListSource source, string words)
+        {
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(RowOf(source, words)));
+            return navigator;
+        }
+
         /// <summary>The marks of every row of a list.</summary>
         protected static RowMarks[] Marks(ListSource source) =>
             Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
@@ -138,6 +158,21 @@ namespace BannerlordAccess.Tests.Narration
                 keyboard.Press(key);
                 KeyTables.Navigation(Keys, keyboard).Tick(1f / 60f);
             });
+
+            /// <summary>Down, until the cursor stands on a row that says this, and what was said there.</summary>
+            public string GoTo(string words)
+            {
+                for (int step = 0; step < 60; step++)
+                {
+                    string said = string.Join(" ", SaidAt(Key.Down));
+                    if (said.Contains(words))
+                    {
+                        return said;
+                    }
+                }
+
+                throw new InvalidOperationException($"The cursor never came to \"{words}\".");
+            }
 
             /// <summary>
             /// Everything said while the game runs a method of the view model's, for its own key

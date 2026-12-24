@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
@@ -38,6 +37,14 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyNameLbl = party;
             return screen;
         }
+
+        private ListSource Source(FakePartyScreen screen) => KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+        /// <summary>What U says on the row of a troop.</summary>
+        private static string? U(ListSource source, string troop) => source.AlternateAt!(RowOf(source, troop));
+
+        /// <summary>What Right (1) or Left (-1) says there.</summary>
+        private static string? Step(ListSource source, string troop, int direction) => source.AdjustAt!(RowOf(source, troop), direction);
 
         /// <summary>What a press of Space on the cursor's row says.</summary>
         private static string Space(ListNavigator navigator)
@@ -83,8 +90,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceSaysHowManyItMoved_AndOfWhat()
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 8));
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Imperial Archer");
 
             Assert.Equal("Moved one Imperial Archer.", Space(navigator));
             screen.AtOnce = 5;
@@ -120,8 +126,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Gudra", 1));
             screen.MainPartyTroops[1].IsHero = true;
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Gudra");
 
             Assert.Equal("Moved Gudra.", Space(navigator));
         }
@@ -170,9 +175,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 2) { Screen = screen });
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4) { Screen = screen });
             screen.AtOnce = 5;
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-
-            Assert.True(navigator.TryFocusIndex(2));
+            ListNavigator navigator = CursorOn(Source(screen), "Looter, 3");
             Assert.Equal("Looter, 3, 3 of 4", navigator.ReadCurrent());
             Assert.Equal("Moved 3 Looter.", Space(navigator));
 
@@ -185,8 +188,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 8));
             screen.AtOnce = 0;
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Imperial Archer");
 
             Assert.Equal("Nothing moved.", Space(navigator));
         }
@@ -198,8 +200,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhenTheOneYouGiveOpensARowAbove_TheCursorStaysOnItsTroop()
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 6), ("Imperial Recruit", 21));
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Imperial Archer");
             Assert.Equal("Imperial Archer, 6, 2 of 3", navigator.ReadCurrent());
 
             navigator.Activate();
@@ -226,16 +227,20 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4) { IsPrisoner = true, WoundedCount = 3 });
             screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 2));
             screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Dismiss, troops, 7: Looter, 2", source.TextAt(0));
-            Assert.Equal("Sea Raider, 5", source.TextAt(1));
-            Assert.Equal("Your troops, 28 of 60: Main Hero, 1", source.TextAt(2));
-            Assert.Equal("Your prisoners, 4 of 10, 3 wounded: Looter, 4", source.TextAt(5));
+            Assert.Equal(
+                new[]
+                {
+                    "Dismiss, troops, 7: Looter, 2", "Sea Raider, 5",
+                    "Your troops, 28 of 60: Main Hero, 1", "Imperial Archer, 6", "Imperial Recruit, 21",
+                    "Your prisoners, 4 of 10, 3 wounded: Looter, 4",
+                },
+                Rows(source));
 
             screen.MainPartyTroops[1].WoundedCount = 2;
             screen.MainPartyTroops[2].WoundedCount = 1;
-            Assert.Equal("Your troops, 28 of 60, 3 wounded: Main Hero, 1", source.TextAt(2));
+            Assert.Contains("Your troops, 28 of 60, 3 wounded: Main Hero, 1", Rows(source));
         }
 
         /// <summary>The screen keeps the heading of an empty list. The room in it is worth a row; a bare zero is not.</summary>
@@ -244,12 +249,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1));
             screen.PartyScreenLogic.RightPartyPrisonersSizeLimit = 10;
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Your prisoners");
             Assert.Equal("Your prisoners, 0 of 10, heading, 2 of 2", navigator.ReadCurrent());
 
-            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            AssertEveryRowHasAnIdentityOfItsOwn(Source(screen));
         }
 
         /// <summary>
@@ -264,21 +267,21 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4));
             screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 20;
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
             Assert.Equal(
                 new[] { "Phasos's Party, troops, 5: Sea Raider, 5", "Phasos's Party, prisoners, 0 of 20", "Your troops, 1: Main Hero, 1", "Your prisoners, 4: Looter, 4" },
-                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+                Rows(source));
 
             screen.ArePrisonersRelevantOnCurrentMode = false;
             Assert.Equal(
                 new[] { "Phasos's Party, 5: Sea Raider, 5", "Your troops, 1: Main Hero, 1" },
-                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+                Rows(source));
 
             screen.ArePrisonersRelevantOnCurrentMode = true;
             screen.AreMembersRelevantOnCurrentMode = false;
             Assert.Equal(
                 new[] { "Phasos's Party, 0 of 20", "Your prisoners, 4: Looter, 4" },
-                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+                Rows(source));
         }
 
         /// <summary>
@@ -294,7 +297,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.PartyScreenLogic.LeftPartyMembersSizeLimit = 695;
             screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 511) { WoundedCount = 34 });
             screen.ArePrisonersRelevantOnCurrentMode = false;
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
             Assert.Equal(
                 new[] { "Garrison of Poros, 511 of 695, 34 wounded: Imperial Archer, 511, 34 wounded", "Your troops, 1: Main Hero, 1" },
                 Rows(source));
@@ -315,7 +318,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.PartyScreenLogic.LeftPartyName = new FakeTextObject("Prisoners of Poros");
             screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 150;
             screen.AreMembersRelevantOnCurrentMode = false;
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
             Assert.Equal(new[] { "Prisoners of Poros, 0 of 150" }, Rows(source));
         }
@@ -330,7 +333,7 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyScreen screen = YourTroops(("Main Hero", 1));
             screen.PartyScreenLogic.LeftPartyName = new FakeTextObject(string.Empty);
             screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 694) { IsPrisoner = true, WoundedCount = 694 });
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
             Assert.Equal("Dismiss, prisoners, 694, 694 wounded: Looter, 694", source.TextAt(0));
 
@@ -352,7 +355,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.ArePrisonersRelevantOnCurrentMode = false;
             screen.PartyScreenLogic.LeftPartyMembersSizeLimit = 11;
             screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 5));
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
             Assert.Equal("Troops, 5 of 11: Imperial Archer, 5", source.TextAt(0));
         }
@@ -364,7 +367,7 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyScreen screen = Beside(string.Empty, YourTroops());
             screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
             screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 4));
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
             Assert.Equal(new[] { "Their troops, 5: Sea Raider, 5", "Their prisoners, 4: Looter, 4" }, Rows(source));
 
             screen.OtherPartyNameLbl = "Phasos's Party";
@@ -380,9 +383,8 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Archer", 5));
             screen.OtherPartyTroops.Add(new FakePartyRow("Imperial Recruit", 6));
             screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 150;
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            ListNavigator navigator = CursorOn(Source(screen), "Imperial Recruit");
 
-            Assert.True(navigator.TryFocusIndex(1));
             screen.OtherPartyNameLbl = "Garrison of Ortysia";
             Assert.Equal("Imperial Recruit, 6, 2 of 4", navigator.ReadCurrent());
 
@@ -425,13 +427,15 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyTroops[3].IsHero = true;
             screen.MainPartyPrisoners.Add(new FakePartyRow("Derthert", 1) { IsPrisoner = true, IsHero = true, IsHeroWounded = true });
             screen.AddPrisoners("Sea Raider", 2).WoundedCount = 2;
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Imperial Archer, 5, 2 wounded, 1 ready to upgrade", source.TextAt(1));
-            Assert.Equal("Gudra, 1, wounded", source.TextAt(2));
-            Assert.Equal("Ellea, 1", source.TextAt(3));
-            Assert.Equal("Your prisoners, 3, 2 wounded: Derthert, 1, wounded", source.TextAt(4));
-            Assert.Equal("Sea Raider, 2, none recruitable yet", source.TextAt(5));
+            Assert.Equal(
+                new[]
+                {
+                    "Your troops, 8, 3 wounded: Main Hero, 1", "Imperial Archer, 5, 2 wounded, 1 ready to upgrade", "Gudra, 1, wounded", "Ellea, 1",
+                    "Your prisoners, 3, 2 wounded: Derthert, 1, wounded", "Sea Raider, 2, none recruitable yet",
+                },
+                Rows(source));
         }
 
         // The last one of a troop takes its row away. Space then has nobody to move, where it
@@ -441,8 +445,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 1), ("Imperial Recruit", 21));
             FakePartyRow recruits = screen.MainPartyTroops[2];
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(1));
+            ListNavigator navigator = CursorOn(Source(screen), "Imperial Archer");
 
             Assert.True(navigator.Activate().Activated);
             ActivationResult again = navigator.Activate();
@@ -460,7 +463,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 1));
             screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 1));
 
-            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            AssertEveryRowHasAnIdentityOfItsOwn(Source(screen));
         }
 
         // One troop can stand in all four lists, and every reset of the game's makes the rows
@@ -471,8 +474,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Looter", 3));
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
-            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
-            Assert.True(navigator.TryFocusIndex(2));
+            ListNavigator navigator = CursorOn(Source(screen), "Your prisoners");
             Assert.Equal("Your prisoners, 2: Looter, 2, 3 of 3", navigator.ReadCurrent());
 
             screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 1));
@@ -491,11 +493,8 @@ namespace BannerlordAccess.Tests.Narration
             row.Upgrades.Add(new FakeUpgradeTarget("Imperial Infantryman"));
             screen.MainPartyTroops.Add(row);
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
-
             Assert.Equal(
-                "Your troops, 21: Imperial Recruit, 21, 8 ready to upgrade to Imperial Infantryman",
-                source.TextAt(0));
+                new[] { "Your troops, 21: Imperial Recruit, 21, 8 ready to upgrade to Imperial Infantryman" }, Rows(Source(screen)));
         }
 
         /// <summary>
@@ -510,12 +509,11 @@ namespace BannerlordAccess.Tests.Narration
             screen.OtherPartyPrisoners.Add(new FakePartyRow("Sea Raider", 2));
             screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(0));
-            Assert.Equal(RowMarks.None, source.MarksAt!(1));
-            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
-            Assert.StartsWith("Your troops, 21: Imperial Recruit", source.TextAt(2));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(RowOf(source, "Looter")));
+            Assert.Equal(RowMarks.None, source.MarksAt!(RowOf(source, "Sea Raider")));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(RowOf(source, "Your troops, 21: Imperial Recruit")));
         }
 
         [Fact]
@@ -527,12 +525,9 @@ namespace BannerlordAccess.Tests.Narration
             row.Upgrades.Add(new FakeUpgradeTarget("Imperial Archer"));
             screen.MainPartyTroops.Add(row);
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
-
             Assert.Equal(
-                "Your troops, 7: Imperial Infantryman, 7, "
-                + "7 ready to upgrade to Imperial Trained Infantryman or Imperial Archer",
-                source.TextAt(0));
+                new[] { "Your troops, 7: Imperial Infantryman, 7, 7 ready to upgrade to Imperial Trained Infantryman or Imperial Archer" },
+                Rows(Source(screen)));
         }
 
         /// <summary>A row asked for past the end of the rosters, or before their start, has a name of the mod's own.</summary>
@@ -542,7 +537,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
             Assert.Equal("Unnamed item", source.TextAt(source.Count()));
             Assert.Equal("Unnamed item", source.TextAt(-1));
@@ -554,9 +549,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             screen.AddPrisoners("Bushwacker", 5, ready: 3);
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
-
-            Assert.Equal("Your prisoners, 5: Bushwacker, 5, 3 recruitable now", source.TextAt(0));
+            Assert.Equal(new[] { "Your prisoners, 5: Bushwacker, 5, 3 recruitable now" }, Rows(Source(screen)));
         }
 
         [Fact]
@@ -565,9 +558,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             screen.AddPrisoners("Freebooter", 2);
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
-
-            Assert.Equal("Your prisoners, 2: Freebooter, 2, none recruitable yet", source.TextAt(0));
+            Assert.Equal(new[] { "Your prisoners, 2: Freebooter, 2, none recruitable yet" }, Rows(Source(screen)));
         }
 
         /// <summary>
@@ -583,13 +574,13 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyRow raiders = screen.AddTheirPrisoners("Sea Raider", 4, readyOnYourSide: 2);
             screen.AddTheirPrisoners("Freebooter", 2);
             screen.AddPrisoners("Sea Raider", 3, ready: 2);
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Dismiss, prisoners, 6: Sea Raider, 4", source.TextAt(0));
-            Assert.Equal("Freebooter, 2", source.TextAt(1));
-            Assert.Equal("Your prisoners, 3: Sea Raider, 3, 2 recruitable now", source.TextAt(2));
+            Assert.Equal(
+                new[] { "Dismiss, prisoners, 6: Sea Raider, 4", "Freebooter, 2", "Your prisoners, 3: Sea Raider, 3, 2 recruitable now" },
+                Rows(source));
 
-            Assert.Equal("Move them to your side first.", source.AlternateAt!(0));
+            Assert.Equal("Move them to your side first.", U(source, "Dismiss, prisoners"));
             Assert.Equal(0, raiders.Recruited);
         }
 
@@ -601,10 +592,11 @@ namespace BannerlordAccess.Tests.Narration
             var recruits = new FakePartyRow("Imperial Recruit", 21);
             screen.MainPartyTroops.Add(recruits);
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Null(source.ActivationRefusalAt!(0));
-            new ListNavigator(source).Activate(0);
+            int row = RowOf(source, "Imperial Recruit");
+            Assert.Null(source.ActivationRefusalAt!(row));
+            new ListNavigator(source).Activate(row);
             Assert.Equal(1, recruits.Transferred);
         }
 
@@ -620,10 +612,10 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyTroops.Add(hero);
             screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
 
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("No action here.", source.ActivationRefusalAt!(0));
-            Assert.Null(source.ActivationRefusalAt!(1));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(RowOf(source, "Main Hero")));
+            Assert.Null(source.ActivationRefusalAt!(RowOf(source, "Imperial Recruit")));
             Assert.Equal(0, hero.Transferred);
         }
 
@@ -633,13 +625,13 @@ namespace BannerlordAccess.Tests.Narration
         {
             var screen = new FakePartyScreen();
             FakePartyRow row = screen.AddPrisoners("Bushwacker", 5, ready: 3);
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Recruited one Bushwacker.", source.AlternateAt!(0));
+            Assert.Equal("Recruited one Bushwacker.", U(source, "Bushwacker"));
             Assert.Equal(4, row.Number);
 
             screen.AtOnce = 5;
-            Assert.Equal("Recruited 3 Bushwacker.", source.AlternateAt!(0));
+            Assert.Equal("Recruited 3 Bushwacker.", U(source, "Bushwacker"));
             Assert.Equal(1, row.Number);
         }
 
@@ -649,7 +641,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             FakePartyRow row = screen.AddPrisoners("Freebooter", 2);
 
-            Assert.Equal("None recruitable yet.", KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
+            Assert.Equal("None recruitable yet.", U(Source(screen), "Freebooter"));
             Assert.Equal(0, row.Recruited);
         }
 
@@ -662,14 +654,14 @@ namespace BannerlordAccess.Tests.Narration
         {
             var screen = new FakePartyScreen();
             FakePartyRow row = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Upgraded one.", source.AlternateAt!(0));
+            Assert.Equal("Upgraded one.", U(source, "Imperial Recruit"));
             Assert.Equal(7, row.Number);
 
             screen.AtOnce = 100;
             row.NumOfReadyToUpgradeTroops = 7;
-            Assert.Equal("Upgraded 7.", source.AlternateAt!(0));
+            Assert.Equal("Upgraded 7.", U(source, "Imperial Recruit"));
             Assert.Empty(screen.MainPartyTroops);
         }
 
@@ -682,7 +674,7 @@ namespace BannerlordAccess.Tests.Narration
             row.Upgrades[1].Hint = new FakeBasicTooltip(() => "Ready?");
 
             var play = new ScreenInPlay(Descriptor(), screen, Log);
-            play.SaidAt(Key.Down);
+            play.GoTo("Imperial Recruit");
             Assert.Equal(new[] { "Path 1: Required gold: 25. Path 2: Ready?" }, play.SaidAt(Key.Period));
         }
 
@@ -710,7 +702,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyTroops.Add(new FakePartyRow("Looter", 3) { Screen = screen });
 
             var play = new ScreenInPlay(Descriptor(), screen, Log);
-            play.SaidAt(Key.Down);
+            play.GoTo("Imperial Recruit");
             Assert.Equal(
                 new[] { "Path 1: Required gold: 25. Party Troop Size Limit. Base size: +20. Clan Tier Bonus: +30. Total: +50" },
                 play.SaidAt(Key.Period));
@@ -748,9 +740,13 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             var play = new ScreenInPlay(Descriptor(), screen, Log);
-            foreach (string limit in new[] { "Their troops' limit", "Their prisoners' limit", "Your troops' limit", "Your prisoners' limit" })
+            foreach ((string heading, string limit) in new[]
+                {
+                    ("Garrison of Poros, troops", "Their troops' limit"), ("Garrison of Poros, prisoners", "Their prisoners' limit"),
+                    ("Your troops", "Your troops' limit"), ("Your prisoners", "Your prisoners' limit"),
+                })
             {
-                play.SaidAt(Key.Down);
+                play.GoTo(heading);
                 Assert.Equal(new[] { limit }, play.SaidAt(Key.Period));
             }
         }
@@ -767,14 +763,14 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyRow row = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
             row.Upgrades[0].IsInsufficient = true;
             row.Upgrades[0].Hint = new FakeBasicTooltip(() => "Required gold: 25");
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Required gold: 25", source.AlternateAt!(0));
+            Assert.Equal("Required gold: 25", U(source, "Imperial Recruit"));
 
             row.Upgrades[0].IsInsufficient = false;
             row.Upgrades[0].IsAvailable = false;
             row.Upgrades[0].Hint = null;
-            Assert.Equal("This upgrade is not available.", source.AlternateAt!(0));
+            Assert.Equal("This upgrade is not available.", U(source, "Imperial Recruit"));
             Assert.Equal(0, row.Upgrades[0].Upgraded);
         }
 
@@ -797,20 +793,20 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyRow row = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
             FakeUpgradeTarget first = row.Upgrades[0];
             FakeUpgradeTarget second = row.Upgrades[1];
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", Step(source, "Imperial Infantryman", +1));
             Assert.Equal(0, first.Upgraded);
 
-            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, +1));
+            Assert.Equal("Path 2 of 2: Imperial Archer", Step(source, "Imperial Infantryman", +1));
             Assert.Equal(0, second.Upgraded);
 
-            Assert.Equal("Upgraded one to Imperial Archer.", source.AlternateAt!(0));
+            Assert.Equal("Upgraded one to Imperial Archer.", U(source, "Imperial Infantryman"));
             Assert.Equal(1, second.Upgraded);
             Assert.Equal(0, first.Upgraded);
 
             screen.AtOnce = 5;
-            Assert.Equal("Upgraded 5 to Imperial Archer.", source.AlternateAt!(0));
+            Assert.Equal("Upgraded 5 to Imperial Archer.", U(source, "Imperial Infantryman"));
         }
 
         /// <summary>
@@ -826,7 +822,7 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyRow infantry = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
             TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
             var play = new ScreenInPlay(Descriptor(), screen, Log);
-            play.SaidAt(Key.Down);
+            play.GoTo("Imperial Infantryman, 7");
             Assert.Equal(new[] { "Page of Imperial Infantryman" }, play.SaidAt(Key.Period, Key.LeftControl));
 
             Assert.Equal(new[] { "Path 2 of 2: Imperial Archer" }, play.SaidAt(Key.Left));
@@ -851,16 +847,16 @@ namespace BannerlordAccess.Tests.Narration
             FakePartyRow infantry = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
             FakePartyRow recruits = TroopWithPaths(screen, "Vlandian Recruit", 8, "Vlandian Footman", "Vlandian Levy Crossbowman");
             screen.AddCapturedLord("dey Meroc");
-            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, -1));
-            Assert.Equal(ToChoose, source.AlternateAt!(1));
-            Assert.Equal("Path 1 of 2: Vlandian Footman", source.AdjustAt!(1, +1));
-            Assert.Equal(ToChoose, source.AlternateAt!(0));
+            Assert.Equal("Path 2 of 2: Imperial Archer", Step(source, "Imperial Infantryman", -1));
+            Assert.Equal(ToChoose, U(source, "Vlandian Recruit"));
+            Assert.Equal("Path 1 of 2: Vlandian Footman", Step(source, "Vlandian Recruit", +1));
+            Assert.Equal(ToChoose, U(source, "Imperial Infantryman"));
 
-            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
-            Assert.Equal("Talk, 1 of 2", source.AdjustAt!(2, +1));
-            Assert.Equal(ToChoose, source.AlternateAt!(0));
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", Step(source, "Imperial Infantryman", +1));
+            Assert.Equal("Talk, 1 of 2", Step(source, "dey Meroc", +1));
+            Assert.Equal(ToChoose, U(source, "Imperial Infantryman"));
             Assert.All(infantry.Upgrades.Concat(recruits.Upgrades), path => Assert.Equal(0, path.Upgraded));
         }
 
@@ -870,12 +866,12 @@ namespace BannerlordAccess.Tests.Narration
         {
             var screen = new FakePartyScreen();
             TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
-            var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            ListSource source = Source(screen);
 
-            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, -1));
-            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
-            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, -1));
-            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, -1));
+            Assert.Equal("Path 2 of 2: Imperial Archer", Step(source, "Imperial Infantryman", -1));
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", Step(source, "Imperial Infantryman", +1));
+            Assert.Equal("Path 2 of 2: Imperial Archer", Step(source, "Imperial Infantryman", -1));
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", Step(source, "Imperial Infantryman", -1));
         }
 
         [Fact]
@@ -884,7 +880,7 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             FakePartyRow row = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
 
-            Assert.Equal(ToChoose, KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
+            Assert.Equal(ToChoose, U(Source(screen), "Imperial Infantryman"));
             Assert.Equal(0, row.Upgrades[0].Upgraded);
         }
 
@@ -893,7 +889,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakePartyScreen screen = YourTroops(("Main Hero", 1));
 
-            Assert.Equal("No upgrades for this troop.", KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
+            Assert.Equal("No upgrades for this troop.", U(Source(screen), "Main Hero"));
         }
     }
 }

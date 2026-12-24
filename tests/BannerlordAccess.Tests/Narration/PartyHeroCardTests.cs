@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
@@ -52,15 +51,8 @@ namespace BannerlordAccess.Tests.Narration
         private ScreenInPlay On(FakePartyRow hero)
         {
             var play = new ScreenInPlay(Descriptor(), _screen, Log);
-            for (int presses = 0; presses < 20; presses++)
-            {
-                if (play.SaidAt(Key.Down).Single().Contains(hero.Name + ", 1"))
-                {
-                    return play;
-                }
-            }
-
-            throw new InvalidOperationException($"No row of {hero.Name} was reached.");
+            play.GoTo(hero.Name + ", 1");
+            return play;
         }
 
         // ---- the trap: another lord's card is open ----
@@ -341,11 +333,13 @@ namespace BannerlordAccess.Tests.Narration
             _screen.AddCapturedLord("dey Meroc");
             _screen.AddCapturedLord("dey Tervagne");
             ListSource source = KnownScreens.CreatePartyRosterSource(_screen, Log)!;
+            int one = RowOf(source, "dey Meroc");
+            int another = RowOf(source, "dey Tervagne");
 
-            Assert.Equal("Execute Prisoner, 2 of 2", source.AdjustAt!(1, -1));
-            Assert.Equal(ToChoose, source.AlternateAt!(2));
-            Assert.Equal("Talk, 1 of 2", source.AdjustAt!(2, +1));
-            Assert.Equal(ToChoose, source.AlternateAt!(1));
+            Assert.Equal("Execute Prisoner, 2 of 2", source.AdjustAt!(one, -1));
+            Assert.Equal(ToChoose, source.AlternateAt!(another));
+            Assert.Equal("Talk, 1 of 2", source.AdjustAt!(another, +1));
+            Assert.Equal(ToChoose, source.AlternateAt!(one));
 
             Assert.Empty(_screen.TalkedTo);
             Assert.Null(_screen.AskedAbout);
@@ -461,8 +455,7 @@ namespace BannerlordAccess.Tests.Narration
             _screen.MainPartyPrisoners.Add(looters);
             var play = new ScreenInPlay(Descriptor(), _screen, Log);
 
-            play.SaidAt(Key.Down);
-            play.SaidAt(Key.Down);
+            play.GoTo("Imperial Recruit");
             Assert.Equal(new[] { "Path 1 of 1: Imperial Infantryman" }, play.SaidAt(Key.Right));
             Assert.Equal(new[] { "Path 1: Required gold: 25" }, play.SaidAt(Key.Period));
             Assert.Equal(new[] { "Upgraded one." }, play.SaidAt(Key.U));
