@@ -51,9 +51,7 @@ namespace BannerlordAccess.Tests.Narration
             string[] said = AfterTheCards(play, () =>
             {
                 Clan.RefreshCategoryValues();
-                FakeFief asItIsNow = Clan.ClanFiefs.Castles.Single();
-                asItIsNow.HasGovernor = true;
-                asItIsNow.Governor = new FakeHeroVM("Ellea");
+                Clan.ClanFiefs.Castles.Single().Governor = new FakeHeroVM("Ellea");
             });
 
             Assert.Equal(new[] { "Done." }, said);

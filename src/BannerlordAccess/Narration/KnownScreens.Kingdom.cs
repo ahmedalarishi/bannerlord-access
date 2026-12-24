@@ -73,6 +73,10 @@ namespace BannerlordAccess.Narration
         private static PanelRow PanelTitle(Func<string> text, Func<object?>? behind = null, object? identity = null) =>
             InfoRow(text, behind, identity).Marked(RowMarks.Heading);
 
+        /// <summary>What Period finds behind a row: the tooltip that the screen has at this place of its view model.</summary>
+        private static Func<object?> TooltipAt(object target, string path, Services.LogService log) => ScreenRows.Details(
+            () => TooltipReader.ReadBasicTooltip(ReflectionAccess.ReadProperty<object>(target, path, log), log));
+
         /// <summary>
         /// The entries of a list of the game's, each with its place there. The place says which row
         /// it is where the game makes the entries anew and nothing in one lasts, as with a panel's
@@ -346,15 +350,7 @@ namespace BannerlordAccess.Narration
                         () => Services.LabelValue.Join(Text(tab, "OwnerText"), Text(tab, "CurrentSelectedSettlement.Owner.NameText")),
                         pictures.At(Pictures.Person, tab, "CurrentSelectedSettlement.Owner"),
                         "CurrentSelectedSettlement.Owner"));
-                    foreach ((object property, object identity) in Placed(tab, "CurrentSelectedSettlement.ItemProperties", log))
-                    {
-                        rows.Add(InfoRow(
-                            () => FiefStatText(property, log),
-                            ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
-                                ReflectionAccess.ReadProperty<object>(property, "Hint", log), log)),
-                            identity));
-                    }
-
+                    AddFiefStats(rows, tab, "CurrentSelectedSettlement.ItemProperties", log);
                     AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", Pictures.FiefsVillage, pictures, log);
                     rows.Add(new PanelRow(
                         identity: "ExecuteAnnex",

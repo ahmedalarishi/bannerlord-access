@@ -237,8 +237,7 @@ namespace BannerlordAccess.Narration
 
                 rows.Add(InfoRow(
                     () => LabelValue.Join(Words.Say(word), PanelText(decision, valuePath, log)),
-                    ScreenRows.Details(() => TooltipReader.ReadBasicTooltip(
-                        ReflectionAccess.ReadProperty<object>(decision, tooltipPath, log), log)),
+                    TooltipAt(decision, tooltipPath, log),
                     valuePath));
             };
     }

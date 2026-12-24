@@ -11,7 +11,8 @@ namespace BannerlordAccess.Narration
     /// (SandBox/GUI/Prefabs/Clan: ClanMembers, ClanPartiesRightPanel, ClanFiefs,
     /// ClanIncome) and view models (v1.5.7, decompile-verified). Icon-only buttons get a
     /// short name ("Talk", "Show on map"), which the owner kept over the game's hover
-    /// texts (docs/DECISIONS.md, round 117); their hover text is the disabled reason.
+    /// texts (docs/DECISIONS.md, round 117); their hover text is the disabled reason, and
+    /// what Period reads while they can be used (round 166).
     /// </summary>
     public static partial class KnownScreens
     {
@@ -25,34 +26,88 @@ namespace BannerlordAccess.Narration
         {
             List<PanelRow> rows = panel switch
             {
-                ClanPanel.Member => ClanMemberPanel(host, item, select, log),
-                ClanPanel.Party => ClanPartyPanel(item, select, log),
+                ClanPanel.Member => ClanMemberPanel(host, item, pictures, select, log),
+                ClanPanel.Party => ClanPartyPanel(item, pictures, select, log),
                 ClanPanel.Fief => ClanFiefPanel(host, item, pictures, select, log),
-                ClanPanel.Workshop => ClanWorkshopPanel(item, select, log),
-                ClanPanel.Alley => ClanAlleyPanel(item, select, log),
-                _ => ClanSupportersPanel(item, log),
+                ClanPanel.Workshop => ClanWorkshopPanel(item, pictures, select, log),
+                ClanPanel.Alley => ClanAlleyPanel(item, pictures, select, log),
+                _ => ClanSupportersPanel(item, pictures, log),
             };
             return rows.ConvertAll(row => row.Adjusted(
                 direction => row.Adjust?.Invoke(direction) ?? (direction < 0 ? back() : null)));
         }
 
-        /// <summary>A panel button: Space acts (after selecting the panel's row); a disabled one speaks the game's reason.</summary>
+        /// <summary>
+        /// What Period and Ctrl plus Period find behind an entry of the list and behind the first row
+        /// of its panel, which names it again (round 166): the tooltip over its picture, and the page
+        /// that a click there opens. Read from the screen's prefabs and the game's code, v1.5.7. A
+        /// place has both on its panel alone; in the list its governor's portrait has them, which the
+        /// panel's row of the governor reads.
+        /// </summary>
+        private static Func<object?>? BehindClanEntry(object item, ClanPanel panel, Pictures pictures, Services.LogService log)
+        {
+            switch (panel)
+            {
+                // A child has another picture in the list, with nothing over it. The page is the mod's.
+                case ClanPanel.Member:
+                    return ReflectionAccess.ReadProperty<bool>(item, "IsChild", log)
+                        ? ScreenRows.Details(() => null, () => pictures.PageOf(Pictures.ClansMember, item))
+                        : pictures.Of(Pictures.ClansMember, item);
+
+                // Over a leader's picture there is nothing: the layout asks a party for a tooltip and
+                // a page that it does not have. The small picture of an army says whose it is.
+                case ClanPanel.Party:
+                    return ScreenRows.Details(() => ReflectionAccess.ReadProperty<bool>(item, "IsInArmy", log)
+                        ? HintOf(item, "InArmyHint", log)()
+                        : null);
+                case ClanPanel.Fief:
+                    return pictures.Of(Pictures.ClansPlace, item);
+                case ClanPanel.Workshop:
+                    return pictures.Of(Pictures.ClansWorkshop, item);
+                case ClanPanel.Alley:
+                    return pictures.Of(Pictures.ClansAlley, item);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The text of a hint of the game's (HintViewModel), under its name on the view model.</summary>
+        private static Func<string?> HintOf(object target, string hint, Services.LogService log) =>
+            () => TooltipReader.ReadHint(target, hint + ".HintText", log);
+
+        /// <summary>
+        /// What Period finds behind a button or a checkbox of a panel: the game's hint over it, while
+        /// it can be used. While it cannot, the hint is the reason, which the row says by itself. And
+        /// a hint that only repeats the row's own label says nothing more.
+        /// </summary>
+        private static Func<object?> ClanHint(
+            Func<string> label, Func<bool>? enabled, Func<string?>? hint, Func<string?>? page = null) =>
+            ScreenRows.Details(
+                () => enabled?.Invoke() != false && hint?.Invoke() is string text
+                    && !string.Equals(text, label(), StringComparison.OrdinalIgnoreCase) ? text : null,
+                page);
+
+        /// <summary>A panel button: Space acts (after selecting the panel's row).</summary>
+        /// <param name="hint">What the mouse shows over it: on a disabled one the game's reason, which the row says.</param>
+        /// <param name="page">The page of whoever the panel is about, where every row of it has one.</param>
         private static PanelRow ClanButtonRow(
-            string identity, Func<string> label, Action act, Func<bool>? enabled, Func<string?>? reason, Func<object?>? item = null) =>
+            string identity, Func<string> label, Action act, Func<bool>? enabled, Func<string?>? hint, Func<string?>? page = null) =>
             new PanelRow(
                 label,
                 activate: act,
                 disabled: enabled == null ? null : () => !enabled(),
-                disabledReason: reason,
-                item: item,
+                disabledReason: hint,
+                item: ClanHint(label, enabled, hint, page),
                 identity: identity);
 
         /// <summary>
         /// A checkbox of the panel, read "label: on" or "label: off"; Space flips it through
         /// the game's own setter or toggle method and speaks the new state.
         /// </summary>
+        /// <param name="hint">What the mouse shows over it while it can be used.</param>
         private static PanelRow ClanSwitchRow(
-            string identity, Func<string> label, Func<bool> isOn, Action flip, Func<bool>? enabled, Func<string?>? reason)
+            string identity, Func<string> label, Func<bool> isOn, Action flip, Func<bool>? enabled, Func<string?>? reason,
+            Func<string?>? hint = null)
         {
             string Text() => $"{label()}: {OptionWords.OnOrOff(isOn())}";
             return new PanelRow(
@@ -64,6 +119,7 @@ namespace BannerlordAccess.Narration
                 },
                 disabled: enabled == null ? null : () => !enabled(),
                 disabledReason: reason,
+                item: ClanHint(label, enabled, hint),
                 identity: identity);
         }
 
@@ -91,13 +147,13 @@ namespace BannerlordAccess.Narration
         /// members) — then the traits and the skills.
         /// </summary>
         private static List<PanelRow> ClanMemberPanel(
-            object host, object member, Action select, Services.LogService log)
+            object host, object member, Pictures pictures, Action select, Services.LogService log)
         {
             string? Text(string path) => ClanText(member, path, log);
             bool Flag(string path) => ReflectionAccess.ReadProperty<bool>(member, path, log);
             // Ctrl+Period opens their hero page from any row.
-            Func<object?> owner = ScreenRows.Details(
-                () => null, () => ReflectionAccess.ReadProperty<string>(member, Pictures.ClansMember.Page, log));
+            string? Page() => pictures.PageOf(Pictures.ClansMember, member);
+            Func<object?> theirPage = ScreenRows.Details(() => null, Page);
             void Act(string method)
             {
                 select();
@@ -112,46 +168,50 @@ namespace BannerlordAccess.Narration
                         Text("RelationToMainHeroText"),
                         Text("GovernorOfText"),
                         Flag("IsPregnant") ? Text("PregnantHint.HintText") ?? "pregnant" : null),
-                    owner,
+                    BehindClanEntry(member, ClanPanel.Member, pictures, log),
                     "Name"),
             };
 
             if (Text("LocationText") != null)
             {
-                rows.Add(InfoRow(() => Text("LocationText") ?? string.Empty, owner, "LocationText"));
+                rows.Add(InfoRow(() => Text("LocationText") ?? string.Empty, theirPage, "LocationText"));
             }
 
             if (Flag("IsTalkVisible"))
             {
                 rows.Add(ClanButtonRow("ExecuteTalk", () => "Talk", () => Act("ExecuteTalk"),
-                    () => Flag("IsTalkEnabled"), () => Text("TalkHint.HintText"), owner));
+                    () => Flag("IsTalkEnabled"), HintOf(member, "TalkHint", log), Page));
             }
 
             if (Flag("IsRecallVisible"))
             {
                 rows.Add(ClanButtonRow("ExecuteRecall", () => "Recall to your party", () => Act("ExecuteRecall"),
-                    () => Flag("IsRecallEnabled"), () => Text("RecallHint.HintText"), owner));
+                    () => Flag("IsRecallEnabled"), HintOf(member, "RecallHint", log), Page));
             }
 
             if (Flag("CanShowLocationOfHero"))
             {
-                rows.Add(ClanButtonRow("ExecuteShowOnMap", () => "Show on map", () => Act("ExecuteShowOnMap"), null, null, owner));
+                rows.Add(ClanButtonRow("ExecuteShowOnMap", () => "Show on map", () => Act("ExecuteShowOnMap"),
+                    null, HintOf(member, "ShowOnMapHint", log), Page));
             }
 
             if (Flag("IsFamilyMember"))
             {
-                rows.Add(ClanButtonRow("ExecuteRename", () => "Change name", () => Act("ExecuteRename"), null, null, owner));
+                rows.Add(ClanButtonRow("ExecuteRename", () => "Change name", () => Act("ExecuteRename"), null, null, Page));
             }
 
             List<PanelRow> traits = Placed(member, "Traits", log)
-                .Select(trait => InfoRow(() => SkillsAndTraits.TraitInFull(trait.Entry, log), owner, trait.Identity)).ToList();
+                .Select(trait => InfoRow(() => SkillsAndTraits.TraitInFull(trait.Entry, log), theirPage, trait.Identity)).ToList();
             string traitsLabel = ClanText(host, "ClanMembers.TraitsText", log) ?? "Traits";
-            rows.Add(PanelTitle(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, owner, "TraitsText"));
+            rows.Add(PanelTitle(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, theirPage, "TraitsText"));
             rows.AddRange(traits);
 
-            rows.Add(PanelTitle(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", owner, "SkillsText"));
-            rows.AddRange(Placed(member, "Skills", log)
-                .Select(skill => InfoRow(() => SkillsAndTraits.Skill(skill.Entry, log), owner, skill.Identity)));
+            // A trait's row says what the mouse shows over it. A skill's is short, and Period reads the rest.
+            rows.Add(PanelTitle(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", theirPage, "SkillsText"));
+            rows.AddRange(Placed(member, "Skills", log).Select(skill => InfoRow(
+                () => SkillsAndTraits.Skill(skill.Entry, log),
+                ScreenRows.Details(() => SkillsAndTraits.Hint(skill.Entry, log), Page),
+                skill.Identity)));
 
             return rows;
         }
@@ -164,11 +224,25 @@ namespace BannerlordAccess.Narration
         /// recruitment; for your other parties joining armies, raiding, donating troops, and
         /// the fleet with War Sails), the wage and its limit, and Change leader.
         /// </summary>
-        private static List<PanelRow> ClanPartyPanel(object party, Action select, Services.LogService log)
+        private static List<PanelRow> ClanPartyPanel(object party, Pictures pictures, Action select, Services.LogService log)
         {
             string? Text(string path) => ClanText(party, path, log);
             bool Flag(string path) => ReflectionAccess.ReadProperty<bool>(party, path, log);
             int Count(string path) => ReflectionAccess.ReadProperty<int>(party, path, log);
+
+            // Over each number of the panel lie the troops of that kind by name. For a kind that the
+            // party has none of the word stands alone there, and it is left out, as on the party
+            // screen. A leader whose party is still to be made has none of these
+            // (ClanPartyItemWithHeroVM, read from the game's code, v1.5.7).
+            string? TroopsByName() => TooltipReader.Together(new[]
+                {
+                    (Count: "InfantryCount", Names: "InfantryHint"),
+                    (Count: "RangedCount", Names: "RangedHint"),
+                    (Count: "CavalryCount", Names: "CavalryHint"),
+                    (Count: "HorseArcherCount", Names: "HorseArcherHint"),
+                }
+                .Where(kind => Count(kind.Count) > 0)
+                .Select(kind => TooltipReader.ReadBasicTooltip(ReflectionAccess.ReadProperty<object>(party, kind.Names, log), log)));
 
             var rows = new List<PanelRow>
             {
@@ -178,11 +252,13 @@ namespace BannerlordAccess.Narration
                         Text("PartySizeText"),
                         Flag("IsInArmy") ? Text("InArmyText") : null,
                         Flag("IsDisbanding") ? Text("DisbandingText") : null),
-                    identity: "Name"),
+                    BehindClanEntry(party, ClanPanel.Party, pictures, log),
+                    "Name"),
                 InfoRow(
                     () => $"Infantry {Count("InfantryCount")}, Ranged {Count("RangedCount")}, "
                         + $"Cavalry {Count("CavalryCount")}, Horse archers {Count("HorseArcherCount")}",
-                    identity: "InfantryCount"),
+                    ScreenRows.Details(TroopsByName),
+                    "InfantryCount"),
             };
 
             // The screen shows no list of the party's heroes, and its roles only while a
@@ -204,7 +280,7 @@ namespace BannerlordAccess.Narration
             Func<string?> actionsReason = () => Text("ActionsDisabledHint.HintText") ?? "Not available right now.";
 
             // Every switch binds its IsEnabled to CanUseActions (ClanPartiesRightPanel prefab).
-            void AddSwitch(string labelProperty, string fallback, string valueProperty)
+            void AddSwitch(string labelProperty, string fallback, string valueProperty, Func<string?>? hint = null)
             {
                 rows.Add(ClanSwitchRow(
                     valueProperty,
@@ -212,12 +288,13 @@ namespace BannerlordAccess.Narration
                     () => Flag(valueProperty),
                     () => ReflectionAccess.WriteProperty(party, valueProperty, !Flag(valueProperty), log),
                     actionsEnabled,
-                    actionsReason));
+                    actionsReason,
+                    hint));
             }
 
             if (Flag("IsAutoRecruitmentVisible"))
             {
-                AddSwitch("AutoRecruitmentText", "Auto recruitment", "AutoRecruitmentValue");
+                AddSwitch("AutoRecruitmentText", "Auto recruitment", "AutoRecruitmentValue", HintOf(party, "AutoRecruitmentHint", log));
             }
 
             if (Flag("AreCommandControlsVisible"))
@@ -239,7 +316,8 @@ namespace BannerlordAccess.Narration
                     () => Services.LabelValue.Join(
                         ClanText(expense, "TitleText", log) ?? "Party wage",
                         ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty),
-                    identity: "CurrentWageOverLimitText"));
+                    TooltipAt(expense, "CurrentWageTooltip", log),
+                    "CurrentWageOverLimitText"));
                 rows.Add(ClanWageLimitRow(expense, actionsReason, log));
             }
 
@@ -256,7 +334,7 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(party, "ExecuteChangeLeader", log);
                     },
                     () => Flag("IsChangeLeaderEnabled"),
-                    () => Text("ChangeLeaderHint.HintText")));
+                    HintOf(party, "ChangeLeaderHint", log)));
             }
 
             return rows;
@@ -320,6 +398,9 @@ namespace BannerlordAccess.Narration
                 disabled: () => !ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log),
                 disabledReason: DisabledReason,
                 popupOutcome: Outcome,
+                item: ScreenRows.Details(() => ReflectionAccess.ReadProperty<bool>(role, "IsNotAssigned", log)
+                    ? HintOf(role, "NotAssignedHint", log)()
+                    : null),
                 identity: identity);
         }
 
@@ -373,6 +454,7 @@ namespace BannerlordAccess.Narration
                 },
                 disabled: Locked,
                 disabledReason: lockedReason,
+                item: ClanHint(Text, () => !Locked(), HintOf(expense, "WageLimitHint", log)),
                 marks: RowMarks.Scale,
                 identity: "CurrentWageLimit");
         }
@@ -394,15 +476,17 @@ namespace BannerlordAccess.Narration
 
             var rows = new List<PanelRow>
             {
-                InfoRow(() => Text("Name") ?? "Fief", identity: "Name"),
+                InfoRow(() => Text("Name") ?? "Fief", BehindClanEntry(fief, ClanPanel.Fief, pictures, log), "Name"),
             };
-            rows.AddRange(Placed(fief, "ItemProperties", log)
-                .Select(property => InfoRow(() => FiefStatText(property.Entry, log), identity: property.Identity)));
+            AddFiefStats(rows, fief, "ItemProperties", log);
 
+            // The layout has a tooltip over each profit too, and the game leaves it empty
+            // (ProfitStatItem prefab and ProfitItemPropertyVM, v1.5.7).
             List<PanelRow> profits = Placed(fief, "ProfitItemProperties", log)
                 .Select(profit => InfoRow(
                     () => Services.LabelValue.Join(PanelText(profit.Entry, "Name", log), PanelText(profit.Entry, "ValueString", log)),
-                    identity: profit.Identity))
+                    TooltipAt(profit.Entry, "Hint", log),
+                    profit.Identity))
                 .ToList();
             if (profits.Count > 0)
             {
@@ -414,7 +498,8 @@ namespace BannerlordAccess.Narration
             {
                 rows.Add(InfoRow(
                     () => Services.LabelValue.Join(Text("TotalProfit.Name") ?? "Total", Text("TotalProfit.ValueString") ?? string.Empty),
-                    identity: "TotalProfit"));
+                    TooltipAt(fief, "TotalProfit.Hint", log),
+                    "TotalProfit"));
             }
 
             AddNames(rows, fief, "NotablesText", "Notables", Pictures.Person, pictures, log);
@@ -432,7 +517,7 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.InvokeParameterlessMethod(fief, "ExecuteSendMembers", log);
                 },
                 () => ReflectionAccess.ReadProperty<bool>(fief, "IsSendMembersEnabled", log),
-                () => Text("SendMembersHint.HintText")).Marked(RowMarks.SectionStart));
+                HintOf(fief, "SendMembersHint", log)).Marked(RowMarks.SectionStart));
             AddNames(rows, fief, "VillagesText", "VillagesOwned", Pictures.ClansPlace, pictures, log);
 
             rows.Add(InfoRow(
@@ -441,7 +526,8 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
                         ? Text("Governor.NameText") ?? string.Empty
                         : HostText("ClanFiefs.NoGovernorText") ?? "none"),
-                identity: "Governor").Marked(RowMarks.SectionStart));
+                pictures.At(Pictures.Person, fief, "Governor"),
+                "Governor").Marked(RowMarks.SectionStart));
             rows.Add(ClanButtonRow(
                 "ExecuteAssignGovernor",
                 () => HostText("ClanFiefs.GovernorActionText") ?? "Assign governor",
@@ -452,7 +538,7 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.ReadProperty<object>(host, "ClanFiefs", log), "ExecuteAssignGovernor", log);
                 },
                 () => ReflectionAccess.ReadProperty<bool>(host, "ClanFiefs.CanChangeGovernorOfCurrentFief", log),
-                () => HostText("ClanFiefs.GovernorActionHint.HintText")));
+                HintOf(host, "ClanFiefs.GovernorActionHint", log)));
             return rows;
         }
 
@@ -464,13 +550,16 @@ namespace BannerlordAccess.Narration
         /// the warehouse capacity, then the inputs and outputs, each with how many of them
         /// the warehouse holds.
         /// </summary>
-        private static List<PanelRow> ClanWorkshopPanel(object workshop, Action select, Services.LogService log)
+        private static List<PanelRow> ClanWorkshopPanel(object workshop, Pictures pictures, Action select, Services.LogService log)
         {
             string? Text(string path) => ClanText(workshop, path, log);
 
             var rows = new List<PanelRow>
             {
-                InfoRow(() => JoinDistinct(Text("Name") ?? "Workshop", Text("Location"), Text("IncomeValueText")), identity: "Name"),
+                InfoRow(
+                    () => JoinDistinct(Text("Name") ?? "Workshop", Text("Location"), Text("IncomeValueText")),
+                    BehindClanEntry(workshop, ClanPanel.Workshop, pictures, log),
+                    "Name"),
                 ClanButtonRow(
                     "ExecuteManageWorkshop",
                     () => Text("ManageWorkshopHint.HintText") ?? "Manage workshop",
@@ -480,7 +569,7 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(workshop, "ExecuteManageWorkshop", log);
                     },
                     null,
-                    null),
+                    HintOf(workshop, "ManageWorkshopHint", log)),
             };
             AddClanPropertyRows(rows, workshop, log);
 
@@ -492,7 +581,8 @@ namespace BannerlordAccess.Narration
                     () => ReflectionAccess.ReadProperty<bool>(workshop, "ReceiveInputFromWarehouse", log),
                     () => ReflectionAccess.InvokeParameterlessMethod(workshop, "ExecuteToggleWarehouseUsage", log),
                     null,
-                    null));
+                    null,
+                    HintOf(workshop, "UseWarehouseAsInputHint", log)));
             }
 
             object? selector = ReflectionAccess.ReadProperty<object>(workshop, "WarehousePercentageSelector", log);
@@ -510,6 +600,7 @@ namespace BannerlordAccess.Narration
                         return ShareText();
                     },
                     refusal: () => "Left and Right change the share.",
+                    item: ClanHint(ShareText, null, HintOf(workshop, "StoreOutputPercentageHint", log)),
                     identity: "WarehousePercentageSelector"));
             }
 
@@ -520,32 +611,35 @@ namespace BannerlordAccess.Narration
                     identity: "WarehouseCapacityValue"));
             }
 
-            // Each line of goods ends with a warehouse icon and how many of them the
-            // warehouse holds (ClanIncomeWorkshop prefab, game version 1.5.7).
-            void AddGoods(string labelProperty, string fallback, string productsProperty, string amountProperty)
+            // Each line of goods ends with a warehouse icon and how many of them the warehouse
+            // holds; over the number stands what comes and goes a day (ClanIncomeWorkshop prefab,
+            // game version 1.5.7).
+            void AddGoods(string labelProperty, string fallback, string productsProperty, string amountProperty, string tooltipProperty)
             {
                 if (Text(productsProperty) != null)
                 {
                     rows.Add(InfoRow(
                         () => Services.LabelValue.Join(Text(labelProperty) ?? fallback, Text(productsProperty) ?? string.Empty)
                             + $", warehouse {ReflectionAccess.ReadProperty<int>(workshop, amountProperty, log)}",
-                        identity: productsProperty));
+                        TooltipAt(workshop, tooltipProperty, log),
+                        productsProperty));
                 }
             }
 
-            AddGoods("InputsText", "Inputs", "InputProducts", "WarehouseInputAmount");
-            AddGoods("OutputsText", "Outputs", "OutputProducts", "WarehouseOutputAmount");
+            AddGoods("InputsText", "Inputs", "InputProducts", "WarehouseInputAmount", "InputWarehouseCountsTooltip");
+            AddGoods("OutputsText", "Outputs", "OutputProducts", "WarehouseOutputAmount", "OutputWarehouseCountsTooltip");
             return rows;
         }
 
         /// <summary>The income tab's right panel for one alley (ClanFinanceAlleyItemVM): its stats, then Manage.</summary>
-        private static List<PanelRow> ClanAlleyPanel(object alley, Action select, Services.LogService log)
+        private static List<PanelRow> ClanAlleyPanel(object alley, Pictures pictures, Action select, Services.LogService log)
         {
             var rows = new List<PanelRow>
             {
                 InfoRow(
                     () => JoinDistinct(ClanText(alley, "Name", log) ?? "Alley", ClanText(alley, "Location", log), ClanText(alley, "IncomeText", log)),
-                    identity: "Name"),
+                    BehindClanEntry(alley, ClanPanel.Alley, pictures, log),
+                    "Name"),
             };
             AddClanPropertyRows(rows, alley, log);
             rows.Add(ClanButtonRow(
@@ -557,7 +651,7 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.InvokeParameterlessMethod(alley, "ExecuteManageAlley", log);
                 },
                 null,
-                null));
+                HintOf(alley, "ManageAlleyHint", log)));
             return rows;
         }
 
@@ -566,25 +660,28 @@ namespace BannerlordAccess.Narration
         /// ClanSupporters prefab): its title ("Influential Supporters (2)"; the total stands
         /// on the list's row), its influence bonus and its members.
         /// </summary>
-        private static List<PanelRow> ClanSupportersPanel(object group, Services.LogService log)
+        private static List<PanelRow> ClanSupportersPanel(object group, Pictures pictures, Services.LogService log)
         {
             var rows = new List<PanelRow>
             {
                 InfoRow(() => ClanText(group, "TitleText", log) ?? ClanText(group, "Name", log) ?? "Supporters", identity: "TitleText"),
             };
             AddLine(rows, group, "InfluenceBonusDescription", log);
-            rows.AddRange(Placed(group, "Supporters", log)
-                .Select(supporter => InfoRow(() => ClanText(supporter.Entry, "Hero.NameText", log) ?? "Supporter", identity: supporter.Identity)));
+            rows.AddRange(Placed(group, "Supporters", log).Select(supporter => InfoRow(
+                () => ClanText(supporter.Entry, Pictures.ClansSupporter.Name, log) ?? "Supporter",
+                pictures.Of(Pictures.ClansSupporter, supporter.Entry),
+                supporter.Identity)));
             return rows;
         }
 
-        /// <summary>An income item's stat lines (SelectableItemPropertyVM: Name and Value).</summary>
+        /// <summary>An income item's stat lines (SelectableItemPropertyVM: Name and Value), with what the mouse shows over one.</summary>
         private static void AddClanPropertyRows(List<PanelRow> rows, object item, Services.LogService log)
         {
             rows.AddRange(Placed(item, "ItemProperties", log).Select(property => InfoRow(
                 () => Services.LabelValue.Join(PanelText(property.Entry, "Name", log), PanelText(property.Entry, "Value", log))
                     + ClanWarning(property.Entry, log),
-                identity: property.Identity)));
+                TooltipAt(property.Entry, "Hint", log),
+                property.Identity)));
         }
 
         /// <summary>
@@ -597,14 +694,18 @@ namespace BannerlordAccess.Narration
             WarningWord(ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log));
 
         /// <summary>
-        /// A fief's stat as one template shows it on the clan screen and the kingdom screen
-        /// (StatItem, read from the screen's prefabs, v1.5.7), as StatText words it.
+        /// A fief's stats as one template shows them on the clan screen and the kingdom screen
+        /// (StatItem, read from the screens' prefabs, v1.5.7), as StatText words them. Period reads
+        /// what a number is made of, which the mouse shows over it.
         /// </summary>
-        private static string FiefStatText(object property, Services.LogService log) =>
-            StatText(
-                ClanText(property, "Name", log) ?? string.Empty,
-                ClanText(property, "Value", log) ?? string.Empty,
-                ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log),
-                ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log));
+        private static void AddFiefStats(List<PanelRow> rows, object target, string listPath, Services.LogService log) =>
+            rows.AddRange(Placed(target, listPath, log).Select(property => InfoRow(
+                () => StatText(
+                    ClanText(property.Entry, "Name", log) ?? string.Empty,
+                    ClanText(property.Entry, "Value", log) ?? string.Empty,
+                    ReflectionAccess.ReadProperty<int>(property.Entry, "ChangeAmount", log),
+                    ReflectionAccess.ReadProperty<bool>(property.Entry, "IsWarning", log)),
+                TooltipAt(property.Entry, "Hint", log),
+                property.Identity)));
     }
 }

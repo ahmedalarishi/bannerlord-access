@@ -18,7 +18,7 @@ namespace BannerlordAccess.Narration
         /// <summary>"Mercy 1", or "Mercy -1" for the opposite (EncyclopediaTraitItemVM).</summary>
         internal static string Trait(object trait, LogService log) => WithItsNumber(trait, "_traitObj.Name", "TraitId", "Value", log);
 
-        /// <summary>The trait with what the mouse shows over it behind it, for a screen on which no key reads that.</summary>
+        /// <summary>The trait with what the mouse shows over it behind it, for a row that says it all by itself.</summary>
         internal static string TraitInFull(object trait, LogService log)
         {
             string? hint = Hint(trait, log);

@@ -313,10 +313,10 @@ keyboard has it: "Another keyboard" below.
   option of a menu brings. On a row with nothing more, such as a heading, it says "No
   details." On the other screens, and on the screen's own text, the key does nothing.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
-  where one exists. It works on the arena leaderboard's champions, your clan's
-  family and companions, troops and prisoners on the party screen, the people
-  listed in settlement panels, and the prisoners and fiefs of a barter; on any other row
-  it says "No encyclopedia entry here."
+  where one exists. It works on the arena leaderboard's champions, the people and the
+  places of the clan screen, of the kingdom screen and of an election, troops and
+  prisoners on the party screen, the people listed in settlement panels, and the
+  prisoners and fiefs of a barter; on any other row it says "No encyclopedia entry here."
   On a party in a settlement panel it does what a right click on the portrait
   does, and in the encounter panel what a click does: a lord's party opens its
   leader's page, and a caravan, a garrison, militia or villagers have none.
@@ -2162,8 +2162,7 @@ panel of the entry you are on, and Left to come back to the same entry. In a pan
   "Villages", its governor ("Governor: Ira", or "Governor: No Governor") and Assign or
   Change governor. Names stand as on the kingdom screen: the title is a heading, and
   each name has a row of its own, "Members, heading", then "Ira". H goes from title to
-  title, and from the names to Send members and to the governor. Ctrl plus Period on a
-  name opens the page of that person or that village.
+  title, and from the names to Send members and to the governor.
 - A workshop: Manage Workshop right after its name, then its stats, the warehouse
   switch, the share of its output it stores, the warehouse's capacity, and last its
   inputs and its outputs, each with how many the warehouse holds
@@ -2229,6 +2228,27 @@ hear what happened: "Done." after Enter (a role says who now holds it) and
 You are then back in the panel you came from, and it reads what your order changed:
 "Governor: Ellea". Where the entry itself is gone, such as an alley you gave up, you
 are back in the list.
+
+Period reads what the mouse shows on this screen over the picture, the number or the
+button that a row names:
+
+- Of a person, such as your leader, a member, a governor or a notable: their rank and
+  their clan, what they own, how they stand to you, and their home. The picture of an
+  alley is that of the person who leads it for you, and Period on the alley reads them.
+- Of a town, a castle or a village: its clan and its kingdom, and how it is doing. Of one
+  of a fief's numbers: what makes it up.
+- Of the clan tier and the renown: what the next tier asks for, and what it brings.
+- Of a party's troop types: the troops of each type by name. Of its wage: what makes it
+  up. Of a party in an army: whose army that is.
+- Of a workshop: whose it is, what it uses and what it makes. Of its status, when it has
+  halted: why. Of its capital: what becomes of its profit. Of its inputs and its outputs:
+  how many come into the warehouse and leave it in a day.
+- Of a skill: what it is good for. Of a button, a switch or a limit: what it does, such as
+  "Recall this member to your party." One that is greyed out has said its reason already.
+
+Ctrl plus Period opens the page of the person or the place, as a click on the picture
+does. In a member's panel every row opens their page. A party, a workshop, an alley and a
+supporter have none, and the key says "No encyclopedia entry here."
 
 Enter does the same as Space on a row. In the selection popup it stays the game's Done.
 Escape closes the clan screen itself. Where the mod cannot keep a key from the game, or the
@@ -2857,8 +2877,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
 - In board games: Seega's blocked-pawn removal stage and Puluc's stacked pawns.
 - Persuasion's progress pips (how many arguments have landed) are not counted yet;
   the per-argument chances and the last verdict are.
-- The clan screen's remaining extras: renaming the clan and the banner button, the
-  party troop lists behind each troop type, and sorting the lists.
+- The clan screen's remaining extras: renaming the clan, the banner button, and sorting
+  the lists.
 - On the party screen: sorting the lists.
 - On the party screen and in a trade: the padlock that keeps a troop or an item back
   from the game's keys for everything. In the smithy you can lock a weapon.

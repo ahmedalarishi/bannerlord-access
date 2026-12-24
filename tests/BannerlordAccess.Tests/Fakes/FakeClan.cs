@@ -25,6 +25,10 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsRenownProgressComplete { get; set; }
 
+        /// <summary>What the mouse shows over the clan's tier, over its renown and over the bar under both.</summary>
+        public FakeBasicTooltip RenownHint { get; } = ClanEntries.Tooltip(
+            new FakeTooltipRow("Renown", "350"), new FakeTooltipRow("Next Tier:", "600"), new FakeTooltipRow("Next Tier Bonus: ", "Party Size +15"));
+
         public string FinanceText { get; set; } = "Finance";
 
         public string CurrentGoldText { get; set; } = "Denars";
@@ -143,9 +147,14 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsRecallEnabled { get; set; } = true;
 
-        public FakeHint RecallHint { get; } = new FakeHint();
+        public FakeHint RecallHint { get; } = new FakeHint { HintText = "Recall this member to your party." };
 
         public bool CanShowLocationOfHero { get; set; }
+
+        public FakeHint ShowOnMapHint { get; } = new FakeHint { HintText = "Show hero's location on map." };
+
+        /// <summary>A child has a picture of its own in the list, over which the mouse shows nothing.</summary>
+        public bool IsChild { get; set; }
 
         public bool IsFamilyMember { get; set; }
 
@@ -251,6 +260,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string InArmyText { get; set; } = string.Empty;
 
+        public FakeHint InArmyHint { get; } = new FakeHint();
+
         public bool IsDisbanding { get; set; }
 
         public string DisbandingText { get; set; } = string.Empty;
@@ -262,6 +273,18 @@ namespace BannerlordAccess.Tests.Fakes
         public int CavalryCount { get; set; } = 1;
 
         public int HorseArcherCount { get; set; }
+
+        /// <summary>Over each of the four numbers the troops of that kind by name. A party that is still to be made has none of these.</summary>
+        public FakeBasicTooltip? InfantryHint { get; set; } = ClanEntries.Tooltip(
+            FakeTooltipRow.Title("Infantry"), new FakeTooltipRow("Imperial Recruit", "5"), new FakeTooltipRow("Imperial Infantryman", "3"));
+
+        public FakeBasicTooltip? RangedHint { get; set; } = ClanEntries.Tooltip(
+            FakeTooltipRow.Title("Archers"), new FakeTooltipRow("Imperial Archer", "3"));
+
+        public FakeBasicTooltip? CavalryHint { get; set; } = ClanEntries.Tooltip(
+            FakeTooltipRow.Title("Cavalry"), new FakeTooltipRow("Imperial Equite", "1"));
+
+        public FakeBasicTooltip? HorseArcherHint { get; set; } = ClanEntries.Tooltip(FakeTooltipRow.Title("Horse Archers"));
 
         public bool IsMembersAndRolesVisible { get; set; } = true;
 
@@ -284,11 +307,16 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool AutoRecruitmentValue { get; set; }
 
+        public FakeHint? AutoRecruitmentHint { get; set; } = new FakeHint
+        {
+            HintText = "If auto recruitment is enabled, the garrison will recruit troops from notables in the town center and nearby villages.",
+        };
+
         public bool IsChangeLeaderVisible { get; set; } = true;
 
         public bool IsChangeLeaderEnabled { get; set; } = true;
 
-        public FakeHint ChangeLeaderHint { get; } = new FakeHint { HintText = "Change the party leader" };
+        public FakeHint ChangeLeaderHint { get; } = new FakeHint { HintText = "Change Party Leader" };
 
         public bool AreCommandControlsVisible { get; set; } = true;
 
@@ -358,6 +386,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsNotAssigned { get; set; }
 
+        /// <summary>Over the crown that the screen shows on a role no one holds.</summary>
+        public FakeHint NotAssignedHint { get; } = new FakeHint { HintText = "Party leader is default for unassigned roles" };
+
         public FakePartyMember? EffectiveOwner { get; set; }
 
         public string AssignedMemberEffects { get; set; } = string.Empty;
@@ -396,6 +427,10 @@ namespace BannerlordAccess.Tests.Fakes
         public bool IsEnabled { get; set; } = true;
 
         public string TitleText { get; } = "Party Wage";
+
+        /// <summary>What the wage is made of.</summary>
+        public FakeBasicTooltip CurrentWageTooltip { get; } = ClanEntries.Tooltip(
+            FakeTooltipRow.Title("Party Wage"), new FakeTooltipRow("Troops", "150"), new FakeTooltipRow("Drill Master", "-30"));
 
         public string CurrentWageLimitText { get; } = "Current Limit";
 
@@ -497,8 +532,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string Name { get; }
 
-        public bool HasGovernor { get; set; }
+        public bool HasGovernor => Governor != null;
 
+        /// <summary>None where nobody governs the place (ClanSettlementItemVM.UpdateProperties, read from the game's code, v1.5.7).</summary>
         public FakeHeroVM? Governor { get; set; }
 
         public List<FakeFiefStat> ItemProperties { get; } = new List<FakeFiefStat>();
@@ -521,7 +557,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsSendMembersEnabled { get; set; } = true;
 
-        public FakeHint SendMembersHint { get; } = new FakeHint();
+        public FakeHint SendMembersHint { get; } = new FakeHint { HintText = "Assign your clan members to Galend" };
 
         [OnlyInTheFake]
         public FakeFief? SelectedAtSend { get; private set; }
@@ -555,6 +591,9 @@ namespace BannerlordAccess.Tests.Fakes
         public string Name { get; }
 
         public string ValueString { get; }
+
+        /// <summary>The screen shows a tooltip here too, where there is one. The game gives none to a fief's profits (v1.5.7).</summary>
+        public FakeBasicTooltip? Hint { get; set; }
     }
 
     /// <summary>The Income tab: workshops, supporters and alleys, each with the one whose panel is on the right.</summary>
@@ -626,11 +665,28 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int WarehouseOutputAmount { get; set; }
 
+        /// <summary>Over the number behind the inputs: what comes and goes a day.</summary>
+        public FakeBasicTooltip InputWarehouseCountsTooltip { get; } = ClanEntries.Tooltip(
+            FakeTooltipRow.Title("Daily Change"), new FakeTooltipRow("Grain", "-2.0"));
+
+        /// <summary>Nothing of the output goes into the warehouse, so the game has no rows for it.</summary>
+        public FakeBasicTooltip OutputWarehouseCountsTooltip { get; } = ClanEntries.Tooltip();
+
         public string UseWarehouseAsInputText { get; } = "Get Input from the Warehouse";
+
+        public FakeHint UseWarehouseAsInputHint { get; } = new FakeHint
+        {
+            HintText = "If there are no raw materials in the warehouse, the workshop will buy raw materials from the market until the warehouse is restocked",
+        };
 
         public bool ReceiveInputFromWarehouse { get; set; }
 
         public string StoreOutputPercentageText { get; } = "Store Outputs in the Warehouse";
+
+        public FakeHint StoreOutputPercentageHint { get; } = new FakeHint
+        {
+            HintText = "When the warehouse is full, the workshop will sell the products to the town market",
+        };
 
         public FakeSelector WarehousePercentageSelector { get; } = new FakeSelector(0, "0%", "25%", "50%", "75%", "100%");
 
@@ -678,12 +734,16 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(ClanTypes.Collection + "SelectableItemPropertyVM")]
     internal sealed class FakeStat
     {
-        public FakeStat(string name, string value, bool isWarning = false)
+        public FakeStat(string name, string value, bool isWarning = false, string? hint = null)
         {
             Name = name;
             Value = value;
             IsWarning = isWarning;
+            Hint = hint == null ? null : new FakeBasicTooltip(() => hint);
         }
+
+        /// <summary>None for a workshop that runs, for its wage, and for an alley's stats.</summary>
+        public FakeBasicTooltip? Hint { get; }
 
         public string Name { get; }
 
@@ -709,6 +769,13 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public FakeAlleyOfATown Alley { get; } = new FakeAlleyOfATown();
+
+#pragma warning disable IDE0052 // read by its name through reflection, as the game's own is
+        /// <summary>The one of the clan who leads it, and in the list's picture the only thing that says who.</summary>
+        private readonly FakeHeroOfAClan _alleyOwner = new FakeHeroOfAClan("Gudra", clan: string.Empty);
+#pragma warning restore IDE0052
+
+        public FakeHint ManageAlleyHint { get; } = new FakeHint { HintText = "Manage Alley" };
 
         public string Name { get; }
 
@@ -854,6 +921,9 @@ namespace BannerlordAccess.Tests.Fakes
     /// <summary>What the tests fill the clan screen with, and the game's own texts and pictures in it.</summary>
     internal static class ClanEntries
     {
+        /// <summary>A tooltip with these rows.</summary>
+        public static FakeBasicTooltip Tooltip(params object[] rows) => new FakeBasicTooltip(() => rows.ToList());
+
         /// <summary>The game empties a list of the screen and fills it with new entries for the same things.</summary>
         public static void MakeAnew<T>(List<T> entries, Converter<T, T> copy)
         {
@@ -985,6 +1055,7 @@ namespace BannerlordAccess.Tests.Fakes
         {
             party.CanUseActions = false;
             party.ActionsDisabledHint.HintText = Imprisoned;
+            party.AutoRecruitmentHint = new FakeHint(Imprisoned);
             if (party.ExpenseItem != null)
             {
                 party.ExpenseItem.IsEnabled = false;
@@ -1000,7 +1071,6 @@ namespace BannerlordAccess.Tests.Fakes
         {
             var galend = new FakeFief(clan.ClanFiefs, "Galend")
             {
-                HasGovernor = true,
                 Governor = new FakeHeroVM("Ira"),
                 TotalProfit = new FakeProfit("Profit", "+310"),
             };
@@ -1029,12 +1099,15 @@ namespace BannerlordAccess.Tests.Fakes
                 WarehouseInputAmount = 12,
             };
             brewery.ItemProperties.Add(new FakeStat("Status", "Running"));
-            brewery.ItemProperties.Add(new FakeStat("Current Capital", "10000"));
+            brewery.ItemProperties.Add(new FakeStat("Current Capital", "10000", hint: SharesItsProfits));
             brewery.ItemProperties.Add(new FakeStat("Daily Wage", "100"));
             clan.ClanIncome.Incomes.Add(brewery);
             clan.ClanIncome.WorkshopText = "Workshops (1 / 1)";
             return brewery;
         }
+
+        /// <summary>What the game says over a workshop's capital while it is high enough (read from the game's code, v1.5.7).</summary>
+        public const string SharesItsProfits = "This workshop will send 20% of its profits above 10000 capital to your treasury";
 
         /// <summary>Galend's Backstreet, with the stats the game lists for an alley, coin and crime icons and all.</summary>
         public static FakeAlley AddBackstreet(FakeClan clan)

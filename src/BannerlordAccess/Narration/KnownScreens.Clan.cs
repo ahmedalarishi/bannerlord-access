@@ -292,7 +292,8 @@ namespace BannerlordAccess.Narration
 
             void AddSummaryRows(
                 List<PanelRow> rows,
-                (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[] summary)
+                (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[] summary,
+                Func<object?>? behind = null)
             {
                 foreach ((string labelProperty, string fallback, string valueProperty, bool labelIncludesValue)
                     in summary)
@@ -300,7 +301,7 @@ namespace BannerlordAccess.Narration
                     string? label = ClanText(viewModel, labelProperty, log);
                     int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
                     string text = labelIncludesValue && label != null ? label : Services.LabelValue.Join(label ?? fallback, value.ToString());
-                    rows.Add(InfoRow(() => text, identity: valueProperty));
+                    rows.Add(InfoRow(() => text, behind, valueProperty));
                 }
             }
 
@@ -338,15 +339,11 @@ namespace BannerlordAccess.Narration
                 ReflectionAccess.InvokeParameterlessMethod(item, section.ActivateMethod, log);
             }
 
-            // Ctrl plus Period on a member opens their page; no other entry has one.
-            Func<object?>? Behind(object item, ClanPanel shown) =>
-                shown == ClanPanel.Member ? pictures.Of(Pictures.ClansMember, item) : null;
-
             PanelRow ItemRow(object item, int sectionIndex) => new PanelRow(
                 text: () => ClanRowText(viewModel, item, ClanSections[sectionIndex].RowProps, log),
                 adjust: direction => direction > 0 ? DrillIn(item, sectionIndex) : null,
                 activate: () => ActivatePrimary(item, sectionIndex),
-                item: Behind(item, ClanSections[sectionIndex].Panel),
+                item: BehindClanEntry(item, ClanSections[sectionIndex].Panel, pictures, log),
                 refusal: () => PrimaryRefusal(item, sectionIndex),
                 focus: () => Select(item, sectionIndex),
                 // Right opens the row's own panel: said as "submenu" (round 95).
@@ -372,10 +369,13 @@ namespace BannerlordAccess.Narration
                 string? leaderName = ClanText(viewModel, "Leader.NameText", log);
                 if (leaderName != null)
                 {
-                    rows.Add(InfoRow(() => $"Leader: {leaderName}", identity: "Leader"));
+                    rows.Add(InfoRow(() => $"Leader: {leaderName}", pictures.At(Pictures.Person, viewModel, "Leader"), "Leader"));
                 }
 
-                AddSummaryRows(rows, ClanIdentityRows);
+                // One tooltip lies over the tier, the renown and the bar under both (ClanScreen
+                // prefab, v1.5.7): how far it is to the next tier, and what that brings.
+                Func<object?> nextTierBrings = TooltipAt(viewModel, "RenownHint", log);
+                AddSummaryRows(rows, ClanIdentityRows, nextTierBrings);
 
                 // The sighted screen's renown PROGRESS BAR, spoken (field round 62).
                 // NextTierRenown/IsRenownProgressComplete feed that bar (decompile-verified).
@@ -385,7 +385,7 @@ namespace BannerlordAccess.Narration
                 string renownText = topTier || nextTier <= 0
                     ? $"Renown: {renown}, highest tier reached"
                     : $"Renown: {renown} of {nextTier} for the next tier";
-                rows.Add(InfoRow(() => renownText, identity: "CurrentRenown"));
+                rows.Add(InfoRow(() => renownText, nextTierBrings, "CurrentRenown"));
 
                 // The money rows sit under the game's own Finance header. A heading is a stop for
                 // the heading key (round 95).
@@ -631,15 +631,17 @@ namespace BannerlordAccess.Narration
                         + "Right opens the focused entry's details and buttons, Left comes back. "
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
-                        + "Escape closes.",
+                        + "{Period} reads more. Escape closes.",
                     CustomListSource = (viewModel, log) => CreateClanSource(viewModel, new Pictures(tooltips, log), log),
                     AdjustRebuildsList = true,
                     // An order can take the entry away whose panel is open: the list is back then.
                     ActivateRebuildsList = true,
                     SuppressEnterActivation = true,
                     TakesScreenKeys = true,
-                    // Ctrl+Period opens the page of the person or the place that a row names. On
-                    // a family member or companion that is every row of their panel.
+                    // Period reads what the mouse shows over what a row names (round 166), and
+                    // Ctrl+Period opens the page of the person or the place. On a family member or
+                    // companion the page is there on every row of their panel.
+                    ItemInspect = ScreenRows.ReadDetails,
                     ItemEncyclopediaLink = ScreenRows.ReadPage,
                     ActivationPopupProperty = "CardSelectionPopup",
                     ActivationPopupDescriptor = ClanCardSelection,

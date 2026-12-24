@@ -442,7 +442,7 @@ namespace BannerlordAccess.Tests.Narration
             var galend = new FakeFief(clan.ClanFiefs, "Galend");
             galend.ItemProperties.Add(new FakeFiefStat { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
             galend.ItemProperties.Add(new FakeFiefStat { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
-            var other = new FakeFief(clan.ClanFiefs, "Ocs Hall") { HasGovernor = true, Governor = new FakeHeroVM { NameText = "Ellea" } };
+            var other = new FakeFief(clan.ClanFiefs, "Ocs Hall") { Governor = new FakeHeroVM { NameText = "Ellea" } };
             clan.ClanFiefs.Settlements.Add(galend);
             clan.ClanFiefs.Castles.Add(other);
             clan.ClanFiefs.CurrentSelectedFief = other;
@@ -1100,7 +1100,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Galend, Governor: Ira, +310", source.TextAt(IndexOf(source, "Galend")));
             Assert.Equal("Ocs Hall, +60", source.TextAt(IndexOf(source, "Ocs Hall")));
 
-            galend.HasGovernor = false;
+            galend.Governor = null;
             Assert.Equal("Galend, +310", source.TextAt(IndexOf(source, "Galend")));
         }
 
@@ -1156,7 +1156,7 @@ namespace BannerlordAccess.Tests.Narration
                     + "Right opens the focused entry's details and buttons, Left comes back. "
                     + "Space acts on the focused entry where an action exists: talk to a member, "
                     + "change a party's leader, send members to a fief, manage a workshop. "
-                    + "Escape closes.",
+                    + "Period reads more. Escape closes.",
                 screen.AttachHint);
             Assert.True(screen.AdjustRebuildsList);
             Assert.True(screen.SuppressEnterActivation);

@@ -26,6 +26,15 @@ namespace BannerlordAccess.Narration
         /// <summary>A town, a castle or a village of the player's clan, on the clan screen (ClanSettlementItemVM).</summary>
         internal static readonly Kind ClansPlace = new Kind("Name", "Settlement", "Settlement.EncyclopediaLink");
 
+        /// <summary>A workshop of theirs, over whose picture there is a tooltip and no page (ClanFinanceWorkshopItemVM).</summary>
+        internal static readonly Kind ClansWorkshop = new Kind("Name", "Workshop", null);
+
+        /// <summary>An alley of theirs: its picture is that of the one who leads it (ClanFinanceAlleyItemVM). It opens no page.</summary>
+        internal static readonly Kind ClansAlley = new Kind("Name", "_alleyOwner", null, true);
+
+        /// <summary>A notable who supports them (ClanSupporterItemVM). The picture opens no page.</summary>
+        internal static readonly Kind ClansSupporter = new Kind("Hero.NameText", "Hero.Hero", null, false);
+
         /// <summary>A town or a castle of a clan, on the kingdom screen (KingdomClanFiefItemVM).</summary>
         internal static readonly Kind ClansFief = new Kind("FiefName", "Settlement", "Settlement.EncyclopediaLink", true);
 
@@ -55,9 +64,9 @@ namespace BannerlordAccess.Narration
         {
             /// <param name="name">The name the screen writes beside it.</param>
             /// <param name="thing">The thing in it, which the tooltip is about.</param>
-            /// <param name="page">The link to the page that a click opens.</param>
+            /// <param name="page">The link to the page that a click opens; null where it opens none.</param>
             /// <param name="switches">What the screen hands the game beside the thing at a hover.</param>
-            public Kind(string name, string thing, string page, params object[] switches)
+            public Kind(string name, string thing, string? page, params object[] switches)
             {
                 Name = name;
                 Thing = thing;
@@ -69,7 +78,7 @@ namespace BannerlordAccess.Narration
 
             public string Thing { get; }
 
-            public string Page { get; }
+            public string? Page { get; }
 
             public object[] Switches { get; }
         }
@@ -82,9 +91,13 @@ namespace BannerlordAccess.Narration
         /// <summary>The same for a picture that is at hand.</summary>
         internal Func<object?> Of(Kind kind, object picture) => Behind(kind, () => picture, further: null);
 
+        /// <summary>The link to the page behind a picture, for a row that has more to do with it than its name.</summary>
+        internal string? PageOf(Kind kind, object? picture) =>
+            kind.Page == null ? null : ReflectionAccess.ReadProperty<string>(picture, kind.Page, _log);
+
         private Func<object?> Behind(Kind kind, Func<object?> picture, Func<string?>? further) => ScreenRows.Details(
             () => TooltipReader.Together(new[] { Tooltip(kind, picture()), further?.Invoke() }),
-            () => ReflectionAccess.ReadProperty<string>(picture(), kind.Page, _log));
+            () => PageOf(kind, picture()));
 
         private string? Tooltip(Kind kind, object? picture) =>
             ReflectionAccess.ReadProperty<object>(picture, kind.Thing, _log) is object thing ? _tooltips.Over(thing, kind.Switches) : null;
