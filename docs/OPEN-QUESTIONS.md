@@ -27,6 +27,14 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q129.** How should slaughtering an animal go? It is switched off, by the owner's word. An example of what is wrong: grain goes on the discard pile, then a hog is slaughtered, then Escape, and the grain is gone all the same. That is the game's own doing. The proposal: U only marks the animal, "Hog, to slaughter". Enter slaughters what is marked, together with everything else it confirms, and Escape drops the marks with the rest. Nothing is final before Enter then. Or U refuses while something is moved, as the game itself does in a trade. Or it stays off. [165, 166]
 - **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
 
+## An item's card in the inventory
+
+Period reads the numbers of an item, its small pictures and its trade rumors. The mouse shows more there. What the game has is in `docs/BACKLOG-SCREENS.md`.
+
+- **Q130.** Beside the card stands the card of what the character wears in that place, better numbers in green and worse in red. Should Period say it? The proposal: behind each number that differs, and the worn thing's name at the end, "Nasal Helmet with Leather. Weight: 2.2, worn 0.4. Head Armor: 37, worn 8. Worn: Leather Cap." Or the worn thing whole, behind the first. Or the colors as words, "Head Armor: 37, better". Or nothing, as today. [167]
+- **Q131.** A weapon with several uses: Period reads the first alone. The proposal: each further use at the end, by its name on the card, with the numbers that differ, "Two Handed: Swing Speed: 85. Swing Damage: 78 Cut." Or their names alone, "Also: Two Handed, Thrown." Or a second Period reads the next use whole. Or nothing, as today. [96, 167]
+- **Q132.** Period takes its numbers from another tooltip than the card, and a few differ: the handling of a weapon with a quality, the weight of a bundle of arrows, the kind of damage. The proposal: Period reads the card itself, and keeps "Type" in front of a weapon's numbers, since it is heard today. Or only what is wrong or missing is mended. [167]
+
 ## Wording that came from an either-or question
 
 - **Q12.** The interaction prompt reads "Chair, Sit". The question was put as "this or that"; the other form was "Chair, F to sit". [92]
