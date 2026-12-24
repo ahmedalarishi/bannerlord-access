@@ -631,6 +631,35 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Master, straight ahead, 8 meters, 1 of 1.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 167: the trainers' list is there only where there are trainers, and then early:
+        /// behind the enemies and the quest markers, which keep their places, and before the lists
+        /// that every scene has.
+        /// </summary>
+        [Fact]
+        public void TrainersComeBehindEnemiesAndQuests_AndBeforeAllOthers()
+        {
+            AddThreeTargets();
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Neutral));
+            _source.Targets.Add(new NavTarget("agent:7", "Ranged trainer", 0f, 9f, 0f, NavTargetCategories.Trainers, kind: NavTargetCategories.Friendly));
+            _source.Targets.Add(new NavTarget("agent:8", "Melee trainer", 0f, 7f, 0f, NavTargetCategories.Trainers, kind: NavTargetCategories.Hostile));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Melee trainer, straight ahead, 7 meters, 1 of 2.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Points of interest: 3 targets.", _reader.Announced.Last().Text);
+
+            _source.Targets.Add(new NavTarget("quest", "Headman", 0f, 3f, 0f, NavTargetCategories.Quests));
+            _source.Targets.Add(new NavTarget("agent:3", "Looter", 0f, 20f, 0f, NavTargetCategories.Hostile));
+            navigator.CycleCategoryPrevious();
+            Assert.Equal("Trainers: 2 targets.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryPrevious();
+            Assert.Equal("Quest markers: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryPrevious();
+            Assert.Equal("Hostile: 1 target.", _reader.Announced.Last().Text);
+        }
+
         /// <summary>Whoever has no list of their own, and every thing, is of the kind that their list is.</summary>
         [Fact]
         public void WithoutAWordOnItsKind_ATargetIsOfTheKindOfItsList()

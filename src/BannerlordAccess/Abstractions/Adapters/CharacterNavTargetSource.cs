@@ -69,6 +69,10 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// distance, everyone else within 75 meters. ListedPeople holds that rule too; the
     /// people the game names are read once in each call, from the game's own list
     /// (NameMarkerTargets).
+    ///
+    /// Round 167 (the owner's word): some people have a list of their own in place of the one
+    /// for their side, the tutorial's trainers as the first. PersonGroups says who and which.
+    /// What they do and whether a talk is likely is read as before, by their side.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetKinds, IMissionNavSpotSource
     {
@@ -93,7 +97,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             _log = log;
         }
 
-        /// <summary>A person is hostile, friendly or neutral, and nothing else.</summary>
+        /// <summary>A person is hostile, friendly or neutral, and nothing else, whatever list they stand in.</summary>
         public IReadOnlyList<string> Kinds => PersonRelationRule.Categories;
 
         public void Collect(List<NavTarget> into)
@@ -114,20 +118,24 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string name = PersonNames.Of(agent.Character?.StringId, agent.Name);
+                string? characterId = agent.Character?.StringId;
+                string name = PersonNames.Of(characterId, agent.Name);
                 Agent person = agent; // for the status read, which may come after this loop
                 Vec3 chest = agent.GetChestGlobalPosition();
                 (float, float, float) facePoint = (chest.x, chest.y, chest.z);
                 PersonRelation relation = SideOf(agent, player);
+                string kind = PersonRelationRule.Category(relation);
+                string list = PersonGroups.ListOf(characterId, relation);
                 if (relation == PersonRelation.Hostile)
                 {
                     into.Add(new NavTarget(
                         AgentId.Of(agent.Index),
                         name,
                         position.x, position.y, position.z,
-                        NavTargetCategories.Hostile,
+                        list,
                         status: AgentActivityWords.DescribeHostile(agent.HasMount, agent.IsRunningAway),
-                        facePoint: facePoint));
+                        facePoint: facePoint,
+                        kind: kind));
                     continue;
                 }
 
@@ -141,10 +149,11 @@ namespace BannerlordAccess.Abstractions.Adapters
                     AgentId.Of(agent.Index),
                     name,
                     position.x, position.y, position.z,
-                    PersonRelationRule.Category(relation),
+                    list,
                     inReach: inReach,
                     facePoint: facePoint,
-                    readStatus: () => ReadStatus(person)));
+                    readStatus: () => ReadStatus(person),
+                    kind: kind));
             }
         }
 

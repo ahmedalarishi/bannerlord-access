@@ -20,6 +20,16 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal static class PersonNames
     {
+        internal const string MeleeTrainerId = "tutorial_npc_basic_melee";
+
+        internal const string RangedTrainerId = "tutorial_npc_ranged";
+
+        internal const string MountedTrainerId = "tutorial_npc_mounted_ai";
+
+        internal const string RookieTrainerId = "tutorial_npc_advanced_melee_easy";
+
+        internal const string VeteranTrainerId = "tutorial_npc_advanced_melee_normal";
+
         internal static readonly ModText MeleeTrainerText = new ModText("BannerlordAccess.Person.MeleeTrainer", "Melee trainer");
 
         internal static readonly ModText RangedTrainerText = new ModText("BannerlordAccess.Person.RangedTrainer", "Ranged trainer");
@@ -33,11 +43,11 @@ namespace BannerlordAccess.Services
         /// <summary>The mod's word for each character the game names alike, by the game's character id.</summary>
         private static readonly IReadOnlyDictionary<string, ModText> ByCharacter = new Dictionary<string, ModText>(StringComparer.Ordinal)
         {
-            ["tutorial_npc_basic_melee"] = MeleeTrainerText,
-            ["tutorial_npc_ranged"] = RangedTrainerText,
-            ["tutorial_npc_mounted_ai"] = MountedTrainerText,
-            ["tutorial_npc_advanced_melee_easy"] = RookieTrainerText,
-            ["tutorial_npc_advanced_melee_normal"] = VeteranTrainerText,
+            [MeleeTrainerId] = MeleeTrainerText,
+            [RangedTrainerId] = RangedTrainerText,
+            [MountedTrainerId] = MountedTrainerText,
+            [RookieTrainerId] = RookieTrainerText,
+            [VeteranTrainerId] = VeteranTrainerText,
         };
 
         /// <summary>

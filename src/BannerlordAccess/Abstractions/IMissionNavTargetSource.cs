@@ -29,9 +29,17 @@ namespace BannerlordAccess.Abstractions
         /// <summary>
         /// People the game counts as the player's enemies right now (round 105, the user's
         /// ask and name). One person is in exactly one of the three: this one,
-        /// <see cref="Friendly"/> or <see cref="Neutral"/>.
+        /// <see cref="Friendly"/> or <see cref="Neutral"/>, unless they have a list of their
+        /// own, as <see cref="Trainers"/> have.
         /// </summary>
         public const string Hostile = "Hostile";
+
+        /// <summary>
+        /// The trainers of the tutorial's training field (round 167, the owner's word): the first
+        /// list for people of one trade, which is there only where there are some. Whoever stands in
+        /// it is in none of the three for a person's side. <c>PersonGroups</c> says who they are.
+        /// </summary>
+        public const string Trainers = "Trainers";
     }
 
     /// <summary>

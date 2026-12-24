@@ -14,7 +14,8 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
     /// name markers by two names, their list and a marker's target. Were a person's marker to
     /// name something else than the agent, nobody would be named, and the people beyond 75
     /// meters would be gone without a word: the reader's tests run over fakes, and only this
-    /// test holds the type.
+    /// test holds the type. That it asks for the list of each person, and hands on their side
+    /// as well, is read from its source (round 167).
     /// </summary>
     public sealed class CharacterNavTargetSourceTests : IDisposable
     {
@@ -44,6 +45,26 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
 
             Assert.NotNull(targets);
             Assert.Contains(targets!.PropertyType.GetInterfaces(), type => type.FullName == "System.Collections.IList");
+        }
+
+        /// <summary>
+        /// Round 167: both kinds of targets that it makes, somebody hostile and everybody else, stand
+        /// in the list that PersonGroups gives them and are of the kind of their side.
+        /// </summary>
+        [Fact]
+        public void Everybody_stands_in_their_own_list_and_is_of_the_kind_of_their_side()
+        {
+            string source = File.ReadAllText(Path.Combine(Root, "src", "BannerlordAccess", "Abstractions", "Adapters", "CharacterNavTargetSource.cs"));
+
+            Assert.Contains("string list = PersonGroups.ListOf(characterId, relation);", source);
+            Assert.Contains("string kind = PersonRelationRule.Category(relation);", source);
+            string[] made = source.Split(new[] { "new NavTarget(" }, StringSplitOptions.None).Skip(1).Select(rest => rest.Substring(0, rest.IndexOf(';'))).ToArray();
+            Assert.Equal(2, made.Length);
+            Assert.All(made, target =>
+            {
+                Assert.Contains(" list,", target);
+                Assert.Contains("kind: kind)", target);
+            });
         }
 
         /// <summary>The people's source reads the same companion as the quest markers: the one registered for the game's MissionNameMarkerVM.</summary>

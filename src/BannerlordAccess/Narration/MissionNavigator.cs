@@ -1040,25 +1040,31 @@ namespace BannerlordAccess.Narration
 
         private static int CategoryRank(string category)
         {
-            switch (category)
-            {
-                // Enemies lead everything (round 105): with anyone hostile near, the
-                // first bracket press of a fight lands on the nearest of them.
-                case NavTargetCategories.Hostile: return -1;
-
-                // Quest markers lead the rest: when a quest points somewhere in this
-                // scene, that is the first thing a player wants to find (fixed rank, never
-                // first-appearance — the target list is distance-sorted).
-                case NavTargetCategories.Quests: return 0;
-                case NavTargetCategories.PointsOfInterest: return 1;
-                case NavTargetCategories.Objects: return 2;
-                case NavTargetCategories.Items: return 3;
-                case NavTargetCategories.Friendly: return 4;
-                case NavTargetCategories.Neutral: return 5;
-                case NavTargetCategories.Mounts: return 6;
-                default: return 6;
-            }
+            int place = Array.IndexOf(OrderOfTheLists, category);
+            return place < 0 ? OrderOfTheLists.Length : place;
         }
+
+        private static readonly string[] OrderOfTheLists =
+        {
+            // Enemies lead everything (round 105): with anyone hostile near, the first
+            // bracket press of a fight lands on the nearest of them.
+            NavTargetCategories.Hostile,
+
+            // Quest markers lead the rest: when a quest points somewhere in this scene,
+            // that is the first thing a player wants to find (a fixed place, never the
+            // first to appear: the target list is sorted by distance).
+            NavTargetCategories.Quests,
+
+            // A list for people of one trade is there in few scenes, and is what those
+            // scenes are about: before the lists that every scene has (round 167).
+            NavTargetCategories.Trainers,
+            NavTargetCategories.PointsOfInterest,
+            NavTargetCategories.Objects,
+            NavTargetCategories.Items,
+            NavTargetCategories.Friendly,
+            NavTargetCategories.Neutral,
+            NavTargetCategories.Mounts,
+        };
 
         private NavPlayerState? ReadPlayerSafely()
         {
