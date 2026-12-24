@@ -266,7 +266,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Placing_takes_no_memory()
         {
-            long bytes = Allocations.During(() =>
+            Allocations.TakesLessThan(1024, "a hundred thousand placements", () =>
             {
                 float sum = 0;
                 for (int i = 0; i < 100000; i++)
@@ -276,8 +276,6 @@ namespace BannerlordAccess.Tests.Audio
 
                 Assert.True(sum > 0);
             });
-
-            Assert.True(bytes < 1024, $"{bytes} bytes for a hundred thousand placements");
         }
     }
 }

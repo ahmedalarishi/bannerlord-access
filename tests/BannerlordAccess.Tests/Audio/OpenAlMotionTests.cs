@@ -148,13 +148,16 @@ namespace BannerlordAccess.Tests.Audio
                 int tick = device.CreateBuffer(CueSynth.Tick(milliseconds: 20), Rate);
                 int looping = device.Play(tone, new SoundPlacement(0f, 0f, 1f), loop: true);
 
-                long moving = Allocations.During(() =>
+                // It failed once, and nothing told why (round 146). An error of the library takes memory for its line.
+                string TheDevicesLog() => "The device's log: " + string.Join(" ", log.Entries.Select(entry => entry.Message));
+
+                Allocations.TakesLessThan(256, "a thousand moves", () =>
                 {
                     for (int i = 0; i < 1000; i++)
                     {
                         device.Move(looping, new SoundPlacement(i % 3 - 1f, 0f, 1f, 0.5f));
                     }
-                });
+                }, TheDevicesLog);
 
                 // Eight short sounds, then time for them to end, so that the measured
                 // round plays on voices that exist and are free again.
@@ -169,18 +172,13 @@ namespace BannerlordAccess.Tests.Audio
                     device.Move(looping, new SoundPlacement(0f, 0f, 1f));
                 });
                 device.Render(Rate / 10);
-                long playingAgain = Allocations.During(() =>
+                Allocations.TakesLessThan(256, "playing on free voices", () =>
                 {
                     for (int i = 0; i < 4; i++)
                     {
                         device.Play(tick, new SoundPlacement(1f, 0f, 0f));
                     }
-                });
-
-                // It failed once, and nothing told why (round 146). An error of the library takes memory for its line.
-                string said = string.Join(" ", log.Entries.Select(entry => entry.Message));
-                Assert.True(moving < 256, $"{moving} bytes for a thousand moves. The device's log: {said}");
-                Assert.True(playingAgain < 256, $"{playingAgain} bytes for playing on free voices (the first round, which makes voices, took {playing}). The device's log: {said}");
+                }, () => $"The first round, which makes voices, took {playing}. {TheDevicesLog()}");
             }
         }
     }

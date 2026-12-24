@@ -799,7 +799,7 @@ namespace BannerlordAccess.Tests.Audio
             PathLeads(degrees: 0, meters: 60);
             Frame(beacon);
 
-            long bytes = Allocations.During(() =>
+            Allocations.TakesLessThan(1, "twenty frames with nothing due", () =>
             {
                 for (int i = 0; i < 20; i++)
                 {
@@ -808,7 +808,6 @@ namespace BannerlordAccess.Tests.Audio
                 }
             });
 
-            Assert.Equal(0, bytes);
             Assert.Single(_device.Played);
         }
 
