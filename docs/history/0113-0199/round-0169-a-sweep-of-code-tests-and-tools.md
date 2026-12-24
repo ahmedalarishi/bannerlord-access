@@ -19,11 +19,17 @@ Started 2026-12-24. State: open.
 - Whether the status's two growing lists leave it: to be discussed with the critical reviewer first.
 - The speech service's "say the last line again", which nothing calls: deleted. It would repeat a line that may no longer be true.
 
+After the critical review of the plan's draft:
+
+- The status's two growing lists both leave it. One counted line takes their place, and the status gets a limit of its own.
+- When one part of the mod fails while the rest goes on, the mod says so once in a session for each such part. The words are the owner's to change.
+- The record's faulty commit is folded with its mend before the push.
+
 ## Progress
 
 - Done: this record is open.
 - Done: the research, read only, in five parts. Two were read by the session itself, the check start and the scripts with the documents' limits. Three by helpers: the critical one on Fable 5.2 at its highest effort for the code, and two on Opus 5.6 at its highest effort for the tests' time and for tests that no longer protect anything. The session checked samples of each report against the code, and they held.
-- The code, in brief: the plan's mends hold where a guard was built with them. The drift is in three hub files: the engine's central class (5,208 lines, 3,356 at the plan's end), a screen's declaration (123 options, 58 of them set in at most one place) and the root (1,042 lines, 640 then).
+- The code, in brief: the plan's mends hold where a guard was built with them. The drift is in three hub files: the engine's central class (5,208 lines, 3,356 at the plan's end), a screen's declaration (123 options, about half of them set at one place only) and the root (1,042 lines, 640 then).
 - One catch stands around the whole frame, and plain questions to the engine can end a dead screen and speak.
 - The tests: one whole run takes 85 to 108 seconds for 8,473 tests, and about 35 percent of it is garbage collection. Two settings of the run bring it to 52 to 56 seconds with no test skipped.
 - The session measured the two settings itself, in a scratch copy, twice each in turn: 97 and 97 seconds without them, 62 and 58 with them.
@@ -31,5 +37,10 @@ Started 2026-12-24. State: open.
 - The check start: the start called Plain checks nothing that the two others do not, and one start can do both checks once the mod runs them one after another. Three starts took 178 seconds.
 - The documents: `CLAUDE.md` with the status stands at 19,996 of 20,000 characters, `docs/BUILDING.md` at 99 percent of its limit, and two rule files are full.
 - A fault of the session's own: this commit's first form held the research in one line of 1,073 characters, over the limit of 600, and failed one test when built by itself. By the owner's word it was folded with its mend into this one commit before anything was pushed.
-- Now: the plan is drafted in the form of the last one, and a critical reviewer on Fable 5.2 at its highest effort reads it, with the question of the status's lists. Then it goes to the owner.
+- Done: the plan's draft was read by a critical reviewer on Fable 5.2 at its highest effort. It found fourteen things that had to change. The session checked a sample of its claims against the code and the documents, and they held.
+- The review, in brief. Most tests read only the last line that was said, so "the tests pass unchanged" proves no order of speech: the order is pinned by tests of its own before anything touches the frame or the engine.
+- The status has to shrink first, since the new plan could not even be named beside it. Cuts must not go through behavior that has not been heard in the game. The new decision of who has the keys first runs beside the old one and only warns.
+- Two numbers of the research did not hold as written. The count of options with one user comes out as 55 to 57 of 123, by how a place is counted. And of 19 tests that can hardly fail, seven are to stay, by the report's own word.
+- A fault that the review found in the status: it still names W4 as not verified, which the owner confirmed in round 167. It is mended with the status.
+- Now: the plan is revised by the review and goes to the owner.
 - The refactor itself goes through its own branch, `refactor/<topic>`, by the standing rule: deployed and checked in the game by the owner, merged after that.
