@@ -21,20 +21,10 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q116.** On a keyboard that is not a US one, a row of the game's own keys: whose word? The game's options often show another sign than the key has. With Drop Weapon on the key Ü of a German keyboard they show ";". The mod says the game's, "Drop Weapon: semicolon". Would the keyboard's word help, as on the mod's own rows, "Drop Weapon: Ü", or both? The owner leaves it as it is, until somebody who plays on such a keyboard can say. [164, 165]
 - **Q117.** The encyclopedia says what its pages do not draw: "Mentor", "Companions", "Settlements" and "Clan: Independent" on a person's page, and a word such as "Minor Faction" behind the name of a clan or a kingdom. Should it go on? The proposal: no, as on every other screen. Most of it is one page further, on the clan's. The owner's word: they judge it in the game first, and are asked again. [158, 164, 165]
 - **Q118.** On the appearance screen Randomize, Randomize All, Undo and Redo answer with a click. The screen shows the figure, and the sliders move. Should the mod say what changed? The proposal: the rows of the open category that changed, as they read then. The owner's word: it waits for the look at that screen that `docs/BACKLOG-SCREENS.md` tells of. [149, 164, 165]
-- **Q133.** The clan screen's "Finance" rows: the gold, the income, the expenses, the daily change and what is expected. In v1.5.7 no layout of that screen draws them. A sighted player finds what changes a day over the gold on the map's bar. Should the rows stay? The proposal: yes, they stand under a heading of their own, and H passes over them. [166]
 
 ## What the mouse can do, and no key yet
 
-- **Q129.** How should slaughtering an animal go? It is switched off, by the owner's word. An example of what is wrong: grain goes on the discard pile, then a hog is slaughtered, then Escape, and the grain is gone all the same. That is the game's own doing. The proposal: U only marks the animal, "Hog, to slaughter". Enter slaughters what is marked, together with everything else it confirms, and Escape drops the marks with the rest. Nothing is final before Enter then. Or U refuses while something is moved, as the game itself does in a trade. Or it stays off. [165, 166]
 - **Q123.** Sorting the lists of the party screen, by type, name, count or tier. The proposal: leave it. H goes from list to list, and the lists are short. Or a row at the head of each side, "Sort: Tier, ascending". [158, 164]
-
-## An item's card in the inventory
-
-Period reads the numbers of an item, its small pictures and its trade rumors. The mouse shows more there. What the game has is in `docs/BACKLOG-SCREENS.md`.
-
-- **Q130.** Beside the card stands the card of what the character wears in that place, better numbers in green and worse in red. Should Period say it? The proposal: behind each number that differs, and the worn thing's name at the end, "Nasal Helmet with Leather. Weight: 2.2, worn 0.4. Head Armor: 37, worn 8. Worn: Leather Cap." Or the worn thing whole, behind the first. Or the colors as words, "Head Armor: 37, better". Or nothing, as today. [167]
-- **Q131.** A weapon with several uses: Period reads the first alone. The proposal: each further use at the end, by its name on the card, with the numbers that differ, "Two Handed: Swing Speed: 85. Swing Damage: 78 Cut." Or their names alone, "Also: Two Handed, Thrown." Or a second Period reads the next use whole. Or nothing, as today. [96, 167]
-- **Q132.** Period takes its numbers from another tooltip than the card, and a few differ: the handling of a weapon with a quality, the weight of a bundle of arrows, the kind of damage. The proposal: Period reads the card itself, and keeps "Type" in front of a weapon's numbers, since it is heard today. Or only what is wrong or missing is mended. [167]
 
 ## Wording that came from an either-or question
 

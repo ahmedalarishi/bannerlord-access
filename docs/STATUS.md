@@ -7,7 +7,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 - Rounds 166 and 167 are finished. The newest record is `docs/history/0113-0199/round-0167-a-list-for-trainers.md`.
 - Not heard in the game yet:
   - Round 167: the trainers' list in the brackets, "Trainers"; the small pictures of an item's card, by Period.
-  - Round 166: on the clan screen a row for each name of a town's panel, Period on every row, and a panel that stays with its entry after an order; U, which no longer slaughters an animal, by the owner's word, until it is clear how that should go (Q129).
+  - Round 166: on the clan screen a row for each name of a town's panel, Period on every row, and a panel that stays with its entry after an order; U, which no longer slaughters an animal.
   - Round 165: the lists behind "Upgrade Troops" and "Recruit Prisoners" on the party screen; in a barter Ctrl plus Space, which offers a whole group; a row for each name on the kingdom screen's Fiefs and Armies tabs and in an election.
   - Round 164: Period on a menu's option, a volunteer and the kingdom screen; when they would accept a barter, and "Auto Offer"; what F1 says on the party screen; a troop's tier, a clan's feuds and a person's rank in the encyclopedia; the keys of a keyboard that is not a US one.
   - Round 163: "Siege engines" at the end of the menu of a siege that you command, and its list; Enter, which presses the row on the kingdom's, the clan's, the quests and the town management screen.
@@ -23,7 +23,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 - 8475 tests pass.
 - Not verified in the game yet, by the last round that touched them:
   - Round 167: A17, P77 to P79, S25, T5, X27. Round 166: P23, P72, P80 to P93.
-  - Round 165: P57, P67, P73 to P76, T38, X18, X20, X52, X67, X70, X74, X81 to X84. P68 to P71 wait for Q129.
+  - Round 165: P57, P67, P73 to P76, T38, X18, X20, X52, X67, X70, X74, X81 to X84. P68 to P71 wait to be built.
   - Round 164: A40 to A43, F29, M52 to M54, P49, P52 to P56, P58 to P66, T32, T34 to T36, X5, X66, X68, X69, X71 to X73, X75 to X79.
   - Round 163: M49 to M51, X47, X59 to X65. Round 162: B11, M33 to M35, M44 to M46, M48, X53, X57, X58. Round 161: M43, T24, X42.
   - Round 160: M36 to M42, P51, X55, X56. Round 159: M30, P50, T26 to T29. Round 158: A28, A39, M18, M20 to M28, M31, M32, P43 to P48, T25, X45, X46, X48, X50, X51, X54.
