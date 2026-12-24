@@ -102,6 +102,8 @@ namespace BannerlordAccess.Narration
 
             public string? Over(object thing, params object[] switches) => null;
 
+            public IReadOnlyList<string> Pictures(object itemRow) => Array.Empty<string>();
+
             public string? TradeRumors(object itemRow) => null;
 
             public string? TooLittleRelation(int have, int need) => null;

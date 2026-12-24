@@ -89,13 +89,14 @@ namespace BannerlordAccess.Tests.Narration
         /// Round 150, from the owner's log: a relation's news said the person twice, the
         /// portrait's name and then the game's text, which names them too. Where the text names
         /// the person as a whole word, the portrait's name is left out; a name inside a longer
-        /// word is no mention.
+        /// word is no mention, and neither is a common word that is spelled as the name is.
         /// </summary>
         [Theory]
         [InlineData("Ellea", "Your relation is increased by 7 to 8 with Ellea.", "Your relation is increased by 7 to 8 with Ellea.")]
         [InlineData("Ellea", "You have met Ellea the Wanderer.", "You have met Ellea the Wanderer.")]
         [InlineData("Ellea", "Ellea's party has joined your army.", "Ellea's party has joined your army.")]
         [InlineData("Ira", "Iravan has fallen to the Aserai.", "Ira: Iravan has fallen to the Aserai.")]
+        [InlineData("Grace", "We are out of the king's grace.", "Grace: We are out of the king's grace.")]
         public void ABannerThatNamesThePerson_SaysTheNameOnce(string person, string text, string spoken)
         {
             var host = new FakeNotificationHost

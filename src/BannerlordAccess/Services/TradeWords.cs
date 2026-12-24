@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace BannerlordAccess.Services
@@ -49,18 +50,43 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// What Period says on an item of the inventory and trade screen (rounds 86 and 137): what
-        /// its hover popup shows, the stats first and then the trade rumors. Either may be missing;
-        /// null when both are.
+        /// What Period says on an item of the inventory and trade screen (rounds 86, 137 and 167):
+        /// what its hover popup shows, the stats first, then the words of the small pictures on its
+        /// card, and then the trade rumors. Each may be missing; null when all are.
         /// </summary>
-        public static string? ItemPopup(string? stats, string? rumors)
+        public static string? ItemPopup(string? stats, IEnumerable<string?> pictures, string? rumors)
         {
-            if (stats == null)
+            string line = Sentences.Join(new[] { stats ?? string.Empty, Pictures(pictures, stats), rumors ?? string.Empty });
+            return line.Length == 0 ? null : line;
+        }
+
+        /// <summary>
+        /// The pictures' words in the card's order, without those that the numbers have said already,
+        /// such as "Polearm" after "Type: Polearm" (round 167). The words themselves are compared, so
+        /// that no list of ours has to follow the game's. A picture begins with a large letter where a
+        /// number may have a small one: "Una mano" and "Arma a una mano", in Spanish.
+        /// </summary>
+        private static string Pictures(IEnumerable<string?> pictures, string? stats)
+        {
+            string numbers = WithoutTheName(stats ?? string.Empty);
+            var left = new List<string>();
+            foreach (string? picture in pictures)
             {
-                return rumors;
+                string words = SentenceMarks.TrimFullStops(picture ?? string.Empty, ' ');
+                if (words.Length > 0 && !NameMention.IsIn(numbers, words, StringComparison.OrdinalIgnoreCase))
+                {
+                    left.Add(words);
+                }
             }
 
-            return rumors == null ? stats : $"{stats}. {rumors}";
+            return string.Join(", ", left);
+        }
+
+        /// <summary>An item's numbers alone. Its name stands before them, and a player may name a weapon of their own as they like.</summary>
+        private static string WithoutTheName(string stats)
+        {
+            int end = stats.IndexOf(". ", StringComparison.Ordinal);
+            return end < 0 ? string.Empty : stats.Substring(end);
         }
 
         /// <summary>

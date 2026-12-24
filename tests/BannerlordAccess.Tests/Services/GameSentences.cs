@@ -165,5 +165,8 @@ namespace BannerlordAccess.Tests.Services
 
         /// <summary>"Nothing happens", an outcome of a map incident, in simplified Chinese.</summary>
         public const string NothingHappens = "\u65E0\u4E8B\u53D1\u751F";
+
+        /// <summary>"Can't Reload on Horseback", a small picture of a crossbow's card, in Japanese; the game ends it in a full stop.</summary>
+        public const string CantReloadOnHorseback = "\u9A0E\u4E57\u4E2D\u306B\u518D\u88C5\u586B\u306F\u3067\u304D\u307E\u305B\u3093";
     }
 }

@@ -129,15 +129,12 @@ namespace BannerlordAccess.Narration
                     CtrlSpaceMovesTheStack = true,
                     // Period: the sighted hover popup, read through its seam (round 137):
                     // the game's own stat generator (armor, damage, speed, reach,
-                    // requirements) via the boxed EquipmentElement, then the popup's trade
+                    // requirements) via the boxed EquipmentElement, then the words of the small
+                    // pictures on the item's card (round 167), then the popup's trade
                     // rumors (round 86): the better prices seen in other markets. The row that
                     // names whom you equip has the character's skills (round 164).
                     ItemInspect = ScreenRows.ReadDetailsOr((item, log) =>
-                    {
-                        string? stats = itemPopup.Stats(item);
-                        string? rumors = itemPopup.TradeRumors(item);
-                        return Services.TradeWords.ItemPopup(stats, rumors);
-                    }),
+                        Services.TradeWords.ItemPopup(itemPopup.Stats(item), itemPopup.Pictures(item), itemPopup.TradeRumors(item))),
                     // U: equip from your items, unequip from the equipped slots —
                     // ItemVM.ExecuteEquipItem/ExecuteUnequipItem, the double-click
                     // paths SPInventoryVM wires while the screen is open

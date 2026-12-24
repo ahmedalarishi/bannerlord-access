@@ -1258,6 +1258,13 @@ Two more keys work on any focused item in this screen:
   with the item's name as the row has it, quality word and all: "Legendary Leather
   Scale Armor. Type: Body Armor." The numbers have the quality counted in. The price
   is on the row itself.
+  Then come the small pictures on the item's card, in the words that the mouse brings
+  up over each. A longbow has "Not Usable With One Hand, Can't be used with Mounts,
+  Can't be used with Shields". "Civillian", as the game spells it, is on all that the
+  civilian set takes, and on goods and animals too. "Stealth" is on what the stealth
+  set takes. What the numbers have said in the same words is not said again. The
+  character you are equipping counts: with the right perk, a crossbow is without its
+  "Can't Reload on Horseback".
   On trade goods it ends with the popup's trade rumors, when there are any: "Trade
   rumors: Can buy at Poros for: 9. Can sell at Ortysia for: 30." A rumor is a price
   you saw yourself; every market you enter records its prices for ten days (the

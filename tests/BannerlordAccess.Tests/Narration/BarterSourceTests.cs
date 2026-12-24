@@ -338,7 +338,12 @@ namespace BannerlordAccess.Tests.Narration
                 Rows(source));
         }
 
-        /// <summary>Period reads an item's numbers, the popup of the trade screen. Nothing else on the table has any, and the game is not asked for them.</summary>
+        /// <summary>
+        /// Period reads an item's numbers, the popup of the trade screen. Nothing else on the table has
+        /// any, and the game is not asked for them. The small pictures belong to the card of the trade
+        /// screen, which no item on this table brings up (round 167; BarterScreen.xml and
+        /// BarterItemTuple.xml, read from the game's files, v1.5.7).
+        /// </summary>
         [Fact]
         public void PeriodReadsAnItemsNumbers()
         {
@@ -347,6 +352,7 @@ namespace BannerlordAccess.Tests.Narration
             barter.RightItemList.Insert(0, spatha);
             var popup = new FakeItemPopup();
             popup.StatsOf[spatha.Barterable!] = "Masterwork Spatha. Swing Damage: 71 Cut.";
+            popup.PicturesOf[spatha.Barterable!] = new[] { "Civillian", "One Handed" };
             var play = new ScreenInPlay(Screen(popup), barter, Log);
 
             GoTo(play, 3);
