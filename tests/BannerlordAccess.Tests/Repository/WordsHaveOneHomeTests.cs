@@ -14,13 +14,16 @@ namespace BannerlordAccess.Tests.Repository
     /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137),
     /// the names that stand where the game gives none in FallbackNames, the words for a
     /// state that a screen shows by its look alone in StateWords (round 139), and the words
-    /// that say what a value of the game's is in LabelWords (round 142).
-    /// The sentences that the engine says by itself, on any screen, are in EngineWords (round 169).
-    /// A screen that glued one of them itself would stay
-    /// English when the game's texts are in another language. A line of code outside a
-    /// word's home that writes the word is named. A search of a pattern, not a proof: the
-    /// place of a row, or of a tab, is written in too many ways to search for, and the tests
-    /// in German stand for it.
+    /// that say what a value of the game's is in LabelWords (round 142). A screen that glued
+    /// one of them itself would stay English when the game's texts are in another language.
+    ///
+    /// The sentences that the engine says by itself, on any screen, are in EngineWords
+    /// (round 169). They are English there too, and the reason for their home is another one:
+    /// what several keys say stays one sentence, and no file of the engine writes what is heard.
+    ///
+    /// A line of code outside a word's home that writes the word is named. A search of a
+    /// pattern, not a proof: the place of a row, or of a tab, is written in too many ways to
+    /// search for, and the tests in German stand for it.
     /// </summary>
     public class WordsHaveOneHomeTests
     {

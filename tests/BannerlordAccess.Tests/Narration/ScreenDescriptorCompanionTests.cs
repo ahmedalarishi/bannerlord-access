@@ -11,11 +11,10 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// A companion is a part of a screen that never speaks or navigates: other declarations
-    /// reach it by its name, and that name is all it may set. Until round 169 a list kept by
-    /// hand said which options are refused on it, and newer options were missing from that
-    /// list. Now every option is asked of the class itself, so one that is added later is
-    /// refused here without anybody thinking of it. The cases below are taken from the class in
-    /// the same way: a new option is a new case.
+    /// reach it by its name, and that name is all it may set. Which other options are set, the
+    /// class itself is asked, and no list of them is kept by hand (round 169): one that is added
+    /// later is refused here without anybody thinking of it. The cases below are taken from the
+    /// class in the same way: a new option is a new case.
     /// </summary>
     public class ScreenDescriptorCompanionTests
     {
@@ -84,7 +83,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { Refusal + "AnnounceProperties, ListPropertyName." }, companion.Validate());
         }
 
-        /// <summary>A value of the option's type that is not the one a new declaration has.</summary>
         /// <summary>
         /// A list counts by what it holds. An empty one that a companion sets is what a
         /// declaration has that sets nothing, though it is another list.
@@ -97,6 +95,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(companion.Validate());
         }
 
+        /// <summary>A value of the option's type that is not the one a new declaration has.</summary>
         private static object SomethingElse(Type type, object? untouched)
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
