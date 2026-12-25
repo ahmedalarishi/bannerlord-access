@@ -84,6 +84,13 @@ for root, dirs, files in os.walk(src_dir):
 report = []
 w = report.append
 
+
+def places(found, most):
+    """The first places in our source that name something, and how many more there are."""
+    rest = len(found) - most
+    return sorted(found)[:most] + ([f"{rest} more"] if rest > 0 else [])
+
+
 # 1. Assemblies.
 w("== ASSEMBLIES removed: " + ", ".join(sorted(set(old) - set(new))))
 w("== ASSEMBLIES added: " + ", ".join(sorted(set(new) - set(old))))
@@ -107,11 +114,11 @@ w(f"   of which a same-named type exists elsewhere: {len(moved)}")
 w("== OUR TYPE-NAME STRINGS that resolve to a removed/moved type")
 for assembly, type_name in sorted(removed_types):
     simple = re.split(r"[.+]", type_name)[-1]
-    hits = sorted(fulls.get(type_name, set()) | (segments.get(simple, set()) if len(simple) > 3 else set()))
+    hits = fulls.get(type_name, set()) | (segments.get(simple, set()) if len(simple) > 3 else set())
     if hits:
         now = new_types_by_simple.get(simple, [])
         w(f"   {type_name} ({assembly}) now: {now[:3] or 'GONE'}")
-        for hit in hits[:6]:
+        for hit in places(hits, 6):
             w(f"      used at {hit}")
 
 # 4. Members removed or changed on types present in both versions, whose name we use.
@@ -138,7 +145,7 @@ for type_name, name, lines in sorted(removed_hits):
     w(f"   {type_name}::{name}")
     for line in lines[:2]:
         w(f"      was: {line}")
-    for hit in sorted(segments[name])[:4]:
+    for hit in places(segments[name], 4):
         w(f"      ours: {hit}")
 
 w(f"== MEMBERS CHANGED whose name appears in our strings: {len(changed_hits)}")
@@ -148,7 +155,7 @@ for type_name, name, before, after in sorted(changed_hits):
         w(f"      - {line}")
     for line in after[:3]:
         w(f"      + {line}")
-    for hit in sorted(segments[name])[:3]:
+    for hit in places(segments[name], 3):
         w(f"      ours: {hit}")
 
 with open(os.path.join(out_dir, "report.txt"), "w", encoding="utf-8") as handle:

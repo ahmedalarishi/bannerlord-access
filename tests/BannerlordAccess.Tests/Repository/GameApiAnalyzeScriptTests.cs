@@ -137,6 +137,27 @@ namespace BannerlordAccess.Tests.Repository
             Assert.EndsWith(" removed_hits=1 changed_hits=0", Compare().Last());
         }
 
+        /// <summary>The report shows a few places of each and has to say what it left out: whoever mends from it goes by its lists.</summary>
+        [Fact]
+        public void Where_the_mod_names_something_in_many_places_the_report_says_how_many_it_left_out()
+        {
+            Write("old/Game.Panels.txt", Fief + "Income : System.Int32 {public get;}", Fief + "Walls : System.Int32 {public get;}", Type("Game.Panels.FiefVM"), Type("Game.Panels.OfferVM"));
+            Write("new/Game.Panels.txt", Fief + "Income : System.Single {public get;}", Type("Game.Panels.FiefVM"));
+            Write("mod/Fiefs.cs", Enumerable.Repeat("Row(\"OfferVM\", \"Walls\", \"Income\");", 8).ToArray());
+
+            string[] report = Compare();
+
+            Assert.Equal(
+                new[] { "used at Fiefs.cs:1", "used at Fiefs.cs:2", "used at Fiefs.cs:3", "used at Fiefs.cs:4", "used at Fiefs.cs:5", "used at Fiefs.cs:6", "used at 2 more" },
+                Under(TypesNamed, report).Skip(1).Select(line => line.Trim()));
+            Assert.Equal(
+                new[] { "ours: Fiefs.cs:1", "ours: Fiefs.cs:2", "ours: Fiefs.cs:3", "ours: Fiefs.cs:4", "ours: 4 more" },
+                Under(Went + "1", report).Skip(2).Select(line => line.Trim()));
+            Assert.Equal(
+                new[] { "ours: Fiefs.cs:1", "ours: Fiefs.cs:2", "ours: Fiefs.cs:3", "ours: 5 more" },
+                Under(Changed + "1", report).Skip(3).Select(line => line.Trim()));
+        }
+
         /// <summary>A name in a comment or in a sentence is not one that the mod reads, and neither is one in what a build left behind.</summary>
         [Fact]
         public void A_member_that_the_source_does_not_name_is_passed_over()
