@@ -18,7 +18,7 @@ waits until the first has built the program.
 
 ## The scan before every push, by itself
 
-Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
+Git starts `tools/hooks/pre-push` before a push sends anything, from a terminal and from
 a graphical program alike. The hook tells the scan where the push goes and what is pushed, and the
 scan reads only what the push sends: the commits and tags that the remote does not have, with
 their file versions, file names, messages and signatures. That takes seconds. A finding
@@ -31,14 +31,22 @@ is read, and the report says so. So the first push into a new repository reads t
 history, whatever another remote has of it, and takes about as long as the whole scan.
 
 `git push --dry-run` runs the hook too and sends nothing: it shows beforehand what a push
-would meet. The hook is switched on once on each machine, in the repository's folder:
+would meet. `git push --no-verify` and git's own `git send-pack` run no hook.
+
+A clone brings no hook along, so each new clone is set up once, in its main folder:
 
 ```powershell
-git config core.hooksPath tools/hooks
+cp tools/hooks/starter .git/hooks/pre-push
 ```
 
-Set it in this short form. With a folder's whole path in it, the setting would hold a name of
-this machine, and the whole scan reads the local git settings too: it could never end well.
+- All working folders of a clone share this file. It starts the hook of the main folder, so a
+  push from a second folder on an older commit is read by today's scan too, and judged by the
+  main folder's list of accepted findings.
+- Where the file differs from `tools/hooks/starter` of the main folder, every push is refused
+  until it is copied again. The main folder has to stand on a commit that has that file.
+- The git setting `core.hooksPath` stays unset, at every level. Where it is set, git looks for
+  its hooks there, and says nothing where it finds none. `tools/dev/checks-before-push.py`
+  looks whether the scan would start, before its own checks.
 
 The whole scan above stays the check before a push that a person runs: it also reads the
 working folder, and the whole history again whenever the rules or the private terms change.

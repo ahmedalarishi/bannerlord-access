@@ -5,7 +5,8 @@ For developers and contributors. Players install with the setup program instead:
 
 Two parts of this guide have a page of their own:
 
-- `docs/BUILDING-PRIVACY.md`: looking for private things before a push or a release.
+- `docs/BUILDING-PRIVACY.md`: looking for private things before a push or a release. A new
+  clone has no scan before a push until one file is copied; that page says which.
 - `docs/BUILDING-RELEASE.md`: the setup program and a release.
 
 ## What you need
@@ -124,6 +125,7 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
   passed, the comparison ran and the scan ended with nothing open, in any of its classes.
+  It refuses to begin where the push itself would not be scanned.
   The comparison has no pass or fail and is still to be read.
   Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
   the comparison take all commits of that round, also those that the remote has.

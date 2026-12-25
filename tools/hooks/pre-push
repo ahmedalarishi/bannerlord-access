@@ -1,14 +1,11 @@
 #!/bin/sh
 # The privacy scan before every push (rounds 115 and 171).
 #
-# Git runs this before a push sends anything, from a terminal and from a graphical program
-# alike, once the local setting points here. The scan reads what the push sends: all that
-# stands behind the pushed branches and tags and that the remote does not have, by the
-# remote's own answer. A finding stops the push, and the scan says what it found and where.
-# Nothing here changes a file of the repository.
-#
-# Set up once on a machine, in the repository's folder:
-#   git config core.hooksPath tools/hooks
+# This runs before a push sends anything, from a terminal and from a graphical program alike,
+# started by the copy of the file beside it, "starter", that lies in the git folder. The scan
+# reads what the push sends: all that stands behind the pushed branches and tags and that the
+# remote does not have, by the remote's own answer. A finding stops the push, and the scan
+# says what it found and where. Nothing here changes a file of the repository.
 #
 # Git hands over the remote's name and its address, and a line for every branch and tag. The
 # scan takes them from a file in the git folder, which git never sends. The file goes again

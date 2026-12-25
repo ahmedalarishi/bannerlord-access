@@ -1,0 +1,26 @@
+#!/bin/sh
+# Starts the scan before a push, whichever working folder of this repository the push is made from.
+#
+# Git runs a copy of this file, which lies in the git folder as hooks/pre-push. All working
+# folders share the git folder. The copy starts the main folder's hook, over the main folder,
+# so a push from a folder on an older commit is read by today's scan as well.
+#
+# A copy that differs from the main folder's own file refuses the push: it could be an older
+# one, and nobody would see it. So does a main folder on a commit that has no such file.
+#
+# Git never looks here while the setting core.hooksPath is set, and says nothing of it. That
+# setting stays unset, at every level. How to set all this up: docs/BUILDING-PRIVACY.md.
+refuse() {
+    echo "This push is refused: $1" >&2
+    exit 1
+}
+git_folder="$(git rev-parse --path-format=absolute --git-common-dir)" || exit 1
+case "$git_folder" in
+    */.git) main="${git_folder%/.git}" ;;
+    *) refuse "this repository has no main folder with the git folder in it, so the scan's starter does not know which scan to start." ;;
+esac
+cmp -s "$git_folder/hooks/pre-push" "$main/tools/hooks/starter" ||
+    refuse "the scan's starter in the git folder is not the main folder's own. In the main folder, on a commit that has the file: cp tools/hooks/starter .git/hooks/pre-push"
+# In a second working folder git names that one to its hooks. The main folder's own is meant.
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_PREFIX
+cd "$main/" && exec sh "$main/tools/hooks/pre-push" "$@"

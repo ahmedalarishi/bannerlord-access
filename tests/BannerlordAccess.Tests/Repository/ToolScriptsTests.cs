@@ -57,13 +57,15 @@ namespace BannerlordAccess.Tests.Repository
                 $"tools/{script} takes parameters by position: put [CmdletBinding(PositionalBinding = $false)] right above its param.");
         }
 
-        /// <summary>What the hook does is held by real pushes, in PrePushHookTests.</summary>
-        [Fact]
-        public void The_hook_before_a_push_is_written_for_the_shell_that_runs_it()
+        /// <summary>What the hook and its starter do is held by real pushes, in PrePushHookTests.</summary>
+        [Theory]
+        [InlineData("pre-push")]
+        [InlineData("starter")]
+        public void The_hook_before_a_push_is_written_for_the_shell_that_runs_it(string file)
         {
-            // Git runs the hook with a shell, which takes a carriage return for part of a
+            // Git runs it with a shell, which takes a carriage return for part of a
             // command: one Windows line end, and the hook fails before it scans anything.
-            byte[] bytes = File.ReadAllBytes(Path.Combine(Root, "tools", "hooks", "pre-push"));
+            byte[] bytes = File.ReadAllBytes(Path.Combine(Root, "tools", "hooks", file));
 
             Assert.DoesNotContain(bytes, value => value == (byte)'\r' || value > 127);
             Assert.StartsWith("#!/bin/sh\n", System.Text.Encoding.ASCII.GetString(bytes));

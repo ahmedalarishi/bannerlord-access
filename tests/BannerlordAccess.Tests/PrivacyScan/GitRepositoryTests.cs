@@ -69,7 +69,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         /// a name or a password of a remote, the scan would wait for good (round 171).
         /// </summary>
         [Fact]
-        public void GitNeverAsksAQuestionThatNobodySees()
+        public void GitAsksForNoNameAndNoPasswordWhereNobodySeesIt()
         {
             using (var scratch = new ManyScriptsFolder("git-questions"))
             {

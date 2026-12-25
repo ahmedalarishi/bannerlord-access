@@ -21,6 +21,10 @@ folder remembers of a remote does not count: a side branch can hold the commits 
 and another remote none of them. Where the push sends no commit, no check runs, and the
 script says so and ends with 0.
 
+The scan that git runs by itself at the push is no check of these. Git says nothing where it
+finds no hook, so the script looks for it first, and refuses to go on where a push from here
+would be scanned by an older hook or by none.
+
 Every check runs, also after one that did not pass. What each printed stands under its
 heading, and a closing list says of each how it ended. The script ends with 0 only when
 every commit passed by itself, the comparison ran, and the scan left nothing open. It
@@ -67,6 +71,27 @@ def refused(why, answer=None, then=""):
     # This line only names the remote's address again.
     words = [line for line in words if not line.startswith("error: failed to push some refs")]
     raise SystemExit("Refused: " + " ".join(" ".join([why] + words + [then]).split()))
+
+
+def contents(path):
+    try:
+        with open(path, "rb") as file:
+            return file.read()
+    except OSError:
+        return None
+
+
+def scanned_at_the_push():
+    """Ends the script where git would not start the main folder's scan at a push from here."""
+    hook, folder = git("rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-push", "--git-common-dir").stdout.splitlines()
+    starter = contents(os.path.join(os.path.dirname(folder), "tools", "hooks", "starter"))
+    if starter is not None and contents(hook) == starter:
+        return
+    level = git("config", "--show-scope", "--get", "core.hooksPath").stdout.split()[:1]
+    refused(
+        "git would not start today's scan at the push. "
+        + ("It looks for the hook elsewhere. In this folder: git config --%s --unset core.hooksPath" % level[0] if level
+           else "In the main folder, on a commit that has the file: cp tools/hooks/starter .git/hooks/pre-push"))
 
 
 def where_to(to):
@@ -155,6 +180,7 @@ def main():
     # A line of a check can hold a character that the console's code page does not have.
     sys.stdout.reconfigure(errors="backslashreplace")
 
+    scanned_at_the_push()
     commits, who = lacking(arguments.to)
     if not commits:
         print("Nothing to check before a push: it sends no commit that %s does not have." % who)

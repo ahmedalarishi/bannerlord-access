@@ -78,6 +78,12 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         public sealed class Runs : IDisposable
         {
+            private const string Starter = "tools/hooks/starter";
+            private const string HookInForce = ".git/hooks/pre-push";
+
+            /// <summary>In the starter's place. The script compares it and never runs it: its own push only pretends.</summary>
+            private const string StarterText = "#!/bin/sh\necho the hook ran >&2\nexit 1\n";
+
             private const string Findings = "Result: 0 secrets, 1 of this machine's names, 0 personal findings, 1 thing worth a look.";
 
             private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -92,12 +98,13 @@ namespace BannerlordAccess.Tests.Repository
             {
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
                 _repository.Write(Script, File.ReadAllText(RepositoryTree.FullPath(Root, Script)));
-                _repository.Commit("Round 6: what the remotes have", ("notes.txt", "one\n"));
+                _repository.Commit("Round 6: what the remotes have", (Starter, StarterText), ("notes.txt", "one\n"));
                 _remote = new GitRepository(Path.Combine(_scratch.Path, "remote.git"));
                 _repository.Git.Run("init", "-q", "--bare", "-b", "main", _remote.Root);
                 _repository.Git.Run("remote", "add", "origin", _remote.Root);
                 _repository.Git.Run("push", "-q", "-u", "origin", "main");
                 RemoteHad = _remote.Run("rev-parse", "main").Trim();
+                _repository.Write(HookInForce, StarterText);
 
                 Run(new Case("nothing to push"));
                 string older = _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n"));
@@ -107,6 +114,17 @@ namespace BannerlordAccess.Tests.Repository
                 {
                     Run(one);
                 }
+
+                // The scan before the push itself: git would run none, or an older one.
+                _repository.Git.Run("config", "core.hooksPath", "tools/hooks");
+                Run(new Case("git looks for the hook elsewhere"));
+                _repository.Git.Run("config", "--unset", "core.hooksPath");
+                _repository.Write(HookInForce, StarterText + "# older\n");
+                Run(new Case("an older starter"));
+                File.Delete(RepositoryTree.FullPath(_repository.Folder, HookInForce));
+                Run(new Case("no starter"));
+                File.Delete(RepositoryTree.FullPath(_repository.Folder, Starter));
+                Run(new Case("no starter, and none to copy"));
             }
 
             private IEnumerable<Case> WithCommits()
@@ -300,6 +318,25 @@ namespace BannerlordAccess.Tests.Repository
 
             Assert.NotEqual(0, run.ExitCode);
             Assert.StartsWith("Refused: git would not make this push. ", run.Output);
+            Assert.Empty(run.Calls);
+        }
+
+        /// <summary>
+        /// The three checks run before a push, and the scan of what it sends at the push itself. Git
+        /// says nothing where it finds no hook, so the script looks for it before any check.
+        /// </summary>
+        [Theory]
+        [InlineData("git looks for the hook elsewhere", "git config --local --unset core.hooksPath")]
+        [InlineData("an older starter", "cp tools/hooks/starter .git/hooks/pre-push")]
+        [InlineData("no starter", "cp tools/hooks/starter .git/hooks/pre-push")]
+        [InlineData("no starter, and none to copy", "on a commit that has the file")]
+        public void Where_the_push_would_run_no_scan_of_today_no_check_is_started(string name, string mend)
+        {
+            Ended run = _runs[name];
+
+            Assert.NotEqual(0, run.ExitCode);
+            Assert.StartsWith("Refused: ", run.Output);
+            Assert.Contains(mend, run.Output);
             Assert.Empty(run.Calls);
         }
 
