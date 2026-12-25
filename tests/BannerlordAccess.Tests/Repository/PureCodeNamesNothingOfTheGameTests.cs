@@ -24,8 +24,8 @@ namespace BannerlordAccess.Tests.Repository
     /// held by other tests. A pattern, not a proof: <see cref="NamesOfTheGame"/> says how a name
     /// is found. It does not see a thing of the game's that arrives without its name, through
     /// var or as a member of another. Only the code that needs the game could hand one on, and
-    /// the folders' order keeps every folder from that code, but not the root, ModRoot. Nor does
-    /// it see which types a kept file with a using line names; there the runtime does.
+    /// <see cref="FoldersInOrderTests"/> keeps the rest from that code. Nor does it see which
+    /// types a kept file with a using line names; there the runtime does.
     /// </summary>
     public class PureCodeNamesNothingOfTheGameTests
     {

@@ -14,11 +14,12 @@ namespace BannerlordAccess.Tests.Repository
     /// the folders before it: the seams in Abstractions; Services; Audio; Narration, the
     /// screens; the game's adapters beside the key tables, which do not use each other; Hooks;
     /// and last the start, SubModule and ModRoot. So no two folders use each other, and no pure
-    /// folder reaches the code that needs the running game. A use is a type declared in another
-    /// folder that a file names where it can reach it: through a using line, through a parent
-    /// of its own namespace, or by a qualified name. Comments, strings and characters are left
-    /// out; the code in an interpolated string's braces is read. A pattern, not a proof: a
-    /// member that bears a type's name counts as that type.
+    /// folder reaches the code that needs the running game; nor does ModRoot, which the tests
+    /// run. A use is a type declared in another folder that a file names where it can reach it:
+    /// through a using line, through a parent of its own namespace, or by a qualified name.
+    /// Comments, strings and characters are left out; the code in an interpolated string's
+    /// braces is read. A pattern, not a proof: a member that bears a type's name counts as that
+    /// type.
     /// </summary>
     public class FoldersInOrderTests
     {
@@ -120,6 +121,28 @@ namespace BannerlordAccess.Tests.Repository
             problems.AddRange(NotYet.Keys.Where(entry => !stillThere.Contains(entry))
                 .Select(entry => $"{entry}: listed as not yet in order, and it is in order now. Take it off the list."));
             Problems.AssertNone(problems);
+        }
+
+        /// <summary>
+        /// What the root, ModRoot, uses of the code that needs the running game: the adapters, the
+        /// hooks, and the start itself, SubModule. The start hands it the game's side behind seams,
+        /// so that the tests can run it; and since the two share the last place, the order alone
+        /// would let the root reach there too.
+        /// </summary>
+        internal static IEnumerable<string> GamesSideIn(string root, IReadOnlyDictionary<string, HashSet<string>> types) =>
+            UsesIn(root, types).Where(use => use.Folder == "Adapters" || use.Folder == "Hooks").Select(use => $"{use.Type} of {use.Folder}")
+                .Concat(Regex.Matches(root, @"\bSubModule\b").Cast<Match>().Select(start => start.Value).Distinct())
+                .Select(used => $"ModRoot uses {used}, which needs the running game. Have SubModule hand in what is needed of it, behind a seam.");
+
+        [Fact]
+        public void The_root_uses_nothing_of_the_code_that_needs_the_running_game()
+        {
+            string CodeIn(string name) => CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, name)));
+            IReadOnlyDictionary<string, HashSet<string>> types = TypesByNamespace(RepositoryTree.ModSourceFiles(Root).Where(RepositoryTree.NeedsTheGame).Select(CodeIn));
+
+            Assert.Contains("BannerlordAccess.Abstractions.Adapters", types.Keys);
+            Assert.Contains("BannerlordAccess.Hooks", types.Keys);
+            Problems.AssertNone(GamesSideIn(CodeIn(Source + "ModRoot.cs"), types));
         }
 
         /// <summary>The folder a namespace of the mod's stands for: the adapters apart from the seams, all of Hooks as one, the mod's own namespace as the start.</summary>
@@ -393,6 +416,7 @@ namespace BannerlordAccess.Tests.Repository
             ["BannerlordAccess.Services"] = new HashSet<string> { "LogService" },
             ["BannerlordAccess.Audio"] = new HashSet<string> { "PathBeacon" },
             ["BannerlordAccess.Narration"] = new HashSet<string> { "ScreenDescriptor" },
+            ["BannerlordAccess.Hooks"] = new HashSet<string> { "RiderSteering" },
         };
 
         private static string InFile(string usings, string ns, string body) =>
@@ -415,7 +439,23 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Equal(new[] { use }, UsesIn(CodeOf(InFile(usings, ns, body)), Planted).Select(found => found.Folder + " " + found.Type));
         }
 
+        [Theory]
+        [InlineData("using BannerlordAccess.Abstractions.Adapters;", "private object? Map => GameLocation.TopMapScreen();", "ModRoot uses GameLocation of Adapters")]
+        [InlineData("", "private readonly Hooks.RiderSteering _steering;", "ModRoot uses RiderSteering of Hooks")]
+        [InlineData("", "private SubModule? _start;", "ModRoot uses SubModule, ")]
+        [InlineData("", "private BannerlordAccess.SubModule? _start;", "ModRoot uses SubModule, ")]
+        public void The_root_is_kept_from_the_code_that_needs_the_running_game(string usings, string body, string problem)
+        {
+            Assert.StartsWith(problem, Assert.Single(GamesSideIn(CodeOf(InFile(usings, "BannerlordAccess", body)), Planted)));
+        }
+
         // ---- and only that ----
+
+        [Fact]
+        public void The_root_may_use_every_other_folder()
+        {
+            Assert.Empty(GamesSideIn(CodeOf(InFile("using BannerlordAccess.Narration;", "BannerlordAccess", "private ScreenDescriptor _screen; private Audio.PathBeacon _beacon;")), Planted));
+        }
 
         [Theory]
         [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "// ScreenDescriptor, and Narration.ScreenDescriptor")]
