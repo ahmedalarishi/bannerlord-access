@@ -12,6 +12,7 @@ paths:
 - A break has to compile, and it has to change what the code does. A break that leaves a field unread does not compile here; a break that changes nothing proves nothing.
 - A test that is not caught: ask first whether the code it broke is needed, then whether the test asserts after each step.
 - After a build error, a run with `--no-build` answers for the last build that worked. Build first, then believe.
+- A change that must not alter what is said is proven by two records of the same tests, one before it and one after: `tools/dev/compare-speech.py` says how.
 
 ## What a test may use
 

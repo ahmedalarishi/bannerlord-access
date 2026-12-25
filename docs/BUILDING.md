@@ -128,6 +128,11 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   the repository it lives in: a run that is cut off must not leave a broken rule in the
   real source. Each line says how long that break's build and its tests took. In round 115
   a break took 7 to 11 seconds, of which the build was a fifth to a half.
+- `compare-speech.py <folder before> <folder after>` compares all that the tests said in two
+  runs. A run writes its record into the new folder that the variable
+  `BANNERLORDACCESS_SPEECH_RECORD` names with its whole path. It stands before and after a
+  change that must not alter what is said: passing tests do not prove that, since many read
+  only the last line. Two runs of the same code have to be equal before a difference counts.
 - `test-times.py <file.trx>` says where a test run's time goes, by class and by test.
 - `coverage-summary.py <file.cobertura.xml>` says which lines the tests ran, by folder and
   by file. It is a map of where tests have never been, not a target.
