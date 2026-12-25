@@ -175,6 +175,11 @@ Tests:
 - Hints for three rules of the privacy scan that run their pattern on every line. Over the whole repository: 9.4 seconds where it takes 11.7, with the same hits. The scan before a push gains too. Each hint needs a test that a planted hit is still found. [169]
 - The listening files' tests in three classes, and fewer rendering threads there. Written down, not measured. [169]
 - Three test names say other than their test asserts, all among the tests of single keys. [169]
+- The reads by name outside `Narration`, in the adapters and the hooks, stand mostly in no exact test: 35 of the 40 that a helper held against the game by hand. All 40 are in the game, v1.5.7. A table of type and member that a test walks would fit there, since those adapters have no stand-ins. [169]
+- The guard for the code that works without the game is a pattern. A check by the runtime over all of that code would be a proof: every type is made ready to run, and none may ask for a library of the game's. Tried once: 1,077 types and 6,521 methods in 3.3 seconds. [169]
+- `tools/privacy-scrub-check.py` is held by no test. [169]
+- `tools/compare-commits.ps1` knows a file by the lines that name it in a change. So a binary file, a pure rename and an empty file that two commits change are not listed, and a name with a space is printed with a tab behind it. And `-Round 7` takes a commit whose body, not its subject, has a line that begins "Round 7:". None of this has happened in this repository. [169]
+- `tools/dev/game-api-diff/resolve.py` tells a path that leads through a type like the game's selector of something as missing, though it is there. [169]
 
 Code:
 
@@ -191,7 +196,8 @@ Code:
 - A menu over the map is asked nine times a frame whether it shows a row. The pins of step 3 found it. [169]
 - The check of a declaration at registration does not look into the declaration of its search, as it does into the others inside it. [169]
 - The guard for the engine's sentences reads the files of the engine's central class. The navigator of grids holds one sentence of its own, "Nothing to do here." [169]
-- The options' check at a check start writes into the log whether the engine was paused, and nothing judges that line. [169]
+- Both checks at a check start write into the log whether the engine was paused, and nothing judges those lines. [169]
+- U on a worn thing says "Unequipped" without looking whether it came off. Read from the game's code, v1.5.7: the game takes nothing off where the character shown is not the player and the thing cannot be transferred, as with a companion's equipment in a warehouse. Not checked in the game. The mend changes what is heard there, so the owner hears of it first. [169]
 
 ## Things to check when their time comes
 
