@@ -7,10 +7,17 @@ namespace BannerlordAccess.Tests.Fakes
     /// <summary>
     /// The game's selector: a list of choices with one chosen, behind a screen's arrows or its
     /// dropdown. The one stand-in for it, whatever its choices are. It does what the game's does
-    /// (SelectorVM, read from the game's code, v1.5.7). The two arrows go round at both ends and
-    /// step over a closed choice, and nothing changes where no other choice is open. A new index
-    /// takes the mark off the choice that the selector had, marks the new one and tells the
-    /// screen; the index it has already changes nothing. At first nothing is chosen, at minus one.
+    /// (SelectorVM, read from the game's code, v1.5.7). A new index takes the mark off the choice
+    /// that the selector had, marks the new one and tells the screen; outside the list there is no
+    /// new one. The index it has already changes nothing. At first nothing is chosen, at minus one.
+    ///
+    /// The two arrows go round at both ends and step over a closed choice. The game's walk ends at
+    /// the first open choice, or where it is back at the index it began from. From inside the list
+    /// it always ends, and nothing changes where no other choice is open. Over an empty list there
+    /// is no walk. From outside the list, as at minus one, it never comes back. Where no choice is
+    /// open then, it never ends, and the game hangs. The stand-in throws there. The mod logs it as
+    /// an error, and ScreenBuilderTests fails the test of a screen on that. From further out, the
+    /// first step can miss the list, and the list throws, as the game's does.
     /// </summary>
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
     public class FakeSelector<T>
@@ -63,19 +70,33 @@ namespace BannerlordAccess.Tests.Fakes
             ChooseTheFirstOpenOne(place => place > 0 ? place - 1 : ItemList.Count - 1);
         }
 
-        // Once round the list at the most: where no other choice is open, it ends at the one that the selector has.
+        // Once round the list has seen every choice. A walk that has not ended by then goes on for ever in the game.
         private void ChooseTheFirstOpenOne(Func<int, int> after)
         {
+            if (ItemList.Count == 0)
+            {
+                return;
+            }
+
             int place = SelectedIndex;
             for (int seen = 0; seen < ItemList.Count; seen++)
             {
                 place = after(place);
+                if (place == SelectedIndex)
+                {
+                    return;
+                }
+
                 if (ItemList[place].CanBeSelected)
                 {
                     SelectedIndex = place;
                     return;
                 }
             }
+
+            throw new InvalidOperationException(
+                $"The game would hang here: no choice is open, and from index {SelectedIndex}, outside the list of "
+                + $"{ItemList.Count}, the arrow's walk never comes back to where it began.");
         }
 
         private void Mark(bool chosen)

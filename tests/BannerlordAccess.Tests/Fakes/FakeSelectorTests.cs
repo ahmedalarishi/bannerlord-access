@@ -155,6 +155,29 @@ namespace BannerlordAccess.Tests.Fakes
             Assert.Empty(_told);
         }
 
+        /// <summary>
+        /// Both arrows, v1.5.7: from outside the list there is no chosen choice to come back to. With
+        /// none open the game's walk goes round for ever, and the game hangs. The stand-in says so.
+        /// </summary>
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(3)]
+        public void BothArrows_WhereTheGamesWalkNeverEnds_SayThatTheGameWouldHang(int outside)
+        {
+            _selector.SelectedIndex = outside;
+            _selector.ItemList.ForEach(item => item.CanBeSelected = false);
+            _told.Clear();
+
+            foreach (string arrow in new[] { "next", "previous" })
+            {
+                InvalidOperationException hang = Assert.Throws<InvalidOperationException>(() => Press(arrow));
+                Assert.StartsWith("The game would hang here", hang.Message, StringComparison.Ordinal);
+            }
+
+            Assert.Equal(outside, _selector.SelectedIndex);
+            Assert.Empty(_told);
+        }
+
         /// <summary>SelectorVM, v1.5.7: a new selector has nothing chosen, at minus one, and over an empty list its arrows do nothing.</summary>
         [Fact]
         public void ANewSelector_HasNothingChosen_AndItsArrowsLeaveAnEmptyListAlone()
