@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -92,38 +91,19 @@ namespace BannerlordAccess.Tests.Repository
                 list.Add(one.Name + "|" + log + "|" + string.Join(",", one.Arguments));
             }
 
-            string listed = scratch.File("cases.txt");
-            File.WriteAllLines(listed, list, new UTF8Encoding(false));
-            string driver = scratch.File("read-all.ps1");
-            File.WriteAllText(driver, Driver, new UTF8Encoding(false));
-
-            var info = new ProcessStartInfo(
-                "powershell.exe",
-                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& $env:BLA_DRIVER; exit $LASTEXITCODE\"");
-
-            // Through the environment, which is Unicode: a command line would be read in a code page on the way.
-            info.EnvironmentVariables["BLA_DRIVER"] = driver;
-            info.EnvironmentVariables["BLA_SCRIPT"] = scratch.File("tools", "smoke-start.ps1");
-            info.EnvironmentVariables["BLA_CASES"] = listed;
-            (int exitCode, string output) = OtherProcess.Run(info, 120000, "The check start's script over logs written by hand");
-            if (exitCode != 0)
-            {
-                throw new InvalidOperationException("The script that reads the logs one after another did not get through. It said: " + output);
-            }
-
             var readings = new Dictionary<string, Reading>();
-            var said = new List<string>();
-            foreach (string line in output.Replace("\r\n", "\n").Split('\n'))
+            foreach (ScriptDriver.Ended one in ScriptDriver.Run(
+                scratch,
+                "read-all.ps1",
+                Driver,
+                list,
+                Mark,
+                new Dictionary<string, string> { ["BLA_SCRIPT"] = scratch.File("tools", "smoke-start.ps1") },
+                120000,
+                "The check start's script over logs written by hand"))
             {
-                if (!line.StartsWith(Mark, StringComparison.Ordinal))
-                {
-                    said.Add(line);
-                    continue;
-                }
-
-                int at = line.LastIndexOf(Exit, StringComparison.Ordinal);
-                readings.Add(line.Substring(Mark.Length, at - Mark.Length), new Reading(line.Substring(at + Exit.Length), said.ToArray()));
-                said.Clear();
+                int at = one.Marked.LastIndexOf(Exit, StringComparison.Ordinal);
+                readings.Add(one.Marked.Substring(0, at), new Reading(one.Marked.Substring(at + Exit.Length), one.Said));
             }
 
             return readings;

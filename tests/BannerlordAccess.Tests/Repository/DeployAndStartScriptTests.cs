@@ -83,45 +83,26 @@ namespace BannerlordAccess.Tests.Repository
                     "the deploy leaves a program behind|0,stays|0|kept\\a program behind|",
                     "a folder in the repository|0|0|repository\\kept|",
                 };
-                string listed = scratch.File("cases.txt");
-                File.WriteAllLines(listed, cases, new UTF8Encoding(false));
-                string driver = scratch.File("run-all.ps1");
-                File.WriteAllText(driver, Driver, new UTF8Encoding(false));
-
-                var info = new ProcessStartInfo(
-                    "powershell.exe",
-                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& $env:BLA_DRIVER; exit $LASTEXITCODE\"");
-
-                // Through the environment, which is Unicode: a command line would be read in a code page on the way.
-                info.EnvironmentVariables["BLA_DRIVER"] = driver;
-                info.EnvironmentVariables["BLA_SCRATCH"] = scratch.Path;
-                info.EnvironmentVariables["BLA_CASES"] = listed;
-                (int exitCode, string output) = OtherProcess.Run(info, 240000, "The script that deploys and makes the check start, beside stand-ins");
-                if (exitCode != 0)
+                foreach (ScriptDriver.Ended one in ScriptDriver.Run(
+                    scratch,
+                    "run-all.ps1",
+                    Driver,
+                    cases,
+                    Mark,
+                    new Dictionary<string, string> { ["BLA_SCRATCH"] = scratch.Path },
+                    240000,
+                    "The script that deploys and makes the check start, beside stand-ins"))
                 {
-                    throw new InvalidOperationException("The script that runs the cases one after another did not get through. It said: " + output);
-                }
-
-                var said = new List<string>();
-                foreach (string line in output.Replace("\r\n", "\n").Split('\n'))
-                {
-                    if (!line.StartsWith(Mark, StringComparison.Ordinal))
-                    {
-                        said.Add(line);
-                        continue;
-                    }
-
-                    string[] parts = line.Substring(Mark.Length).Split('|');
+                    string[] parts = one.Marked.Split('|');
                     string name = parts[0];
                     string calls = scratch.File("calls", name + ".txt");
                     string kept = Path.Combine(scratch.Path, parts[2]);
                     _runs.Add(name, new Run(
                         parts[1],
-                        said.ToArray(),
+                        one.Said,
                         File.Exists(calls) ? File.ReadAllLines(calls) : Array.Empty<string>(),
                         Directory.Exists(kept) ? Directory.GetFiles(kept).Select(Path.GetFileName).OrderBy(file => file, StringComparer.Ordinal).ToArray()! : Array.Empty<string>(),
                         parts[3]));
-                    said.Clear();
                 }
             }
 
