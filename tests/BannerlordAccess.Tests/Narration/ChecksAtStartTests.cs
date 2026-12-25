@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -45,16 +46,64 @@ namespace BannerlordAccess.Tests.Narration
             public void Tick() => Ticks++;
         }
 
+        /// <summary>The game's screens at the main menu, with who has the keyboard as the test sets it. Every read of them is counted.</summary>
+        private sealed class CountedScreens : IGameScreens
+        {
+            private string _keyboardOwner = "MenuLayer";
+
+            public int Reads { get; private set; }
+
+            public string TopScreenName => Counted("GauntletInitialScreen");
+
+            public string KeyboardOwner
+            {
+                get => Counted(_keyboardOwner);
+                set => _keyboardOwner = value;
+            }
+
+            public bool IsLoading => Counted(false);
+
+            public bool IsPaused => Counted(false);
+
+            private T Counted<T>(T read)
+            {
+                Reads++;
+                return read;
+            }
+        }
+
+        /// <summary>A clock that the test moves. Every read of it is counted.</summary>
+        private sealed class CountedClock : IClock
+        {
+            private readonly FakeClock _clock = new FakeClock();
+
+            public int Reads { get; private set; }
+
+            public DateTime UtcNow
+            {
+                get
+                {
+                    Reads++;
+                    return _clock.UtcNow;
+                }
+            }
+
+            public void Advance(TimeSpan by) => _clock.Advance(by);
+        }
+
         private readonly FakeLogSink _sink = new FakeLogSink();
-        private readonly FakeClock _clock = new FakeClock();
-        private readonly FakeGameScreens _screens = new FakeGameScreens { KeyboardOwner = "MenuLayer" };
+        private readonly CountedClock _clock = new CountedClock();
+        private readonly CountedScreens _screens = new CountedScreens();
         private readonly ACheck _options = new ACheck("Options");
         private readonly ACheck _console = new ACheck("Console");
         private bool _theMainMenuIsReady = true;
         private string? _whatHasTheKeyboard;
 
-        /// <summary>How often the game was asked anything.</summary>
+        /// <summary>How often the two functions were asked that the checks are handed.</summary>
         private int _questions;
+
+        /// <summary>Everything the checks can ask in a frame, and how often they did: the two functions, the game's screens, and the clock.</summary>
+        private (int Functions, int Screens, int Clock) Asked => (_questions, _screens.Reads, _clock.Reads);
 
         private ChecksAtStart Checks(params ICheckAtStart[] asked) => new ChecksAtStart(
             asked,
@@ -84,6 +133,7 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>As in every frame of a player's session.</summary>
         [Fact]
         public void With_nothing_asked_nothing_is_done_and_the_game_is_asked_nothing()
         {
@@ -92,7 +142,7 @@ namespace BannerlordAccess.Tests.Narration
             Frames(checks, 200);
 
             Assert.Empty(Written);
-            Assert.Equal(0, _questions);
+            Assert.Equal((0, 0, 0), Asked);
         }
 
         [Fact]
@@ -186,10 +236,10 @@ namespace BannerlordAccess.Tests.Narration
             string[] whole = { OptionsBegins, ConsoleBegins, "The checks of this start are over: Options, Console." };
             Assert.Equal(whole, Written);
 
-            int questions = _questions;
+            (int, int, int) asked = Asked;
             Frames(checks, 100);
             Assert.Equal(whole, Written);
-            Assert.Equal(questions, _questions);
+            Assert.Equal(asked, Asked);
             Assert.Equal(1, _options.Started);
             Assert.Equal(1, _console.Started);
         }
