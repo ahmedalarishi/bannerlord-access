@@ -119,6 +119,7 @@ namespace BannerlordAccess.Tests.Repository
                 [CheckStartScript.LastWords] = NoLastWords,
             };
 
+            private const string TheModsKeys = " keys; the first reads ";
             private const string TheGamesKeys = " keys of the game's; ";
             private const string TheField = "the field with the keyboard holds ";
             private const string TheHomeKey = "Home put the cursor ";
@@ -177,6 +178,20 @@ namespace BannerlordAccess.Tests.Repository
                     Log("a warning", Join(Head, TheOptions, new[] { (LogLevel.Warning, "Something of the mod's could not be read.") }, TheConsole, Over("Options, Console"), Tail), Both),
                     Log("an answer after the console's last line", Join(Head, TheOptions, Without(TheConsole, UnknownCommand), new[] { (LogLevel.Debug, UnknownCommand) }, Over("Options, Console"), Tail), Both),
                     Log("an answer before the console's first line", Join(Head, new[] { (LogLevel.Debug, UnknownCommand) }, TheOptions, Without(TheConsole, UnknownCommand), Over("Options, Console"), Tail), Both),
+                    Log("the tab has no key of the mod's", Swap(whole, TheModsKeys, "Options check: the Controls tab does NOT have a key of the mod's."), Both),
+                    Log("the mod's first key has no name", Swap(whole, TheModsKeys, "Options check: the Controls tab has 50 keys; the first does NOT have a name: it reads \": Ctrl plus O\"."), Both),
+                    Log("the game's list of its keys is not read", Swap(whole, TheGamesKeys, "Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read."), Both),
+                    Log(
+                        "the game's first key has no explanation",
+                        Swap(
+                            whole,
+                            TheGamesKeys,
+                            "Options check: the Controls tab has 91 keys of the game's; the first does NOT have an explanation: it reads \"Move Forward: W\" under \"Action, the game's keys\", and Period on it \"The default is W.\""),
+                        Both),
+                    Log(
+                        "no check begins",
+                        Join(Head, Info(ChecksAtStart.Line + ": Options does NOT begin: no screen of the mod's own opens now, and a player would hear \"Close the console first.\"."), Tail),
+                        Both),
                     Log(
                         "the game's own words say NOT",
                         Swap(
@@ -523,6 +538,20 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
+        /// What the mod writes where the Controls tab has no key of the mod's or of the game's, or
+        /// where the first of them has a text missing. The word NOT stands before what the line quotes.
+        /// </summary>
+        [Theory]
+        [InlineData("the tab has no key of the mod's")]
+        [InlineData("the mod's first key has no name")]
+        [InlineData("the game's list of its keys is not read")]
+        [InlineData("the game's first key has no explanation")]
+        public void The_options_fail_where_the_Controls_tab_has_no_key_or_a_key_without_its_texts(string log)
+        {
+            FailsACheck(log, AllOver, OptionsFailed, ConsolePassed);
+        }
+
+        /// <summary>
         /// A check's own lines quote words of the game's, as what it calls a key. A NOT among those
         /// says nothing of how the check went, also where such a text goes on in the log's next
         /// line. One outside the quotes does, also where it stands between two of them.
@@ -549,6 +578,13 @@ namespace BannerlordAccess.Tests.Repository
         public void A_check_that_is_held_up_fails_the_start_and_is_named_as_not_begun()
         {
             FailsACheck("the console is held up", "The checks of this start: held up; see the log lines below.", OptionsPassed, "The mod's console: the check did not begin.");
+        }
+
+        /// <summary>A screen of the mod's that somebody opened at the main menu is in the way of the first check, and stays.</summary>
+        [Fact]
+        public void Checks_of_which_the_first_is_held_up_fail_the_start_and_none_has_begun()
+        {
+            FailsACheck("no check begins", "The checks of this start: held up; see the log lines below.", "Options screen: the check did not begin.", "The mod's console: the check did not begin.");
         }
 
         /// <summary>
