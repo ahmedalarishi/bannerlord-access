@@ -54,7 +54,10 @@ namespace BannerlordAccess.Narration
             _over = _asked.Count == 0;
         }
 
-        /// <summary>One frame. A check has its frame from the one it begins in, as it had when the root began it.</summary>
+        /// <summary>
+        /// One frame. A check takes its first step in the frame that it begins in: nothing is in its
+        /// way then, and in the next one a key could have opened another screen of the mod's.
+        /// </summary>
         internal void Tick()
         {
             if (_over)

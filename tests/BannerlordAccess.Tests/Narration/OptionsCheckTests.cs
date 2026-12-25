@@ -12,9 +12,9 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The check of the options screen that runs without a key press in a check start: what it
     /// writes into the log as the screen opens and as it closes two seconds later, and when it
-    /// is over (round 169, when it left the root and became one of the checks that run one
-    /// after another). And what it says of the Controls tab where it finds something empty there;
-    /// how it reads a tab that is as it should be is held through the root too, in <c>ModRootTests</c>.
+    /// is over, for the next check of the start waits for that (round 169). And what it says of
+    /// the Controls tab where it finds something empty there; how it reads a tab that is as it
+    /// should be is held through the root too, in <c>ModRootTests</c>.
     /// </summary>
     public class OptionsCheckTests
     {

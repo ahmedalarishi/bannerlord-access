@@ -167,7 +167,10 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { OptionsBegins }, Written);
         }
 
-        /// <summary>The console's check takes its first step in the frame in which it is begun, as it did when the root began it.</summary>
+        /// <summary>
+        /// The console's check opens the console with its first step. In the frame that it begins in
+        /// nothing is in the way of that; in the next a key could have opened another screen of the mod's.
+        /// </summary>
         [Fact]
         public void A_check_has_its_frame_from_the_one_it_begins_in_until_it_is_over_and_no_other_has_one_meanwhile()
         {
