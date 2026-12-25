@@ -10,9 +10,11 @@ folder named with -Out, and the log of the start lies beside it, where the start
 Before anything else, what an older run of this script left in that folder is taken away, by
 the names of the files it writes. A file of any other name stays.
 
-Where the start does not pass, each of its two checks gets a start of its own afterwards, so
-that the report shows which of them fails by itself. That is a diagnosis and never a second
-try: the result stays "not passed" whatever those two starts bring.
+Where a check of the start did not pass or did not begin, each of the two gets a start of its
+own afterwards, so that the folder shows which of them fails by itself. That is a diagnosis
+and never a second try: the result stays "not passed" whatever those two starts bring. Where
+the start failed for something else, as a warning in the log or a game that did not close,
+no further start is made: it could say nothing of that.
 
 While the game runs, nothing is put into it and no start is made: the deploy refuses then.
 
@@ -64,7 +66,7 @@ $where = "The files are in $folder"
 # it said: in a file by the step's name, and what went to its error stream in a second
 # file beside it. The files are written by Windows and not through this script: a line on
 # the error stream of a program that PowerShell itself redirects ends a script that stops
-# at errors, as this one does. True where the script ended with 0.
+# at errors, as this one does. Gives back the script's exit code.
 function Invoke-Step([string]$Name, [string]$Script, [string[]]$Arguments) {
     $said = Join-Path $folder ($Name + ".txt")
     $errors = Join-Path $folder ($Name + ".errors.txt")
@@ -86,25 +88,32 @@ function Invoke-Step([string]$Name, [string]$Script, [string[]]$Arguments) {
         catch { Write-Host ("{0}.errors.txt is empty and could not be taken away: {1}" -f $Name, $_.Exception.Message) }
     }
     Write-Host ("{0}: exit {1}; what it said is in {0}.txt{2}." -f $Name, $process.ExitCode, $(if ($hadErrors) { ", and its errors in $Name.errors.txt" } else { "" }))
-    return $process.ExitCode -eq 0
+    return $process.ExitCode
 }
 
 # An array in every case: an "if" that gives back nothing leaves no empty array behind, and
 # the missing value would be handed on as an argument.
 $game = @(if ($GameDir) { "-GameDir"; $GameDir })
-if (-not (Invoke-Step "deploy" "deploy.ps1" $game)) {
+if ((Invoke-Step "deploy" "deploy.ps1" $game) -ne 0) {
     Write-Host "Result: the build was NOT put into the game, and no start was made. $where"
     exit 1
 }
 
-if (Invoke-Step "start" "smoke-start.ps1" (@("-Options", "-Console", "-CopyLogTo", (Join-Path $folder "start.log")) + $game)) {
+$start = Invoke-Step "start" "smoke-start.ps1" (@("-Options", "-Console", "-CopyLogTo", (Join-Path $folder "start.log")) + $game)
+if ($start -eq 0) {
     Write-Host "Result: the build is in the game, and the check start passed. $where"
     exit 0
 }
 
-Write-Host "The check start did not pass. Each check now gets a start of its own, to show which one fails by itself. The result stays as it is."
-foreach ($check in @("Options", "Console")) {
-    Invoke-Step ("start-" + $check) "smoke-start.ps1" (@(("-" + $check), "-CopyLogTo", (Join-Path $folder ("start-" + $check + ".log"))) + $game) | Out-Null
+# With 2 the start says that a check of it did not pass or did not begin (tools\smoke-start.ps1).
+if ($start -eq 2) {
+    Write-Host "A check of the start did not pass. Each check now gets a start of its own, to show which one fails by itself. The result stays as it is."
+    foreach ($check in @("Options", "Console")) {
+        Invoke-Step ("start-" + $check) "smoke-start.ps1" (@(("-" + $check), "-CopyLogTo", (Join-Path $folder ("start-" + $check + ".log"))) + $game) | Out-Null
+    }
+}
+else {
+    Write-Host "The start failed for something else than its two checks. What it said names the cause, and no further start is made."
 }
 Write-Host "Result: the check start did NOT pass. $where"
 exit 1

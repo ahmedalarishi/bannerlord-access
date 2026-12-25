@@ -90,10 +90,11 @@ namespace BannerlordAccess.Tests.Repository
                 {
                     "all passes|0,loud|0|SCRATCH\\kept\\all passes|GameDir=" + GamesFolder + "||",
                     "the deploy fails|1|0|SCRATCH\\kept\\the deploy fails|||",
-                    "the start fails|0|1,0,0|SCRATCH\\kept\\the start fails|||",
+                    "a check of the start fails|0|" + CheckStartScript.ACheckFailed + ",0,0|SCRATCH\\kept\\a check fails|||",
+                    "the start fails, and none of its checks|0|1|SCRATCH\\kept\\the start fails|||",
                     "the deploy leaves a program behind|0,stays|0|SCRATCH\\kept\\a program behind|||",
                     "a folder in the repository|0|0|SCRATCH\\repository\\kept|||",
-                    "every file is written|0,loud|1+loud,0+loud,0+loud|SCRATCH\\kept\\twice|||",
+                    "every file is written|0,loud|" + CheckStartScript.ACheckFailed + "+loud,0+loud,0+loud|SCRATCH\\kept\\twice|||",
                     "the next run ends with the deploy|1|0|SCRATCH\\kept\\twice|||",
                     "an older run's file is held|0|0|SCRATCH\\kept\\held||start.log|",
                     "a folder from where the caller stands|0|0|kept\\from here|||stands here",
@@ -271,9 +272,9 @@ exit 0
 
         /// <summary>The two starts afterwards are a diagnosis. Both pass here, and the result stays as it was.</summary>
         [Fact]
-        public void Where_the_start_fails_each_check_gets_a_start_of_its_own_and_the_result_stays_not_passed()
+        public void Where_a_check_of_the_start_fails_each_check_gets_a_start_of_its_own_and_the_result_stays_not_passed()
         {
-            Run run = Of("the start fails");
+            Run run = Of("a check of the start fails");
 
             Assert.True(run.Exit == "1", run.ToString());
             Assert.Equal(new[] { "deploy", "start -Options -Console", "start -Options", "start -Console" }, run.Calls);
@@ -284,10 +285,32 @@ exit 0
                 new[]
                 {
                     "deploy: exit 0; what it said is in deploy.txt.",
-                    "start: exit 1; what it said is in start.txt.",
-                    "The check start did not pass. Each check now gets a start of its own, to show which one fails by itself. The result stays as it is.",
+                    "start: exit 2; what it said is in start.txt.",
+                    "A check of the start did not pass. Each check now gets a start of its own, to show which one fails by itself. The result stays as it is.",
                     "start-Options: exit 0; what it said is in start-Options.txt.",
                     "start-Console: exit 0; what it said is in start-Console.txt.",
+                    "Result: the check start did NOT pass. The files are in SCRATCH\\kept\\a check fails",
+                },
+                run.Said);
+        }
+
+        /// <summary>
+        /// A start for one check alone can say nothing of a warning in the log, or of a game that
+        /// did not close. The start's exit code says whether a check is the cause.
+        /// </summary>
+        [Fact]
+        public void Where_the_start_fails_for_something_else_than_its_checks_no_further_start_is_made()
+        {
+            Run run = Of("the start fails, and none of its checks");
+
+            Assert.True(run.Exit == "1", run.ToString());
+            Assert.Equal(new[] { "deploy", "start -Options -Console" }, run.Calls);
+            Assert.Equal(
+                new[]
+                {
+                    "deploy: exit 0; what it said is in deploy.txt.",
+                    "start: exit 1; what it said is in start.txt.",
+                    "The start failed for something else than its two checks. What it said names the cause, and no further start is made.",
                     "Result: the check start did NOT pass. The files are in SCRATCH\\kept\\the start fails",
                 },
                 run.Said);

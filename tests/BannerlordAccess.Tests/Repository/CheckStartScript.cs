@@ -24,6 +24,12 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>What a stand-in says when the script reaches for it.</summary>
         internal const string StandInRefusal = "A test reached for the game:";
 
+        /// <summary>
+        /// The code that the script ends with where a check that was asked for did not pass or did
+        /// not begin. deploy-and-start.ps1 reads it, and gives each check a start of its own then.
+        /// </summary>
+        internal const string ACheckFailed = "2";
+
         /// <summary>What the mod writes as the last thing of its own, when the game lets go of it (SubModule.cs).</summary>
         internal const string LastWords = "Bannerlord Access unloaded.";
 
@@ -48,7 +54,7 @@ namespace BannerlordAccess.Tests.Repository
             internal string[] Arguments { get; }
         }
 
-        /// <summary>What the script said of one log, and how it ended: "0", "1", or "thrown" where it refused before it read anything.</summary>
+        /// <summary>What the script said of one log, and how it ended: its exit code, or "thrown" where it refused before it read anything.</summary>
         internal sealed class Reading
         {
             internal Reading(string exit, string[] said)

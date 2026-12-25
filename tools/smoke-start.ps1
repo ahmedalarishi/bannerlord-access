@@ -42,7 +42,9 @@ What this script looks after:
 
 Exit code 0: the main menu was reached, the filter stood in front of the game's keys or
 was switched off, the log holds no warning or error, names nothing private and holds the
-mod's last words, and the game closed when it was asked. 1 otherwise.
+mod's last words, and the game closed when it was asked. 2: the main menu was reached, and a
+check that was asked for, with -SoundCheck, -Quiz, -Options or -Console, did not pass or did
+not begin. 1 otherwise.
 
 With -Tour, the game continues the latest save, and the mod's unattended tour opens the
 screens reached from the map and walks their rows into the log (round 131). Every run that
@@ -563,5 +565,7 @@ else {
 # know where its log lies.
 if ($CopyLogTo -and $log) { Copy-Item -LiteralPath $log -Destination $CopyLogTo -Force }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($checksPassed -or -not ($Options -or $Console)) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+$askedChecksOk = ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($checksPassed -or -not ($Options -or $Console)) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console)
+if ($reachedMenu -and $askedChecksOk -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+if ($reachedMenu -and -not $askedChecksOk) { exit 2 }
 exit 1

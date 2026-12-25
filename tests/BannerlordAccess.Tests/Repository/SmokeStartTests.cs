@@ -33,20 +33,22 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// The condition whole, with which the script ends: everything that is looked at in every
-        /// start is as it should be, and so is each check that was asked for. The tests below hold
-        /// what its parts are set by.
+        /// start is as it should be, and so is each check that was asked for. Where one of those is
+        /// not, the code says that: it is then that a start for one check alone can show more. The
+        /// tests below hold what the parts are set by.
         /// </summary>
         [Fact]
         public void The_check_start_passes_only_when_everything_it_looked_at_is_as_it_should_be()
         {
             Assert.EndsWith(
-                "\nif ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead"
-                + " -and ($soundPlayed -or -not $SoundCheck)"
+                "\n$askedChecksOk = ($soundPlayed -or -not $SoundCheck)"
                 + " -and ($quizPlayed -or -not $Quiz)"
                 + " -and ($checksPassed -or -not ($Options -or $Console))"
                 + " -and ($optionsOk -or -not $Options)"
-                + " -and ($consoleOk -or -not $Console)"
+                + " -and ($consoleOk -or -not $Console)\n"
+                + "if ($reachedMenu -and $askedChecksOk -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead"
                 + " -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }\n"
+                + "if ($reachedMenu -and -not $askedChecksOk) { exit " + CheckStartScript.ACheckFailed + " }\n"
                 + "exit 1\n",
                 Script);
         }

@@ -13,12 +13,12 @@ namespace BannerlordAccess.Tests.Repository
     /// <summary>
     /// The check start's script, <c>tools/smoke-start.ps1</c>, run over logs written by hand
     /// (round 169). One is the whole log of a good start with both checks, and a few are good
-    /// starts of another kind. Each of the rest is made from these with one thing changed: a line
-    /// that a start is judged by is missing or stands elsewhere, a number or a word in it is
-    /// another, or there is a line too many. Since the options' check and the console's run in one
-    /// start, the script reads each one's result from that check's own lines, and these logs hold
-    /// that one's failure is never taken for the other's. One PowerShell process reads all of
-    /// them, once for the class.
+    /// starts of another kind. The rest are made from these with one thing changed, or two where
+    /// one must not hide the other: a line that a start is judged by is missing or stands
+    /// elsewhere, a number or a word in it is another, or there is a line too many. Since the
+    /// options' check and the console's run in one start, the script reads each one's result from
+    /// that check's own lines, and these logs hold that one's failure is never taken for the
+    /// other's. One PowerShell process reads all of them, once for the class.
     ///
     /// A log does not show how the game left: CloseBannerlordScriptTests holds that. No test runs
     /// the wait for a real game, the answer to its question about safe mode, or a tour.
@@ -208,6 +208,11 @@ namespace BannerlordAccess.Tests.Repository
                         "Options"),
                     Log("something private", Join(Head, Info("A file: " + AFolderOfThisUser() + "\\file.txt"), Tail)),
                     Log("no main menu", Join(Without(Head, MainMenu), Tail)),
+                    Log("no main menu, and the checks were asked for", Join(Without(Head, MainMenu), Tail), Both),
+                    Log(
+                        "the options do not open, and there is a warning",
+                        Join(Swap(whole, "Options check: open;", "Options check: NOT open; the keyboard is with 'MainMenu'; the mod's screen does NOT have the keys; the engine is not paused."), new[] { (LogLevel.Warning, "Something of the mod's could not be read.") }),
+                        Both),
                     Log("no filter", Join(Without(Head, KeyFilterKeeper.InPlaceLine), Tail)),
                     Log("the game's keys are not read", Join(Without(Head, GameKeyCheck.ReadLine), Tail)),
                     Log("the quiz beside the options", whole, "Quiz", "Options"),
@@ -277,10 +282,15 @@ namespace BannerlordAccess.Tests.Repository
             Says(log, says);
         }
 
-        private void Fails(string log, params string[] says)
+        private void Fails(string log, params string[] says) => EndsWith("1", log, says);
+
+        /// <summary>The start fails for a check that was asked for, and its exit code says so.</summary>
+        private void FailsACheck(string log, params string[] says) => EndsWith(CheckStartScript.ACheckFailed, log, says);
+
+        private void EndsWith(string exit, string log, string[] says)
         {
             CheckStartScript.Reading reading = _logs[log];
-            Assert.True(reading.Exit == "1", "The script did not fail the log '" + log + "': " + reading);
+            Assert.True(reading.Exit == exit, "The script did not end with " + exit + " on the log '" + log + "': " + reading);
             Says(log, says);
         }
 
@@ -303,7 +313,7 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         [Theory]
         [InlineData("both, and the log is set aside", "0")]
-        [InlineData("no closing line, and the log is set aside", "1")]
+        [InlineData("no closing line, and the log is set aside", CheckStartScript.ACheckFailed)]
         public void The_log_that_was_read_is_set_aside_where_the_start_was_told_also_where_it_fails(string log, string exit)
         {
             Assert.True(_logs[log].Exit == exit, "The script did not end with " + exit + " on the log '" + log + "': " + _logs[log]);
@@ -429,14 +439,17 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// The mod writes down what it found, whatever that is, and it says NOT of few things. For
         /// the rest the script is the only judge: a line that did not come is found nowhere else.
-        /// Where a line of one check is missing, the other is still named as passed.
+        /// Where a line of one check is missing, the other is still named as passed. The exit code
+        /// tells the checks' lines from the ones that every start has.
         /// </summary>
         [Theory]
         [MemberData(nameof(JudgedLines))]
         public void Without_a_line_that_it_is_judged_by_the_start_fails(string line)
         {
             string says = Logs.JudgedBy[line];
-            Fails("without " + line, new[] { says }.Concat(new[] { OptionsPassed, ConsolePassed }.Where(passed => passed != PassedInPlaceOf(says))).ToArray());
+            string[] passed = new[] { OptionsPassed, ConsolePassed }.Where(check => check != PassedInPlaceOf(says)).ToArray();
+            bool ofACheck = says == OptionsFailed || says == ConsoleFailed || says == LinesMissing;
+            EndsWith(ofACheck ? CheckStartScript.ACheckFailed : "1", "without " + line, passed.Prepend(says).ToArray());
         }
 
         /// <summary>What a check says that passes, by what it says where it fails. Null for a line that belongs to neither check.</summary>
@@ -455,7 +468,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("the options' last line does not say as before")]
         public void The_options_fail_where_their_lines_say_less(string log)
         {
-            Fails(log, AllOver, OptionsFailed, ConsolePassed);
+            FailsACheck(log, AllOver, OptionsFailed, ConsolePassed);
         }
 
         /// <summary>Each line is there, and one number or one word in it is another. No line says NOT.</summary>
@@ -467,7 +480,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("the console's last line is not that it closed")]
         public void The_console_fails_where_its_lines_say_something_else(string log)
         {
-            Fails(log, AllOver, OptionsPassed, ConsoleFailed);
+            FailsACheck(log, AllOver, OptionsPassed, ConsoleFailed);
         }
 
         [Theory]
@@ -475,7 +488,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("the quiz does not play", "Hearing quiz: did not play; see the log lines below.")]
         public void A_sound_check_or_a_quiz_that_did_not_play_fails_the_start_that_asked_for_it(string log, string says)
         {
-            Fails(log, says);
+            FailsACheck(log, says);
         }
 
         // ---- one check's failure is its own ----
@@ -483,20 +496,20 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Where_the_options_do_not_open_the_start_fails_and_the_console_is_still_named_as_passed()
         {
-            Fails("the options do not open", AllOver, OptionsFailed, ConsolePassed);
+            FailsACheck("the options do not open", AllOver, OptionsFailed, ConsolePassed);
         }
 
         [Fact]
         public void Where_the_console_reads_no_field_the_start_fails_and_the_options_are_still_named_as_passed()
         {
-            Fails("the console reads no field", AllOver, OptionsPassed, ConsoleFailed);
+            FailsACheck("the console reads no field", AllOver, OptionsPassed, ConsoleFailed);
         }
 
         /// <summary>The console closed, and its last line says that the keyboard is with another than before. Nothing else is wrong.</summary>
         [Fact]
         public void Where_the_keyboard_is_not_back_after_the_console_the_start_fails_and_the_options_are_still_named_as_passed()
         {
-            Fails("the keyboard is not back after the console", AllOver, OptionsPassed, ConsoleFailed);
+            FailsACheck("the keyboard is not back after the console", AllOver, OptionsPassed, ConsoleFailed);
         }
 
         /// <summary>
@@ -506,7 +519,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_line_of_the_options_that_says_NOT_fails_them_also_one_that_the_script_does_not_know()
         {
-            Fails("a line of the options' that the script does not know says NOT", AllOver, OptionsFailed, ConsolePassed);
+            FailsACheck("a line of the options' that the script does not know says NOT", AllOver, OptionsFailed, ConsolePassed);
         }
 
         /// <summary>
@@ -518,7 +531,7 @@ namespace BannerlordAccess.Tests.Repository
         public void A_NOT_in_the_games_own_words_fails_no_check_and_one_between_two_of_them_does()
         {
             Passes("the game's own words say NOT", AllOver, OptionsPassed, ConsolePassed);
-            Fails("NOT stands between two of the game's own words", AllOver, OptionsFailed, ConsolePassed);
+            FailsACheck("NOT stands between two of the game's own words", AllOver, OptionsFailed, ConsolePassed);
         }
 
         /// <summary>The engine's answer is spoken while the console is up. The same words said at another time are no answer.</summary>
@@ -527,7 +540,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("an answer before the console's first line")]
         public void What_the_console_said_counts_only_between_its_first_line_and_its_last(string log)
         {
-            Fails(log, AllOver, OptionsPassed, ConsoleFailed);
+            FailsACheck(log, AllOver, OptionsPassed, ConsoleFailed);
         }
 
         // ---- the checks as a whole ----
@@ -535,7 +548,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_check_that_is_held_up_fails_the_start_and_is_named_as_not_begun()
         {
-            Fails("the console is held up", "The checks of this start: held up; see the log lines below.", OptionsPassed, "The mod's console: the check did not begin.");
+            FailsACheck("the console is held up", "The checks of this start: held up; see the log lines below.", OptionsPassed, "The mod's console: the check did not begin.");
         }
 
         /// <summary>
@@ -546,26 +559,38 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_check_that_was_held_up_fails_the_start_also_where_all_are_over_in_the_end()
         {
-            Fails("the console is held up, and then all are over", "The checks of this start: held up; see the log lines below.", OptionsPassed, ConsolePassed);
+            FailsACheck("the console is held up, and then all are over", "The checks of this start: held up; see the log lines below.", OptionsPassed, ConsolePassed);
         }
 
         [Fact]
         public void Checks_that_do_not_end_fail_the_start_though_each_passed()
         {
-            Fails("the checks do not end", "The checks of this start: held up; see the log lines below.", OptionsPassed, ConsolePassed);
+            FailsACheck("the checks do not end", "The checks of this start: held up; see the log lines below.", OptionsPassed, ConsolePassed);
         }
 
         [Fact]
         public void Without_the_line_that_all_are_over_the_start_fails_though_each_passed()
         {
-            Fails("no closing line", LinesMissing, OptionsPassed, ConsolePassed);
+            FailsACheck("no closing line", LinesMissing, OptionsPassed, ConsolePassed);
         }
 
         /// <summary>The mod took one variable up and not the other: its closing line names one check, and the other has no line.</summary>
         [Fact]
         public void A_check_that_was_asked_for_and_has_no_line_fails_the_start()
         {
-            Fails("the console has no line", AllOver, OptionsPassed, "The mod's console: the check did not begin.");
+            FailsACheck("the console has no line", AllOver, OptionsPassed, "The mod's console: the check did not begin.");
+        }
+
+        /// <summary>
+        /// The exit code names the check also where something else is wrong as well. Where the main
+        /// menu was not reached no check could begin, and a start for one of them alone would say
+        /// nothing of that: the code is then the one for everything else.
+        /// </summary>
+        [Fact]
+        public void The_exit_code_names_a_failed_check_beside_another_fault_and_none_without_the_main_menu()
+        {
+            FailsACheck("the options do not open, and there is a warning", OptionsFailed, ConsolePassed);
+            Fails("no main menu, and the checks were asked for", "Result: a new session started, the main menu was not reached.");
         }
 
         // ---- what every start is held to ----
