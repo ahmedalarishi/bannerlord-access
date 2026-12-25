@@ -282,6 +282,71 @@ namespace BannerlordAccess.Tests.PrivacyScan
             }
         }
 
+        /// <summary>
+        /// A commit can carry more than its message and its signatures: where a signed tag is
+        /// merged, git writes the tag's own words and who made it into the head of the merge.
+        /// </summary>
+        [Fact]
+        public void What_a_merged_tag_leaves_in_the_head_of_a_commit_is_read()
+        {
+            string words = Sample.Mail("words", "mailbox.io");
+            string maker = Sample.Mail("maker", "mailbox.io");
+            using (var scratch = new ManyScriptsFolder("scan-merged-tag"))
+            {
+                SmallRepository repository = WithASide(scratch.Path);
+                GitRepository git = repository.Git;
+
+                // Git takes a tag for a signed one by the first line of the signature, and checks none at a merge.
+                git.Run(
+                    "-c", "user.email=" + maker, "tag", "-a", "signed", "side",
+                    "-m", "For the merge, ask " + words + "\n-----BEGIN PGP SIGNATURE-----\n\niQEz\n-----END PGP SIGNATURE-----\n");
+                git.Run("merge", "-q", "--no-ff", "-m", "the side comes in", "signed");
+
+                Assert.Equal(new[] { maker, words }, Addresses(FirstPushOf(repository)));
+            }
+        }
+
+        /// <summary>
+        /// A merge can bring in a file that no side of it has. How git shows a merge is a setting
+        /// of git's, and no value of it may hide that file's name.
+        /// </summary>
+        [Fact]
+        public void A_name_that_only_a_merge_brings_in_is_looked_at_however_git_shows_a_merge()
+        {
+            using (var scratch = new ManyScriptsFolder("scan-merge"))
+            {
+                SmallRepository repository = WithASide(scratch.Path);
+                repository.Git.Run("merge", "-q", "--no-ff", "--no-commit", "side");
+                repository.Commit("the side comes in, with one file more", (".env", "nothing\n"));
+
+                foreach (string shown in new[] { "separate", "off", "combined" })
+                {
+                    repository.Git.Run("config", "log.diffMerges", shown);
+                    Finding only = Assert.Single(FirstPushOf(repository).Findings);
+                    Assert.Equal((shown, "key-file", ".env"), (shown, only.Rule.Id, only.Value));
+                }
+            }
+        }
+
+        /// <summary>A repository on "main", with a branch "side" beside it: each has a commit that the other lacks.</summary>
+        private static SmallRepository WithASide(string folder)
+        {
+            var repository = new SmallRepository(folder);
+            repository.Commit("a start", ("a.txt", "one\n"));
+            repository.Git.Run("checkout", "-q", "-b", "side");
+            repository.Commit("on the side", ("b.txt", "two\n"));
+            repository.Git.Run("checkout", "-q", "main");
+            repository.Commit("on the main way", ("c.txt", "three\n"));
+            return repository;
+        }
+
+        /// <summary>What the scan says of a repository's first push, into a remote that has nothing.</summary>
+        private ScanReport FirstPushOf(SmallRepository repository)
+        {
+            string told = Told("public", _made.Empty, (repository.Git.Run("rev-parse", "HEAD").Trim(), Main, None));
+            return new RepositoryScan(new ScanOptions { RepositoryRoot = repository.Folder, Push = Push.Parse(told) }).Run();
+        }
+
         /// <summary>The program's own option for it, with the file that the hook writes.</summary>
         [Fact]
         public void The_program_reads_the_push_from_the_file_that_it_is_given()

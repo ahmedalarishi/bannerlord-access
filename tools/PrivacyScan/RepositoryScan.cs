@@ -201,6 +201,12 @@ namespace BannerlordAccess.PrivacyScan
                         report.Add(hit.Hit.Rule, hit.Hit.Value, new Occurrence(Place.CommitMessage, label, hit.Line, commit: shortId, date: info.Date));
                     }
 
+                    // A merge carries all that the signed tag said which came in with it.
+                    foreach (TextHit hit in _scanner.ScanText(info.Further, "the head of " + label))
+                    {
+                        report.Add(hit.Hit.Rule, hit.Hit.Value, new Occurrence(Place.CommitMessage, label, commit: shortId, date: info.Date));
+                    }
+
                     // The signatures themselves: a real address there is published with every commit.
                     foreach (string signature in new[] { info.AuthorName + " <" + info.AuthorEmail + ">", info.CommitterName + " <" + info.CommitterEmail + ">" }.Distinct())
                     {

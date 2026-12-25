@@ -28,6 +28,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Equal(CommitterAddress, info.CommitterEmail);
             Assert.Equal("2026-01-01", info.Date);
             Assert.Equal("Subject line\n\nBody line\n", info.Message);
+            Assert.Equal("", info.Further);
         }
 
         [Fact]
@@ -47,8 +48,10 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Equal(AuthorAddress, info.AuthorEmail);
             Assert.Equal("2026-01-01", info.Date);
             Assert.Equal("Release notes\n", info.Message);
+            Assert.Equal("type commit\ntag v1\n", info.Further);
         }
 
+        /// <summary>They stand by themselves: no line of a commit is passed over, but for those that only name another object.</summary>
         [Fact]
         public void ASignedCommitsSignatureLinesAreNotTheMessage()
         {
@@ -58,6 +61,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
                 + "\nThe subject\n");
 
             Assert.Equal("The subject\n", info.Message);
+            Assert.Equal("gpgsig -----BEGIN PGP SIGNATURE-----\n \n iQEz\n -----END PGP SIGNATURE-----\n", info.Further);
         }
 
         /// <summary>

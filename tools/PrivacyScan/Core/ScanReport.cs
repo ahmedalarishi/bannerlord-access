@@ -15,7 +15,7 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// <summary>A version of a file somewhere in the history.</summary>
         History,
 
-        /// <summary>The message of a commit or of a tag.</summary>
+        /// <summary>The message of a commit or of a tag, and what else it says beside its signatures.</summary>
         CommitMessage,
 
         /// <summary>The name and address a commit is signed with.</summary>

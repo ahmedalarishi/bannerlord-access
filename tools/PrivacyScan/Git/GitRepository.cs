@@ -65,6 +65,13 @@ namespace BannerlordAccess.PrivacyScan.Git
         public string Date { get; set; } = "";
 
         public string Message { get; set; } = "";
+
+        /// <summary>
+        /// What else the object's head says, a line each: a tag's name, a signature made with a
+        /// key, and in a merge all that a signed tag said which came in with it. The lines that
+        /// only name another object are left out.
+        /// </summary>
+        public string Further { get; set; } = "";
     }
 
     /// <summary>
@@ -180,7 +187,8 @@ namespace BannerlordAccess.PrivacyScan.Git
         /// <summary>
         /// For every file version that a commit of these revisions brought in: the oldest such
         /// commit, and each path it was stored under. Merges are compared with every parent, so
-        /// a version that only a merge introduced is not missed.
+        /// a version that only a merge introduced is not missed. That is asked for in so many
+        /// words: what git's short form "-m" does hangs on a setting of the user's.
         /// </summary>
         public Dictionary<string, BlobOrigin> BlobOrigins(IEnumerable<string> revisions)
         {
@@ -188,7 +196,7 @@ namespace BannerlordAccess.PrivacyScan.Git
             string log = Run(new[]
             {
                 "log", "--reverse", "--date=short", "--format=@%H%x09%ad",
-                "--raw", "--no-abbrev", "--root", "-m", "--no-renames",
+                "--raw", "--no-abbrev", "--root", "--diff-merges=separate", "--no-renames",
             }.Concat(revisions).ToArray());
             string commit = "";
             string date = "";
@@ -299,6 +307,7 @@ namespace BannerlordAccess.PrivacyScan.Git
         {
             string text = Encoding.UTF8.GetString(content);
             var info = new CommitInfo();
+            var further = new StringBuilder();
             int position = 0;
             while (position < text.Length)
             {
@@ -328,10 +337,23 @@ namespace BannerlordAccess.PrivacyScan.Git
                     info.CommitterName = name;
                     info.CommitterEmail = email;
                 }
+                else if (!NamesAnObject(line))
+                {
+                    further.Append(line).Append('\n');
+                }
             }
 
+            info.Further = further.ToString();
             info.Message = position <= text.Length ? text.Substring(Math.Min(position, text.Length)) : "";
             return info;
+        }
+
+        /// <summary>A line of the head that holds another object's id and nothing else.</summary>
+        private static bool NamesAnObject(string line)
+        {
+            return line.StartsWith("tree ", StringComparison.Ordinal)
+                || line.StartsWith("parent ", StringComparison.Ordinal)
+                || line.StartsWith("object ", StringComparison.Ordinal);
         }
 
         /// <summary>"Name &lt;address&gt; seconds zone" as git writes it.</summary>
