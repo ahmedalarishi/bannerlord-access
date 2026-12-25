@@ -139,8 +139,8 @@ namespace BannerlordAccess.PrivacyScan.Core
 
         public bool GitSettingsScanned { get; set; }
 
-        /// <summary>Only what a push would send was read: no working folder, and only the history no remote has.</summary>
-        public bool OnlyUnpushed { get; set; }
+        /// <summary>The remote, by its name here, where only what a push to it sends was read; null for a scan of the repository.</summary>
+        public string? PushedTo { get; set; }
     }
 
     /// <summary>Everything a scan found, grouped so that one private thing is one entry.</summary>
@@ -220,10 +220,10 @@ namespace BannerlordAccess.PrivacyScan.Core
             text.AppendLine("Privacy scan of \"" + RepositoryName + "\"");
             text.AppendLine();
             text.AppendLine("Looked at:");
-            if (Stats.OnlyUnpushed)
+            if (Stats.PushedTo != null)
             {
                 text.AppendLine("- " + Count(Stats.FileVersions, "file version") + " and " + Count(Stats.Commits, "commit")
-                    + " that no remote has yet, with their messages and signatures: what a push would send.");
+                    + " that the push to " + Stats.PushedTo + " sends, with their messages and signatures.");
             }
             else
             {

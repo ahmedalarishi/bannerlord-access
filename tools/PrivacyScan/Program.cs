@@ -31,12 +31,7 @@ namespace BannerlordAccess.PrivacyScan
             {
                 return Run(args);
             }
-            catch (GitException problem)
-            {
-                Console.Error.WriteLine("The scan could not run: " + problem.Message);
-                return 2;
-            }
-            catch (FormatException problem)
+            catch (Exception problem) when (problem is GitException || problem is FormatException || problem is IOException)
             {
                 Console.Error.WriteLine("The scan could not run: " + problem.Message);
                 return 2;
@@ -72,8 +67,8 @@ namespace BannerlordAccess.PrivacyScan
                     case "--no-history":
                         options.History = false;
                         break;
-                    case "--unpushed":
-                        options.OnlyUnpushed = true;
+                    case "--push":
+                        options.Push = Push.Parse(File.ReadAllText(Next(args, ref i)));
                         break;
                     case "--terms":
                         termsFile = Next(args, ref i);
@@ -271,7 +266,7 @@ namespace BannerlordAccess.PrivacyScan
   --repo <folder>     the repository (default: the current folder's)
   --built <path>      also read built files there: programs, libraries, zip packages (repeatable)
   --no-history        only the files as they are now, not every version in the history
-  --unpushed          only what a push would send: the commits no remote has yet (the scan before a push)
+  --push <file>       only what a push sends, as the hook before it tells it in that file (tools/hooks/pre-push)
   --terms <file>      private terms to search for, one per line (default: .git/info/privacy-terms.txt)
   --allow <file>      accepted findings (default: tools/privacy-allow.txt)
   --details           line numbers and every file, not the short lists

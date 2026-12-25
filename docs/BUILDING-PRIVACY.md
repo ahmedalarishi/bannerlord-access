@@ -7,10 +7,10 @@ powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
 ```
 
 The scan reads and reports; it changes nothing. It builds a small program
-(`tools\PrivacyScan`) and runs it over the whole repository, in under a minute. A line too
-short to hold anything any rule looks for is passed over, so a program read as text, which
-falls apart into a million tiny pieces, costs seconds where it cost minutes. Round 115
-measured it, and the reports before and after were the same.
+(`tools\PrivacyScan`) and runs it over the whole repository, in almost two minutes: 110
+seconds in round 170, over 8,077 file versions. A line too short to hold anything any rule
+looks for is passed over, so a program read as text, which falls apart into a million tiny
+pieces, costs seconds and not minutes.
 
 The last line of a scan begins "Result:". Where the script stops with an error instead,
 nothing was examined: start it again. Two scans at the same time do no harm: the second one
@@ -19,14 +19,26 @@ waits until the first has built the program.
 ## The scan before every push, by itself
 
 Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
-a graphical program alike. The hook runs the scan with `-Unpushed`: it reads only what the push
-would send, the commits that no remote has yet, with their file versions, messages and
-signatures. That takes seconds. A finding refuses the push, and the scan says what it found
-and where. The hook is switched on once on each machine, in the repository's folder:
+a graphical program alike. The hook tells the scan where the push goes and what is pushed, and the
+scan reads only what the push sends: the commits and tags that the remote does not have, with
+their file versions, file names, messages and signatures. That takes seconds. A finding
+refuses the push, and the scan says what it found and where.
+
+What the remote has is the remote's own answer, never what this folder remembers of it. For a
+branch that is there, git hands the answer over with the push. For a new branch or tag the
+scan asks the remote itself. Where the remote does not answer, all that stands behind the push
+is read, and the report says so. So the first push into a new repository reads the whole
+history, whatever another remote has of it, and takes about as long as the whole scan.
+
+`git push --dry-run` runs the hook too and sends nothing: it shows beforehand what a push
+would meet. The hook is switched on once on each machine, in the repository's folder:
 
 ```powershell
 git config core.hooksPath tools/hooks
 ```
+
+Set it in this short form. With a folder's whole path in it, the setting would hold a name of
+this machine, and the whole scan reads the local git settings too: it could never end well.
 
 The whole scan above stays the check before a push that a person runs: it also reads the
 working folder, and the whole history again whenever the rules or the private terms change.

@@ -1,5 +1,6 @@
 using System.Text;
 using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -57,6 +58,22 @@ namespace BannerlordAccess.Tests.PrivacyScan
                 + "\nThe subject\n");
 
             Assert.Equal("The subject\n", info.Message);
+        }
+
+        /// <summary>
+        /// Git is asked for things behind a console that nobody sees. Where it asked back there, for
+        /// a name or a password of a remote, the scan would wait for good (round 171).
+        /// </summary>
+        [Fact]
+        public void GitNeverAsksAQuestionThatNobodySees()
+        {
+            using (var scratch = new ManyScriptsFolder("git-questions"))
+            {
+                GitRepository git = new SmallRepository(scratch.Path).Git;
+                git.Run("config", "alias.may-ask", "!echo $GIT_TERMINAL_PROMPT");
+
+                Assert.Equal("0", git.Run("may-ask").Trim());
+            }
         }
 
         [Fact]

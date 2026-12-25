@@ -57,21 +57,16 @@ namespace BannerlordAccess.Tests.Repository
                 $"tools/{script} takes parameters by position: put [CmdletBinding(PositionalBinding = $false)] right above its param.");
         }
 
+        /// <summary>What the hook does is held by real pushes, in PrePushHookTests.</summary>
         [Fact]
-        public void The_hook_before_a_push_runs_the_scan_of_what_the_push_sends_and_answers_with_its_result()
+        public void The_hook_before_a_push_is_written_for_the_shell_that_runs_it()
         {
             // Git runs the hook with a shell, which takes a carriage return for part of a
             // command: one Windows line end, and the hook fails before it scans anything.
             byte[] bytes = File.ReadAllBytes(Path.Combine(Root, "tools", "hooks", "pre-push"));
+
             Assert.DoesNotContain(bytes, value => value == (byte)'\r' || value > 127);
-
-            string[] lines = System.Text.Encoding.ASCII.GetString(bytes).Split('\n').Where(line => line.Length > 0).ToArray();
-            Assert.Equal("#!/bin/sh", lines[0]);
-
-            // The scan is the last command, so its exit code is the hook's: a finding stops the push.
-            string last = lines.Last(line => !line.StartsWith("#", StringComparison.Ordinal));
-            Assert.Contains("tools/privacy-scan.ps1", last);
-            Assert.EndsWith(" -Unpushed", last);
+            Assert.StartsWith("#!/bin/sh\n", System.Text.Encoding.ASCII.GetString(bytes));
         }
 
         [Theory]

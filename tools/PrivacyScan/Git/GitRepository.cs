@@ -73,6 +73,9 @@ namespace BannerlordAccess.PrivacyScan.Git
     /// </summary>
     public sealed class GitRepository
     {
+        /// <summary>Asks for all that any branch, tag or remote branch can reach.</summary>
+        public static readonly IReadOnlyList<string> Everything = new[] { "--all" };
+
         public GitRepository(string root)
         {
             Root = root;
@@ -118,30 +121,41 @@ namespace BannerlordAccess.PrivacyScan.Git
         }
 
         /// <summary>Every object any branch, tag or remote branch can reach: commits, tags, trees, file versions.</summary>
-        public IReadOnlyList<string> AllObjectIds()
+        public IReadOnlyList<string> AllObjectIds() => ObjectIds(Everything);
+
+        /// <summary>Every object that these revisions reach: commits, tags, trees, file versions.</summary>
+        public IReadOnlyList<string> ObjectIds(IEnumerable<string> revisions)
         {
-            return ObjectIds(Run("rev-list", "--all", "--objects"));
+            return FirstWords(Run(new[] { "rev-list", "--objects" }.Concat(revisions).ToArray()));
         }
 
         /// <summary>
-        /// Every object that the local branches and tags reach and no remote branch does:
-        /// what a push can send. With no remote at all, that is the whole history.
+        /// The revisions for what a push sends: all that is reached from what is sent and not from
+        /// what is there. A commit of the remote's that is not here is passed over, so more is
+        /// reached and never less. What is sent has to be here, and git fails where it is not.
         /// </summary>
-        public IReadOnlyList<string> UnpushedObjectIds()
+        public IReadOnlyList<string> Beyond(IReadOnlyCollection<string> sent, IEnumerable<string> there)
         {
-            return ObjectIds(Run("rev-list", "--objects", "--branches", "--tags", "--not", "--remotes"));
+            Run(new[] { "rev-list", "--no-walk", "--quiet" }.Concat(sent).ToArray());
+            return new[] { "--ignore-missing" }.Concat(sent).Concat(new[] { "--not" }).Concat(there.Distinct()).ToList();
         }
 
-        private static IReadOnlyList<string> ObjectIds(string listing)
+        /// <summary>
+        /// What the branches and tags of a remote stand at, by its own answer; null where it gives
+        /// none. A remote that has nothing yet answers with nothing, and that is an answer.
+        /// </summary>
+        public IReadOnlyList<string>? IdsAt(string address)
         {
-            var ids = new List<string>();
-            foreach (string line in Lines(listing))
-            {
-                int space = line.IndexOf(' ');
-                ids.Add(space < 0 ? line : line.Substring(0, space));
-            }
+            // Not everything that it lists: GitHub keeps names of its own for every pull request,
+            // and git's command line holds only so many ids. To leave one out reads more, never less.
+            string? answer = TryRun("ls-remote", address, "refs/heads/*", "refs/tags/*");
+            return answer == null ? null : FirstWords(answer);
+        }
 
-            return ids;
+        /// <summary>The first word of each line: the id, in what git lists.</summary>
+        private static IReadOnlyList<string> FirstWords(string listing)
+        {
+            return Lines(listing).Select(line => line.Split(' ', '\t')[0]).ToList();
         }
 
         /// <summary>Path to file version for the commit that is checked out; empty before the first commit.</summary>
@@ -164,16 +178,18 @@ namespace BannerlordAccess.PrivacyScan.Git
         }
 
         /// <summary>
-        /// For every file version: the oldest commit that brought it in, and each path it
-        /// was stored under. Merges are compared with every parent, so a version that only
-        /// a merge introduced is not missed.
+        /// For every file version that a commit of these revisions brought in: the oldest such
+        /// commit, and each path it was stored under. Merges are compared with every parent, so
+        /// a version that only a merge introduced is not missed.
         /// </summary>
-        public Dictionary<string, BlobOrigin> BlobOrigins()
+        public Dictionary<string, BlobOrigin> BlobOrigins(IEnumerable<string> revisions)
         {
             var origins = new Dictionary<string, BlobOrigin>(StringComparer.Ordinal);
-            string log = Run(
-                "log", "--all", "--reverse", "--date=short", "--format=@%H%x09%ad",
-                "--raw", "--no-abbrev", "--root", "-m", "--no-renames");
+            string log = Run(new[]
+            {
+                "log", "--reverse", "--date=short", "--format=@%H%x09%ad",
+                "--raw", "--no-abbrev", "--root", "-m", "--no-renames",
+            }.Concat(revisions).ToArray());
             string commit = "";
             string date = "";
             foreach (string line in Lines(log))
@@ -381,6 +397,10 @@ namespace BannerlordAccess.PrivacyScan.Git
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
             };
+
+            // A remote can ask for a name and a password. The console here is one that nobody
+            // sees, and git would wait at it for good.
+            info.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
 
             try
             {

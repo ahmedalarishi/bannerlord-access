@@ -1,12 +1,20 @@
 #!/bin/sh
-# The privacy scan before every push (round 115).
+# The privacy scan before every push (rounds 115 and 171).
 #
 # Git runs this before a push sends anything, from a terminal and from a graphical program
-# alike, once the local setting points here. It reads only what the push would send:
-# the commits that no remote has yet. A finding stops the push, and the scan says what it
-# found and where. Nothing here changes a file.
+# alike, once the local setting points here. The scan reads what the push sends: all that
+# stands behind the pushed branches and tags and that the remote does not have, by the
+# remote's own answer. A finding stops the push, and the scan says what it found and where.
+# Nothing here changes a file of the repository.
 #
 # Set up once on a machine, in the repository's folder:
 #   git config core.hooksPath tools/hooks
+#
+# Git hands over the remote's name and its address, and a line for every branch and tag. The
+# scan takes them from a file in the git folder, which git never sends. The file goes again
+# when the hook ends.
 root="$(git rev-parse --show-toplevel)" || exit 1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/tools/privacy-scan.ps1" -Unpushed
+push="$(git rev-parse --absolute-git-dir)/push-$$.txt" || exit 1
+trap 'rm -f "$push"' EXIT
+{ printf '%s\n' "$1" "$2" && cat; } > "$push" || exit 1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/tools/privacy-scan.ps1" -Push "$push"

@@ -18,11 +18,11 @@ namespace BannerlordAccess.PrivacyScan
         public bool History { get; set; } = true;
 
         /// <summary>
-        /// Only what a push would send (round 115): the commits that no remote has yet, with
-        /// their file versions, messages and signatures. Neither the working folder nor the
-        /// local git settings is read: a push sends neither. The scan before every push uses it.
+        /// The push whose sent part alone is read (rounds 115 and 171): the commits and tags that
+        /// the remote does not have, with their file versions, file names, messages and signatures.
+        /// Neither the working folder nor the local git settings is read: a push sends neither.
         /// </summary>
-        public bool OnlyUnpushed { get; set; }
+        public Push? Push { get; set; }
 
         /// <summary>Folders or files that were built from the repository: programs, libraries, packages.</summary>
         public List<string> BuiltPaths { get; } = new List<string>();
@@ -66,17 +66,16 @@ namespace BannerlordAccess.PrivacyScan
                 AllowListName = _options.AllowListName,
             };
 
-            if (_options.OnlyUnpushed)
+            if (_options.Push != null)
             {
-                ScanHistory(repository, report, repository.UnpushedObjectIds());
-                report.Stats.OnlyUnpushed = true;
+                ScanPush(repository, report, _options.Push);
             }
             else
             {
                 ScanWorkingTree(repository, report);
                 if (_options.History)
                 {
-                    ScanHistory(repository, report, repository.AllObjectIds());
+                    ScanHistory(repository, report, GitRepository.Everything);
                 }
 
                 ScanGitSettings(repository, report);
@@ -130,13 +129,54 @@ namespace BannerlordAccess.PrivacyScan
             }
         }
 
-        private void ScanHistory(GitRepository repository, ScanReport report, IReadOnlyList<string> ids)
+        /// <summary>
+        /// Reads what a push sends. What the remote has is the remote's own answer: git hands it
+        /// over for a branch that is there, and for a new one the remote is asked. What this folder
+        /// remembers of a remote says nothing about it, since the push can go to another one.
+        /// </summary>
+        private void ScanPush(GitRepository repository, ScanReport report, Push push)
         {
-            Dictionary<string, BlobOrigin> origins = repository.BlobOrigins();
+            report.Stats.PushedTo = push.Where;
+            List<string> sent = push.Refs.Where(one => one.Sent != null).Select(one => one.Sent!).ToList();
+            if (sent.Count == 0)
+            {
+                return; // a branch is deleted, or the remote lacks nothing
+            }
+
+            List<string> there = push.Refs.Where(one => one.There != null).Select(one => one.There!).ToList();
+            if (push.Refs.Any(one => one.Sent != null && one.There == null))
+            {
+                IReadOnlyList<string>? answer = repository.IdsAt(push.Address);
+                if (answer == null)
+                {
+                    report.Notes.Add("A branch or tag is new at the remote, and the remote did not say what it has."
+                        + " So all that stands behind it was read, also what may be there already.");
+                }
+
+                there.AddRange(answer ?? new string[0]);
+            }
+
+            ScanHistory(repository, report, repository.Beyond(sent, there));
+        }
+
+        private void ScanHistory(GitRepository repository, ScanReport report, IReadOnlyList<string> revisions)
+        {
+            IReadOnlyList<string> ids = repository.ObjectIds(revisions);
+            Dictionary<string, BlobOrigin> origins = repository.BlobOrigins(revisions);
             var authors = new Dictionary<string, int>(StringComparer.Ordinal);
             var committers = new Dictionary<string, int>(StringComparer.Ordinal);
             var coAuthors = new Dictionary<string, int>(StringComparer.Ordinal);
             report.Stats.HistoryScanned = true;
+
+            // The names by themselves: a file that gets another name sends that name, and no
+            // content that is new.
+            foreach (KeyValuePair<string, BlobOrigin> version in origins)
+            {
+                foreach (string path in version.Value.Paths)
+                {
+                    AddFileNameFindings(report, path, new Occurrence(Place.History, path, 0, version.Key, version.Value.Commit, version.Value.Date));
+                }
+            }
 
             int read = repository.ReadObjects(ids.ToList(), item =>
             {
@@ -180,7 +220,6 @@ namespace BannerlordAccess.PrivacyScan
                     List<ContentHit> hits = ScanContent(item.Content, "file version " + shortId).ToList();
                     foreach (string path in paths)
                     {
-                        AddFileNameFindings(report, path, new Occurrence(Place.History, path, 0, item.Id, origin?.Commit, origin?.Date));
                         foreach (ContentHit hit in hits)
                         {
                             report.Add(hit.Rule, hit.Value, new Occurrence(Place.History, path, hit.Line, item.Id, origin?.Commit, origin?.Date));
