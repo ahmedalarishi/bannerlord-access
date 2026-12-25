@@ -228,6 +228,10 @@ out on purpose, and the log's line for that will do. Below the results it prints
 line of the log that they rest on, each once. `-Show 'Runtime:'` also prints the lines
 that match a pattern.
 
+Steam has to run before a check start. Without it the game stood still before it loaded
+a module: the mod never ran, the script waited out its time and then ended the game by
+force. The script does not look for Steam yet; `docs/BACKLOG.md` has that.
+
 It exists because both of its steps have gone wrong by hand:
 
 - **Never end the game by force after a check.** A game that was ended by force asks at its
