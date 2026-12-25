@@ -118,6 +118,25 @@ namespace BannerlordAccess.Tests.Repository
                 Under(Changed + "2", Compare()));
         }
 
+        /// <summary>
+        /// Every kind in which a name can stand on one line: behind a composed or a verbatim text,
+        /// in a path that is composed itself, inside a composed text, and in a path with its label.
+        /// </summary>
+        [Theory]
+        [InlineData("Say($\"{count} fiefs\", Text(fief, \"Walls\"));")]
+        [InlineData("Say(@\"\\s+\", Text(fief, \"Walls\"));")]
+        [InlineData("Text(clan, $\"{side}.Walls\");")]
+        [InlineData("Say($\"{(open ? Text(fief, \"Name\") : Text(fief, \"Walls\"))}\");")]
+        [InlineData("Row(\"HasWalls?Fiefs.Walls=Fief.Name\");")]
+        public void A_name_counts_in_every_kind_of_text(string source)
+        {
+            Write("old/Game.Panels.txt", Fief + "Walls : System.Int32 {public get;}", Type("Game.Panels.FiefVM"));
+            Write("new/Game.Panels.txt", Type("Game.Panels.FiefVM"));
+            Write("mod/Fiefs.cs", source);
+
+            Assert.EndsWith(" removed_hits=1 changed_hits=0", Compare().Last());
+        }
+
         /// <summary>A name in a comment or in a sentence is not one that the mod reads, and neither is one in what a build left behind.</summary>
         [Fact]
         public void A_member_that_the_source_does_not_name_is_passed_over()

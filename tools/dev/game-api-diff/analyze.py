@@ -54,8 +54,11 @@ for assembly, types in new.items():
         new_types_by_full[type_name] = assembly
         new_types_by_simple[re.split(r"[.+]", type_name)[-1]].append(type_name)
 
-# Our literals: identifier segments and full strings, with file:line occurrences.
-literal_re = re.compile(r'(?<![@$])"((?:[^"\\\n]|\\.)*)"')
+# Our literals: identifier segments and full strings, with file:line occurrences. A line is cut
+# at its quotes, and every piece between two of them is looked at. The code between two texts is
+# among the pieces, and is never a bare name. So no text hides another, whatever stands before it
+# ($ or @) or around it.
+quote_re = re.compile(r'(?<!\\)"')
 segments = collections.defaultdict(set)
 fulls = collections.defaultdict(set)
 for root, dirs, files in os.walk(src_dir):
@@ -69,12 +72,12 @@ for root, dirs, files in os.walk(src_dir):
             for number, text in enumerate(handle, 1):
                 if text.lstrip().startswith("//"):
                     continue
-                for match in literal_re.finditer(text):
-                    value = match.group(1)
+                for value in quote_re.split(text)[1:-1]:
                     if not value or " " in value:
                         continue
                     fulls[value].add(f"{rel}:{number}")
-                    for segment in re.split(r"[.?]", value):
+                    # A path may have a condition in front of a "?" and a label in front of a "=".
+                    for segment in re.split(r"[.?=]", value):
                         if re.fullmatch(r"[_A-Za-z][_A-Za-z0-9]*", segment):
                             segments[segment].add(f"{rel}:{number}")
 
