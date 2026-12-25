@@ -81,18 +81,23 @@ namespace BannerlordAccess.Tests.Repository
                     File.WriteAllText(scratch.File("kept", "twice", name), "the caller's own");
                 }
 
-                // name | the deploy's exit | the starts' exits, in order | the folder for -Out, below the scratch folder | further arguments
-                // | a file in that folder that another program holds open
+                scratch.File("stands here", "nothing yet");
+                scratch.File("began here", "nothing yet");
+
+                // name | the deploy's exit | the starts' exits, in order | -Out, with SCRATCH for the scratch folder | further arguments
+                // | a file in that folder that another program holds open | where the caller stands, below the scratch folder
                 string[] cases =
                 {
-                    "all passes|0,loud|0|kept\\all passes|GameDir=" + GamesFolder + "|",
-                    "the deploy fails|1|0|kept\\the deploy fails||",
-                    "the start fails|0|1,0,0|kept\\the start fails||",
-                    "the deploy leaves a program behind|0,stays|0|kept\\a program behind||",
-                    "a folder in the repository|0|0|repository\\kept||",
-                    "every file is written|0,loud|1+loud,0+loud,0+loud|kept\\twice||",
-                    "the next run ends with the deploy|1|0|kept\\twice||",
-                    "an older run's file is held|0|0|kept\\held||start.log",
+                    "all passes|0,loud|0|SCRATCH\\kept\\all passes|GameDir=" + GamesFolder + "||",
+                    "the deploy fails|1|0|SCRATCH\\kept\\the deploy fails|||",
+                    "the start fails|0|1,0,0|SCRATCH\\kept\\the start fails|||",
+                    "the deploy leaves a program behind|0,stays|0|SCRATCH\\kept\\a program behind|||",
+                    "a folder in the repository|0|0|SCRATCH\\repository\\kept|||",
+                    "every file is written|0,loud|1+loud,0+loud,0+loud|SCRATCH\\kept\\twice|||",
+                    "the next run ends with the deploy|1|0|SCRATCH\\kept\\twice|||",
+                    "an older run's file is held|0|0|SCRATCH\\kept\\held||start.log|",
+                    "a folder from where the caller stands|0|0|kept\\from here|||stands here",
+                    "a folder in the repository, from where the caller stands|0|0|..\\kept|||repository\\tools",
                 };
                 foreach (ScriptDriver.Ended one in ScriptDriver.Run(
                     scratch,
@@ -159,18 +164,22 @@ exit [int]$how[0]
             /// Runs the script once for each case, in this one process. The script ends with "exit",
             /// which ends only the script here. A program that a stand-in left behind is looked for
             /// as the script ends, and is ended then: it is the test's own. The scratch folder's path
-            /// is written as "SCRATCH", so nothing goes through a code page on its way back.
+            /// is written as "SCRATCH", so nothing goes through a code page on its way back. The
+            /// process itself began in another folder than the one the caller stands in, as a
+            /// PowerShell window does in which somebody went elsewhere.
             /// </summary>
             private const string Driver = @"$ErrorActionPreference = 'Stop'
 $script = Join-Path $env:BLA_SCRATCH 'repository\tools\deploy-and-start.ps1'
 New-Item -ItemType Directory -Force -Path (Join-Path $env:BLA_SCRATCH 'calls') | Out-Null
+[System.Environment]::CurrentDirectory = Join-Path $env:BLA_SCRATCH 'began here'
 foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
-    $name, $deploy, $starts, $out, $more, $holds = $line -split '\|'
+    $name, $deploy, $starts, $out, $more, $holds, $stands = $line -split '\|'
+    Set-Location -LiteralPath (Join-Path $env:BLA_SCRATCH $stands)
     $env:BLA_CALLS = Join-Path $env:BLA_SCRATCH ('calls\' + $name + '.txt')
     $env:BLA_DEPLOY = $deploy
     $env:BLA_STARTS = $starts
-    $kept = Join-Path $env:BLA_SCRATCH $out
-    $arguments = @{ Out = $kept }
+    $arguments = @{ Out = $out.Replace('SCRATCH', $env:BLA_SCRATCH) }
+    $kept = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine((Get-Location).ProviderPath, $arguments.Out))
     foreach ($argument in @(""$more"" -split ',' | Where-Object { $_ })) {
         $key, $value = $argument -split '=', 2
         $arguments[$key] = $value
@@ -318,10 +327,23 @@ exit 0
             Assert.Empty(run.Calls);
         }
 
+        /// <summary>A folder's name counts from where the caller stands, and not from the folder that the PowerShell process began in. The result names it whole.</summary>
         [Fact]
-        public void A_folder_inside_the_repository_is_refused_before_anything_is_done()
+        public void A_folder_that_is_named_from_where_the_caller_stands_lies_there()
         {
-            Run run = Of("a folder in the repository");
+            Run run = Of("a folder from where the caller stands");
+
+            Assert.True(run.Exit == "0", run.ToString());
+            Assert.Equal(new[] { "deploy.txt", "start.log", "start.txt" }, run.Files);
+            Assert.Equal("Result: the build is in the game, and the check start passed. The files are in SCRATCH\\stands here\\kept\\from here", run.Said.Last());
+        }
+
+        [Theory]
+        [InlineData("a folder in the repository")]
+        [InlineData("a folder in the repository, from where the caller stands")]
+        public void A_folder_inside_the_repository_is_refused_before_anything_is_done(string name)
+        {
+            Run run = Of(name);
 
             Assert.True(run.Exit == "thrown", run.ToString());
             Assert.Equal(new[] { "THROWN: Name a folder outside the repository with -Out: a log is never committed." }, run.Said);

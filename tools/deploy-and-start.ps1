@@ -19,8 +19,9 @@ While the game runs, nothing is put into it and no start is made: the deploy ref
 Exit code 0: the deploy went through and the one start passed. 1 otherwise.
 
 .PARAMETER Out
-The folder for what was said and for the logs. It has to lie outside the repository: a log
-is never committed.
+The folder for what was said and for the logs. A name that is not a whole path counts from
+the folder you stand in; the result names the folder whole. It has to lie outside the
+repository: a log is never committed.
 
 .PARAMETER GameDir
 The game's folder. Found through Steam when left out.
@@ -36,7 +37,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repository = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
-$folder = [System.IO.Path]::GetFullPath($Out).TrimEnd('\')
+# From where the caller stands, as PowerShell reads a name. .NET alone would count from the
+# folder that the process began in.
+$folder = [System.IO.Path]::GetFullPath($PSCmdlet.GetUnresolvedProviderPathFromPSPath($Out)).TrimEnd('\')
 if (($folder + '\').StartsWith($repository + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw "Name a folder outside the repository with -Out: a log is never committed."
 }
