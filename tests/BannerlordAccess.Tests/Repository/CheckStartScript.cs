@@ -14,10 +14,10 @@ namespace BannerlordAccess.Tests.Repository
     /// Runs the check start's script, <c>tools/smoke-start.ps1</c>, over logs that a test hands
     /// in, with -ReadLog: no game is started, and the script says of each log what it would have
     /// said of the start that wrote it. The script runs from a copy in a folder of the test's
-    /// own, beside stand-ins for the scripts that find, start and photograph the game: should
-    /// the script ever reach for one of them while it only reads a log, the stand-in refuses,
-    /// and no test starts the game on the computer it runs on. One PowerShell process reads all
-    /// the logs of a call: starting one costs more than reading a log does.
+    /// own, beside stand-ins for the scripts that find, start, close and photograph the game:
+    /// should the script ever reach for one of them while it only reads a log, the stand-in
+    /// refuses, and no test touches the game on the computer it runs on. One PowerShell process
+    /// reads all the logs of a call: starting one costs more than reading a log does.
     /// </summary>
     internal static class CheckStartScript
     {
@@ -74,7 +74,7 @@ namespace BannerlordAccess.Tests.Repository
                 File.Copy(Path.Combine(Root, "tools", script), scratch.File("tools", script));
             }
 
-            foreach (string script in new[] { "Find-Bannerlord.ps1", "run-bannerlord.ps1", "game-files.ps1" })
+            foreach (string script in new[] { "Find-Bannerlord.ps1", "run-bannerlord.ps1", "Close-Bannerlord.ps1", "game-files.ps1" })
             {
                 File.WriteAllText(scratch.File("tools", script), "throw '" + StandInRefusal + " " + script + "'\n", new UTF8Encoding(false));
             }

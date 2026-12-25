@@ -7,17 +7,22 @@ holds, and closes the game the way a player does.
 The check after a deploy that the build loads at all: the patches apply, speech starts,
 the main menu attaches, the log holds no warning, and it names nothing private.
 
-Two things this script exists for (round 98):
+What this script looks after:
 
   * A game that is ended by force asks at its next start "Game shut down unexpectedly on
     previous session. Would you like to enable safe mode?" and waits for the answer before
     it loads anything. So the game is closed through its window here, as Alt+F4 does, and
     only ended by force when it does not leave within the time given; the script says so
     when that happens. A safe mode question that is already waiting is answered No (a
-    normal start), and the script says that too.
+    normal start), and the script says that too (round 98).
+
+  * How the game closes is seen only where it was there to be asked. A game that is gone by
+    then has ended by itself, and such a start fails (round 169). What is done and said at
+    the close is decided in tools\Close-Bannerlord.ps1, so that a test can hold it without
+    a game.
 
   * The mod's log of the session before holds "Main menu" as well. So the wait first
-    looks for a new first line in the log, and only then for the main menu.
+    looks for a new first line in the log, and only then for the main menu (round 98).
 
   * The mod keeps the logs of two sessions, and a check start is a session. So this
     script names a folder of its own to the mod for the start it makes (round 126), and
@@ -36,7 +41,7 @@ Two things this script exists for (round 98):
 
 Exit code 0: the main menu was reached, the filter stood in front of the game's keys or
 was switched off, the log holds no warning or error and names nothing private, and the
-game closed by itself. 1 otherwise.
+game closed when it was asked. 1 otherwise.
 
 With -Tour, the game continues the latest save, and the mod's unattended tour opens the
 screens reached from the map and walks their rows into the log (round 131). Every run that
@@ -117,8 +122,8 @@ out: copy both aside first.
 .PARAMETER ReadLog
 Reads a log that lies there already, as the log of a check start. Nothing is started and
 nothing is closed. Given the switches of the start that wrote the log, the script says of
-it what it would have said of that start. The sound library's own log is not looked
-through then. Not with -Tour or -PlayersLogFolder.
+it what it would have said of that start, but for how the game left: no log says that. The
+sound library's own log is not looked through then. Not with -Tour or -PlayersLogFolder.
 
 .PARAMETER CopyLogTo
 A file that gets a copy of the log this script read, once it has said what it holds.
@@ -175,6 +180,7 @@ if ($ReadLog -and -not (Test-Path -LiteralPath $ReadLog -PathType Leaf)) {
 # is started, and none is closed, whether one runs or not.
 if (-not $ReadLog) {
     . (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
+    . (Join-Path $PSScriptRoot "Close-Bannerlord.ps1")
     $GameDir = Resolve-BannerlordFolder $GameDir
 
     if (Get-Process -Name Bannerlord -ErrorAction SilentlyContinue) {
@@ -453,21 +459,21 @@ if ($Tour -and $reachedMenu) {
     $Show = @($Show) + 'Tour (done|stopped):' + 'Tour: .* (opened|skipped)'
 }
 
-# Close the game through its window; by force only when it does not leave.
+# Close the game through its window; by force only when it does not leave within 45 seconds.
+# Which of these steps are taken, and what is said of it, Close-Bannerlord.ps1 decides. The pause
+# comes before the look, so that a game which ends in those two seconds is found gone.
 $closedCleanly = $true
-$game = if ($ReadLog) { $null } else { Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1 }
-if ($ReadLog) { Write-Host "No game was started: the log was read as it lies there." }
-if ($game) {
-    Start-Sleep -Seconds 2
-    [GameWindows]::AskToClose($game.Id) | Out-Null
-    if (-not $game.WaitForExit(45000)) {
-        $closedCleanly = $false
-        Write-Warning "The game did not close when asked. Ending it by force: its next start will ask about safe mode."
-        $game | Stop-Process -Force
-    }
-    else {
-        Write-Host "The game closed by itself when asked."
-    }
+if ($ReadLog) {
+    Write-Host "No game was started: the log was read as it lies there."
+}
+else {
+    $close = Close-Bannerlord `
+        -FindGame { Start-Sleep -Seconds 2; Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1 } `
+        -AskToClose { param($game) [GameWindows]::AskToClose($game.Id) } `
+        -HasLeft { param($game) $game.WaitForExit(45000) } `
+        -EndByForce { param($game) $game | Stop-Process -Force }
+    Write-Host $close.Says
+    $closedCleanly = $close.Cleanly
 }
 
 # The braces of a tour: the game's files, held against their snapshot from before the start.

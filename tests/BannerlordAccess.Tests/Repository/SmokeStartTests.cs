@@ -51,6 +51,31 @@ namespace BannerlordAccess.Tests.Repository
                 Script);
         }
 
+        // ---- how the game leaves (round 169) ----
+
+        /// <summary>
+        /// The steps that the script hands to Close-Bannerlord.ps1, which decides, and that the
+        /// start is judged by what comes back. This is held by reading alone: a test that ran
+        /// these lines would ask the game to close that somebody plays on this computer. What
+        /// is decided with such steps, CloseBannerlordScriptTests holds with stand-ins. Of the
+        /// step that finds the game only the pause before the look is held: a look that finds no
+        /// game fails the start by itself.
+        /// </summary>
+        [Fact]
+        public void The_check_start_hands_over_how_the_game_is_closed_and_is_judged_by_what_comes_back()
+        {
+            Assert.Contains("\n    . (Join-Path $PSScriptRoot \"Close-Bannerlord.ps1\")\n", Script);
+            Assert.Contains("\n    $close = Close-Bannerlord `\n        -FindGame { Start-Sleep -Seconds 2; ", Script);
+            Assert.Contains(
+                "        -AskToClose { param($game) [GameWindows]::AskToClose($game.Id) } `\n"
+                + "        -HasLeft { param($game) $game.WaitForExit(45000) } `\n"
+                + "        -EndByForce { param($game) $game | Stop-Process -Force }\n"
+                + "    Write-Host $close.Says\n"
+                + "    $closedCleanly = $close.Cleanly\n"
+                + "}\n",
+                Script);
+        }
+
         // ---- private things in the log (round 127) ----
 
         /// <summary>
