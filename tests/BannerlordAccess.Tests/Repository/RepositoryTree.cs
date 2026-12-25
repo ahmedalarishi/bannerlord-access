@@ -39,6 +39,19 @@ namespace BannerlordAccess.Tests.Repository
         public const string ModSource = "src/BannerlordAccess/";
 
         /// <summary>
+        /// The places of the mod's source that need the running game: the adapters over it, the
+        /// hooks into it, and the start, which makes the game's side. All the rest works without
+        /// it, ModRoot too, so that a test can run it.
+        /// </summary>
+        private static readonly string[] NeedingTheGame =
+        {
+            ModSource + "Abstractions/Adapters/", ModSource + "Hooks/", ModSource + "SubModule.cs",
+        };
+
+        /// <summary>Whether a file, named from the root, is of the code that needs the running game.</summary>
+        public static bool NeedsTheGame(string name) => NeedingTheGame.Any(place => name.StartsWith(place, StringComparison.Ordinal));
+
+        /// <summary>
         /// The mod's own source files, which the guards over its code read (round 132). A reading
         /// that finds next to nothing fails here, so that no guard passes on an empty list.
         /// </summary>

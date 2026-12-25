@@ -134,6 +134,26 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Empty(RepositoryTree.PassedOverButNotIgnored(ignores));
         }
 
+        // ---- the code that needs the running game ----
+
+        [Theory]
+        [InlineData("src/BannerlordAccess/Abstractions/Adapters/GameScreens.cs", true)]
+        [InlineData("src/BannerlordAccess/Hooks/AccessMissionBehavior.cs", true)]
+        [InlineData("src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs", true)]
+        [InlineData("src/BannerlordAccess/SubModule.cs", true)]
+        [InlineData("src/BannerlordAccess/ModRoot.cs", false)]
+        [InlineData("src/BannerlordAccess/Abstractions/Key.cs", false)]
+        [InlineData("src/BannerlordAccess/Abstractions/AdaptersInWords.cs", false)]
+        [InlineData("src/BannerlordAccess/Services/Hooks/Words.cs", false)]
+        [InlineData("src/BannerlordAccess/Audio/SoundDirector.cs", false)]
+        [InlineData("src/BannerlordAccess/Input/NavigationHotkeys.cs", false)]
+        [InlineData("src/BannerlordAccess/Narration/NarrationCoordinator.cs", false)]
+        [InlineData("tests/BannerlordAccess.Tests/Hooks/ClickRecordTests.cs", false)]
+        public void The_adapters_the_hooks_and_the_start_need_the_running_game_and_nothing_else_does(string name, bool needsIt)
+        {
+            Assert.Equal(needsIt, RepositoryTree.NeedsTheGame(name));
+        }
+
         // ---- the real folder ----
 
         [Fact]

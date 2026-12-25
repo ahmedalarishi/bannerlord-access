@@ -41,19 +41,12 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
-        private static readonly string[] GameFacing =
-        {
-            "src/BannerlordAccess/Hooks/", "src/BannerlordAccess/Abstractions/Adapters/", "src/BannerlordAccess/SubModule.cs",
-        };
-
         // ---- the real code ----
 
         [Fact]
         public void The_sentences_in_game_facing_code_may_only_get_fewer()
         {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => GameFacing.Any(place => name.StartsWith(place, StringComparison.Ordinal)))
-                .ToList();
+            List<string> files = RepositoryTree.Files(Root, ".cs").Where(RepositoryTree.NeedsTheGame).ToList();
             Assert.True(files.Count >= 20, $"Only {files.Count} game-facing files were found.");
 
             int count = files.Sum(name => GameFacingText.SentencesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Count);
