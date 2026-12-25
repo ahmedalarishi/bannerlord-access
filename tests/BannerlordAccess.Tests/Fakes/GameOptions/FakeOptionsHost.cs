@@ -7,13 +7,16 @@ namespace BannerlordAccess.Tests.Fakes.GameOptions
     /// Mirrors OptionsVM's tab surface: GetActiveCategory + SelectNext/PreviousCategory. Both
     /// set the index, and the index reports a change of it (read from the game's code, v1.5.7).
     /// </summary>
+    [StandsFor(GameOptionTypes.Namespace + "OptionsVM")]
     public sealed class FakeOptionsHost
     {
         private int _categoryIndex;
 
+        [OnlyInTheFake]
         public List<object> Categories { get; } = new List<object>();
 
         /// <summary>Where the change of a property is reported, as the mod's patch reports the game's.</summary>
+        [OnlyInTheFake]
         public Action<string>? Changed { get; set; }
 
         public int CategoryIndex
@@ -43,6 +46,7 @@ namespace BannerlordAccess.Tests.Fakes.GameOptions
     }
 
     /// <summary>Mirrors GroupedOptionCategoryVM: Name + BaseOptions + Groups[].Options.</summary>
+    [StandsFor(GameOptionTypes.Namespace + "GroupedOptionCategoryVM")]
     public sealed class FakeGroupedCategory
     {
         public FakeGroupedCategory(string name)
@@ -58,6 +62,7 @@ namespace BannerlordAccess.Tests.Fakes.GameOptions
     }
 
     /// <summary>Mirrors OptionGroupVM: Name + Options.</summary>
+    [StandsFor(GameOptionTypes.Namespace + "OptionGroupVM")]
     public sealed class FakeOptionGroup
     {
         public FakeOptionGroup(string name)
@@ -70,7 +75,8 @@ namespace BannerlordAccess.Tests.Fakes.GameOptions
         public List<object> Options { get; } = new List<object>();
     }
 
-    /// <summary>A category without the grouped shape (like the keybinds tab) — not narratable yet.</summary>
+    /// <summary>The keys' tab, a category without the grouped shape.</summary>
+    [StandsFor(GameOptionTypes.Namespace + "GameKeys.GameKeyOptionCategoryVM")]
     public sealed class FakeOpaqueCategory
     {
         public string Name { get; set; } = "Keybinds";

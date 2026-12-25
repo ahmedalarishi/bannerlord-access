@@ -15,6 +15,7 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class LoadingAnnouncementTests
     {
+        [StandsFor("TaleWorlds.MountAndBlade.GauntletUI.LoadingWindowViewModel")]
         private sealed class FakeLoadingWindow
         {
             public bool Enabled { get; set; }

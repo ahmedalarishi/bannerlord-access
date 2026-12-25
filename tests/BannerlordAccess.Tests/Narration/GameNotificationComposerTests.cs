@@ -13,6 +13,7 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class GameNotificationComposerTests
     {
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.GameNotificationItemVM")]
         private sealed class FakeNotificationItem
         {
             public string GameNotificationText { get; set; } = string.Empty;
@@ -20,6 +21,7 @@ namespace BannerlordAccess.Tests.Narration
             public string CharacterNameText { get; set; } = string.Empty;
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM")]
         private sealed class FakeNotificationHost
         {
             public bool GotNotification { get; set; }
