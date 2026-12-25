@@ -889,6 +889,10 @@ namespace BannerlordAccess.Tests.Audio
             Frame(pulses, 0.24); // late, and not yet a stand-still
 
             Assert.Equal(before + 1, _device.Played.Count);
+
+            // Two beats were behind, those of 1.028 and 1.188 seconds. The next sound is due at 1.348.
+            Run(pulses, 0.1);
+            Assert.Equal(before + 1, _device.Played.Count);
         }
 
         [Fact]
@@ -950,6 +954,20 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Empty(_device.Played);
             Assert.Single(Logged(LogLevel.Error), message => message.StartsWith("Reading things for pulses failed; nothing sounds.", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_read_that_still_fails_after_a_rest_is_written_to_the_log_once_more()
+        {
+            Put("enemy", 5);
+            Pulses pulses = Sounding();
+            _readThrows = new InvalidOperationException("the scene is gone");
+            Run(pulses, 1);
+
+            pulses.Rest();
+            Run(pulses, 1);
+
+            Assert.Equal(2, Logged(LogLevel.Error).Count(message => message.StartsWith("Reading things for pulses failed; nothing sounds.", StringComparison.Ordinal)));
         }
 
         // ---- many at once --------------------------------------------------------------------------
@@ -1083,6 +1101,25 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(bank.IsPrepared(CueSounds.GrowlName));
             Assert.True(bank.IsPrepared(CueSounds.ChimeName));
             Assert.False(bank.IsPrepared(CueSounds.PingName));
+            Assert.NotEmpty(_device.Played);
+        }
+
+        [Fact]
+        public void While_the_output_opens_pulses_are_silent_also_where_their_sounds_are_made_already()
+        {
+            // The mod has one bank of sounds, and another sound system may have had them made.
+            SharedCues.Bank.Prepare(CueSounds.GrowlName, CueSounds.ChimeName, CueSounds.CooName);
+            Put("enemy", 2);
+            _output.StillOpening = true;
+            Pulses pulses = Create();
+
+            pulses.EnsureOutput();
+            Run(pulses, 0.5);
+            Assert.Equal(0, _looks);
+            Assert.Empty(_device.Played);
+
+            _output.Ends(true);
+            Run(pulses, 0.5);
             Assert.NotEmpty(_device.Played);
         }
 
