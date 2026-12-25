@@ -186,6 +186,13 @@ Code:
 - The sound device borrows the speech library's class to load a library, against that class's own comment. [169]
 - Five summaries stand above another member than the one they describe, all in the source. [169]
 - 15 comments tell what was overtaken since: a settings file that falls back to its defaults, a slaughter still to be thought through, the game's keys waiting for a later round, and field-test names that are on no list any more. They go with the rule for comments of the plan's step 5. [169]
+- F11 gets no answer while the sound output is opening for another part of the mod. The pins of step 3 found it, and no test holds it. The mend is a spoken line, which the owner hears first. [169]
+- A line is cut off by another of the same frame in six places, which the pins of step 3 hold as the code has them: the map's first line by a time key's answer; the name of the screen that is back by a status key's answer; in the hearing quiz, "Left, then right." and a direction's name by a key's answer; and a screen's name by "Options closed." or by the notices' closing line, where Escape falls into the frame in which that screen comes. Each needs a key in the very frame of the other line. [169]
+- A menu over the map is asked nine times a frame whether it shows a row. The pins of step 3 found it. [169]
+- The check of a declaration at registration does not look into the declaration of its search, as it does into the others inside it. [169]
+- The guard for the engine's sentences reads the files of the engine's central class. The navigator of grids holds one sentence of its own, "Nothing to do here." [169]
+- The options' check at a check start writes into the log whether the engine was paused, and nothing judges that line. [169]
+- `tools/dev/break-on-purpose.py` says "NOT CAUGHT: no summary" where the test run gave no result at all, as with a filter that names no test. That reads like a break that no test caught. It goes with step 5's item 9 of the plan. [169]
 
 ## Things to check when their time comes
 
