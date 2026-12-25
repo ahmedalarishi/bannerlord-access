@@ -109,6 +109,28 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>
+        /// Every name is the game's. There the first leads to a persuasion, the second to answers, and the
+        /// third to one answer and not to a list.
+        /// </summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM")]
+        private sealed class PlantedConversation
+        {
+            public PlantedPerkObject? Persuasion { get; set; }
+
+            public List<PlantedPerkObject> AnswerList { get; } = new List<PlantedPerkObject>();
+
+            public List<PlantedAnswer> CurrentSelectedAnswer { get; } = new List<PlantedAnswer>();
+
+            /// <summary>Any thing at all: that claims nothing about what the game's gives.</summary>
+            public object? DefenderLeader { get; set; }
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.ConversationItemVM")]
+        private sealed class PlantedAnswer
+        {
+        }
+
         /// <summary>One value of the game's by a name it does not have, and one by a number it does not have.</summary>
         [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic+InventorySide")]
         private enum PlantedSide
@@ -151,6 +173,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(2, problems.Count);
             Assert.Contains(problems, problem => problem.Contains("NoSuchSideOnTheScreen"));
             Assert.Contains(problems, problem => problem.Contains("CivilianEquipment"));
+        }
+
+        /// <summary>
+        /// The mod reads joined names, such as "DialogController.AnswerList", and the second is read from
+        /// whatever the first gives. So a member that leads to another fake is held to lead there in the game.
+        /// </summary>
+        [Fact]
+        public void A_member_that_leads_to_another_type_than_the_games_is_named()
+        {
+            IReadOnlyList<string> problems = FakeContract.ProblemsOf(typeof(PlantedConversation), FindGameType);
+
+            Assert.Equal(3, problems.Count);
+            Assert.Contains(problems, problem => problem.Contains("Persuasion") && problem.Contains("PerkObject"));
+            Assert.Contains(problems, problem => problem.Contains("AnswerList") && problem.Contains("PerkObject"));
+            Assert.Contains(problems, problem => problem.Contains("CurrentSelectedAnswer"));
         }
 
         [Fact]

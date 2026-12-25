@@ -258,6 +258,10 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.SettlementProjectSelectionVM")]
     internal sealed class FakeProjectSelection
     {
+        /// <summary>The queue's order. The game keeps it as a list of the buildings (LocalDevelopmentList); the fake, of their cards.</summary>
+        [OnlyInTheFake]
+        private readonly List<FakeBuildingProject> _queued = new List<FakeBuildingProject>();
+
         private FakeDailyProject? _currentDailyDefault;
 
         public FakeProjectSelection()
@@ -275,8 +279,8 @@ namespace BannerlordAccess.Tests.Fakes
                 new FakeDailyProject(Choose, "Festival"),
             };
             CurrentDailyDefault = DailyDefaultList[0];
-            LocalDevelopmentList.Add(AvailableProjects[0]);
-            LocalDevelopmentList.Add(AvailableProjects[1]);
+            _queued.Add(AvailableProjects[0]);
+            _queued.Add(AvailableProjects[1]);
             RefreshDevelopmentsQueueIndex();
         }
 
@@ -294,9 +298,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>A new list after every change, as the game's.</summary>
         public List<FakeBuildingProject> CurrentDevelopmentQueue { get; private set; } = new List<FakeBuildingProject>();
-
-        /// <summary>The game's holds the buildings; the fake, their cards.</summary>
-        public List<FakeBuildingProject> LocalDevelopmentList { get; } = new List<FakeBuildingProject>();
 
         public FakeDailyProject? CurrentDailyDefault
         {
@@ -324,8 +325,8 @@ namespace BannerlordAccess.Tests.Fakes
                 return;
             }
 
-            LocalDevelopmentList.Remove(project);
-            LocalDevelopmentList.Insert(index > project.DevelopmentQueueIndex ? index - 1 : index, project);
+            _queued.Remove(project);
+            _queued.Insert(index > project.DevelopmentQueueIndex ? index - 1 : index, project);
             RefreshDevelopmentsQueueIndex();
         }
 
@@ -340,12 +341,12 @@ namespace BannerlordAccess.Tests.Fakes
             {
                 if (setAsActive)
                 {
-                    LocalDevelopmentList.Remove(project);
-                    LocalDevelopmentList.Insert(0, project);
+                    _queued.Remove(project);
+                    _queued.Insert(0, project);
                 }
-                else if (!LocalDevelopmentList.Remove(project))
+                else if (!_queued.Remove(project))
                 {
-                    LocalDevelopmentList.Add(project);
+                    _queued.Add(project);
                 }
             }
 
@@ -357,7 +358,7 @@ namespace BannerlordAccess.Tests.Fakes
             var queue = new List<FakeBuildingProject>();
             foreach (FakeBuildingProject project in AvailableProjects)
             {
-                project.DevelopmentQueueIndex = LocalDevelopmentList.IndexOf(project);
+                project.DevelopmentQueueIndex = _queued.IndexOf(project);
                 project.IsInQueue = project.DevelopmentQueueIndex >= 0;
                 project.IsCurrentActiveProject = project.DevelopmentQueueIndex == 0;
                 if (project.IsInQueue)

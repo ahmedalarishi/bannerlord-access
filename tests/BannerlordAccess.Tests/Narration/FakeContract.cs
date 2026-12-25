@@ -22,7 +22,9 @@ namespace BannerlordAccess.Tests.Narration
     /// static class stands for a helper of the game's, and its public functions are held to that
     /// one (round 163); on any other fake a static member is the fake's own. A fake that is an enum
     /// is held by its values: the mod reads an enum of the game's as text by a value's name, or as
-    /// its number (round 169).
+    /// its number (round 169). A member that gives another marked fake, or a list of one, has to give
+    /// that one's game type in the game as well: the next name of a joined name is read from there
+    /// (round 169).
     /// </summary>
     internal static class FakeContract
     {
@@ -63,14 +65,69 @@ namespace BannerlordAccess.Tests.Narration
             foreach (MemberInfo member in members)
             {
                 bool wantsMethod = member is MethodInfo;
-                if (!Has(gameType, member.Name, wantsMethod))
+                MemberInfo? ofTheGame = Find(gameType, member.Name, wantsMethod);
+                if (ofTheGame == null)
                 {
                     problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have.");
+                }
+                else if (!wantsMethod && LeadsElsewhere(member, ofTheGame, findGameType) is { } elsewhere)
+                {
+                    problems.Add($"{fake.Name} leads by {member.Name} to {elsewhere}");
                 }
             }
 
             return problems;
         }
+
+        /// <summary>
+        /// What the fake's member and the game's lead to, in words, where the two are not the same; null
+        /// where they are, and where the fake's leads to no other marked fake. The game's may be the base
+        /// type or the interface that the thing goes by there, and it may be a type built on the one the
+        /// fake stands for, which has all of its names.
+        /// </summary>
+        private static string? LeadsElsewhere(MemberInfo member, MemberInfo ofTheGame, Func<string, Type?> findGameType)
+        {
+            Type given = TypeOf(member);
+            Type? item = given.GetCustomAttribute<StandsForAttribute>() == null ? ItemOf(given) : null;
+            string? standsFor = (item ?? given).GetCustomAttribute<StandsForAttribute>()?.GameType;
+            Type? expected = standsFor == null ? null : findGameType(standsFor);
+            if (expected == null)
+            {
+                return null;
+            }
+
+            Type givenByTheGame = TypeOf(ofTheGame);
+            Type? found = item == null ? givenByTheGame : ItemOf(givenByTheGame);
+            return found != null && (IsOrIsBuiltOn(expected, found) || IsOrIsBuiltOn(found, expected))
+                ? null
+                : $"{(item == null ? string.Empty : "a list of ")}{standsFor}, and the game's to {givenByTheGame}.";
+        }
+
+        private static Type TypeOf(MemberInfo member) =>
+            member is PropertyInfo property ? property.PropertyType : ((FieldInfo)member).FieldType;
+
+        /// <summary>What a list holds, by its interface; null for a thing that is no list.</summary>
+        private static Type? ItemOf(Type type) =>
+            type.GetInterfaces().Concat(new[] { type })
+                .Where(each => each.IsGenericType && each.GetGenericTypeDefinition().FullName == typeof(IEnumerable<>).FullName)
+                .Select(list => list.GetGenericArguments()[0])
+                .FirstOrDefault();
+
+        private static bool IsOrIsBuiltOn(Type type, Type other)
+        {
+            for (Type? each = type; each != null; each = BaseOf(each))
+            {
+                if (Definition(each) == Definition(other))
+                {
+                    return true;
+                }
+            }
+
+            return type.GetInterfaces().Any(each => Definition(each) == Definition(other));
+        }
+
+        /// <summary>A generic type without what it is made of: a fake stands for the selector, and not for one of a kind of item.</summary>
+        private static Type Definition(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
 
         /// <summary>Each value of the fake's enum that the game's does not have, or has under another number.</summary>
         private static IEnumerable<string> ValuesUnlikeTheGames(Type fake, Type gameType, string gameTypeName)
@@ -106,7 +163,7 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private static bool Has(Type gameType, string name, bool method)
+        private static MemberInfo? Find(Type gameType, string name, bool method)
         {
             for (Type? type = gameType; type != null; type = BaseOf(type))
             {
@@ -116,12 +173,12 @@ namespace BannerlordAccess.Tests.Narration
                     bool isValue = found.MemberType == MemberTypes.Property || found.MemberType == MemberTypes.Field;
                     if (method ? isMethod : isValue)
                     {
-                        return true;
+                        return found;
                     }
                 }
             }
 
-            return false;
+            return null;
         }
 
         /// <summary>The base type, or null where the game names an assembly it does not ship.</summary>
