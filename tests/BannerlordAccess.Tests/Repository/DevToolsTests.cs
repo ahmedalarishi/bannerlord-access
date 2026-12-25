@@ -346,39 +346,25 @@ namespace BannerlordAccess.Tests.Repository
             + "print(('Passed!' if together and stands else 'Failed!') + '  - the run of ' + commit)\n";
 
         /// <summary>A repository in the scratch folder, with a first commit that holds no project.</summary>
-        private GitRepository SmallRepository(string folder)
+        private SmallRepository WithoutAProject()
         {
-            Directory.CreateDirectory(folder);
-            var git = new GitRepository(folder);
-            git.Run("init", "-q", "-b", "main");
-            git.Run("config", "user.name", "Scratch Dev");
-            git.Run("config", "user.email", "scratch@users.noreply.github.com");
-            git.Run("config", "commit.gpgsign", "false");
-            Commit(git, folder, "a commit without tests", "notes.txt", "no project here\n");
-            return git;
-        }
-
-        /// <summary>One more commit, which changes one file; its short name.</summary>
-        private static string Commit(GitRepository git, string folder, string subject, string file, string text)
-        {
-            File.WriteAllText(Path.Combine(folder, file), text);
-            git.Run("add", "-A");
-            git.Run("commit", "-q", "-m", subject);
-            return git.Run("rev-parse", "--short", "HEAD").Trim();
+            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
+            repository.Commit("a commit without tests", ("notes.txt", "no project here\n"));
+            return repository;
         }
 
         /// <summary>
         /// A commit whose tests are the probe, for so many runs side by side. MSBuild runs it: a
         /// project that names no tools of the SDK needs nothing restored, and its run is short.
         /// </summary>
-        private string CommitTheProbe(GitRepository git, string folder, int runs)
+        private string CommitTheProbe(SmallRepository repository, int runs)
         {
             string meeting = Path.Combine(_scratch, "meeting");
             Directory.CreateDirectory(meeting);
-            File.WriteAllText(
-                Path.Combine(folder, "probe.proj"),
-                "<Project>\n  <Target Name=\"VSTest\">\n    <Exec Command=\"python -I probe.py\" />\n  </Target>\n</Project>\n");
-            return Commit(git, folder, "the probe", "probe.py", $"MEETING = '{meeting.Replace('\\', '/')}'\nRUNS = {runs}\n" + Probe);
+            return repository.Commit(
+                "the probe",
+                ("probe.proj", "<Project>\n  <Target Name=\"VSTest\">\n    <Exec Command=\"python -I probe.py\" />\n  </Target>\n</Project>\n"),
+                ("probe.py", $"MEETING = '{meeting.Replace('\\', '/')}'\nRUNS = {runs}\n" + Probe));
         }
 
         /// <summary>Where the run of a commit stood, as the probe wrote it down.</summary>
@@ -387,10 +373,10 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_check_of_each_commit_says_when_a_commit_did_not_pass_and_how_long_it_took()
         {
-            string repository = Path.Combine(_scratch, "repository");
-            string commit = SmallRepository(repository).Run("rev-parse", "--short", "HEAD").Trim();
+            SmallRepository repository = WithoutAProject();
+            string commit = repository.Git.Run("rev-parse", "--short", "HEAD").Trim();
 
-            (int exitCode, string output) = Python(repository, CheckEachCommit, Path.Combine(_scratch, "trees"), commit, "no-such-commit");
+            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), commit, "no-such-commit");
 
             Assert.Equal(1, exitCode);
             Assert.Matches(commit + @" a commit without tests \| \d+ s \| NO TEST RUN", output);
@@ -410,41 +396,39 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_check_of_each_commit_runs_two_side_by_side_each_in_a_repository_of_its_own()
         {
-            string repository = Path.Combine(_scratch, "repository");
-            GitRepository git = SmallRepository(repository);
-            string first = CommitTheProbe(git, repository, runs: 2);
-            string second = Commit(git, repository, "a note on the probe", "notes.txt", "it is quick\n");
-            git.Run("checkout", "-q", "--detach", first);
-            git.Run("pack-refs", "--all");
+            SmallRepository repository = WithoutAProject();
+            string first = CommitTheProbe(repository, runs: 2);
+            string second = repository.Commit("a note on the probe", ("notes.txt", "it is quick\n"));
+            repository.Git.Run("checkout", "-q", "--detach", first);
+            repository.Git.Run("pack-refs", "--all");
 
-            (int exitCode, string output) = Python(repository, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
+            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
 
             Assert.True(exitCode == 0, output);
             Assert.Matches("(?s)" + first + @" the probe \| \d+ s \| Passed!  - the run of " + first
                 + ".*" + second + @" a note on the probe \| \d+ s \| Passed!  - the run of " + second
                 + @".*2 commits passed, in \d+ s", output);
             Assert.NotEqual(FolderOfTheRun(first), FolderOfTheRun(second));
-            Assert.Single(git.Run("worktree", "list").Trim().Split('\n'));
+            Assert.Single(repository.Git.Run("worktree", "list").Trim().Split('\n'));
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_scratch, "trees")));
         }
 
         [Fact]
         public void The_check_of_each_commit_runs_as_many_at_once_as_it_is_told_and_names_the_tests_that_failed()
         {
-            string repository = Path.Combine(_scratch, "repository");
-            GitRepository git = SmallRepository(repository);
-            string first = CommitTheProbe(git, repository, runs: 3);
-            string second = Commit(git, repository, "the second", "notes.txt", "it is quick, the second\n");
-            string third = Commit(git, repository, "the third", "notes.txt", "it is quick, the third\n");
+            SmallRepository repository = WithoutAProject();
+            string first = CommitTheProbe(repository, runs: 3);
+            string second = repository.Commit("the second", ("notes.txt", "it is quick, the second\n"));
+            string third = repository.Commit("the third", ("notes.txt", "it is quick, the third\n"));
             string trees = Path.Combine(_scratch, "trees");
 
-            (int exitCode, string output) = Python(repository, CheckEachCommit, "--at-once", "3", trees, first, second, third);
+            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, "--at-once", "3", trees, first, second, third);
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("3 commits passed", output);
 
-            string failing = Commit(git, repository, "a failure", "probe.py", "print('  Failed A.Test [1 ms]')\nprint('Failed!  - one')\n");
-            (int failedCode, string failed) = Python(repository, CheckEachCommit, "--at-once", "1", trees, failing);
+            string failing = repository.Commit("a failure", ("probe.py", "print('  Failed A.Test [1 ms]')\nprint('Failed!  - one')\n"));
+            (int failedCode, string failed) = Python(repository.Folder, CheckEachCommit, "--at-once", "1", trees, failing);
 
             Assert.Equal(1, failedCode);
             Assert.Matches(failing + @" a failure \| \d+ s \| Failed!  - one", failed);
