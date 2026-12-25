@@ -169,8 +169,9 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
 - `game-api-diff/` is for a game update. A small C# program writes every type and member
   of a set of the game's reference assemblies into text files, one line a member.
   `analyze.py` compares two such dumps and looks every removed or changed name up among the
-  text literals of the mod's source. `resolve.py` checks dotted member paths against a dump.
-  Round 88 used them for the update to v1.5.7.
+  text literals of the mod's source. Its report names the first places and says how many
+  more there are. `resolve.py` checks dotted member paths against a dump: what is missing
+  has `!!` in front, and it then ends with 1. Round 88 used them for the update to v1.5.7.
 
 ## Put a build into the game
 

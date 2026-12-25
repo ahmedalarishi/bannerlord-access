@@ -28,6 +28,10 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 The folders stand in one order, and a folder uses only the folders before it: `Abstractions`, `Services`, `Audio`, `Narration`, then `Abstractions/Adapters` beside `Input`, then `Hooks`, and the start last. So no two folders use each other, and nothing pure reaches the code that needs the running game. `tests/BannerlordAccess.Tests/Repository/FoldersInOrderTests.cs` holds every use to it. Its list of the uses that wait for a seam, each with its reason, is empty since round 142. [132, 142]
 
+Most of the code works without the game, and `tests/BannerlordAccess.Tests/Repository/PureCodeNamesNothingOfTheGameTests.cs` holds that it names nothing of it: all but the adapters, the hooks and `SubModule.cs`. Four files of `Abstractions` name constants of the game's and are listed there with their reason. [169]
+
+Inside `Narration` the files stand on nine lists in an order too, from what every screen is made with to the catalog and the checks of a start, and a file uses only its own list and those before it. `tests/BannerlordAccess.Tests/Repository/NarrationInOrderTests.cs` holds it, with nine uses that are listed as not yet in order. [169]
+
 The start is two files beside the folders. `ModRoot.cs` builds every part of the mod from seams and runs under the tests: the frame, the settings and what follows a change of one, the screens of the mod's own. `SubModule.cs` makes the game's side, hands it in, and opens the patches' one way in, `Hooks/HarmonyPatches/PatchContext.cs`. A patch reads its parts there and nowhere else. [132]
 
 ## How to add a screen
@@ -35,7 +39,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 1. Find the view model's type and its movie name in the game log: an unregistered screen logs `No descriptor for <type> (movie '<name>')`.
 2. Decompile the view model and verify every property and method name you plan to use. Then open the screen's prefab (`Modules\<module>\GUI\Prefabs\<movie>.xml`) and check what it really shows: a view model says what could be on screen, the prefab says what is. The chat view model has a text being typed; the single-player prefab has no text field.
 3. Add a `registry.Register("<type full name>", new ScreenDescriptor("<spoken name>") { ... })` to the family file it belongs to. Prefer the declarative options; `ScreenDescriptor.cs` documents each one where it is declared. Write a `Create...Source` with `PanelRow` rows only for a shape the factory cannot express, and a `CustomGridSource` only for a surface that really has two dimensions.
-4. Add a test for any composition logic, then raise the count in `KnownScreensCatalogTests`. Two guards run on every build: the registry refuses a half-configured descriptor (`ScreenDescriptor.Validate` says what is wrong), and `KnownScreensContractTests` checks every declared name against the game's reference assemblies. A name read inside a hand-built source is checked through its tests, which run it over fakes that `FakeContractTests` holds to the game's types.
+4. Add a test for any composition logic, then raise the count in `KnownScreensCatalogTests`. Two guards run on every build: the registry refuses a half-configured descriptor (`ScreenDescriptor.Validate` says what is wrong), and `KnownScreensContractTests` checks every declared name against the game's reference assemblies. A name read inside a hand-built source is checked through its tests, which run it over fakes that `FakeContractTests` holds to the game's types. A new file in `Narration` goes on the list of its kind in `NarrationInOrderTests`, and that test says so where it is missing.
 5. Say in the comment above the family file's class that the screen is there, and describe its keys and behavior in `PLAYING.md`.
 
 ## Where to look for
