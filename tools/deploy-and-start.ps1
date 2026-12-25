@@ -6,13 +6,15 @@ folder.
 .DESCRIPTION
 The check after a change of the mod's code (round 169): tools\deploy.ps1, then
 tools\smoke-start.ps1 -Options -Console. What each of them said goes into a file of the
-folder named with -Out, and the log of the start lies beside it.
+folder named with -Out, and the log of the start lies beside it, where the start left one.
+Before anything else, what an older run of this script left in that folder is taken away, by
+the names of the files it writes. A file of any other name stays.
 
 Where the start does not pass, each of its two checks gets a start of its own afterwards, so
 that the report shows which of them fails by itself. That is a diagnosis and never a second
 try: the result stays "not passed" whatever those two starts bring.
 
-Like the two scripts it runs, it does nothing while the game runs: the deploy refuses then.
+While the game runs, nothing is put into it and no start is made: the deploy refuses then.
 
 Exit code 0: the deploy went through and the one start passed. 1 otherwise.
 
@@ -39,6 +41,21 @@ if (($folder + '\').StartsWith($repository + '\', [StringComparison]::OrdinalIgn
     throw "Name a folder outside the repository with -Out: a log is never committed."
 }
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
+
+# Every file that this script can write there: what a step said, what went to its error stream,
+# and the log of a start. An older run's would lie beside this run's and be read as one of them.
+$written = foreach ($step in "deploy", "start", "start-Options", "start-Console") {
+    "$step.txt"
+    "$step.errors.txt"
+    if ($step -ne "deploy") { "$step.log" }
+}
+foreach ($name in $written) {
+    $older = Join-Path $folder $name
+    if (-not (Test-Path -LiteralPath $older -PathType Leaf)) { continue }
+    try { Remove-Item -LiteralPath $older -ErrorAction Stop }
+    catch { throw "$name, which an older run left in $folder, could not be taken away: $($_.Exception.Message) Nothing was put into the game. Name another folder with -Out." }
+}
+$where = "The files are in $folder"
 
 # Runs one of the two scripts in a PowerShell of its own, as a person does, and keeps what
 # it said: in a file by the step's name, and what went to its error stream in a second
@@ -73,12 +90,12 @@ function Invoke-Step([string]$Name, [string]$Script, [string[]]$Arguments) {
 # the missing value would be handed on as an argument.
 $game = @(if ($GameDir) { "-GameDir"; $GameDir })
 if (-not (Invoke-Step "deploy" "deploy.ps1" $game)) {
-    Write-Host "Result: the build was NOT put into the game, and no start was made."
+    Write-Host "Result: the build was NOT put into the game, and no start was made. $where"
     exit 1
 }
 
 if (Invoke-Step "start" "smoke-start.ps1" (@("-Options", "-Console", "-CopyLogTo", (Join-Path $folder "start.log")) + $game)) {
-    Write-Host "Result: the build is in the game, and the check start passed."
+    Write-Host "Result: the build is in the game, and the check start passed. $where"
     exit 0
 }
 
@@ -86,5 +103,5 @@ Write-Host "The check start did not pass. Each check now gets a start of its own
 foreach ($check in @("Options", "Console")) {
     Invoke-Step ("start-" + $check) "smoke-start.ps1" (@(("-" + $check), "-CopyLogTo", (Join-Path $folder ("start-" + $check + ".log"))) + $game) | Out-Null
 }
-Write-Host "Result: the check start did NOT pass."
+Write-Host "Result: the check start did NOT pass. $where"
 exit 1

@@ -42,7 +42,7 @@ namespace BannerlordAccess.Tests.Repository
             /// <summary>How the stand-ins were called, in order: the script's name and its arguments.</summary>
             internal string[] Calls { get; }
 
-            /// <summary>The names of the files in the folder named with -Out, sorted.</summary>
+            /// <summary>The files in the folder named with -Out as the run ended, sorted. One in a folder below has that folder's name before its own.</summary>
             internal string[] Files { get; }
 
             /// <summary>
@@ -62,6 +62,9 @@ namespace BannerlordAccess.Tests.Repository
             /// <summary>A game's folder with what a path can hold: spaces, an ampersand, and a backslash at its end.</summary>
             internal const string GamesFolder = @"X:\Example\Mount & Blade II\";
 
+            /// <summary>Files that lie in a folder for -Out before the first run, and are not the script's. Each name is close to one that it writes.</summary>
+            internal static readonly string[] OfTheCallers = { "deploy.log", "older\\start.log", "restart.txt", "start-Quiz.txt", "start.log.txt" };
+
             private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
                 ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
@@ -73,15 +76,23 @@ namespace BannerlordAccess.Tests.Repository
                 File.Copy(Path.Combine(Root, "tools", "deploy-and-start.ps1"), scratch.File("repository", "tools", "deploy-and-start.ps1"));
                 File.WriteAllText(scratch.File("repository", "tools", "deploy.ps1"), DeployStandIn, new UTF8Encoding(false));
                 File.WriteAllText(scratch.File("repository", "tools", "smoke-start.ps1"), StartStandIn, new UTF8Encoding(false));
+                foreach (string name in OfTheCallers)
+                {
+                    File.WriteAllText(scratch.File("kept", "twice", name), "the caller's own");
+                }
 
                 // name | the deploy's exit | the starts' exits, in order | the folder for -Out, below the scratch folder | further arguments
+                // | a file in that folder that another program holds open
                 string[] cases =
                 {
-                    "all passes|0,loud|0|kept\\all passes|GameDir=" + GamesFolder,
-                    "the deploy fails|1|0|kept\\the deploy fails|",
-                    "the start fails|0|1,0,0|kept\\the start fails|",
-                    "the deploy leaves a program behind|0,stays|0|kept\\a program behind|",
-                    "a folder in the repository|0|0|repository\\kept|",
+                    "all passes|0,loud|0|kept\\all passes|GameDir=" + GamesFolder + "|",
+                    "the deploy fails|1|0|kept\\the deploy fails||",
+                    "the start fails|0|1,0,0|kept\\the start fails||",
+                    "the deploy leaves a program behind|0,stays|0|kept\\a program behind||",
+                    "a folder in the repository|0|0|repository\\kept||",
+                    "every file is written|0,loud|1+loud,0+loud,0+loud|kept\\twice||",
+                    "the next run ends with the deploy|1|0|kept\\twice||",
+                    "an older run's file is held|0|0|kept\\held||start.log",
                 };
                 foreach (ScriptDriver.Ended one in ScriptDriver.Run(
                     scratch,
@@ -96,17 +107,18 @@ namespace BannerlordAccess.Tests.Repository
                     string[] parts = one.Marked.Split('|');
                     string name = parts[0];
                     string calls = scratch.File("calls", name + ".txt");
-                    string kept = Path.Combine(scratch.Path, parts[2]);
                     _runs.Add(name, new Run(
                         parts[1],
                         one.Said,
                         File.Exists(calls) ? File.ReadAllLines(calls) : Array.Empty<string>(),
-                        Directory.Exists(kept) ? Directory.GetFiles(kept).Select(Path.GetFileName).OrderBy(file => file, StringComparer.Ordinal).ToArray()! : Array.Empty<string>(),
+                        Sorted(parts[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)),
                         parts[3]));
                 }
             }
 
             internal Run this[string name] => _runs[name];
+
+            internal static string[] Sorted(IEnumerable<string> files) => files.OrderBy(file => file, StringComparer.Ordinal).ToArray();
 
             private const string Mark = "== ran: ";
 
@@ -127,37 +139,51 @@ if ($how -contains 'stays') {
 exit [int]$how[0]
 ";
 
-            /// <summary>Writes down how it was called, leaves a log where it is told to, and ends as the case tells it: the first start with the first number, and so on.</summary>
+            /// <summary>
+            /// Writes down how it was called, leaves a log where it is told to, and ends as the case
+            /// tells it: the first start with the first number, and so on. "loud", behind a number:
+            /// with a line on the error stream.
+            /// </summary>
             private const string StartStandIn = @"param([switch]$Options, [switch]$Console, [string]$CopyLogTo, [string]$GameDir)
 $asked = @($(if ($Options) { '-Options' }), $(if ($Console) { '-Console' }), $(if ($GameDir) { '-GameDir ' + $GameDir })) | Where-Object { $_ }
 $before = @(Get-Content -LiteralPath $env:BLA_CALLS | Where-Object { $_ -like 'start*' }).Count
 Add-Content -LiteralPath $env:BLA_CALLS -Value ('start ' + ($asked -join ' ')) -Encoding UTF8
 Write-Host ('the start speaks of ' + ($asked -join ' '))
 if ($CopyLogTo) { Set-Content -LiteralPath $CopyLogTo -Value 'a log' -Encoding UTF8 }
-exit [int](($env:BLA_STARTS -split ',')[$before])
+$how = ($env:BLA_STARTS -split ',')[$before] -split '\+'
+if ($how -contains 'loud') { [Console]::Error.WriteLine('the start complains') }
+exit [int]$how[0]
 ";
 
             /// <summary>
             /// Runs the script once for each case, in this one process. The script ends with "exit",
             /// which ends only the script here. A program that a stand-in left behind is looked for
-            /// as the script ends, and is ended then: it is the test's own.
+            /// as the script ends, and is ended then: it is the test's own. The scratch folder's path
+            /// is written as "SCRATCH", so nothing goes through a code page on its way back.
             /// </summary>
             private const string Driver = @"$ErrorActionPreference = 'Stop'
 $script = Join-Path $env:BLA_SCRATCH 'repository\tools\deploy-and-start.ps1'
 New-Item -ItemType Directory -Force -Path (Join-Path $env:BLA_SCRATCH 'calls') | Out-Null
 foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
-    $name, $deploy, $starts, $out, $more = $line -split '\|'
+    $name, $deploy, $starts, $out, $more, $holds = $line -split '\|'
     $env:BLA_CALLS = Join-Path $env:BLA_SCRATCH ('calls\' + $name + '.txt')
     $env:BLA_DEPLOY = $deploy
     $env:BLA_STARTS = $starts
-    $arguments = @{ Out = (Join-Path $env:BLA_SCRATCH $out) }
+    $kept = Join-Path $env:BLA_SCRATCH $out
+    $arguments = @{ Out = $kept }
     foreach ($argument in @(""$more"" -split ',' | Where-Object { $_ })) {
         $key, $value = $argument -split '=', 2
         $arguments[$key] = $value
     }
+    $held = $null
+    if ($holds) {
+        New-Item -ItemType Directory -Force -Path $kept | Out-Null
+        $held = [System.IO.File]::Open((Join-Path $kept $holds), 'Create', 'ReadWrite', 'ReadWrite')
+    }
     $code = 'thrown'
-    $said = try { & $script @arguments *>&1 | ForEach-Object { ""$_"" }; $code = $LASTEXITCODE } catch { 'THROWN: ' + $_ }
-    $said
+    $said = try { & $script @arguments *>&1 | ForEach-Object { ""$_"" }; $code = $LASTEXITCODE } catch { 'THROWN: ' + $_ } finally { if ($held) { $held.Dispose() } }
+    $said | ForEach-Object { $_.Replace($env:BLA_SCRATCH, 'SCRATCH') }
+    $files = if (Test-Path -LiteralPath $kept) { @(Get-ChildItem -LiteralPath $kept -Recurse -File | ForEach-Object { $_.FullName.Substring($kept.Length + 1) }) -join ',' }
     $behind = $env:BLA_CALLS + '.behind'
     $there = ''
     if (Test-Path -LiteralPath $behind) {
@@ -165,7 +191,7 @@ foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
         $there = [string][bool]$own
         if ($own) { $own | Stop-Process -Force }
     }
-    '== ran: ' + $name + '|' + $code + '|' + $out + '|' + $there
+    '== ran: ' + $name + '|' + $code + '|' + $files + '|' + $there
 }
 exit 0
 ";
@@ -190,7 +216,7 @@ exit 0
                 {
                     "deploy: exit 0; what it said is in deploy.txt, and its errors in deploy.errors.txt.",
                     "start: exit 0; what it said is in start.txt.",
-                    "Result: the build is in the game, and the check start passed.",
+                    "Result: the build is in the game, and the check start passed. The files are in SCRATCH\\kept\\all passes",
                 },
                 run.Said);
         }
@@ -210,7 +236,11 @@ exit 0
             Assert.True(run.Exit == "1", run.ToString());
             Assert.Equal(new[] { "deploy" }, run.Calls);
             Assert.Equal(
-                new[] { "deploy: exit 1; what it said is in deploy.txt.", "Result: the build was NOT put into the game, and no start was made." },
+                new[]
+                {
+                    "deploy: exit 1; what it said is in deploy.txt.",
+                    "Result: the build was NOT put into the game, and no start was made. The files are in SCRATCH\\kept\\the deploy fails",
+                },
                 run.Said);
         }
 
@@ -227,7 +257,7 @@ exit 0
             Assert.True(run.Exit == "0", run.ToString());
             Assert.Equal(new[] { "deploy", "start -Options -Console" }, run.Calls);
             Assert.True(run.LeftBehind == "True", run.ToString());
-            Assert.Equal("Result: the build is in the game, and the check start passed.", run.Said.Last());
+            Assert.StartsWith("Result: the build is in the game, and the check start passed.", run.Said.Last());
         }
 
         /// <summary>The two starts afterwards are a diagnosis. Both pass here, and the result stays as it was.</summary>
@@ -249,9 +279,43 @@ exit 0
                     "The check start did not pass. Each check now gets a start of its own, to show which one fails by itself. The result stays as it is.",
                     "start-Options: exit 0; what it said is in start-Options.txt.",
                     "start-Console: exit 0; what it said is in start-Console.txt.",
-                    "Result: the check start did NOT pass.",
+                    "Result: the check start did NOT pass. The files are in SCRATCH\\kept\\the start fails",
                 },
                 run.Said);
+        }
+
+        /// <summary>
+        /// A file of an older run beside this run's would be read as one of them: the log of an
+        /// older start where this one left none, or a diagnosis beside a start that passed. So
+        /// what the script can write there goes first, by its names. The first run here writes
+        /// every one of them, and the next gets no further than the deploy. A file with any other
+        /// name is not the script's, and stays through both.
+        /// </summary>
+        [Fact]
+        public void What_an_older_run_left_is_taken_away_before_the_deploy_and_a_file_of_any_other_name_stays()
+        {
+            string[] everyFile =
+            {
+                "deploy.txt", "deploy.errors.txt",
+                "start.txt", "start.errors.txt", "start.log",
+                "start-Options.txt", "start-Options.errors.txt", "start-Options.log",
+                "start-Console.txt", "start-Console.errors.txt", "start-Console.log",
+            };
+            Assert.Equal(Runs.Sorted(everyFile.Concat(Runs.OfTheCallers)), Of("every file is written").Files);
+            Assert.Equal(Runs.Sorted(new[] { "deploy.txt" }.Concat(Runs.OfTheCallers)), Of("the next run ends with the deploy").Files);
+        }
+
+        /// <summary>A program can hold a file so that Windows does not let it be taken away. The script stops then, names the file, and has done nothing to the game.</summary>
+        [Fact]
+        public void Where_an_older_runs_file_cannot_be_taken_away_the_script_names_it_and_deploys_nothing()
+        {
+            Run run = Of("an older run's file is held");
+
+            Assert.True(run.Exit == "thrown", run.ToString());
+            string said = Assert.Single(run.Said);
+            Assert.StartsWith("THROWN: start.log, which an older run left in SCRATCH\\kept\\held, could not be taken away: ", said);
+            Assert.EndsWith(" Nothing was put into the game. Name another folder with -Out.", said);
+            Assert.Empty(run.Calls);
         }
 
         [Fact]
