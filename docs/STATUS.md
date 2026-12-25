@@ -5,9 +5,9 @@ Where things stand. This page is replaced at the end of every round and never ad
 ## Now
 
 - Rounds 166 to 168 are finished. Round 169 is open: a sweep of the code, the tests and the tools, by a plan in two parts, `docs/PLAN-ROUND-169.md`. Its record is `docs/history/0113-0199/round-0169-a-sweep-of-code-tests-and-tools.md`.
-- Part one of the plan runs and needs no check in the game. Part two's seven steps each wait for the owner's word.
+- Part one of the plan needs no check in the game. Its steps 1 to 4 are done. Of step 5, three guards and two items on scripts are open. Part two's seven steps each wait for the owner's word.
 - Not verified in the game yet: 297 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
-- In the game's folder: the build of `main` made from d82fb1af, with rounds 153 to 168. Verified on the development machine: its three check starts passed, with no warning. The attack timing log is switched on there until the timing work is done.
+- In the game's folder: the build made from 2d5621e5, with rounds 153 to 168 and what round 169 has built so far. Verified on the development machine: its one check start passed, with no warning. The attack timing log is switched on there until the timing work is done.
 - The sound output opened slowly a thirteenth time in round 158's log, in 8.5 seconds. The cause is not known. Opening at the main menu is built, and off by the owner's word until it is.
 - Puluc's pawns wait beside the track and enter after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.
 - The translation: six families are on `main`, in all 12 languages (`docs/TRANSLATION-FAMILIES.md`). A native speaker reads them before a release carries them.
@@ -30,7 +30,7 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. I
 
 ## Next
 
-1. Round 169's plan, part one: the tests, the order of speech, one check start, and guards. None of it needs the game.
+1. Round 169's plan, part one: what is open of step 5, the guards and the scripts' first tests. None of it needs the game.
 2. What the owner's notes bring, with round 168's four answers to build. They come before any step of the plan's part two, and each of those steps waits for the owner's word.
 3. The troop deployment mode, `docs/DEPLOYMENT.md`, once the owner's design is there. The engines' places as an assault begins need no answer.
 4. Puluc's waiting pawns (B10). And the next log with a slow opening (Q75), or with the short music of round 158's note 7.

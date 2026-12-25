@@ -69,7 +69,7 @@ For the player: nothing. Taken back by: reverting its commits.
 
 ### Step 2. The tests: fast again, and nothing that protects nothing
 
-State: in work, in round 169. Done: items 3 to 7, 11 and 12, and items 1 and 2 but for two tests of the pulses, which go with item 8. In work: items 8, 9 and 10.
+State: done in round 169.
 
 For the player: no key and no word changes. No test is skipped. Taken back by: each change is a commit of its own.
 
@@ -99,7 +99,7 @@ Proof: for a deletion, the whole suite before and after, with the count of tests
 
 ### Step 3. The order of speech is pinned
 
-State: in work, in round 169. The engine's twelve steps are pinned. The frame's parts, the comparison and the idle frame's memory are in work.
+State: done in round 169.
 
 For the player: nothing. Tests only, and green on today's code. It comes before step 4, which moves a call in the frame.
 
@@ -111,7 +111,7 @@ Why: the reviewer counted 440 places in 74 test files where a test reads the las
 
 ### Step 4. One check start
 
-State: not begun.
+State: done in round 169.
 
 For the player: nothing. The checks run only when a check start asks for them. Taken back by: reverting; the two separate starts keep working throughout.
 
@@ -127,7 +127,7 @@ Saving: about 100 seconds a deploy, calculated from the measured parts.
 
 ### Step 5. Guards, scripts and documents
 
-State: in work, in round 169. Item 10 is done.
+State: in work, in round 169. Done: guards 4, 5 and 6, guard 7, and item 10. Open: guards 1, 2 and 3, and items 8 and 9.
 
 For the player: nothing is meant to change. Items 1 to 3, 5 and 7 are tests. Item 4 changes a check that runs as the mod starts: a wrong description would be refused there, and the test that registers every screen shows that before any build. Item 6 moves sentences without changing a letter, and step 3's comparison proves it. Taken back by: reverting.
 
