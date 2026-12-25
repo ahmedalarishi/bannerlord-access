@@ -37,8 +37,8 @@ Only the ones this round touched:
 
 `python tools/dev/checks-before-push.py <scratch folder>` runs the three checks in this order and names how each ended. It judges no finding: the scan's own last line and the comparison are still read.
 
-1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. It checks two side by side; `--at-once 1` in front of the folder takes one after another. The commits that are not pushed yet are named by `git log --reverse --format=%h origin/main..HEAD`.
-2. Compare the commits with each other: `tools/compare-commits.ps1`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
+1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. It checks two side by side; `--at-once 1` in front of the folder takes one after another. The script above finds out by itself which commits the push sends.
+2. Compare the commits with each other: `tools/compare-commits.ps1 -Round <N>`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
 3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
 4. Push.
 

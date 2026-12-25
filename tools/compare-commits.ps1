@@ -16,22 +16,23 @@
     than four letters or digits (a brace, "try"), and a C# file's using and namespace
     lines.
 
-.PARAMETER Range
-    A git revision range, for example "origin/main..HEAD" or "HEAD~5..HEAD".
-    Default: the commits not pushed yet. Those are the ones that the branch does not have
-    which the branch here follows, and the remote itself is asked for it.
+    Which commits are read has to be named, in one of three ways. The ones that a push would
+    send are named by tools\dev\checks-before-push.py, which hands them over.
 
 .PARAMETER Round
-    Compare all commits whose message starts with "Round <N>:" instead of a range.
+    All commits whose subject starts with "Round <N>:".
+
+.PARAMETER Range
+    A git revision range, for example "HEAD~5..HEAD".
+
+.PARAMETER Commits
+    The commits themselves, one after another with a space between them.
 
 .PARAMETER MinLines
     How many identical counted lines in a row make a repeat (default 4).
 
 .PARAMETER RepositoryPath
     The repository to read. Default: the one this script lives in.
-
-.EXAMPLE
-    tools\compare-commits.ps1
 
 .EXAMPLE
     tools\compare-commits.ps1 -Round 96
@@ -41,8 +42,9 @@
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
-    [string]$Range,
     [int]$Round = 0,
+    [string]$Range,
+    [string]$Commits,
     [int]$MinLines = 4,
     [string]$RepositoryPath
 )
@@ -55,6 +57,9 @@ if (-not $RepositoryPath) {
 
 if ($MinLines -lt 2) {
     throw "MinLines must be 2 or more."
+}
+if (@($Round, $Range, $Commits | Where-Object { $_ }).Count -ne 1) {
+    throw "Name the commits to compare, in one way: -Round, -Range or -Commits."
 }
 
 function Invoke-Git {
@@ -78,43 +83,16 @@ function Test-CountedLine {
 # --- Which commits ---------------------------------------------------------------------
 if ($Round -gt 0) {
     $what = "the commits of round $Round"
-    $hashes = @(Invoke-Git @('log', '--reverse', '--format=%H', '--extended-regexp', "--grep=^Round ${Round}:"))
+    # By the subject alone: a message can tell of another round further down.
+    $hashes = @(Invoke-Git @('log', '--reverse', '--format=%H %s') | Where-Object { $_ -match "^\w+ Round ${Round}:" } | ForEach-Object { $_.Split(' ')[0] })
+}
+elseif ($Range) {
+    $what = "the commits in $Range"
+    $hashes = @(Invoke-Git @('rev-list', '--reverse', $Range))
 }
 else {
-    $what = "the commits in $Range"
-    if (-not $Range) {
-        # Asked through for-each-ref, which answers with nothing where a branch has no
-        # upstream; "rev-parse @{upstream}" answers on the error stream instead.
-        $branch = & git -C $RepositoryPath symbolic-ref -q --short HEAD
-        $remote, $followed = $null, $null
-        if ($branch) {
-            $remote, $followed = (Invoke-Git @('for-each-ref', '--format=%(upstream:remotename) %(upstream:remoteref)', "refs/heads/$branch")) -split ' '
-        }
-        if (-not $followed) {
-            throw "This branch has no upstream to compare against. Pass -Range or -Round."
-        }
-
-        # The remote itself says where its branch stands. What this folder remembers of it can
-        # be old, or be of another repository that had the same name.
-        $answer = @(& git -C $RepositoryPath ls-remote $remote $followed)
-        if ($LASTEXITCODE -ne 0) {
-            throw "$remote did not say what it has. Pass -Range or -Round."
-        }
-        $short = $followed -replace '^refs/heads/', ''
-        $there = $answer | Where-Object { $_.EndsWith("`t$followed") } | ForEach-Object { $_.Split("`t")[0] }
-        if (-not $there) {
-            throw "$remote has no branch $short yet. Pass -Range or -Round."
-        }
-
-        # A point is git's name for this repository itself.
-        $who = if ($remote -eq '.') { $short } else { "$short at $remote" }
-        if (-not (Invoke-Git @('rev-list', '--no-walk', '--ignore-missing', $there))) {
-            throw "$who has a commit that is not here. Fetch it first, or pass -Range or -Round."
-        }
-        $Range = "$there..HEAD"
-        $what = "the commits that $who does not have"
-    }
-    $hashes = @(Invoke-Git @('rev-list', '--reverse', $Range))
+    $what = "the commits named"
+    $hashes = $Commits.Split(' ')
 }
 
 $hashes = @($hashes | Where-Object { $_ })
@@ -126,7 +104,7 @@ if ($hashes.Count -eq 0) {
 # --- Read what each commit adds --------------------------------------------------------
 # A hunk is one run of added lines in one file of one commit, with only its counted
 # lines kept (each with its line number in the file).
-$commits = New-Object System.Collections.Generic.List[object]
+$listed = New-Object System.Collections.Generic.List[object]
 $hunks = New-Object System.Collections.Generic.List[object]
 $filesByPath = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]'
 
@@ -134,7 +112,7 @@ $commitNumber = 0
 foreach ($hash in $hashes) {
     $commitNumber++
     $subject = (Invoke-Git @('log', '-1', '--format=%s', $hash)) | Select-Object -First 1
-    $commits.Add([pscustomobject]@{ Number = $commitNumber; Hash = $hash.Substring(0, 7); Subject = $subject })
+    $listed.Add([pscustomobject]@{ Number = $commitNumber; Hash = $hash.Substring(0, 7); Subject = $subject })
 
     $file = $null
     $lineNumber = 0
@@ -288,8 +266,8 @@ for ($r = 0; $r -lt $runs.Count; $r++) {
 }
 
 # --- Report ----------------------------------------------------------------------------
-Write-Output "Comparing $($commits.Count) commit$(if ($commits.Count -ne 1) { 's' }) ($what):"
-foreach ($commit in $commits) {
+Write-Output "Comparing $($listed.Count) commit$(if ($listed.Count -ne 1) { 's' }) ($what):"
+foreach ($commit in $listed) {
     Write-Output "  $($commit.Number). $($commit.Hash) $($commit.Subject)"
 }
 

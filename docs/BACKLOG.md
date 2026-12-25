@@ -178,7 +178,7 @@ Tests:
 - The reads by name outside `Narration`, in the adapters and the hooks, stand mostly in no exact test: 35 of the 40 that a helper held against the game by hand. All 40 are in the game, v1.5.7. A table of type and member that a test walks would fit there, since those adapters have no stand-ins. [169]
 - The guard for the code that works without the game is a pattern. A check by the runtime over all of that code would be a proof: every type is made ready to run, and none may ask for a library of the game's. Tried once: 1,077 types and 6,521 methods in 3.3 seconds. [169]
 - `tools/privacy-scrub-check.py` is held by no test. [169]
-- `tools/compare-commits.ps1` knows a file by the lines that name it in a change. So a binary file, a pure rename and an empty file that two commits change are not listed, and a name with a space is printed with a tab behind it. And `-Round 7` takes a commit whose body, not its subject, has a line that begins "Round 7:". None of this has happened in this repository. [169]
+- `tools/compare-commits.ps1` knows a file by the lines that name it in a change. So a binary file, a pure rename and an empty file that two commits change are not listed, and a name with a space is printed with a tab behind it. None of this has happened in this repository. [169]
 - `tools/dev/game-api-diff/resolve.py` tells a path that leads through a type like the game's selector of something as missing, though it is there. [169]
 
 Code:

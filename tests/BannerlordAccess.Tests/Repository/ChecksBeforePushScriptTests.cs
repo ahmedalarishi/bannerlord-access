@@ -10,10 +10,10 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// The script that runs the three checks before a push, tools/dev/checks-before-push.py. It is
-    /// run here from a copy in a small repository with two remotes, beside stand-ins for the three
-    /// tools that it starts. A stand-in writes down that it was started and with what, says a
-    /// line or two, and ends as its case tells it to. No test starts the script where it lies:
-    /// there it would build and search the real repository.
+    /// run here from a copy in a small repository, beside stand-ins for the three tools that it
+    /// starts. A stand-in writes down that it was started and with what, says a line or two, and
+    /// ends as its case tells it to. No test starts the script where it lies: there it would build
+    /// and search the real repository. Which commits a push sends is held by CommitsOfAPushTests.
     /// </summary>
     public sealed class ChecksBeforePushScriptTests : IClassFixture<ChecksBeforePushScriptTests.Runs>
     {
@@ -73,9 +73,8 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// Every case, run once for the whole class: starting PowerShell twice for each is the slow
-        /// part. One repository serves them all, one after another. The case without a commit to
-        /// push comes first. After it come two commits that the branch "main" of both remotes does
-        /// not have, and that a side branch of the first remote has already.
+        /// part. One repository serves them all, one after another. At first the remote has every
+        /// commit, then it lacks one, and from then on two.
         /// </summary>
         public sealed class Runs : IDisposable
         {
@@ -94,83 +93,36 @@ namespace BannerlordAccess.Tests.Repository
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
                 _repository.Write(Script, File.ReadAllText(RepositoryTree.FullPath(Root, Script)));
                 _repository.Commit("Round 6: what the remotes have", ("notes.txt", "one\n"));
-                _remote = Remote("first.git");
+                _remote = new GitRepository(Path.Combine(_scratch.Path, "remote.git"));
+                _repository.Git.Run("init", "-q", "--bare", "-b", "main", _remote.Root);
                 _repository.Git.Run("remote", "add", "origin", _remote.Root);
                 _repository.Git.Run("push", "-q", "-u", "origin", "main");
                 RemoteHad = _remote.Run("rev-parse", "main").Trim();
 
-                // A remote can be fetched from one address and pushed to at another.
-                string second = Remote("second.git").Root;
-                _repository.Git.Run("remote", "add", "second", Path.Combine(_scratch.Path, "nowhere.git"));
-                _repository.Git.Run("remote", "set-url", "--push", "second", second);
-                _repository.Git.Run("push", "-q", "second", "main");
-                var elsewhere = new SmallRepository(Path.Combine(_scratch.Path, "elsewhere"));
-                elsewhere.Commit("Round 7: somebody else's", ("notes.txt", "another one\n"));
-                elsewhere.Git.Run("push", "-q", second, "main:ahead");
-
                 Run(new Case("nothing to push"));
-                Commits = new[]
-                {
-                    _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n")),
-                    _repository.Commit("Round 7: one more", ("notes.txt", "one\ntwo\nthree\n")),
-                };
-                _repository.Git.Run("push", "-q", "origin", "main:side");
-                _repository.Git.Run("push", "-q", second, "main:refs/pull/1/head"); // as GitHub keeps what a pull request brings
-
-                // What git would start for a remote behind a secure shell: it says whether git may ask back.
-                _repository.Git.Run("config", "ssh.variant", "simple");
-                _repository.Git.Run("config", "core.sshCommand", "echo git may ask: $GIT_TERMINAL_PROMPT >&2; false");
-
-                foreach (Case one in WithCommits(Remote("empty.git").Root))
+                string older = _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n"));
+                Run(new Case("one commit, and the scan stops before its result") { ScanSays = "The scan's own program was not found." });
+                Commits = new[] { older, _repository.Commit("Round 7: one more", ("notes.txt", "one\ntwo\nthree\n")) };
+                foreach (Case one in WithCommits())
                 {
                     Run(one);
                 }
             }
 
-            private IEnumerable<Case> WithCommits(string emptyRemote)
+            private IEnumerable<Case> WithCommits()
             {
                 yield return new Case("all pass");
-                yield return new Case("a commit fails", "--at-once", "1", "--to", "second", "topic") { Each = 1 };
+                yield return new Case("a commit fails", "--at-once", "1", "--to", _remote.Root, "HEAD:main") { Each = 1 };
                 yield return new Case("the scan has findings", "--round", "7") { Scan = 1, ScanSays = Findings };
                 yield return new Case("the comparison stops and the scan could not examine everything") { Compare = 3, Scan = 2, ScanSays = "Result: 0 secrets, 2 places that could not be read." };
-                yield return new Case("the scan stops before its result") { ScanSays = "The scan's own program was not found." };
-                yield return new Case("another remote", "--to", "second", "main");
-                yield return new Case("a new branch", "--to", "origin", "topic");
-                yield return new Case("a remote by its address", "--to", _remote.Root, "side");
-                yield return new Case("the remote is ahead", "--to", "second", "ahead");
-                yield return new Case("an empty remote", "--to", emptyRemote, "main");
-                yield return new Case("the remote does not answer", "--to", "ssh://server/project.git", "main");
+                yield return new Case("git would not push", "--to", "origin", "topic");
                 yield return new Case("the scratch folder lies in the repository") { ScratchInside = true };
                 yield return new Case("a switch with a slip", "--at-onse", "2");
                 yield return new Case("a round of zero", "--round", "0");
                 yield return new Case("a number in letters", "--at-once", "two");
             }
 
-            private GitRepository Remote(string name)
-            {
-                string folder = Path.Combine(_scratch.Path, name);
-                _repository.Git.Run("init", "-q", "--bare", "-b", "main", folder);
-                return new GitRepository(folder);
-            }
-
-            /// <summary>
-            /// How the script ends in a repository of its own, after something was done to it. No
-            /// stand-in lies beside it there: a check that started would say that it found none.
-            /// </summary>
-            internal Ended Elsewhere(string name, Action<SmallRepository> done, params string[] startedWith)
-            {
-                var alone = new SmallRepository(Path.Combine(_scratch.Path, name));
-                alone.Write(Script, File.ReadAllText(RepositoryTree.FullPath(Root, Script)));
-                done(alone);
-                (int exitCode, string output) = DevToolsTests.Python(
-                    _scratch.Path, RepositoryTree.FullPath(alone.Folder, Script), startedWith.Concat(new[] { Trees }).ToArray());
-                return new Ended(exitCode, output, new string[0]);
-            }
-
-            /// <summary>The address of the first remote.</summary>
-            public string Address => _remote.Root;
-
-            /// <summary>The short names of the two commits that "main" at both remotes does not have, the older first.</summary>
+            /// <summary>The short names of the two commits that the remote does not have, the older first.</summary>
             public string[] Commits { get; }
 
             /// <summary>The folder that the script is handed for its clones.</summary>
@@ -210,8 +162,8 @@ namespace BannerlordAccess.Tests.Repository
                 _repository.Write(
                     "tools/compare-commits.ps1",
                     "[CmdletBinding(PositionalBinding = $false)]\n"
-                    + "param([string]$Range, [int]$Round = 0)\n"
-                    + "[System.IO.File]::AppendAllText((Join-Path $PSScriptRoot '..\\..\\calls.txt'), \"compare -Range '$Range' -Round $Round`n\")\n"
+                    + "param([string]$Commits, [int]$Round = 0)\n"
+                    + "[System.IO.File]::AppendAllText((Join-Path $PSScriptRoot '..\\..\\calls.txt'), \"compare -Commits '$Commits' -Round $Round`n\")\n"
                     + "Write-Output 'the comparison says its lines'\n"
                     + "exit " + one.Compare + "\n");
                 _repository.Write(
@@ -230,24 +182,17 @@ namespace BannerlordAccess.Tests.Repository
             }
         }
 
-        /// <summary>
-        /// The commits to check are those that the branch lacks to which the push goes: the one that
-        /// the branch here follows, or the one that is named. A side branch of the first remote has
-        /// them already.
-        /// </summary>
-        [Theory]
-        [InlineData("all pass")]
-        [InlineData("another remote")]
-        public void The_three_checks_are_started_in_their_order_over_the_commits_that_the_branch_lacks(string name)
+        [Fact]
+        public void The_three_checks_are_started_in_their_order_over_the_commits_that_the_push_sends()
         {
-            Ended run = _runs[name];
+            Ended run = _runs["all pass"];
 
             Assert.True(run.ExitCode == 0, run.Output);
             Assert.Equal(
                 new[]
                 {
                     "each " + _runs.Trees + " " + _runs.Commits[0] + " " + _runs.Commits[1],
-                    "compare -Range '" + _runs.Commits[0] + "^..HEAD' -Round 0",
+                    "compare -Commits '" + _runs.Commits[0] + " " + _runs.Commits[1] + "' -Round 0",
                     "scan Push='' NoHistory=False",
                 },
                 run.Calls);
@@ -261,7 +206,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Equal(
                 new[]
                 {
-                    "=== 1 of 3. Each of the 2 commits that main at origin does not have, built and tested by itself",
+                    "=== 1 of 3. Every commit built and tested by itself: 2 commits that main at origin does not have",
                     "the first check says its lines",
                     "2 commits passed, in 9 s",
                     "=== 2 of 3. The comparison of the same commits with each other",
@@ -288,7 +233,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Equal("Result: not ready for a push: a commit did not pass by itself. Nothing was pushed.", run.Lines.Last());
             Assert.Equal(3, run.Calls.Length);
             Assert.Equal("each --at-once 1 " + _runs.Trees + " " + _runs.Commits[0] + " " + _runs.Commits[1], run.Calls[0]);
-            Assert.Contains("=== The three checks before a push, for 2 commits that second does not have", run.Lines);
+            Assert.Contains("=== The three checks before a push, for 2 commits that main at that address does not have", run.Lines);
         }
 
         [Fact]
@@ -308,7 +253,7 @@ namespace BannerlordAccess.Tests.Repository
             Ended run = _runs["the scan has findings"];
 
             Assert.Contains("=== 2 of 3. The comparison of all commits of round 7 with each other", run.Lines);
-            Assert.Equal("compare -Range '' -Round 7", run.Calls[1]);
+            Assert.Equal("compare -Commits '' -Round 7", run.Calls[1]);
         }
 
         [Fact]
@@ -331,86 +276,40 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_scan_that_ends_without_its_result_examined_nothing_whatever_it_ended_with()
         {
-            Ended run = _runs["the scan stops before its result"];
+            Ended run = _runs["one commit, and the scan stops before its result"];
 
             Assert.Equal(1, run.ExitCode);
             Assert.Contains("3. The privacy scan: IT STOPPED before its result, so nothing was examined. It ended with 0.", run.Lines);
             Assert.Equal("Result: not ready for a push: the scan examined nothing. Nothing was pushed.", run.Lines.Last());
         }
 
-        /// <summary>
-        /// Then there is nothing to push either. A branch that is new at the remote lacks only what
-        /// no branch and no tag there has: here a side branch has it all. The case with the commit that
-        /// fails is the other half. There only a pull request's own name has the commits, and it does
-        /// not count.
-        /// </summary>
-        [Theory]
-        [InlineData("nothing to push", "main at origin")]
-        [InlineData("a new branch", "origin")]
-        [InlineData("a remote by its address", "side at that address")]
-        public void Where_the_remote_has_every_commit_no_check_is_started(string name, string who)
+        [Fact]
+        public void Where_the_remote_has_every_commit_no_check_is_started()
         {
-            Ended run = _runs[name];
+            Ended run = _runs["nothing to push"];
 
             Assert.True(run.ExitCode == 0, run.Output);
-            Assert.Equal(new[] { "Nothing to check before a push: " + who + " has every commit here already." }, run.Lines);
-            Assert.Empty(run.Calls);
-        }
-
-        /// <summary>
-        /// Where nobody knows what the remote lacks, no check starts. Every commit of the history is
-        /// no answer either: a first check over it would run for days. And git never waits for an
-        /// answer to a question of its own, which nobody may see.
-        /// </summary>
-        [Theory]
-        [InlineData("the remote is ahead", "Refused: ahead at second has a commit that is not here, so git would refuse the push. Fetch it first.")]
-        [InlineData("an empty remote", "Refused: that address has nothing that is known here, so every commit of the history would count as one to check.")]
-        [InlineData("the remote does not answer", "Refused: that address did not say what it has. git may ask: 0 fatal: ")]
-        public void A_remote_that_does_not_tell_what_it_lacks_is_refused(string name, string said)
-        {
-            Ended run = _runs[name];
-
-            Assert.NotEqual(0, run.ExitCode);
-            Assert.StartsWith(said, run.Output);
+            Assert.Equal(new[] { "Nothing to check before a push: it sends no commit that main at origin does not have." }, run.Lines);
             Assert.Empty(run.Calls);
         }
 
         [Fact]
-        public void Where_the_push_goes_has_to_be_known()
+        public void Where_git_would_not_push_no_check_is_started()
         {
-            var states = new Dictionary<string, Action<SmallRepository>>
-            {
-                ["follows nothing"] = alone => alone.Commit("Round 7: a commit"),
-                ["follows a branch of its own folder"] = alone =>
-                {
-                    alone.Commit("Round 7: a commit");
-                    alone.Git.Run("branch", "other");
-                    alone.Git.Run("branch", "--set-upstream-to=other", "main");
-                },
-                ["has no branch checked out"] = alone =>
-                {
-                    alone.Commit("Round 7: a commit");
-                    alone.Git.Run("checkout", "-q", "--detach");
-                },
-            };
-            foreach (KeyValuePair<string, Action<SmallRepository>> state in states)
-            {
-                Ended run = _runs.Elsewhere(state.Key, state.Value);
-
-                Assert.NotEqual(0, run.ExitCode);
-                Assert.StartsWith("Refused: no branch of a remote is followed here, so where the push goes is not known.", run.Output);
-                Assert.Contains("--to origin main", run.Output);
-            }
-        }
-
-        /// <summary>A folder that has what the remote has, and no commit checked out.</summary>
-        [Fact]
-        public void Where_git_cannot_name_the_commits_its_own_words_are_said()
-        {
-            Ended run = _runs.Elsewhere("nothing checked out", alone => alone.Git.Run("fetch", "-q", _runs.Address, "main"), "--to", _runs.Address, "main");
+            Ended run = _runs["git would not push"];
 
             Assert.NotEqual(0, run.ExitCode);
-            Assert.StartsWith("Refused: git did not name the commits that main at that address does not have. fatal: ", run.Output);
+            Assert.StartsWith("Refused: git would not make this push. ", run.Output);
+            Assert.Empty(run.Calls);
+        }
+
+        [Fact]
+        public void One_commit_alone_is_checked_and_said_as_one()
+        {
+            Ended run = _runs["one commit, and the scan stops before its result"];
+
+            Assert.Equal("compare -Commits '" + _runs.Commits[0] + "' -Round 0", run.Calls[1]);
+            Assert.Contains("=== The three checks before a push, for 1 commit that main at origin does not have", run.Lines);
         }
 
         [Fact]

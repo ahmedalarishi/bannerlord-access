@@ -49,13 +49,13 @@ and each message starting with the round's number ("Round 96: ..."), so a round'
 read as one group. Before pushing, compare them with each other:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\compare-commits.ps1
+powershell -ExecutionPolicy Bypass -File tools\compare-commits.ps1 -Round 96
 ```
 
-With no arguments it reads the commits that are not pushed yet: it asks the remote where the
-branch stands that this one follows. `-Round 96` reads every commit of a round instead, and
-`-Range "HEAD~5..HEAD"` any range. It reports two things and
-changes nothing: the files that more than one of the commits change, and every run of four
+`-Round 96` reads every commit of a round, by its subject. `-Range "HEAD~5..HEAD"` reads a
+range, and `-Commits` the ones that are named one by one. The script for all three checks,
+below, hands it those that a push would send. It reports two things and changes nothing: the
+files that more than one of the commits change, and every run of four
 or more identical added lines that appears in more than one place, in one commit or across
 several. A file shared by commits is often right (the player guide gets a few lines from
 each feature); a repeated run is the same code or text written twice, and usually wants to
@@ -113,15 +113,15 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   164 between 119 and 138 seconds, and the four of them 265 seconds in all. Where a commit
   does not pass, the tool names the tests that failed and keeps the run's whole output, so a
   test that fails only now and then can be found. It ends with 1 when any commit did not
-  pass. The commits that are not pushed yet are named by
-  `git log --reverse --format=%h origin/main..HEAD`.
+  pass.
 - `checks-before-push.py <scratch folder>` runs the three checks before a push, one after
   another: each commit that the push sends is built and tested by itself with the tool
   above, those commits are compared by `tools/compare-commits.ps1`, and
-  `tools/privacy-scan.ps1` looks for private things. The push goes to the branch that the
-  one checked out here follows, or to the one named with `--to`, as in `--to origin main`.
-  The remote itself is asked what that branch has: a side branch at the same remote can hold
-  the commits already, and another remote none of them. What each check printed stands under
+  `tools/privacy-scan.ps1` looks for private things. The push is the one that `git push`
+  makes from here, or with `--to origin main` the one of `git push origin main`. Git itself
+  says where it goes and what the remote's branch has, at a push that only pretends: a side
+  branch at the same remote can hold the commits already, and another remote none of them.
+  What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
   passed, the comparison ran and the scan ended with nothing open, in any of its classes.
   The comparison has no pass or fail and is still to be read.

@@ -13,12 +13,13 @@ The scratch folder lies outside the repository: the first check makes its clones
 --at-once is handed on to the first check. With --round the second check compares all
 commits of that round, also those that the remote has already.
 
-The push goes to the branch that the one checked out here follows, or to the one named
-with --to, as in "--to origin main". The remote itself is asked what it has, and the
-commits here that its branch lacks are the ones to check. A branch that is new there
-lacks what no branch and no tag of the remote has. What this folder remembers of a remote
-does not count: a side branch can hold the commits already, and another remote none of
-them. Where nothing is lacking, no check runs, and the script says so and ends with 0.
+The push is the one that "git push" makes from here, or the one of "git push origin main"
+with "--to origin main". Git itself says where it goes and what the remote's branch has,
+at a push that only pretends. The commits that the branch lacks are the ones to check. A
+branch that is new there lacks what no branch and no tag of the remote has. What this
+folder remembers of a remote does not count: a side branch can hold the commits already,
+and another remote none of them. Where the push sends no commit, no check runs, and the
+script says so and ends with 0.
 
 Every check runs, also after one that did not pass. What each printed stands under its
 heading, and a closing list says of each how it ended. The script ends with 0 only when
@@ -28,6 +29,7 @@ anything is done about it.
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 
@@ -42,7 +44,7 @@ def read_arguments():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--at-once", type=int, metavar="NUMBER", help="how many commits the first check takes side by side")
     parser.add_argument("--round", type=int, metavar="NUMBER", help="the round whose commits the second check compares")
-    parser.add_argument("--to", nargs=2, metavar=("REMOTE", "BRANCH"), help="where the push goes, as in: --to origin main")
+    parser.add_argument("--to", nargs=2, default=[], metavar=("REMOTE", "BRANCH"), help="the push to look at, as in: --to origin main")
     parser.add_argument("scratch", help="a folder outside the repository")
     arguments = parser.parse_args()
     for name in ("at_once", "round"):
@@ -59,42 +61,66 @@ def git(*words):
         env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
 
 
-def refused(why, answer=None):
-    """Ends the script before any check, with git's own words behind it where git gave the reason."""
-    raise SystemExit("Refused: " + " ".join([why] + (answer.stderr.split() if answer else [])))
+def refused(why, answer=None, then=""):
+    """Ends the script before any check, with git's own words behind the reason where git gave one."""
+    words = answer.stderr.splitlines() if answer else []
+    # This line only names the remote's address again.
+    words = [line for line in words if not line.startswith("error: failed to push some refs")]
+    raise SystemExit("Refused: " + " ".join(" ".join([why] + words + [then]).split()))
 
 
-def followed():
-    """The remote and the branch that the branch checked out here follows."""
-    branch = git("symbolic-ref", "-q", "--short", "HEAD").stdout.strip()
-    upstream = git("for-each-ref", "--format=%(upstream:remotename) %(upstream:remoteref)", "refs/heads/" + branch).stdout.split() if branch else []
-    if len(upstream) != 2 or upstream[0] == ".":  # git's name for this folder itself
-        refused("no branch of a remote is followed here, so where the push goes is not known. Name it, as in --to origin main.")
-    return upstream[0], upstream[1].replace("refs/heads/", "", 1)
+def where_to(to):
+    """What to call the remote of the push, and its addresses, in the order in which git goes through them."""
+    here = git("rev-parse", "--symbolic-full-name", "HEAD").stdout.strip()
+    remote = to[0] if to else git("for-each-ref", "--format=%(push:remotename)", here).stdout.strip()
+    addresses = git("remote", "get-url", "--push", "--all", remote)
+    return (remote, addresses.stdout.splitlines()) if addresses.returncode == 0 else ("that address", [remote])
 
 
-def lacking(remote, branch):
-    """The commits here that the branch lacks to which the push goes, the oldest first, and what to call the one who lacks them."""
-    address = git("remote", "get-url", "--push", remote)
-    named = address.returncode == 0
-    who = remote if named else "that address"
-    answer = git("ls-remote", address.stdout.splitlines()[0] if named else remote, "refs/heads/*", "refs/tags/*")
-    if answer.returncode != 0:
-        refused(who + " did not say what it has.", answer)
-    there = {name: commit for commit, name in (line.split("\t") for line in answer.stdout.splitlines())}
-    stands = there.get("refs/heads/" + branch)
-    if stands:
-        who = "%s at %s" % (branch, who)
-        there = {branch: stands}
-    known = git("rev-list", "--no-walk", "--ignore-missing", *there.values()).stdout.split() if there else []
-    if stands and not known:
-        refused(who + " has a commit that is not here, so git would refuse the push. Fetch it first.")
-    if not known:
-        refused(who + " has nothing that is known here, so every commit of the history would count as one to check.")
-    listed = git("rev-list", "--reverse", "--abbrev-commit", "HEAD", "--not", *known)
-    if listed.returncode != 0:
-        refused("git did not name the commits that %s does not have." % who, listed)
-    return listed.stdout.split(), who
+def pretended(to):
+    """A push that sends nothing, and git's line for every branch and tag of it, by the address.
+
+    Where a push goes hangs on a dozen settings, and only git knows them all. The hook is left
+    out: it holds back what a push sends, and the third check looks through all of it.
+    """
+    push = git("push", "--dry-run", "--no-verify", "--porcelain", *to)
+    address, lines = -1, []
+    for line in push.stdout.splitlines():
+        words = line.split("\t")
+        if line.startswith("To "):
+            address += 1
+        elif len(words) == 3:
+            source, target = words[1].split(":", 1)
+            lines.append((address, words[0], source, re.sub("^refs/(heads|tags)/", "", target), words[2]))
+    return push, lines
+
+
+def lacking(to):
+    """The commits here that the push would send, the oldest first, and what to call the one who lacks them."""
+    remote, addresses = where_to(to)
+    push, lines = pretended(to)
+    if push.returncode != 0:
+        rejected = "; ".join("%s at %s: %s" % (target, remote, said) for _, sign, _, target, said in lines if sign == "!")
+        refused("git would not make this push. " + rejected, None if rejected else push, "" if to else "Where it goes can be named, as in --to origin main.")
+    commits, lack = [], set()
+    for address, sign, source, target, said in lines:
+        who = remote if sign == "*" else "%s at %s" % (target, remote)
+        lack.add(who)
+        if sign in "=-":
+            continue  # the remote has it already, or it is deleted there
+        if sign == "*":
+            answer = git("ls-remote", addresses[address], "refs/heads/*", "refs/tags/*")
+            ids = [line.split("\t")[0] for line in answer.stdout.splitlines()]
+            there = git("rev-list", "--no-walk", "--ignore-missing", *ids).stdout.split() if ids else []
+            if not there:
+                refused("nothing is known here of what %s has, so every commit of the history would count as one to check." % who, answer)
+        else:
+            there = [said.split("..")[0]]
+        listed = git("rev-list", "--abbrev-commit", source, "--not", *there)
+        if listed.returncode != 0:
+            refused("git did not name the commits that %s does not have." % who, listed)
+        commits += [commit for commit in listed.stdout.split() if commit not in commits]
+    return commits[::-1], " and ".join(sorted(lack))
 
 
 def inside(folder, of):
@@ -129,27 +155,27 @@ def main():
     # A line of a check can hold a character that the console's code page does not have.
     sys.stdout.reconfigure(errors="backslashreplace")
 
-    commits, who = lacking(*(arguments.to or followed()))
+    commits, who = lacking(arguments.to)
     if not commits:
-        print("Nothing to check before a push: %s has every commit here already." % who)
+        print("Nothing to check before a push: it sends no commit that %s does not have." % who)
         return 0
 
     each = [sys.executable, "-X", "utf8", os.path.join(HERE, "check-each-commit.py")]
     if arguments.at_once:
         each += ["--at-once", str(arguments.at_once)]
-    each_ended, each_lines = shown(
-        "1 of 3. Each of the %d commits that %s does not have, built and tested by itself" % (len(commits), who), each + [scratch] + commits)
+    sent = "%d commit%s that %s does not have" % (len(commits), "" if len(commits) == 1 else "s", who)
+    each_ended, each_lines = shown("1 of 3. Every commit built and tested by itself: " + sent, each + [scratch] + commits)
 
     if arguments.round:
         compared, which = ["-Round", str(arguments.round)], "all commits of round %d" % arguments.round
     else:
-        compared, which = ["-Range", commits[0] + "^..HEAD"], "the same commits"
+        compared, which = ["-Commits", " ".join(commits)], "the same commits"
     compare_ended, _ = shown("2 of 3. The comparison of %s with each other" % which, POWERSHELL + [os.path.join(REPOSITORY, "tools", "compare-commits.ps1")] + compared)
 
     scan_ended, scan_lines = shown("3 of 3. The search for private things", POWERSHELL + [os.path.join(REPOSITORY, "tools", "privacy-scan.ps1")])
     scan_result = last_of(scan_lines, "Result:")
 
-    print("\n=== The three checks before a push, for %d commits that %s does not have" % (len(commits), who))
+    print("\n=== The three checks before a push, for " + sent)
     against = []
     if each_ended == 0:
         print("1. Each commit by itself: passed. " + (last_of(each_lines) or ""))
