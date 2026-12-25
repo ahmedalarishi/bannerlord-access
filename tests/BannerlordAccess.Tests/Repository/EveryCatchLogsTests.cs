@@ -35,7 +35,7 @@ namespace BannerlordAccess.Tests.Repository
         };
 
         /// <summary>A comment, or a text or a letter between quotes: a word or a brace in one of them is no code.</summary>
-        private static readonly Regex CommentOrText = new Regex(
+        internal static readonly Regex CommentOrText = new Regex(
             @"(?<comment>//[^\n]*|/\*[\s\S]*?\*/)|(?:@\$?|\$@)""(?:[^""]|"""")*""|\$?""(?:\\.|[^""\\\n])*""|'(?:\\.|[^'\\\n])+'");
 
         /// <summary>A catch up to the brace that opens its block, with the exception's name where it has one.</summary>
