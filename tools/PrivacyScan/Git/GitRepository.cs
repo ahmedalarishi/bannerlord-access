@@ -402,6 +402,10 @@ namespace BannerlordAccess.PrivacyScan.Git
             // sees, and git would wait at it for good.
             info.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
 
+            // A folder can hold a note that shows one object in the place of another. It counts
+            // here alone: a push sends the object itself, so the object itself is read.
+            info.EnvironmentVariables["GIT_NO_REPLACE_OBJECTS"] = "1";
+
             try
             {
                 return Process.Start(info) ?? throw new GitException("git did not start.");

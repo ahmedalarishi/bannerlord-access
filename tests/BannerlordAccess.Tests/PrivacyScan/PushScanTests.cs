@@ -239,6 +239,49 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains("- 0 file versions and 1 commit that the push to origin sends", Said(report));
         }
 
+        /// <summary>
+        /// Git can be told to show one object in the place of another, in this folder alone. A push
+        /// sends the object that was replaced, so that is the one to read, here and in the whole scan.
+        /// </summary>
+        [Theory]
+        [InlineData("a file's content")]
+        [InlineData("a commit")]
+        [InlineData("a commit's parents")]
+        public void What_another_object_stands_in_for_here_is_read_as_it_is_sent(string replaced)
+        {
+            string address = Sample.Mail("replaced", "mailbox.io");
+            using (var scratch = new ManyScriptsFolder("scan-replaced"))
+            {
+                var repository = new SmallRepository(scratch.Path);
+                GitRepository git = repository.Git;
+                string Id(string name) => git.Run("rev-parse", name).Trim();
+
+                repository.Commit("a file with nothing in it", ("a.txt", "nothing\n"));
+                repository.Commit("a file with an address", ("a.txt", "write to " + address + "\n"));
+                repository.Commit("the address is gone", ("a.txt", "nothing\n"));
+                switch (replaced)
+                {
+                    case "a file's content":
+                        git.Run("replace", Id("HEAD~1:a.txt"), Id("HEAD:a.txt"));
+                        break;
+                    case "a commit":
+                        git.Run("replace", Id("HEAD~1"), Id("HEAD~2"));
+                        break;
+                    default:
+                        git.Run("replace", "--graft", "HEAD");
+                        break;
+                }
+
+                string told = Told("public", _made.Empty, (Id("HEAD"), Main, None));
+                foreach (Push? push in new[] { Push.Parse(told), null })
+                {
+                    ScanReport report = new RepositoryScan(new ScanOptions { RepositoryRoot = repository.Folder, Push = push }).Run();
+
+                    Assert.Equal(new[] { address }, Addresses(report));
+                }
+            }
+        }
+
         /// <summary>The program's own option for it, with the file that the hook writes.</summary>
         [Fact]
         public void The_program_reads_the_push_from_the_file_that_it_is_given()
