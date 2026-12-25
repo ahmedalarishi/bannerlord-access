@@ -4,8 +4,9 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Rounds 166 to 169 are finished. Round 169 built part one of its plan, `docs/PLAN-ROUND-169.md`: faster tests, the order of speech pinned, one check start, guards, and scripts. Nothing in it changes what a player hears. Its record is `docs/history/0113-0199/round-0169-a-sweep-of-code-tests-and-tools.md`.
-- Part two of that plan is seven cuts through the largest classes. Each waits for the owner's word, and is then a round of its own.
+- Rounds 166 to 170 are finished. Round 170 was research, a plan and a trial, and built nothing: `docs/PLAN-ROUND-170.md`, and the record `docs/history/0113-0199/round-0170-checks-on-github-and-a-new-repository.md`.
+- By the owner's word the development machine stays the main checker, and GitHub works beside it on long stacks. A trial measured a job there at under five minutes, so sharing starts to pay at five commits. Its private repository on GitHub waits for the owner to delete it.
+- Round 169's plan, `docs/PLAN-ROUND-169.md`: part one is built. Part two is seven cuts through the largest classes, each on the owner's word.
 - Not verified in the game yet: 297 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
 - In the game's folder: the build made from 75c17f74, with rounds 153 to 169. Verified on the development machine: its check start passed, with no warning. The attack timing log is switched on there until the timing work is done.
 - The sound output opened slowly a thirteenth time in round 158's log, in 8.5 seconds. The cause is not known. Opening at the main menu is built, and off by the owner's word until it is.
@@ -13,7 +14,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 - The translation: six families are on `main`, in all 12 languages (`docs/TRANSLATION-FAMILIES.md`). A native speaker reads them before a release carries them.
 - The sound plan, `docs/SOUND-ENGINE.md`: after pulses come what is in the way (step 4), once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against it and does not run on an older one.
-- 9164 tests passed at the end of round 169.
+- 9164 tests passed at the end of round 170.
 
 ## What can be tested now
 
@@ -30,13 +31,12 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. I
 
 ## Next
 
-1. What the owner's notes bring. First, by the owner's note at round 169's end: whether the checks should run on GitHub, and the move to a new repository, as research and a plan before anything is built. Then round 168's four answers.
-2. What the second reading found in two scripts and three guards, not mended yet: `docs/CODE-REVIEW-ROUND-169.md`, section 7. Its first point goes with the scan's refusal, which the owner ruled in round 170.
-3. The plan's part two, each step on the owner's word.
-4. The troop deployment mode, `docs/DEPLOYMENT.md`, once the owner's design is there. The engines' places as an assault begins need no answer.
-5. Puluc's waiting pawns (B10). And the next log with a slow opening (Q75), or with the short music of round 158's note 7.
-6. The tour's first full run, when the owner takes it up, with Q71 answered first.
-7. The translation's next family, from the words still English in `docs/BACKLOG-LANGUAGES.md`; and how Prism speaks a sign alone, when the move to Prism is taken up.
+1. By the owner's word, the first step of round 170's plan: the hook goes by where a push goes, with the two scripts beside it, and every class of the scan refuses a push. Section 7 of `docs/CODE-REVIEW-ROUND-169.md` has it as its first point; the others are not mended.
+2. On the owner's word: shared checks, round 168's four answers, and round 169's cuts.
+3. The troop deployment mode, `docs/DEPLOYMENT.md`, once the owner's design is there. The engines' places as an assault begins need no answer.
+4. Puluc's waiting pawns (B10). And the next log with a slow opening (Q75), or with the short music of round 158's note 7.
+5. The tour's first full run, when the owner takes it up, with Q71 answered first.
+6. The translation's next family, from the words still English in `docs/BACKLOG-LANGUAGES.md`; and how Prism speaks a sign alone, when the move to Prism is taken up.
 
 ## What awaits the owner's word
 
