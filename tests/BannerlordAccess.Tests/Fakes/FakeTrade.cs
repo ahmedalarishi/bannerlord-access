@@ -86,6 +86,9 @@ namespace BannerlordAccess.Tests.Fakes
         public int PutOn { get; private set; }
 
         [OnlyInTheFake]
+        public int TakenOff { get; private set; }
+
+        [OnlyInTheFake]
         public int Bought { get; private set; }
 
         [OnlyInTheFake]
@@ -118,6 +121,15 @@ namespace BannerlordAccess.Tests.Fakes
             }
         }
 
+        /// <summary>As the game takes a worn one off, a slot without anything in it does nothing (ItemVM.ExecuteUnequipItem, read from the game's code, v1.5.7).</summary>
+        public void ExecuteUnequipItem()
+        {
+            if (StringId.Length > 0)
+            {
+                TakenOff++;
+            }
+        }
+
         public void UpdateCanBeSlaughtered() => CanBeSlaughtered = Screen?.LetsSlaughter(this) == true;
 
         public void ExecuteSlaughterItem()
@@ -129,11 +141,18 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>The sides of the screen that a row can stand on, two of the game's (InventoryLogic.InventorySide).</summary>
+    /// <summary>
+    /// The sides of the screen that a row can stand on, as the game names them: a worn thing is on
+    /// the side of the equipment set it is worn in (InventoryLogic.InventorySide, read from the
+    /// game's code, v1.5.7).
+    /// </summary>
     internal enum InventorySide
     {
         OtherInventory,
         PlayerInventory,
+        CivilianEquipment,
+        BattleEquipment,
+        StealthEquipment,
     }
 
     /// <summary>What the game opened the screen for (InventoryScreenHelper.InventoryMode).</summary>

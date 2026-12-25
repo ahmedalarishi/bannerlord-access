@@ -896,6 +896,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(left, saddle.ItemCount);
         }
 
+        /// <summary>
+        /// On a worn thing U takes it off, through the way the game's double-click takes: the row
+        /// is on the side of the equipment set it is worn in (ItemVM.ExecuteUnequipItem, read from
+        /// the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void UOnAWornThing_TakesItOffTheGamesWay()
+        {
+            var trade = TradeWithGrainBothSides();
+            var cap = new FakeTradeItem("Leather Cap", 30, 1) { InventorySide = InventorySide.BattleEquipment };
+            trade.CharacterHelmSlot = cap;
+
+            Assert.Equal(new[] { "Unequipped Leather Cap." }, OnTheRow(trade, 9).SaidAt(Key.U));
+            Assert.Equal(1, cap.TakenOff);
+        }
+
         [Fact]
         public void EquippingANonStealthItemInTheStealthSet_Refuses()
         {
