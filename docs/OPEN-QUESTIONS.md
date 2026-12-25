@@ -9,6 +9,7 @@ Each item has a short name, and the round whose record holds the details.
 - **Q1.** The old record, now frozen under `docs/history/0001-0112`, is worded more loosely than the documents of today. What of it should be reworded before the repository is public? The scrub tool does that in every version; the frozen files' checksums are then renewed. [98, 99]
 - **Q2.** The time of day that every commit carries. Keep or remove? [99]
 - **Q3.** Quotation marks in the old record. Which of them stay? [113]
+- **Q136.** The scan before a push sorts what it finds into classes, and one class, "worth a look", does not refuse a push: a folder on a machine's drive, a cloud folder, a network share, a network address, a network card's address, an editor's state file. The hook lets such a push through and prints the count, and so does the script for the three checks. The proposal: both start the scan so that this class refuses too, and what is harmless is entered as accepted, with its reason, as the other classes are. [169]
 
 ## Departures from what sighted players see
 
@@ -46,6 +47,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 - **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. What finds the links in a text is there since round 165, `src/BannerlordAccess/Services/TextLinks.cs`. [98, 165]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
+- **Q135.** U on a worn thing says "Unequipped" also where the game leaves it on, as it does with a companion's equipment in a warehouse (read from the game's code, v1.5.7; not checked in the game). The proposal: where the thing stayed, the mod says that it was not unequipped, as putting on says "was not equipped" since round 165. [169]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]

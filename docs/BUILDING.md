@@ -119,8 +119,9 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   above, those commits are compared by `tools/compare-commits.ps1`, and
   `tools/privacy-scan.ps1` looks for private things. What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
-  passed, the comparison ran and the scan left nothing open; a scan that has findings ends
-  it with 1, whatever they are. The comparison has no pass or fail and is still to be read.
+  passed, the comparison ran and the scan ended with nothing open. It goes by how the scan
+  itself ends, and a thing worth a look alone does not end the scan with a finding: read the
+  scan's last line as well. The comparison has no pass or fail and is still to be read.
   Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
   the comparison take all commits of that round, also those that a remote has.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
@@ -142,6 +143,7 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   the text to change does not stand in its file exactly once. With `--at-once 3` in front of
   the clone, three breaks run side by side: one in the clone, and each other in a fresh copy
   that the tool makes beside the clone from its last commit, builds once and removes again.
+  A folder that lies there already under a copy's name, as `<clone>.copy2`, is removed as well.
   The clone's files then have to be as that commit has them. In round 169, 22 breaks took 638 seconds one after another and 419 seconds three side by side, the making of the copies included, while other work ran on the machine. Each break by itself took longer side by side, and the machine held up to 3.6 GB more than before the run.
 - `fresh_clone.py` is a part of the two tools that make clones, the check of each commit and
   the breaks, and is not started by itself: how a clone of one commit is made stands there

@@ -241,6 +241,39 @@ The suite is in good order. No test is skipped, and no test asserts a word or a 
 - The sessions rebuild the same helpers outside the repository round after round: deploy with the check starts, the three checks before a push side by side, planted breaks across several copies, and a script that fits the status into its limit.
 - `docs/BUILDING.md` still says that the tests run in well under a minute.
 
+## 7. After part one: what its second reading left open
+
+The state looked at is commit ff136929 of 2026-12-25. A critical reviewer on Fable 5.2 at its highest effort read the 31 commits that built the last items of the plan's step 5: three guards, the first tests of four scripts, the script for the three checks, and the breaks side by side. Those commits change nothing under `src`.
+
+None of what follows is mended: by the owner's word round 169 stopped at its checkpoint. "Run" means that the reviewer saw it happen on the development machine, "read" that it comes from reading alone. Line numbers are those of that commit.
+
+### The scripts
+
+1. `tools/dev/checks-before-push.py` says "nothing open" and ends with 0 where the scan's result line names a thing worth a look. Run. It goes by how the scan ends (lines 123 to 136), and the scan leaves that class out of its end: a folder on a machine's drive, a cloud folder, a network share, a network address, a network card's address, an editor's state file. It can cost a push that the script called ready. A mend: take "nothing open" from the scan's last line, with a test. The hook before a push starts the scan the same way, which is older: Q136.
+2. Ctrl+C no longer stops `tools/dev/break-on-purpose.py`. Run: six breaks, an interrupt after three seconds, and all six still ran without a line. Where the window is closed then, the planted break stays in the clone's file, and the next run says "caught" for a break that no test reads. A mend: at an interrupt begin no break that waits; and refuse, or say so, where the clone's files are not as its last commit has them, which one test holds otherwise on purpose today.
+3. The same script removes a folder that lay beside the clone under a copy's name before the run, as `<clone>.copy2`, also where the run is refused before it made anything (`tools/dev/fresh_clone.py`, line 22). Run. A mend: refuse where such a folder is there, and remove only what this run made.
+4. A break whose path leads out of the clone, by two dots or as a whole path, is planted in the file outside (line 74). Run. It is older than these commits. A whole path into the real working folder would get past the script's refusal of that folder. A mend: refuse a path whose real place is not in the clone.
+5. `checks-before-push.py --round 71` over commits of round 7 compares nothing, and the script says of the comparison "it ran". Run. With the right number, a commit of another round that no remote has is left out of the comparison without a word: read. A mend: count "No commits to compare" against the push, and say how many commits carry another round.
+6. Two lines of that script have no test: the refusal where git cannot name the commits that no remote has (lines 87 and 88), and the line that lets it write a letter outside the console's code page (line 81). Run, as two breaks that no test caught.
+7. `tools/dev/check-each-commit.py` takes a commit for passed by its last result line alone, and does not read how the test run ended (lines 68 to 72). Read. With one test project that is right.
+8. `tools/dev/game-api-diff/resolve.py` tells a path through a type like the game's selector of something as missing, and ends with 1 for it since these commits. Run. `analyze.py` can take a piece of code between two texts on a line for a name, which its comment denies (lines 57 to 82). Run on a made-up line; today's source has no such piece.
+
+### The guards
+
+9. The check of the stand-ins holds no method and no property that is not public (`tests/BannerlordAccess.Tests/Narration/FakeContract.cs`, lines 61 to 64). Run. The mod calls four private methods of the game's by a text, and no exact test holds them: `ExecuteShowWarLogs` and `ExecuteShowStatComparisons` on the kingdom's diplomacy, `ExecuteAction` on an option, and `ExecuteSelection` on a hero before a battle. After a game update such a key could do nothing while every test passes. A mend: hold those members too; 26 helpers of the stand-ins then need the mark `OnlyInTheFake`.
+10. The same check lets a public member on a part of a stand-in pass where the game keeps that name private on a base type (line 75). Run. The mod reads no such name today.
+11. A second file in the root's folder would be read by none of three rules. It would count as code that works without the game, the folders' order would let it use the adapters and the hooks, and the rule for the root is handed `ModRoot.cs` alone (`tests/BannerlordAccess.Tests/Repository/FoldersInOrderTests.cs`, line 145). Run, through the rules' own functions. The folder has its two files today.
+12. An apostrophe in a line that begins with #, as in a region's name, blinds the reader of all three guards to what follows (the same file, lines 330 to 340). Run. The source has no line that begins with # today.
+13. The order inside `Narration` does not see a type that is named behind an alias of the folder's namespace, by its full name with the dot on the next line, or through an alias opened with `global using` (`tests/BannerlordAccess.Tests/Repository/NarrationInOrderTests.cs`, lines 183 and 184). Run for the first two.
+14. The guard for pure code passes over a field of a class of the game's in one of its four kept files. And where such a file gets a member without a body, it stops with an error that says nothing of the rule (`tests/BannerlordAccess.Tests/Repository/PureCodeNamesNothingOfTheGameTests.cs`, lines 112 to 128). Run.
+15. Three new tests of the break script read an empty folder in the temp folder a while after they made it, and a sweep of that folder could take it in between (`tests/BannerlordAccess.Tests/Repository/BreakOnPurposeScriptTests.cs`). Read.
+
+### Smaller, and where nothing was found
+
+- Read, not run: where every commit is on a remote, the script for the three checks ends with 0 and no check ran, the scan neither, which its help does not name. Three names of the game's are kept by hand in `tests/BannerlordAccess.Tests/Repository/NamesOfTheGame.cs`, and nothing tells when a game update makes that list too short. A machine-wide git setting for hooks would still reach the small repositories that tests make.
+- Nothing found: the script that finds the game's folder, tried beside a stand-in registry and made-up Steam folders; whether the script for the three checks can push or change the repository; a result for the wrong break side by side; private things in the 3,518 added lines and the 31 messages. Each guard can fail: its control break was caught.
+- The whole suite at that commit: 9,040 passed. The helpers' counts of new test cases add up to the 204 that came with these commits.
+
 ## Method, and what was not verified
 
 - Five reports were made on 2026-12-24, all read only. The code against the principles and the last plan: a critical helper on Fable 5.2 at its highest effort. The tests' time, and tests that protect nothing: two helpers on Opus 5.6 at its highest effort. The check start, the scripts and the documents: the session itself.

@@ -197,11 +197,22 @@ Code:
 - The check of a declaration at registration does not look into the declaration of its search, as it does into the others inside it. [169]
 - The guard for the engine's sentences reads the files of the engine's central class. The navigator of grids holds one sentence of its own, "Nothing to do here." [169]
 - Both checks at a check start write into the log whether the engine was paused, and nothing judges those lines. [169]
-- U on a worn thing says "Unequipped" without looking whether it came off. Read from the game's code, v1.5.7: the game takes nothing off where the character shown is not the player and the thing cannot be transferred, as with a companion's equipment in a warehouse. Not checked in the game. The mend changes what is heard there, so the owner hears of it first. [169]
+- U on a worn thing says "Unequipped" without looking whether it came off. Read from the game's code, v1.5.7: the game takes nothing off where the character shown is not the player and the thing cannot be transferred, as with a companion's equipment in a warehouse. Not checked in the game. The mend changes what is heard there, so the owner hears of it first: Q135. [169]
+
+The check start and the developer scripts:
+
+- The second critical reading found fifteen things in the newest scripts and guards, and none is mended. `docs/CODE-REVIEW-ROUND-169.md` has them in its section 7, the worst first, each with what a mend needs. The first five are faults of the script for the three checks and of the break script, and come before either is leaned on without reading its output. [169]
+- Six ways a check start can fail are held by no test: no new session begins in the log; the game ends before the main menu, or the time runs out; the question about safe mode; a game that runs already; the wait for a tour's end; and a sound device's name found through the sound library's own log. And nobody reads how the game's own process ended. [169]
+- A check start closes the first program that bears the game's name. It refuses to begin while one runs, so that program is its own, unless a second game is started while the check runs. Holding the process that the start saw come up would close that gap. Not built: no test without the game can hold it. [169]
+- The check start's script looks for NOT outside double quotes, and so leans on the mod writing that word before a line's first quote. Every such line of the three checks does, by reading, and no test ties the two. [169]
+- The tests that read logs run the whole of `tools/smoke-start.ps1`. Only its own conditions and the stand-ins beside it keep a process command of a later hand from running in a test. A look through the script's commands before it runs, as `CloseBannerlordScriptTests` has for its file, would hold that. [169]
+- The guard for comments reads `src` alone. The tests and the tools have comments that tell history as well, and no list holds them. [169]
+- A silent helper that sets `EnterPressesMainRow` is refused with `HasMainRow` named as well: the refusal asks the getter, and not what was written. Only a developer reads it, and a test pins it. [169]
+- `Hooks/OrderPanelNarrator.cs` speaks the one word "Back." where it is written. The count of sentences in the code that needs the game does not see a single word. [169]
+- The tests have three readers of C# code, and the pattern for the log's calls stands twice: `EveryCatchLogsTests`, `FoldersInOrderTests` and `GameFacingText`. One would do. [169]
 
 ## Things to check when their time comes
 
-- When the check start is next touched: its report of a tour prints the stop line twice, once among the errors and once among the tour's lines. [131]
 - A program can clear empty folders out of the temp folder. A repository that was just made has only empty folders for its objects and its branches, and without them git sees no repository. The per-commit check gives each of its clones a branch since round 164. Not covered: the moment between a test's own `git init` and its first commit (`ScratchRepository`, `UnpushedScanTests`, `ManyScriptsFolderScanTests`, `DevToolsTests`). A test failed so once, and passes when it is run again. [158, 160, 164]
 - When the game's dialog for a text is next touched: `INameDialog` and `NameKind` ask for an amount as well since round 158, and a name such as `ITextDialog` would be truer. [158]
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98] And the edge of a naval scene's area: the game measures it from the ship, the mod from the player. [149]
