@@ -46,10 +46,14 @@ namespace BannerlordAccess.Tests.Repository
                 .Select(name => new object[] { name });
         }
 
-        /// <summary>Runs one of the scripts the way a person does, with Python 3: how it ended, and everything it wrote.</summary>
+        /// <summary>
+        /// Runs one of the scripts the way a person does, with Python 3: how it ended, and everything
+        /// it wrote. The script is named from the repository's root, or with its whole path where a
+        /// test has put a copy of it beside stand-ins.
+        /// </summary>
         internal static (int ExitCode, string Output) Python(string workingDirectory, string script, params string[] arguments)
         {
-            string line = "-I \"" + RepositoryTree.FullPath(Root, script) + "\""
+            string line = "-I \"" + (Path.IsPathRooted(script) ? script : RepositoryTree.FullPath(Root, script)) + "\""
                 + string.Concat(arguments.Select(argument => " \"" + argument + "\""));
             var info = new ProcessStartInfo("python", line) { WorkingDirectory = workingDirectory };
             info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
@@ -281,38 +285,6 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("=== the mod's library by folder", output);
             Assert.Matches(@"Audio\s+1 files\s+2 /\s+4\s+50\.0%", output);
             Assert.Matches(@"2 not run of\s+4\s+50\.0% run\s+Audio/Cue\.cs", output);
-        }
-
-        [Fact]
-        public void The_break_runner_refuses_the_repository_it_lives_in_and_a_folder_that_is_no_checkout()
-        {
-            string breaks = Write("breaks.py", "MUTATIONS = []\n");
-
-            (int ownCode, string own) = Python(Root, "tools/dev/break-on-purpose.py", Root, breaks);
-            (int plainCode, string plain) = Python(Root, "tools/dev/break-on-purpose.py", _scratch, breaks);
-
-            Assert.NotEqual(0, ownCode);
-            Assert.Contains("Refused: this is the repository the script lives in", own);
-            Assert.NotEqual(0, plainCode);
-            Assert.Contains("is not a git checkout", plain);
-        }
-
-        [Fact]
-        public void The_break_runner_does_not_end_on_a_name_that_the_consoles_code_page_cannot_write()
-        {
-            // A theory over infinity is shown with its sign, and a run of many breaks once
-            // ended on writing that name into a file (round 144). The break here is one
-            // whose text is not in the file, so nothing is built: its name is written and the run goes on.
-            string clone = Path.Combine(_scratch, "clone");
-            Directory.CreateDirectory(Path.Combine(clone, ".git"));
-            File.WriteAllText(Path.Combine(clone, "Rule.cs"), "the rule\n");
-            string breaks = Write("breaks.py", "MUTATIONS = [(\"a pace of \\u221e\", \"Rule.cs\", \"a text that is not there\", \"\", \"NoTests\")]\n");
-
-            (int exitCode, string output) = Python(Root, "tools/dev/break-on-purpose.py", clone, breaks);
-
-            Assert.True(exitCode == 0, output);
-            Assert.Contains("NOT APPLIED", output);
-            Assert.Contains("--- 1 mutations, 0 caught", output);
         }
 
         private const string CheckEachCommit = "tools/dev/check-each-commit.py";
