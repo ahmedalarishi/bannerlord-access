@@ -109,6 +109,15 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>One value of the game's by a name it does not have, and one by a number it does not have.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic+InventorySide")]
+        private enum PlantedSide
+        {
+            OtherInventory,
+            NoSuchSideOnTheScreen,
+            CivilianEquipment = 4,
+        }
+
         /// <summary>A helper of the game's with static functions alone, and one it does not have.</summary>
         [StandsFor("SandBox.ViewModelCollection.SandBoxUIHelper")]
         private static class PlantedHelper
@@ -131,6 +140,17 @@ namespace BannerlordAccess.Tests.Narration
             string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedHelper), FindGameType));
 
             Assert.Contains("NoSuchFunctionOnTheHelper", problem);
+        }
+
+        /// <summary>An enum is held by its values: the mod reads them by their names, and their numbers too.</summary>
+        [Fact]
+        public void A_value_that_the_games_enum_lacks_or_numbers_otherwise_is_named()
+        {
+            IReadOnlyList<string> problems = FakeContract.ProblemsOf(typeof(PlantedSide), FindGameType);
+
+            Assert.Equal(2, problems.Count);
+            Assert.Contains(problems, problem => problem.Contains("NoSuchSideOnTheScreen"));
+            Assert.Contains(problems, problem => problem.Contains("CivilianEquipment"));
         }
 
         [Fact]

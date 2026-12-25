@@ -37,6 +37,7 @@ namespace BannerlordAccess.Tests.Fakes
     }
 
     /// <summary>GameMenu.MenuOverlayType, by the game's names.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.GameMenus.GameMenu+MenuOverlayType")]
     public enum FakeMenuOverlayType
     {
         None,

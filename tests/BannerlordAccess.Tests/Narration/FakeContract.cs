@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -19,7 +20,9 @@ namespace BannerlordAccess.Tests.Narration
     /// own is a part of the fake: its members are held to the fake's type too (round 153, where
     /// six game types have the same members and share no type of the game's). A fake that is a
     /// static class stands for a helper of the game's, and its public functions are held to that
-    /// one (round 163); on any other fake a static member is the fake's own.
+    /// one (round 163); on any other fake a static member is the fake's own. A fake that is an enum
+    /// is held by its values: the mod reads an enum of the game's as text by a value's name, or as
+    /// its number (round 169).
     /// </summary>
     internal static class FakeContract
     {
@@ -27,7 +30,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private const BindingFlags Kept = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
-        private const BindingFlags Functions = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        private const BindingFlags Statics = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         private const BindingFlags Every =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -43,8 +46,14 @@ namespace BannerlordAccess.Tests.Narration
                 return problems;
             }
 
+            if (fake.IsEnum)
+            {
+                problems.AddRange(ValuesUnlikeTheGames(fake, gameType, gameTypeName));
+                return problems;
+            }
+
             bool isAHelper = fake.IsAbstract && fake.IsSealed; // a static class
-            IEnumerable<MemberInfo> functions = isAHelper ? fake.GetMethods(Functions) : Enumerable.Empty<MemberInfo>();
+            IEnumerable<MemberInfo> functions = isAHelper ? fake.GetMethods(Statics) : Enumerable.Empty<MemberInfo>();
             IEnumerable<MemberInfo> members = functions.Concat(PartsOf(fake).SelectMany(part => part.GetProperties(Declared).Cast<MemberInfo>()
                 .Concat(part.GetFields(Declared))
                 .Concat(part.GetFields(Kept).Where(field => field.GetCustomAttribute<CompilerGeneratedAttribute>() == null))
@@ -62,6 +71,25 @@ namespace BannerlordAccess.Tests.Narration
 
             return problems;
         }
+
+        /// <summary>Each value of the fake's enum that the game's does not have, or has under another number.</summary>
+        private static IEnumerable<string> ValuesUnlikeTheGames(Type fake, Type gameType, string gameTypeName)
+        {
+            foreach (FieldInfo value in fake.GetFields(Statics))
+            {
+                FieldInfo? ofTheGame = gameType.GetField(value.Name, Statics);
+                if (ofTheGame == null)
+                {
+                    yield return $"{fake.Name} has the value {value.Name}, which {gameTypeName} does not have.";
+                }
+                else if (Number(value) != Number(ofTheGame))
+                {
+                    yield return $"{fake.Name} numbers {value.Name} {Number(value)}, and {gameTypeName} numbers it {Number(ofTheGame)}.";
+                }
+            }
+        }
+
+        private static long Number(FieldInfo value) => Convert.ToInt64(value.GetRawConstantValue(), CultureInfo.InvariantCulture);
 
         /// <summary>
         /// The fake, and each base of it among the fakes up to the first that stands for a game

@@ -5,6 +5,7 @@ using System.Linq;
 namespace BannerlordAccess.Tests.Fakes
 {
     /// <summary>What stands on a place of the view over a siege (MapSiegePOIVM.POIType, v1.5.7).</summary>
+    [StandsFor("SandBox.ViewModelCollection.MapSiege.MapSiegePOIVM+POIType")]
     internal enum FakeSiegePlaceType
     {
         WallSection,

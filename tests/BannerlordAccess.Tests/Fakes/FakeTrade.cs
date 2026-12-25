@@ -146,6 +146,7 @@ namespace BannerlordAccess.Tests.Fakes
     /// the side of the equipment set it is worn in (InventoryLogic.InventorySide, read from the
     /// game's code, v1.5.7).
     /// </summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic+InventorySide")]
     internal enum InventorySide
     {
         OtherInventory,
@@ -156,6 +157,7 @@ namespace BannerlordAccess.Tests.Fakes
     }
 
     /// <summary>What the game opened the screen for (InventoryScreenHelper.InventoryMode).</summary>
+    [StandsFor("Helpers.InventoryScreenHelper+InventoryMode")]
     internal enum InventoryMode
     {
         Default,

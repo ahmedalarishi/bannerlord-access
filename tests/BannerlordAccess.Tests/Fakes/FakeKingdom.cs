@@ -1146,7 +1146,8 @@ namespace BannerlordAccess.Tests.Fakes
         public List<FakeDecisionOption> DecisionOptionsList { get; } = new List<FakeDecisionOption>();
     }
 
-    /// <summary>How strongly a supporter backs an option, as the game numbers it.</summary>
+    /// <summary>How strongly a supporter backs an option, as the game numbers it (Supporter.SupportWeights).</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Election.Supporter+SupportWeights")]
     internal enum FakeSupportWeight
     {
         Choose,

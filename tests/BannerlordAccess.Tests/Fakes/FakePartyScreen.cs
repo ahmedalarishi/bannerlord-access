@@ -653,6 +653,7 @@ namespace BannerlordAccess.Tests.Fakes
     }
 
     /// <summary>The two sides of the screen, by the game's names for them (PartyScreenLogic.PartyRosterSide, v1.5.7): the right one is yours.</summary>
+    [StandsFor("TaleWorlds.CampaignSystem.Party.PartyScreenLogic+PartyRosterSide")]
     internal enum FakePartySide
     {
         Left,
