@@ -73,16 +73,6 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(PulsePace.CalmSeconds > new CueCoding().FarPeriodSeconds);
         }
 
-        [Fact]
-        public void With_the_pace_of_round_144_every_kind_goes_by_how_near_it_is()
-        {
-            foreach (SweepKind kind in SweepKind.All)
-            {
-                Assert.False(PulsePace.ByDistance.KeepsOnePace(kind));
-                Assert.Equal(0.3, PulsePace.ByDistance.SecondsFor(kind, 0.3));
-            }
-        }
-
         [Theory]
         [InlineData("2", 2.0)]
         [InlineData("1.5", 1.5)]

@@ -41,15 +41,12 @@ namespace BannerlordAccess.Audio
         /// <summary>The mod's own: whatever is no enemy keeps the calm pace.</summary>
         public static readonly PulsePace Calm = new PulsePace(CalmSeconds);
 
-        /// <summary>As until round 145: every kind goes by how near it is.</summary>
-        public static readonly PulsePace ByDistance = new PulsePace(null);
+        private readonly double _calmSeconds;
 
-        private readonly double? _calmSeconds;
-
-        /// <param name="calmSeconds">From one sound to the next for whatever is no enemy. Null: it goes by the distance, as an enemy does.</param>
-        public PulsePace(double? calmSeconds)
+        /// <param name="calmSeconds">From one sound to the next for whatever is no enemy.</param>
+        public PulsePace(double calmSeconds)
         {
-            if (calmSeconds is double seconds && !(seconds > 0 && seconds < double.PositiveInfinity))
+            if (!(calmSeconds > 0 && calmSeconds < double.PositiveInfinity))
             {
                 throw new ArgumentOutOfRangeException(nameof(calmSeconds), calmSeconds, "A pace is a length of time.");
             }
@@ -72,14 +69,14 @@ namespace BannerlordAccess.Audio
         /// <summary>Whether a kind's pace is the same wherever its things are: all but an enemy's.</summary>
         public bool KeepsOnePace(SweepKind kind)
         {
-            return _calmSeconds.HasValue && kind != SweepKind.Hostile;
+            return kind != SweepKind.Hostile;
         }
 
         /// <summary>From one sound of a thing to its next.</summary>
         /// <param name="byDistanceSeconds">What the distance code gives where the thing is now.</param>
         public double SecondsFor(SweepKind kind, double byDistanceSeconds)
         {
-            return KeepsOnePace(kind) ? _calmSeconds!.Value : byDistanceSeconds;
+            return KeepsOnePace(kind) ? _calmSeconds : byDistanceSeconds;
         }
     }
 }

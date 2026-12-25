@@ -353,26 +353,6 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void Another_pace_holds_from_the_next_look_and_each_thing_starts_afresh_by_it()
-        {
-            Put("townsman", 2, SweepKind.Neutral);
-            Pulses pulses = Sounding();
-            Run(pulses, 1.0);
-            Assert.Single(Times);
-
-            pulses.Pace = PulsePace.ByDistance;
-            Run(pulses, 1.5);
-
-            // Not on the calm beat, which was due one and a half seconds after his first sound. The
-            // next look gives him a fresh start within his new period, and from then on
-            // he sounds every 0.16 seconds.
-            double changed = 1.0;
-            Assert.InRange(Times[1], changed, changed + Pulses.LookEvery.TotalSeconds + 0.16 + 2 * FrameSeconds);
-            AssertGap(0.16, Times[2] - Times[1]);
-            Assert.InRange(Times.Count, 2 + 6, 2 + 9);
-        }
-
-        [Fact]
         public void Another_calm_pace_holds_from_each_persons_next_beat()
         {
             // The options screen's row for the calm pace. He is of the same sort of pace

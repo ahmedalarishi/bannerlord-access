@@ -222,18 +222,6 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void The_pace_is_the_one_the_choice_is_made_with()
-        {
-            _pace = PulsePace.ByDistance;
-            Put("townsman", 60, SweepKind.Neutral);
-
-            PulseThing townsman = Chosen().Single();
-
-            Assert.Equal(1.0, townsman.PeriodSeconds, 3);
-            Assert.False(townsman.KeepsOnePace);
-        }
-
-        [Fact]
         public void The_calm_pace_is_the_one_the_choice_is_made_with()
         {
             // The options screen's row for the calm pace.
