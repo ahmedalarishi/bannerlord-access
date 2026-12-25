@@ -12,21 +12,19 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// Pulses (round 144, the rest of step 3 of the sound engine): each thing near the
-    /// player repeats its kind's sound by itself, the nearer the faster, for as long as
-    /// pulses are switched on. The third of the mod's sound systems, and the lowest rank
-    /// on its one stage.
+    /// player repeats its kind's sound by itself, for as long as pulses are switched on.
+    /// The third of the mod's sound systems, and the lowest rank on its one stage.
     ///
     /// When a thing sounds is <see cref="PulseBeat"/>'s, and which things sound is
     /// <see cref="PulseChoice"/>'s; each has its own tests. Here: what is played and from
     /// where, how often the scene is read, when pulses rest, and the director's voices.
     ///
-    /// Since round 145 people who are no enemies keep a calm pace (<see cref="PulsePace"/>),
-    /// and since round 146 each of them on a beat of their own. Everybody's pace is the very
-    /// same, by the owner's ear of round 147.
-    /// The tests of the machinery were written when every kind went by the distance, as
-    /// an enemy still does, and they run with that pace: what they hold is the same for
-    /// every pace. The section on the calm pace runs with the mod's own, and holds that
-    /// pulses start with it.
+    /// The tests run on the pace that pulses start with (<see cref="PulsePace"/>), unless
+    /// one chooses another calm pace: an enemy repeats the faster the nearer they are, and
+    /// whoever and whatever is no enemy keeps the calm pace, all of them the very same and
+    /// each on a beat of their own (rounds 145 to 149). So somebody who is put without a
+    /// side is an enemy: they sound often, and their pace says how near they are. Where
+    /// anybody else is put, a test lasts as long as the calm pace needs (<see cref="ACalmRound"/>).
     /// </summary>
     public class PulsesTests
     {
@@ -44,9 +42,6 @@ namespace BannerlordAccess.Tests.Audio
         private readonly List<bool> _remembered = new List<bool>();
         private readonly DateTime _began;
         private CuePlayer _cues;
-
-        /// <summary>The pace pulses are made with here: every kind by the distance, unless a test says otherwise.</summary>
-        private PulsePace _pace = PulsePace.ByDistance;
 
         /// <summary>Where pulses have their sounds made: at once here, unless a test holds it back.</summary>
         private Action<Action> _runElsewhere = work => work();
@@ -78,10 +73,7 @@ namespace BannerlordAccess.Tests.Audio
                 _director,
                 on,
                 _remembered.Add,
-                work => _runElsewhere(work))
-            {
-                Pace = _pace,
-            };
+                work => _runElsewhere(work));
         }
 
         /// <summary>Pulses that are on, with the sound output open and their sounds made.</summary>
@@ -92,7 +84,10 @@ namespace BannerlordAccess.Tests.Audio
             return pulses;
         }
 
-        /// <summary>A thing so many meters away, so many degrees clockwise from where the listener heads now.</summary>
+        /// <summary>
+        /// A thing so many meters away, so many degrees clockwise from where the listener
+        /// heads now. Without a kind it is an enemy: theirs is the pace that goes by the distance.
+        /// </summary>
         private void Put(string id, double meters, SweepKind? kind = null, double degrees = 0)
         {
             double heading = Math.Atan2(_listener.HeadingX, _listener.HeadingY);
@@ -104,7 +99,7 @@ namespace BannerlordAccess.Tests.Audio
 
             _things[id] = new SweepThing(
                 id,
-                kind ?? SweepKind.Neutral,
+                kind ?? SweepKind.Hostile,
                 _listener.X + (float)(Math.Sin(radians) * meters),
                 _listener.Y + (float)(Math.Cos(radians) * meters),
                 _listener.Z);
@@ -179,8 +174,11 @@ namespace BannerlordAccess.Tests.Audio
 
         private IEnumerable<string> Logged(LogLevel level) => _logSink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
 
-        /// <summary>The distance at which a thing repeats every 0.4 seconds: halfway from near to far, each doubling counting the same.</summary>
+        /// <summary>The distance at which an enemy repeats every 0.4 seconds: halfway from near to far, each doubling counting the same.</summary>
         private static readonly double Halfway = Math.Sqrt(2.0 * 60.0);
+
+        /// <summary>Long enough for a look and then one sound of everybody who keeps the calm pace, whatever their share of it.</summary>
+        private static readonly double ACalmRound = Pulses.LookEvery.TotalSeconds + PulsePace.CalmSeconds + 3 * FrameSeconds;
 
         // ---- the pace of people who are no enemies (rounds 145 to 147) -----------------------------
 
@@ -231,7 +229,6 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData(NavTargetCategories.Friendly)]
         public void Someone_who_is_no_enemy_sounds_at_the_calm_pace_however_near_they_stand(string category)
         {
-            _pace = PulsePace.Calm;
             Put("one", 2, SweepKind.Of(category)); // as near as the distance code goes: an enemy there sounds six times a second
             Pulses pulses = Sounding();
 
@@ -252,7 +249,6 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void An_enemy_beside_a_townsman_still_goes_by_how_near_they_are()
         {
-            _pace = PulsePace.Calm;
             Put("townsman", 2, SweepKind.Neutral, degrees: -90);
             Put("enemy", 2, SweepKind.Hostile, degrees: 90);
             Pulses pulses = Sounding();
@@ -267,7 +263,6 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_thing_sounds_at_the_calm_pace_however_near_it_is()
         {
-            _pace = PulsePace.Calm;
             Put("one", 2, SweepKind.Thing);
             Pulses pulses = Sounding();
             pulses.SetOn(SweepKind.Thing, true);
@@ -285,7 +280,6 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Four_who_are_no_enemies_each_sound_on_a_beat_of_their_own_and_take_no_turns()
         {
-            _pace = PulsePace.Calm;
             Put("left", 3, SweepKind.Neutral, degrees: -90);
             Put("ahead", 4, SweepKind.Friendly, degrees: 0);
             Put("right", 5, SweepKind.Neutral, degrees: 90);
@@ -322,7 +316,6 @@ namespace BannerlordAccess.Tests.Audio
         {
             // The owner's choice by ear, round 147. A pace of each person's own took such
             // two apart, and the round that comes back the same sounded more natural.
-            _pace = PulsePace.Calm;
             PutTwoWhoBeginTogether();
             Pulses pulses = Sounding();
 
@@ -341,7 +334,6 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void After_a_rest_everyone_who_is_no_enemy_starts_afresh_by_their_own_share()
         {
-            _pace = PulsePace.Calm;
             Put("near", 3, SweepKind.Neutral, degrees: -90);
             Put("far", 9, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
@@ -363,7 +355,6 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Another_pace_holds_from_the_next_look_and_each_thing_starts_afresh_by_it()
         {
-            _pace = PulsePace.Calm;
             Put("townsman", 2, SweepKind.Neutral);
             Pulses pulses = Sounding();
             Run(pulses, 1.0);
@@ -387,7 +378,6 @@ namespace BannerlordAccess.Tests.Audio
             // The options screen's row for the calm pace. He is of the same sort of pace
             // as before, so nothing starts afresh: the beat that was laid comes when it
             // was due, and from it on he keeps the new pace.
-            _pace = PulsePace.Calm;
             Put("townsman", 2, SweepKind.Neutral);
             Pulses pulses = Sounding();
             Run(pulses, 1.0);
@@ -407,17 +397,17 @@ namespace BannerlordAccess.Tests.Audio
         // ---- what is played ------------------------------------------------------------------------
 
         [Fact]
-        public void A_thing_near_the_player_repeats_its_sound_at_the_pace_of_its_distance()
+        public void An_enemy_near_the_player_repeats_their_sound_at_the_pace_of_the_distance()
         {
-            Put("townsman", Halfway, degrees: 40);
+            Put("enemy", Halfway, degrees: 40);
             Pulses pulses = Sounding();
 
             Run(pulses, 4);
 
             // The first look is in the first frame; the first sound comes after the
-            // thing's own share of its period, and then one every 0.4 seconds, each in
+            // enemy's own share of their period, and then one every 0.4 seconds, each in
             // the first frame after it is due.
-            double first = FrameSeconds + IdentityShare.Of("townsman") * 0.4;
+            double first = FrameSeconds + IdentityShare.Of("enemy") * 0.4;
             List<double> times = Times;
             Assert.InRange(times.Count, 9, 10);
             for (int index = 0; index < times.Count; index++)
@@ -426,7 +416,7 @@ namespace BannerlordAccess.Tests.Audio
                 Assert.InRange(times[index], due - 1e-6, due + FrameSeconds + 1e-6);
             }
 
-            Assert.All(Cues, cue => Assert.Equal(CueSounds.CooName, cue));
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.GrowlName, cue));
             Assert.All(Heard, degrees => Assert.Equal(40, degrees));
         }
 
@@ -457,11 +447,11 @@ namespace BannerlordAccess.Tests.Audio
             Put("door", 3, SweepKind.Thing, degrees: 180);
             Pulses pulses = Sounding();
             Assert.False(pulses.IsOnFor(SweepKind.Thing));
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
             Assert.Empty(_device.Played);
 
             pulses.SetOn(SweepKind.Thing, true);
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
 
             Assert.True(pulses.IsOnFor(SweepKind.Thing));
             Assert.NotEmpty(_device.Played);
@@ -474,12 +464,12 @@ namespace BannerlordAccess.Tests.Audio
             Put("enemy", 5, SweepKind.Hostile, degrees: -90);
             Put("townsman", 5, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
             Assert.Contains(CueSounds.CooName, Cues);
 
             pulses.SetOn(SweepKind.Neutral, false);
             int before = _device.Played.Count;
-            Run(pulses, 1.5);
+            Run(pulses, ACalmRound);
 
             Assert.False(pulses.IsOnFor(SweepKind.Neutral));
             List<string> after = Cues.Skip(before).ToList();
@@ -490,21 +480,27 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_sound_comes_from_where_its_thing_is_as_it_plays_and_as_the_listener_stands_then()
         {
-            Put("townsman", Halfway, degrees: 90);
+            Put("enemy", 2, degrees: 90); // a beat every 0.16 seconds, more often than a look
             Pulses pulses = Sounding();
             Run(pulses, 0.5);
             Assert.Equal(new[] { 90 }, Heard.Distinct());
 
-            // It walks around the listener between two sounds.
-            Put("townsman", Halfway, degrees: -30);
+            // They walk around the listener between two sounds, and no look comes before the next one.
+            RunToTheNextLook(pulses);
+            int looks = _looks;
             int before = _device.Played.Count;
-            Run(pulses, 0.42);
+            Put("enemy", 2, degrees: -30);
+            Run(pulses, 0.2);
+            Assert.Equal(looks, _looks);
             Assert.Equal(new[] { -30 }, Heard.Skip(before).Distinct());
 
-            // Then the listener turns to the right by a quarter.
-            _listener = new ListenerPose(0f, 0f, 0f, 1f, 0f);
+            // Then the listener turns to the right by a quarter, and again no look has seen it.
+            RunToTheNextLook(pulses);
+            looks = _looks;
             before = _device.Played.Count;
-            Run(pulses, 0.42);
+            _listener = new ListenerPose(0f, 0f, 0f, 1f, 0f);
+            Run(pulses, 0.2);
+            Assert.Equal(looks, _looks);
             Assert.Equal(new[] { -120 }, Heard.Skip(before).Distinct());
         }
 
@@ -550,7 +546,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             for (int index = 0; index < 10; index++)
             {
-                Put("townsman " + index, 4 + index, degrees: -90 + 20 * index);
+                Put("enemy " + index, 4 + index, degrees: -90 + 20 * index);
             }
 
             Pulses pulses = Sounding();
@@ -562,11 +558,11 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_sound_that_was_chosen_for_a_kind_is_what_its_pulse_plays()
         {
-            Put("townsman", 5);
+            Put("townsman", 5, SweepKind.Neutral);
             Pulses pulses = Sounding();
 
             pulses.UseSound(SweepKind.Neutral, "tick");
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
 
             Assert.NotEmpty(_device.Played);
             Assert.All(Cues, cue => Assert.Equal(CueSounds.TickName, cue));
@@ -576,11 +572,11 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_name_that_is_no_cue_sound_is_not_taken_up()
         {
-            Put("townsman", 5);
+            Put("townsman", 5, SweepKind.Neutral);
             Pulses pulses = Sounding();
 
             pulses.UseSound(SweepKind.Neutral, "whistle");
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
 
             Assert.NotEmpty(_device.Played);
             Assert.All(Cues, cue => Assert.Equal(CueSounds.CooName, cue));
@@ -592,7 +588,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void The_scene_is_looked_at_once_in_a_while_and_not_in_every_frame()
         {
-            Put("townsman", 30);
+            Put("enemy", 30);
             Pulses pulses = Sounding();
 
             Run(pulses, 2);
@@ -605,7 +601,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_frame_in_which_nothing_is_due_reads_nothing()
         {
-            Put("townsman", 60); // one sound a second
+            Put("enemy", 60); // one sound a second
             Pulses pulses = Sounding();
 
             Run(pulses, 3);
@@ -618,41 +614,51 @@ namespace BannerlordAccess.Tests.Audio
         public void The_things_that_are_due_in_one_frame_share_one_read()
         {
             Put("enemy", 2, SweepKind.Hostile);
-            Put("friend", 2, SweepKind.Friendly);
+            Put("companion", 2, SweepKind.Friendly);
             Put("townsman", 2, SweepKind.Neutral);
             Pulses pulses = Sounding();
             Frame(pulses); // the look; nothing is due in the frame that saw them
             Assert.Empty(_reads);
 
-            Frame(pulses, 0.2); // a long frame: all three have their first beat behind them
+            // The two who keep the calm pace have their first beats close together, 0.557 and
+            // 0.625 seconds after the look. Until then the enemy alone is due, and is read alone.
+            Run(pulses, 0.55);
+            Assert.NotEmpty(_reads);
+            Assert.All(_reads, ids => Assert.Equal(new[] { "enemy" }, ids));
+            int reads = _reads.Count;
+            int before = _device.Played.Count;
 
-            string[] read = Assert.Single(_reads);
-            Assert.Equal(new[] { "enemy", "friend", "townsman" }, read.OrderBy(id => id, StringComparer.Ordinal));
-            Assert.Equal(3, _device.Played.Count);
+            Frame(pulses, 0.2); // a long frame: all three have a beat behind them
+
+            string[] read = Assert.Single(_reads.Skip(reads));
+            Assert.Equal(new[] { "companion", "enemy", "townsman" }, read.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(before + 3, _device.Played.Count);
         }
 
         [Fact]
         public void A_thing_that_has_left_when_its_beat_comes_is_passed_over()
         {
-            Put("townsman", Halfway);
-            Put("enemy", Halfway, SweepKind.Hostile, degrees: 90);
+            Put("enemy", Halfway, SweepKind.Hostile);
+            Put("townsman", Halfway, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
             Frame(pulses);
 
-            Remove("townsman");
-            Run(pulses, 2);
+            Remove("enemy"); // their first beat comes before the next look
+            Run(pulses, ACalmRound);
 
             Assert.NotEmpty(_device.Played); // the one who stayed is heard
-            Assert.All(Cues, cue => Assert.Equal(CueSounds.GrowlName, cue));
-            Assert.Equal(1, _reads.Count(read => read.Contains("townsman"))); // asked for once, and out from then
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.CooName, cue));
+            Assert.Equal(1, _reads.Count(read => read.Contains("enemy"))); // asked for once, and out from then
             Assert.Empty(Logged(LogLevel.Error));
         }
 
         [Fact]
         public void A_thing_that_changed_to_a_kind_that_is_off_falls_silent_at_its_very_next_beat()
         {
-            Put("one", 2, SweepKind.Neutral); // as near as the code goes: a beat every 0.16 seconds, more often than a look
+            // An arena's fighter as the round ends, for a player who has people on no side switched off.
+            Put("fighter", 2, SweepKind.Hostile); // as near as the code goes: a beat every 0.16 seconds, more often than a look
             Pulses pulses = Sounding();
+            pulses.SetOn(SweepKind.Neutral, false);
             Run(pulses, 1);
             RunToTheNextLook(pulses);
             int played = _device.Played.Count;
@@ -660,7 +666,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(played > 3);
 
             // No look comes before its next beat: the read for the sound is what says it.
-            Put("one", 2, SweepKind.Thing);
+            Put("fighter", 2, SweepKind.Neutral);
             Run(pulses, 0.2);
             Assert.Equal(looks, _looks);
             Assert.Equal(played, _device.Played.Count);
@@ -675,7 +681,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Off_nothing_is_read_nothing_sounds_and_the_output_is_not_asked_for()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Create(on: false);
 
             pulses.EnsureOutput();
@@ -693,7 +699,7 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData(true)]
         public void While_a_sweep_has_the_stage_pulses_rest_whatever_guidance_does_and_read_nothing(bool guidanceLeftOn)
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             Run(pulses, 1);
             int sounds = _device.Played.Count;
@@ -712,7 +718,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void When_the_stage_is_free_again_pulses_come_back_by_themselves_each_thing_afresh()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 1);
             _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(1));
@@ -726,15 +732,15 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(back, 2.0, 2.0 + FrameSeconds);
             Run(pulses, 1);
 
-            // Afresh: after its share of its period, counted from the look that found it again.
-            double first = back + IdentityShare.Of("townsman") * 0.4;
+            // Afresh: after their share of their period, counted from the look that found them again.
+            double first = back + IdentityShare.Of("enemy") * 0.4;
             Assert.InRange(Times[before], first - 1e-6, first + FrameSeconds + 1e-6);
         }
 
         [Fact]
         public void After_a_hold_of_a_moment_too_every_thing_starts_afresh()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 1);
 
@@ -748,14 +754,14 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(back, 1.1, 1.1 + FrameSeconds);
             Run(pulses, 1);
 
-            double first = back + IdentityShare.Of("townsman") * 0.4;
+            double first = back + IdentityShare.Of("enemy") * 0.4;
             Assert.InRange(Times[before], first - 1e-6, first + FrameSeconds + 1e-6);
         }
 
         [Fact]
         public void Told_to_rest_pulses_are_silent_and_the_next_frame_looks_afresh()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             Run(pulses, 0.1);
             int looks = _looks;
@@ -781,9 +787,12 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(before, _device.Played.Count); // nothing in the frame that comes back
             double back = (_clock.UtcNow - _began).TotalSeconds;
-            Run(pulses, 0.5);
-            double period = Placement.PeriodAt(3f, _cues.Coding);
-            foreach ((string id, int degrees) in new[] { ("enemy", -60), ("friend", 0), ("townsman", 60) })
+            Run(pulses, ACalmRound);
+            double near = Placement.PeriodAt(3f, _cues.Coding);
+            foreach ((string id, int degrees, double period) in new[]
+            {
+                ("enemy", -60, near), ("friend", 0, PulsePace.CalmSeconds), ("townsman", 60, PulsePace.CalmSeconds),
+            })
             {
                 int index = Enumerable.Range(before, _device.Played.Count - before).First(played => _played.DegreesOf(played) == degrees);
                 double first = back + IdentityShare.Of(id) * period;
@@ -794,7 +803,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_frame_that_is_only_late_brings_one_sound_of_a_thing_and_catches_nothing_up()
         {
-            Put("townsman", 2); // six sounds a second
+            Put("enemy", 2); // six sounds a second
             Pulses pulses = Sounding();
             Run(pulses, 1);
             int before = _device.Played.Count;
@@ -807,7 +816,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void When_the_player_cannot_be_read_nothing_sounds_and_pulses_come_back_when_they_can()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             _playerCannotBeRead = true;
             Run(pulses, 1);
@@ -823,7 +832,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_look_that_cannot_read_the_player_silences_what_sounded_also_where_the_things_are_still_found()
         {
-            Put("townsman", 2); // a beat every 0.16 seconds, more often than a look
+            Put("enemy", 2); // a beat every 0.16 seconds, more often than a look
             Pulses pulses = Sounding();
             Run(pulses, 1);
             Assert.True(_device.Played.Count > 3);
@@ -842,7 +851,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_look_that_fails_is_written_to_the_log_once_and_nothing_sounds()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             _lookThrows = new InvalidOperationException("the scene is gone");
 
@@ -855,7 +864,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_read_that_fails_is_written_to_the_log_once_and_nothing_sounds()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             _readThrows = new InvalidOperationException("the scene is gone");
 
@@ -887,7 +896,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_voice_is_asked_of_the_director_for_as_long_as_the_cue_lasts()
         {
-            Put("townsman", 60); // a coo is 160 milliseconds long
+            Put("townsman", 60, SweepKind.Neutral); // a coo is 160 milliseconds long
             Pulses pulses = Sounding();
             for (int frame = 0; _device.Played.Count == 0; frame++)
             {
@@ -905,7 +914,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void With_no_voice_free_a_beat_passes_and_the_next_one_is_on_time()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 1);
             int before = _device.Played.Count;
@@ -949,7 +958,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void While_the_output_opens_and_while_the_sounds_are_made_pulses_are_silent_and_read_nothing()
         {
-            Put("townsman", 2);
+            Put("enemy", 2);
             _output.StillOpening = true;
             var bank = new CueBank();
             _cues = new CuePlayer(_device, bank);
@@ -995,7 +1004,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Switched_on_from_the_options_the_output_is_asked_for_at_once_and_nothing_is_handed_on_to_be_remembered()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Create(on: false);
 
             pulses.SetOn(true);
@@ -1013,7 +1022,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Switched_off_from_the_options_they_fall_silent_at_once()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Sounding();
             Run(pulses, 1);
             int before = _device.Played.Count;
@@ -1032,7 +1041,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_kind_that_is_switched_on_later_has_its_sound_made_then_away_from_the_game_and_until_it_is_there_nothing_sounds()
         {
             Put("door", 3, SweepKind.Thing);
-            Put("townsman", 5);
+            Put("enemy", 5);
             var bank = new CueBank();
             _cues = new CuePlayer(_device, bank);
             Pulses pulses = Sounding();
@@ -1051,18 +1060,18 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(before, _device.Played.Count);
 
             held[0]();
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
 
             Assert.True(bank.IsPrepared(CueSounds.PingName));
             Assert.Contains(CueSounds.PingName, Cues);
-            Assert.Contains(CueSounds.CooName, Cues.Skip(before));
+            Assert.Contains(CueSounds.GrowlName, Cues.Skip(before));
             Assert.Contains("Pulses for things: on.", Logged(LogLevel.Info));
         }
 
         [Fact]
         public void A_sound_that_is_chosen_later_is_made_then_away_from_the_game_and_until_it_is_there_nothing_sounds()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             var bank = new CueBank();
             _cues = new CuePlayer(_device, bank);
             Pulses pulses = Sounding();
@@ -1071,7 +1080,7 @@ namespace BannerlordAccess.Tests.Audio
 
             var held = new List<Action>();
             _runElsewhere = work => held.Add(work);
-            pulses.UseSound(SweepKind.Neutral, CueSounds.TickName);
+            pulses.UseSound(SweepKind.Hostile, CueSounds.TickName);
 
             Assert.Single(held);
             int before = _device.Played.Count;
@@ -1125,7 +1134,7 @@ namespace BannerlordAccess.Tests.Audio
         public void What_pulses_did_goes_into_the_log_once_a_minute_kind_by_kind_and_the_counting_starts_over()
         {
             Put("enemy", 60, SweepKind.Hostile, degrees: -90);
-            Put("townsman", Halfway, degrees: 90);
+            Put("townsman", Halfway, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
 
             // The enemy goes a second before the minute is over, so the last look of the minute no longer has it.
@@ -1137,7 +1146,7 @@ namespace BannerlordAccess.Tests.Audio
             RunUntilALine(pulses, WhatSounded, atMostSeconds: 2);
             int growls = Cues.Count(cue => cue == CueSounds.GrowlName);
             int coos = Cues.Count(cue => cue == CueSounds.CooName);
-            Assert.True(growls > 50 && coos > 140, $"{growls} growls and {coos} coos in a minute");
+            Assert.True(growls > 50 && coos > 35, $"{growls} growls and {coos} coos in a minute");
             Assert.Equal(
                 new[] { $"{WhatSounded}{For(60)}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
@@ -1149,7 +1158,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Single(Lines(WhatSounded));
             RunUntilALine(pulses, WhatSounded, atMostSeconds: 2);
             List<string> later = Cues.Skip(before).ToList();
-            Assert.True(later.Count > 140, $"{later.Count} sounds in the second minute");
+            Assert.True(later.Count > 35, $"{later.Count} sounds in the second minute");
             Assert.All(later, cue => Assert.Equal(CueSounds.CooName, cue));
             Assert.Equal(
                 $"{WhatSounded}{For(60)}{later.Count} sounds, {later.Count} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
@@ -1159,7 +1168,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void What_the_two_reads_of_the_scene_cost_goes_into_the_log_with_it()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
 
             Run(pulses, 59);
@@ -1191,7 +1200,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void The_minute_begins_with_the_first_look_that_is_counted()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
 
             // A long while on the map and in menus, where pulses are not ticked.
@@ -1209,7 +1218,7 @@ namespace BannerlordAccess.Tests.Audio
         public void When_a_scene_ends_what_is_left_is_written_once()
         {
             Put("enemy", 60, SweepKind.Hostile, degrees: -90);
-            Put("townsman", Halfway, degrees: 90);
+            Put("townsman", Halfway, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
             Run(pulses, 3);
             Assert.Empty(Logged(LogLevel.Debug));
@@ -1236,7 +1245,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void The_line_says_how_many_beats_passed_for_want_of_a_voice()
         {
-            Put("townsman", 2);
+            Put("enemy", 2);
             Pulses pulses = Sounding();
             for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
             {
@@ -1259,7 +1268,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(3, Lines(WhatSounded).Count);
             Assert.Equal(
-                $"{WhatSounded}{For(1)}{_device.Played.Count - before} sounds, {_device.Played.Count - before} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                $"{WhatSounded}{For(1)}{_device.Played.Count - before} sounds, {_device.Played.Count - before} hostile; at the most 1 thing at once; no beat passed for want of a voice.",
                 Lines(WhatSounded).Last());
         }
 
@@ -1267,7 +1276,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_stretch_in_which_nothing_sounded_leaves_nothing_for_the_next_line()
         {
             Put("enemy", 60, SweepKind.Hostile, degrees: -90);
-            Put("townsman", 60, degrees: 90);
+            Put("townsman", 60, SweepKind.Neutral, degrees: 90);
             Pulses pulses = Sounding();
 
             // The look has both of them. Nothing sounds in the frame that first saw them, and then pulses rest.
@@ -1304,7 +1313,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_rest_ends_the_stretch_and_its_numbers_are_written_then_with_how_long_it_was()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 30);
             Assert.Empty(Logged(LogLevel.Debug));
@@ -1317,7 +1326,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.True(sounds > 70, $"{sounds} sounds in half a minute");
             Assert.Equal(
-                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} hostile; at the most 1 thing at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
             Assert.StartsWith($"{WhatLooksCost}{For(30)}{looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
             Assert.StartsWith($"{WhatReadsCost}{For(30)}{reads}, ", Assert.Single(Lines(WhatReadsCost)), StringComparison.Ordinal);
@@ -1338,14 +1347,14 @@ namespace BannerlordAccess.Tests.Audio
             int later = _device.Played.Count - before;
             Assert.True(later > 0);
             Assert.Equal(
-                $"{WhatSounded}{For(2)}{later} sounds, {later} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                $"{WhatSounded}{For(2)}{later} sounds, {later} hostile; at the most 1 thing at once; no beat passed for want of a voice.",
                 Lines(WhatSounded).Last());
         }
 
         [Fact]
         public void After_the_game_stood_still_the_stretch_before_it_is_written_with_its_own_length()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 30);
             int sounds = _device.Played.Count;
@@ -1357,7 +1366,7 @@ namespace BannerlordAccess.Tests.Audio
             // The first frame after it writes what was counted before: half a minute, not five minutes and a half.
             Assert.Equal(sounds, _device.Played.Count);
             Assert.Equal(
-                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} hostile; at the most 1 thing at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
 
             // The next stretch begins with that frame, and has its own minute.
@@ -1370,7 +1379,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void What_sounds_right_after_a_line_is_in_the_next_line_also_when_no_look_falls_into_that_stretch()
         {
-            Put("townsman", 2);
+            Put("enemy", 2);
             Pulses pulses = RightAfterAMinutesLines();
             int looks = _looks;
             int before = _device.Played.Count;
@@ -1392,7 +1401,7 @@ namespace BannerlordAccess.Tests.Audio
             // That sound is not lost and not left for a later line, and the one thing that sounded is counted.
             Assert.Equal(2, Lines(WhatSounded).Count);
             Assert.Equal(
-                $"{WhatSounded}{For(seconds)}1 sound, 1 neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                $"{WhatSounded}{For(seconds)}1 sound, 1 hostile; at the most 1 thing at once; no beat passed for want of a voice.",
                 Lines(WhatSounded).Last());
             Assert.Single(Lines(WhatLooksCost));
             Assert.Equal(2, Lines(WhatReadsCost).Count);
@@ -1402,7 +1411,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_thing_of_the_look_before_a_line_counts_in_the_next_stretch_until_a_look_finds_it_gone()
         {
-            Put("guard", 2, degrees: -90);
+            Put("guard", 2, SweepKind.Neutral, degrees: -90);
             Put("looter", 2, SweepKind.Hostile, degrees: 90);
             Pulses pulses = RightAfterAMinutesLines();
             int looks = _looks;
@@ -1417,7 +1426,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(looks, _looks);
             Remove("looter");
-            Run(pulses, 1);
+            Run(pulses, ACalmRound);
             pulses.Rest();
 
             // Two things sounded in this stretch, so it had two at once, though each of its own looks found one.
@@ -1430,7 +1439,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Switched_off_on_the_options_screen_the_stretch_is_written_before_the_line_that_says_so()
         {
-            Put("townsman", Halfway);
+            Put("enemy", Halfway);
             Pulses pulses = Sounding();
             Run(pulses, 5);
             int sounds = _device.Played.Count;
@@ -1438,7 +1447,7 @@ namespace BannerlordAccess.Tests.Audio
             pulses.SetOn(false);
 
             Assert.Equal(
-                new[] { $"{WhatSounded}{For(5)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(5)}{sounds} sounds, {sounds} hostile; at the most 1 thing at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
             List<string> log = _logSink.Entries.Select(entry => entry.Message).ToList();
             Assert.True(
@@ -1460,7 +1469,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Pulses_that_never_ran_write_nothing()
         {
-            Put("townsman", 5);
+            Put("enemy", 5);
             Pulses pulses = Create(on: false);
 
             Run(pulses, 2);
