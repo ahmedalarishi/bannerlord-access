@@ -394,6 +394,64 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
+        [Fact]
+        public void Whoever_comes_after_another_calm_pace_was_chosen_starts_by_their_share_of_that_one()
+        {
+            Pulses pulses = Sounding();
+            Run(pulses, 0.5);
+            pulses.Pace = new PulsePace(1.0);
+            Put("townsman", 2, SweepKind.Neutral);
+            RunToTheNextLook(pulses);
+            double seen = (_clock.UtcNow - _began).TotalSeconds;
+
+            Run(pulses, 1);
+
+            double due = seen + IdentityShare.Of("townsman") * 1.0;
+            Assert.InRange(Assert.Single(Times), due - 1e-6, due + FrameSeconds + 1e-6);
+        }
+
+        [Fact]
+        public void Someone_who_turns_into_an_enemy_goes_by_the_distance_from_the_next_look_and_not_from_their_next_calm_beat()
+        {
+            // An arena's fighters are neutral until the player joins a round.
+            Put("fighter", 2, SweepKind.Neutral);
+            Pulses pulses = Sounding();
+            Run(pulses, FirstBeat("fighter") + 0.1);
+            Assert.Single(Times);
+
+            Put("fighter", 2, SweepKind.Hostile);
+            RunToTheNextLook(pulses);
+            double seen = (_clock.UtcNow - _began).TotalSeconds;
+            Run(pulses, 1);
+
+            // Afresh, by their share of the 0.16 seconds of an enemy so near. The calm beat
+            // would have come more than a second after that look.
+            double due = seen + IdentityShare.Of("fighter") * 0.16;
+            Assert.InRange(Times[1], due - 1e-6, due + FrameSeconds + 1e-6);
+            Assert.Equal(1 + 6, Times.Count);
+            Assert.All(Gaps(Times.Skip(1).ToList()), gap => AssertGap(0.16, gap));
+            Assert.All(Cues.Skip(1), cue => Assert.Equal(CueSounds.GrowlName, cue));
+        }
+
+        [Fact]
+        public void An_enemy_who_is_none_any_more_starts_on_a_calm_beat_of_their_own_at_the_next_look()
+        {
+            // The same fighter as the round ends.
+            Put("fighter", 2, SweepKind.Hostile);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+
+            Put("fighter", 2, SweepKind.Neutral);
+            RunToTheNextLook(pulses);
+            double seen = (_clock.UtcNow - _began).TotalSeconds;
+            int before = _device.Played.Count;
+            Run(pulses, 2 * PulsePace.CalmSeconds);
+
+            // Not on the beat of the distance, which would have come within 0.16 seconds.
+            AssertOnTheirOwnBeat("fighter", Times.Skip(before).ToList(), seenAt: seen, atLeast: 2);
+            Assert.All(Cues.Skip(before), cue => Assert.Equal(CueSounds.CooName, cue));
+        }
+
         // ---- what is played ------------------------------------------------------------------------
 
         [Fact]

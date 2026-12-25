@@ -234,6 +234,19 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void The_calm_pace_is_the_one_the_choice_is_made_with()
+        {
+            // The options screen's row for the calm pace.
+            _pace = new PulsePace(2.0);
+            Put("townsman", 5, SweepKind.Neutral);
+
+            PulseThing townsman = Chosen().Single();
+
+            Assert.Equal(2.0, townsman.PeriodSeconds);
+            Assert.True(townsman.KeepsOnePace);
+        }
+
+        [Fact]
         public void The_height_counts_in_the_distance()
         {
             Put("upstairs", 30, up: 40); // 50 meters away
