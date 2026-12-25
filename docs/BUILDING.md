@@ -114,6 +114,15 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   test that fails only now and then can be found. It ends with 1 when any commit did not
   pass. The commits that are not pushed yet are named by
   `git log --reverse --format=%h origin/main..HEAD`.
+- `checks-before-push.py <scratch folder>` runs the three checks before a push, one after
+  another: each commit that no remote has is built and tested by itself with the tool
+  above, those commits are compared by `tools/compare-commits.ps1`, and
+  `tools/privacy-scan.ps1` looks for private things. What each check printed stands under
+  its heading, and a closing list says how each ended. It ends with 0 only when every commit
+  passed, the comparison ran and the scan left nothing open; a scan that has findings ends
+  it with 1, whatever they are. The comparison has no pass or fail and is still to be read.
+  Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
+  the comparison take all commits of that round, also those that a remote has.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
@@ -127,7 +136,16 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   tests to fail. It works only in a scratch clone, and it refuses
   the repository it lives in: a run that is cut off must not leave a broken rule in the
   real source. Each line says how long that break's build and its tests took. In round 115
-  a break took 7 to 11 seconds, of which the build was a fifth to a half.
+  a break took 7 to 11 seconds, of which the build was a fifth to a half. A line says
+  "caught by" with the tests that failed, NOT CAUGHT where they all passed, NO TEST RAN
+  where the filter named none, DID NOT BUILD with the build's error, and NOT APPLIED where
+  the text to change does not stand in its file exactly once. With `--at-once 3` in front of
+  the clone, three breaks run side by side: one in the clone, and each other in a fresh copy
+  that the tool makes beside the clone from its last commit, builds once and removes again.
+  The clone's files then have to be as that commit has them. In round 169, 22 breaks took 638 seconds one after another and 419 seconds three side by side, the making of the copies included, while other work ran on the machine. Each break by itself took longer side by side, and the machine held up to 3.6 GB more than before the run.
+- `fresh_clone.py` is a part of the two tools that make clones, the check of each commit and
+  the breaks, and is not started by itself: how a clone of one commit is made stands there
+  once.
 - `compare-speech.py <folder before> <folder after>` compares all that the tests said in two
   runs. A run writes its record into the new folder that the variable
   `BANNERLORDACCESS_SPEECH_RECORD` names with its whole path. It stands before and after a

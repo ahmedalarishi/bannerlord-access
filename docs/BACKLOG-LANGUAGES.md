@@ -57,4 +57,3 @@ The number in brackets is the round whose record has the details.
 ## Tests and tools
 
 - The offline tests could hold each translation to the values its English text names. A first row of a group without {ROW} would lose the row; today only the check against the game's engine finds that. [132]
-- `tools/dev/break-on-purpose.py` stops when the console cannot print a test's name, such as a Japanese one on a console of another code page. Started with `python -X utf8` it runs through. [132]

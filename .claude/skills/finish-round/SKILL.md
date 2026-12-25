@@ -10,7 +10,7 @@ A round is one set of the owner's notes. Its number is the next one after the ne
 ## 1. Check the work
 
 1. `dotnet test`: the whole suite passes. The count and the seconds of the last such run go into the record; `.claude/rules/history.md` has the line's form.
-2. Each new rule was seen failing first. A rule in code was also broken on purpose once, in a scratch clone (`tools/dev/break-on-purpose.py`).
+2. Each new rule was seen failing first. A rule in code was also broken on purpose once, in a scratch clone (`tools/dev/break-on-purpose.py`; with `--at-once 3` it runs three breaks side by side).
 3. If the mod's code changed: run `tools/deploy-and-start.ps1` with a scratch folder for `-Out`. It deploys and makes the one check start, with both checks. The check start writes its log into a folder of its own, so the owner's two logs stay as they are. Never end the game by force.
 
 ## 2. Bring the documents up to date
@@ -34,6 +34,8 @@ Only the ones this round touched:
 `docs/history/<hundred>/round-NNNN-short-title.md`, first line "# Round N: title", and one line in that folder's `README.md`, newest first. What a record holds is said in one place, the rule file for the history folder: `.claude/rules/history.md`.
 
 ## 5. Before the push
+
+`python tools/dev/checks-before-push.py <scratch folder>` runs the three checks in this order and names how each ended. It judges no finding, and the comparison is still read.
 
 1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. It checks two side by side; `--at-once 1` in front of the folder takes one after another. The commits that are not pushed yet are named by `git log --reverse --format=%h origin/main..HEAD`.
 2. Compare the commits with each other: `tools/compare-commits.ps1`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.

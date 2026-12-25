@@ -192,7 +192,6 @@ Code:
 - The check of a declaration at registration does not look into the declaration of its search, as it does into the others inside it. [169]
 - The guard for the engine's sentences reads the files of the engine's central class. The navigator of grids holds one sentence of its own, "Nothing to do here." [169]
 - The options' check at a check start writes into the log whether the engine was paused, and nothing judges that line. [169]
-- `tools/dev/break-on-purpose.py` says "NOT CAUGHT: no summary" where the test run gave no result at all, as with a filter that names no test. That reads like a break that no test caught. It goes with step 5's item 9 of the plan. [169]
 
 ## Things to check when their time comes
 
