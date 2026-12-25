@@ -86,7 +86,8 @@ reasons.
    made empty, never as a fork of the present one: forks share their commits. The present
    one stays private. Every commit keeps its own dates, so the timeline since
    July 2026 shows in the new repository. Then switch on GitHub's secret scanning with push
-   protection. [106, 123]
+   protection. The plan of round 170, `docs/PLAN-ROUND-170.md`, has the order of the steps,
+   what is judged before them, and two traps: the name and the hook. [106, 123, 170]
 6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
    reading with a bot check. [101]
 7. The owner's judgement on the wording of the old record: questions Q1 to Q3
@@ -99,6 +100,8 @@ reasons.
 10. A changelog for players. [113]
 11. Continuous integration, under these conditions: the test suite is fast first; three
     green runs in a row before it is trusted; no secrets in it; read-only permissions;
-    the .NET version pinned. [113]
+    the .NET version pinned. The plan of round 170, `docs/PLAN-ROUND-170.md`, has what it
+    would cost, what it would save and what has to come first. Nothing of it is decided.
+    [113, 170]
 12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
     timing work is done. This is tidying, not a condition. [103]

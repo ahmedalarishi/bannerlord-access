@@ -10,6 +10,7 @@ Each item has a short name, and the round whose record holds the details.
 - **Q2.** The time of day that every commit carries. Keep or remove? [99]
 - **Q3.** Quotation marks in the old record. Which of them stay? [113]
 - **Q136.** The scan before a push sorts what it finds into classes, and one class, "worth a look", does not refuse a push: a folder on a machine's drive, a cloud folder, a network share, a network address, a network card's address, an editor's state file. The hook lets such a push through and prints the count, and so does the script for the three checks. The proposal: both start the scan so that this class refuses too, and what is harmless is entered as accepted, with its reason, as the other classes are. [169]
+- **Q137.** Checks on GitHub, and the move to a new repository. The plan of round 170, `docs/PLAN-ROUND-170.md`, puts nine things to the owner under "What the owner is asked", each with its proposal: what the public repository is for; a trial; a second net in the private repository; the public repository's name; the history's times, which is Q2; what the documents say beside Q1 and Q3; one library in the history; issues and pull requests; and two downloads. Each is asked when its step is due. [170]
 
 ## Departures from what sighted players see
 
