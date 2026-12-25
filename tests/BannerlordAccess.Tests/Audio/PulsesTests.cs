@@ -642,6 +642,7 @@ namespace BannerlordAccess.Tests.Audio
             Remove("townsman");
             Run(pulses, 2);
 
+            Assert.NotEmpty(_device.Played); // the one who stayed is heard
             Assert.All(Cues, cue => Assert.Equal(CueSounds.GrowlName, cue));
             Assert.Equal(1, _reads.Count(read => read.Contains("townsman"))); // asked for once, and out from then
             Assert.Empty(Logged(LogLevel.Error));
