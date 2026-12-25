@@ -98,7 +98,7 @@ namespace BannerlordAccess.Tests.Repository
                 [KeyFilterKeeper.InPlaceLine] = NoFilter,
                 [GameKeyCheck.ReadLine] = KeysNotRead,
                 ["Options check: open; "] = OptionsFailed,
-                [" keys of the game's; "] = OptionsFailed,
+                [TheGamesKeys] = OptionsFailed,
                 ["Options check: closed; "] = OptionsFailed,
                 ["Console check: open; "] = ConsoleFailed,
                 ["agent, group, 1 of 37"] = ConsoleFailed,
@@ -113,6 +113,7 @@ namespace BannerlordAccess.Tests.Repository
                 [CheckStartScript.LastWords] = NoLastWords,
             };
 
+            private const string TheGamesKeys = " keys of the game's; ";
             private const string TheField = "the field with the keyboard holds ";
             private const string TheHomeKey = "Home put the cursor ";
             private const string TheConsoleClosed = "Console check: closed; ";
@@ -169,6 +170,17 @@ namespace BannerlordAccess.Tests.Repository
                     Log("a warning", Join(Head, TheOptions, new[] { (LogLevel.Warning, "Something of the mod's could not be read.") }, TheConsole, Over("Options, Console"), Tail), Both),
                     Log("an answer after the console's last line", Join(Head, TheOptions, Without(TheConsole, UnknownCommand), new[] { (LogLevel.Debug, UnknownCommand) }, Over("Options, Console"), Tail), Both),
                     Log("an answer before the console's first line", Join(Head, new[] { (LogLevel.Debug, UnknownCommand) }, TheOptions, Without(TheConsole, UnknownCommand), Over("Options, Console"), Tail), Both),
+                    Log(
+                        "the game's own words say NOT",
+                        Swap(
+                            Swap(whole, TheGamesKeys, "Options check: the Controls tab has 91 keys of the game's; the first reads \"Do NOT Move: W\" under \"NOT an action\", and Period on it \"Does NOT move.\nNOT on foot.\""),
+                            "Console check: Enter on the group.",
+                            "Console check: Enter on the group \"Do NOT use\"."),
+                        Both),
+                    Log(
+                        "NOT stands between two of the game's own words",
+                        Swap(whole, TheGamesKeys, "Options check: the Controls tab has 91 keys of the game's; the first reads \"Move Forward: W\" under NOT a group: \"\", and Period on it \"Moves forward.\""),
+                        Both),
                     Log("only the lines that are judged", whole.Where(line => line.Item2 == MainMenu || JudgedBy.Keys.Any(line.Item2.Contains)), Both),
                     Log("the options' first line does not name the keys", Swap(whole, "Options check: open;", "Options check: open; the keyboard is with 'BannerlordAccessModal'; the engine is not paused."), Both),
                     Log("the options' last line does not say as before", Swap(whole, "Options check: closed;", "Options check: closed; the keyboard is with 'MainMenu'; the engine is not paused."), Both),
@@ -432,6 +444,18 @@ namespace BannerlordAccess.Tests.Repository
         public void A_line_of_the_options_that_says_NOT_fails_them_also_one_that_the_script_does_not_know()
         {
             Fails("a line of the options' that the script does not know says NOT", AllOver, OptionsFailed, ConsolePassed);
+        }
+
+        /// <summary>
+        /// A check's own lines quote words of the game's, as what it calls a key. A NOT among those
+        /// says nothing of how the check went, also where such a text goes on in the log's next
+        /// line. One outside the quotes does, also where it stands between two of them.
+        /// </summary>
+        [Fact]
+        public void A_NOT_in_the_games_own_words_fails_no_check_and_one_between_two_of_them_does()
+        {
+            Passes("the game's own words say NOT", AllOver, OptionsPassed, ConsolePassed);
+            Fails("NOT stands between two of the game's own words", AllOver, OptionsFailed, ConsolePassed);
         }
 
         /// <summary>The engine's answer is spoken while the console is up. The same words said at another time are no answer.</summary>

@@ -378,6 +378,14 @@ function Test-AnyLine([string[]]$Lines, [string]$Pattern) {
     return @($Lines | Where-Object { $_ -cmatch $Pattern }).Count -gt 0
 }
 
+# Whether one of a check's own lines says NOT, in capitals: something is not as it should be.
+# Such a line can quote words of the game's, and a NOT among those says nothing of the check. So
+# what stands between double quotes is not looked at, nor what follows a quote that the line
+# does not close: a text of the game's can hold a line's end, and goes on in the log's next line.
+function Test-SaysNot([string[]]$Lines) {
+    return Test-AnyLine ($Lines -replace '"[^"]*("|$)', '""') '\bNOT\b'
+}
+
 # The sound check, when asked for: wait for the log to say that it played, or why not.
 $soundPlayed = $false
 if ($SoundCheck -and $reachedMenu) {
@@ -420,7 +428,7 @@ $optionsOk = $false
 if ($Options -and $reachedMenu) {
     $own = @($checkLines | Where-Object { $_ -cmatch '\] Options check: ' })
     # Since round 156 the Controls tab also reads the game's own list of its keys.
-    $optionsOk = -not (Test-AnyLine $own '\bNOT\b') -and (Test-AnyLine $own 'Options check: open; .* has the keys') -and (Test-AnyLine $own 'Options check: closed; .*, as before') -and (Test-AnyLine $own 'has \d+ keys of the game''s; the first reads')
+    $optionsOk = -not (Test-SaysNot $own) -and (Test-AnyLine $own 'Options check: open; .* has the keys') -and (Test-AnyLine $own 'Options check: closed; .*, as before') -and (Test-AnyLine $own 'has \d+ keys of the game''s; the first reads')
     Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, read the game's own keys, closed, and the keyboard is back where it was." } elseif ($own.Count -eq 0) { "the check did not begin." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + 'Options' + 'keyboard'
 }
@@ -432,7 +440,7 @@ $consoleOk = $false
 if ($Console -and $reachedMenu) {
     $at = @(0..($checkLines.Count - 1) | Where-Object { $checkLines[$_] -cmatch '\] Console check: ' })
     $stretch = if ($at.Count -gt 0) { $checkLines[$at[0]..$at[-1]] -join "`n" } else { "" }
-    if ($stretch -cmatch 'Console check: open; ' -and $stretch -cmatch 'Console check: closed; ' -and -not ($stretch -cmatch 'Console check: .*\bNOT\b')) {
+    if ($stretch -cmatch 'Console check: open; ' -and $stretch -cmatch 'Console check: closed; ' -and -not (Test-SaysNot $checkLines[$at])) {
         # One answer of the game's managed code, one of the engine, one command completed,
         # and one group of commands gone into: its first command is said after its name.
         # The field with the keyboard read as the cursor's words read it (round 150): the
