@@ -691,6 +691,46 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void Whoever_sounds_already_goes_on_a_little_beyond_the_reach_where_nobody_new_comes_in()
+        {
+            Put("enemy", 59, degrees: -90);
+            Pulses pulses = Sounding();
+            Run(pulses, 1.5);
+            Assert.NotEmpty(_device.Played);
+
+            Put("enemy", 70, degrees: -90); // counts as 56 meters for one who sounds already
+            Put("newcomer", 61, degrees: 90);
+            RunToTheNextLook(pulses);
+            int before = _device.Played.Count;
+            Run(pulses, 3);
+
+            Assert.InRange(_device.Played.Count - before, 2, 4); // one sound a second
+            Assert.All(Heard.Skip(before), degrees => Assert.Equal(-90, degrees));
+        }
+
+        [Fact]
+        public void Someone_who_changed_sides_since_the_look_waits_for_the_turn_of_their_new_kind()
+        {
+            // As a round begins in an arena. The look still had the fighter on no side, and
+            // the beats of the two fall into one frame, 1.188 seconds in.
+            Put("enemy", 2, SweepKind.Hostile, degrees: -90);
+            Put("fighter", 2, SweepKind.Neutral, degrees: 90);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            RunToTheNextLook(pulses);
+            int looks = _looks;
+
+            Put("fighter", 2, SweepKind.Hostile, degrees: 90);
+            Run(pulses, Pulses.LookEvery.TotalSeconds - FrameSeconds);
+
+            Assert.Equal(looks, _looks);
+            Assert.Contains(_reads, ids => ids.Length == 2); // both were due at once
+            double fighter = Assert.Single(TimesFrom(90)), enemy = TimesFrom(-90).Last();
+            Assert.InRange(fighter - enemy, PulseBeat.Apart.TotalSeconds - 1e-6, PulseBeat.Apart.TotalSeconds + FrameSeconds + 1e-6);
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.GrowlName, cue));
+        }
+
+        [Fact]
         public void A_thing_that_changed_to_a_kind_that_is_off_falls_silent_at_its_very_next_beat()
         {
             // An arena's fighter as the round ends, for a player who has people on no side switched off.
@@ -975,6 +1015,26 @@ namespace BannerlordAccess.Tests.Audio
             double periods = (later[0] - earlier.Last()) / 0.4;
             Assert.InRange(Math.Abs(periods - Math.Round(periods)) * 0.4, 0, FrameSeconds + 1e-6);
             Assert.True(Math.Round(periods) >= 2);
+        }
+
+        [Fact]
+        public void With_no_voice_free_the_next_beat_of_whoever_keeps_the_calm_pace_is_a_calm_round_later()
+        {
+            Put("townsman", 2, SweepKind.Neutral);
+            Pulses pulses = Sounding();
+            Frame(pulses); // the look
+
+            // Every voice is taken as their first beat comes, and free again right after it.
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                _director.TakeVoice(SoundRank.Warning, TimeSpan.FromSeconds(FirstBeat("townsman") + 0.1));
+            }
+
+            Run(pulses, 2 * PulsePace.CalmSeconds);
+
+            // By the distance the next one would have come 0.16 seconds after the one that passed.
+            double due = FrameSeconds + FirstBeat("townsman") + PulsePace.CalmSeconds;
+            Assert.InRange(Assert.Single(Times), due - 1e-6, due + FrameSeconds + 1e-6);
         }
 
         // ---- switching, and the sound output -------------------------------------------------------
