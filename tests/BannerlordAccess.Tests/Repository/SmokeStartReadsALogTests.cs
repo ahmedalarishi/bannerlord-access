@@ -68,6 +68,8 @@ namespace BannerlordAccess.Tests.Repository
             private static readonly (LogLevel, string)[] TheConsole =
             {
                 (LogLevel.Info, ChecksAtStart.Line + ": Console begins, asked for by BANNERLORDACCESS_CONSOLE. The keyboard is with 'MainMenu'."),
+                (LogLevel.Info, "Screen narration attached: 'Console' (TextQueryPopUpVM, movie 'TextQueryPopup', depth 2)."),
+                (LogLevel.Debug, "Spoke [High]: Console. Type a command. Enter runs it. Tab completes it. Escape closes."),
                 (LogLevel.Info, "Console check: open; the keyboard was with 'MainMenu' and is with 'QueryManager'; the engine is not paused."),
                 (LogLevel.Info, "Console check: completes ''."),
                 (LogLevel.Debug, "Spoke [Interrupt]: agent, group, 1 of 37"),
@@ -77,8 +79,12 @@ namespace BannerlordAccess.Tests.Repository
                 (LogLevel.Debug, "Spoke [Interrupt]: config.cheat_mode, 1 of 1"),
                 (LogLevel.Info, "Console check: the field with the keyboard holds 'config.cheat_mode', its cursor at 17 of 17."),
                 (LogLevel.Info, "Console check: Home put the cursor at 0 of 17."),
+                (LogLevel.Info, "Console command: dotnet.show_version"),
                 (LogLevel.Debug, "Spoke [Again]: .NET Framework 4.8"),
+                (LogLevel.Info, "Console command: bannerlord_access.no_such_command"),
                 (LogLevel.Debug, UnknownCommand),
+                (LogLevel.Info, "Screen narration detached (TextQueryPopUpVM, depth 1)."),
+                (LogLevel.Debug, "Spoke [Interrupt]: Console closed."),
                 (LogLevel.Info, "Console check: closed; the keyboard is with 'MainMenu', as before; the engine is not paused."),
                 (LogLevel.Debug, MainMenu),
             };
@@ -119,6 +125,7 @@ namespace BannerlordAccess.Tests.Repository
             private const string TheConsoleClosed = "Console check: closed; ";
 
             private readonly IReadOnlyDictionary<string, CheckStartScript.Reading> _readings;
+            private readonly IReadOnlyDictionary<string, string[]> _handedIn;
 
             public Logs()
             {
@@ -194,6 +201,11 @@ namespace BannerlordAccess.Tests.Repository
                     Log("the quiz", Join(Head, Info("Hearing quiz opened."), Info("Hearing quiz check played: right, then left."), Tail), "Quiz"),
                     Log("the quiz does not play", Join(Head, Info("Hearing quiz opened."), Tail), "Quiz"),
                     Log("the combat mode is switched off", Join(Swap(Head, KeyFilterKeeper.InPlaceLine, ModRoot.CombatModeOffLine), Tail)),
+                    Log("a line is asked for", Join(Head, Tail), "Show=Build:"),
+                    Log(
+                        "twelve warnings",
+                        Join(Head, TheOptions, Enumerable.Range(1, 12).Select(number => (LogLevel.Warning, "The options could not be written, for the " + number + ". time.")).ToArray(), Over("Options"), Tail),
+                        "Options"),
                     Log("something private", Join(Head, Info("A file: " + AFolderOfThisUser() + "\\file.txt"), Tail)),
                     Log("no main menu", Join(Without(Head, MainMenu), Tail)),
                     Log("no filter", Join(Without(Head, KeyFilterKeeper.InPlaceLine), Tail)),
@@ -206,18 +218,22 @@ namespace BannerlordAccess.Tests.Repository
                 };
                 logs.AddRange(JudgedBy.Keys.Select(line => Log("without " + line, Without(whole, line), Both)));
                 _readings = CheckStartScript.Read(logs.ToArray());
-                SetAside = new Dictionary<string, (string[], string[]?)>
+                _handedIn = logs.ToDictionary(log => log.Name, log => log.Lines ?? Array.Empty<string>());
+                SetAside = new Dictionary<string, string[]?>
                 {
-                    ["both, and the log is set aside"] = (Lines(whole), ReadIfThere(aside.File("passed", "start.log"))),
-                    ["no closing line, and the log is set aside"] = (Lines(withoutItsEnd), ReadIfThere(aside.File("failed", "start.log"))),
+                    ["both, and the log is set aside"] = ReadIfThere(aside.File("passed", "start.log")),
+                    ["no closing line, and the log is set aside"] = ReadIfThere(aside.File("failed", "start.log")),
                 };
             }
 
             /// <summary>
-            /// Of each log that was read with -CopyLogTo: its lines as they were handed in, and the
-            /// lines of the file that the script was told to write, null where none lies there.
+            /// Of each log that was read with -CopyLogTo: the lines of the file that the script was
+            /// told to write, null where none lies there.
             /// </summary>
-            internal IReadOnlyDictionary<string, (string[] Log, string[]? Copy)> SetAside { get; }
+            internal IReadOnlyDictionary<string, string[]?> SetAside { get; }
+
+            /// <summary>The lines of the log with this name, as the script got them.</summary>
+            internal string[] HandedIn(string name) => _handedIn[name];
 
             private static string[] Lines(IEnumerable<(LogLevel Level, string Message)> lines) =>
                 lines.Select(line => CheckStartScript.Line(line.Level, line.Message)).ToArray();
@@ -291,10 +307,57 @@ namespace BannerlordAccess.Tests.Repository
         public void The_log_that_was_read_is_set_aside_where_the_start_was_told_also_where_it_fails(string log, string exit)
         {
             Assert.True(_logs[log].Exit == exit, "The script did not end with " + exit + " on the log '" + log + "': " + _logs[log]);
-            (string[] handedIn, string[]? copy) = _logs.SetAside[log];
+            string[]? copy = _logs.SetAside[log];
             Assert.True(copy != null, "No copy lies where -CopyLogTo named a file: " + _logs[log]);
-            Assert.Equal(handedIn, copy);
+            Assert.Equal(_logs.HandedIn(log), copy);
         }
+
+        // ---- what of the log is printed ----
+
+        /// <summary>
+        /// Below the results stand the lines of the log that they rest on, so that nobody has to
+        /// open the log to see why. Each of them is printed, however many fit, once and in the
+        /// log's order. In a start with the console, 14 lines name it, and the one that says that
+        /// it closed comes 13th.
+        /// </summary>
+        [Theory]
+        [InlineData("both")]
+        [InlineData("the options alone")]
+        [InlineData("the console alone")]
+        [InlineData("the sound check")]
+        [InlineData("the quiz")]
+        [InlineData("the combat mode is switched off")]
+        [InlineData("no check")]
+        public void Each_line_that_the_results_rest_on_is_printed_once_and_in_the_logs_order(string log)
+        {
+            Assert.Equal(_logs.HandedIn(log).Where(IsJudged), PrintedOf(log));
+        }
+
+        /// <summary>The warnings come first: each of them fails the start. One that fits a pattern of the printing as well does not come a second time.</summary>
+        [Fact]
+        public void Each_warning_is_printed_once_and_before_the_other_lines()
+        {
+            Fails("twelve warnings", AllOver, OptionsPassed);
+            string[] lines = _logs.HandedIn("twelve warnings");
+            string[] warnings = lines.Where(IsAWarning).ToArray();
+            Assert.Equal(12, warnings.Length);
+            Assert.Equal(warnings.Concat(lines.Where(line => !IsAWarning(line) && IsJudged(line))), PrintedOf("twelve warnings"));
+        }
+
+        [Fact]
+        public void A_line_that_the_caller_asks_for_is_printed_as_well()
+        {
+            Assert.Equal(_logs.HandedIn("a line is asked for"), PrintedOf("a line is asked for"));
+        }
+
+        private static bool IsAWarning(string line) => line.Contains(" [Warning] ");
+
+        /// <summary>Whether a line of the logs that pass says something of the results. Two of them do not.</summary>
+        private static bool IsJudged(string line) => !line.Contains("] Build: ") && !line.Contains("] Screen narration detached ");
+
+        /// <summary>The lines of the log that the script printed, without the two spaces before each.</summary>
+        private string[] PrintedOf(string log) =>
+            _logs[log].Said.Where(line => line.StartsWith(CheckStartScript.Printed, StringComparison.Ordinal)).Select(line => line.Substring(2)).ToArray();
 
         // ---- what passes ----
 
@@ -354,7 +417,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Reading_a_log_starts_no_game_and_looks_for_none()
         {
-            Passes("both", "No game was started: the log was read as it lies there.", "Log, in the file named with -ReadLog: 26 lines, 0 warnings or errors.");
+            Passes("both", "No game was started: the log was read as it lies there.", "Log, in the file named with -ReadLog: 32 lines, 0 warnings or errors.");
             Assert.DoesNotContain(_logs["both"].Said, line => line.Contains(CheckStartScript.StandInRefusal));
         }
 
@@ -510,7 +573,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_warning_fails_a_start_whose_checks_passed()
         {
-            Fails("a warning", AllOver, OptionsPassed, ConsolePassed, "Log, in the file named with -ReadLog: 27 lines, 1 warnings or errors.");
+            Fails("a warning", AllOver, OptionsPassed, ConsolePassed, "Log, in the file named with -ReadLog: 33 lines, 1 warnings or errors.");
         }
 
         [Theory]

@@ -109,9 +109,12 @@ namespace BannerlordAccess.Tests.Repository
                 + "        Write-Host \"  No line of the log is printed here: one of them holds something private.\"\n"
                 + "    }\n"
                 + "    else {\n"
-                + "        $bad | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
-                + "        foreach ($pattern in $Show) {\n"
-                + "            $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
+                + "        $bad | ForEach-Object { Write-Host (\"  \" + $_) }\n"
+                + "        foreach ($line in $lines) {\n"
+                + "            if ($line -match $isWarning) { continue }\n"
+                + "            foreach ($pattern in $Show) {\n"
+                + "                if ($line -match $pattern) { Write-Host (\"  \" + $line); break }\n"
+                + "            }\n"
                 + "        }\n"
                 + "    }\n",
                 Script);

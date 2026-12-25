@@ -55,7 +55,8 @@ The game's folder. Found through Steam when left out.
 How long to wait for the main menu.
 
 .PARAMETER Show
-Extra patterns: log lines that match one of them are printed.
+Extra patterns: log lines that match one of them are printed, beside the ones that the
+results rest on. Every line that fits is printed, however many there are.
 
 .PARAMETER SoundCheck
 Also runs the mod's sound check without a key press: the game is started with the
@@ -321,6 +322,8 @@ if (-not $ReadLog) {
     }
 }
 
+$menuIsSpoken = 'Spoke \[[A-Za-z]+\]: Main menu'
+$mapIsSpoken = 'Spoke \[[A-Za-z]+\]: Campaign map'
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $state = "the mod's log has no new session"
 $sawGame = $false
@@ -328,7 +331,7 @@ $answeredSafeMode = $false
 $reachedMenu = $false
 if ($ReadLog) {
     $log = (Resolve-Path -LiteralPath $ReadLog).Path
-    $reachedMenu = (Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu'
+    $reachedMenu = (Get-Content -LiteralPath $log -Raw) -match $menuIsSpoken
     $state = if ($reachedMenu) { "main menu reached" } else { "a new session started, the main menu was not reached" }
 }
 while (-not $ReadLog -and (Get-Date) -lt $deadline) {
@@ -348,19 +351,20 @@ while (-not $ReadLog -and (Get-Date) -lt $deadline) {
         if (-not $log) { continue }
     }
     $state = "a new session started, the main menu was not reached"
-    if ((Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu') {
+    if ((Get-Content -LiteralPath $log -Raw) -match $menuIsSpoken) {
         $state = "main menu reached"
         $reachedMenu = $true
         break
     }
     # A tour's game goes on past the main menu by itself, maybe before the menu is spoken.
-    if ($Tour -and (Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Campaign map') {
+    if ($Tour -and (Get-Content -LiteralPath $log -Raw) -match $mapIsSpoken) {
         $state = "the campaign map reached"
         $reachedMenu = $true
         break
     }
 }
 Write-Host "Result: $state."
+$Show = @($Show) + $menuIsSpoken
 
 # Reads the log until it holds what is waited for, or until the time is over. A log that
 # is only read (-ReadLog) is looked at once.
@@ -465,7 +469,7 @@ if ($Tour -and $reachedMenu) {
         if (-not (Get-Process -Name Bannerlord -ErrorAction SilentlyContinue)) { $tourState = "the game ended by itself during it"; break }
     }
     Write-Host "Tour: $tourState."
-    $Show = @($Show) + 'Tour (done|stopped):' + 'Tour: .* (opened|skipped)'
+    $Show = @($Show) + $mapIsSpoken + 'Tour (done|stopped):' + 'Tour: .* (opened|skipped)'
 }
 
 # Close the game through its window; by force only when it does not leave within 45 seconds.
@@ -504,7 +508,8 @@ if (-not $log) {
 }
 else {
     $lines = @(Get-Content -LiteralPath $log)
-    $bad = @($lines | Where-Object { $_ -match '\[(Warn|Error)' })
+    $isWarning = '\[(Warn|Error)'
+    $bad = @($lines | Where-Object { $_ -match $isWarning })
     $warnings = $bad.Count
     Write-Host ("Log, in {0}: {1} lines, {2} warnings or errors." -f $logPlace, $lines.Count, $warnings)
 
@@ -514,7 +519,7 @@ else {
     $filterInPlace = $text.Contains('The filter in front of the game''s keys is in place.')
     $filterSwitchedOff = $text.Contains('The combat mode is switched off (CombatMode in settings.txt).')
     $filterAsWanted = $filterInPlace -or $filterSwitchedOff
-    $Show = @($Show) + 'The filter in front of the game''s keys is in place.' + 'What the game asked of its keys,'
+    $Show = @($Show) + 'The filter in front of the game''s keys is in place.' + 'What the game asked of its keys,' + 'The combat mode is switched off '
     Write-Host ("The filter in front of the game's keys: " + $(if ($filterInPlace) { "in place." } elseif ($filterSwitchedOff) { "left out, because the settings switch the combat mode off." } else { "NOT in place. No key can be kept from the game." }))
 
     # The game's own keys (round 153): the mod reads one of them at the main menu, by its own
@@ -538,13 +543,18 @@ else {
     $privacy = @(& (Join-Path $PSScriptRoot "log-privacy.ps1") -Log $log -LibraryLog $libraryLog)
     $private = $LASTEXITCODE
     $privacy | ForEach-Object { Write-Host ("  " + $_) }
+    # The lines that the results rest on, each of them once: the warnings, and then what fits
+    # one of the patterns, in the log's order. None is left out because there are many.
     if ($private -ne 0) {
         Write-Host "  No line of the log is printed here: one of them holds something private."
     }
     else {
-        $bad | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
-        foreach ($pattern in $Show) {
-            $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
+        $bad | ForEach-Object { Write-Host ("  " + $_) }
+        foreach ($line in $lines) {
+            if ($line -match $isWarning) { continue }
+            foreach ($pattern in $Show) {
+                if ($line -match $pattern) { Write-Host ("  " + $line); break }
+            }
         }
     }
 }
