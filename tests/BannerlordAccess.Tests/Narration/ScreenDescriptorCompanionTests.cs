@@ -52,13 +52,20 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.StartsWith(Refusal, problem);
             Assert.EndsWith(".", problem);
-            string[] named = problem.Substring(Refusal.Length).TrimEnd('.').Split(new[] { ", " }, StringSplitOptions.None);
-            Assert.Contains(option, named);
 
             // What a declaration only works out from its options, such as IsAuxiliary from
             // SidePanelOf, cannot be set: it is no option, and the refusal does not name it.
-            Assert.All(named, name => Assert.Contains(name, Options().Select(one => (string)one[0])));
+            Assert.Equal(NamedWhere(option), problem.Substring(Refusal.Length).TrimEnd('.').Split(new[] { ", " }, StringSplitOptions.None));
         }
+
+        /// <summary>
+        /// What a refusal names where one option is set: that one, and what the getter of another
+        /// option works out from it, since the refusal asks the getters. There is one such pair. A
+        /// window whose Enter presses its main row has a main row.
+        /// </summary>
+        private static string[] NamedWhere(string option) => option == nameof(ScreenDescriptor.EnterPressesMainRow)
+            ? new[] { option, nameof(ScreenDescriptor.HasMainRow) }
+            : new[] { option };
 
         [Fact]
         public void The_declaration_works_something_out_from_its_options_so_the_cases_above_can_tell()
