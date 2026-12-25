@@ -12,9 +12,9 @@ namespace BannerlordAccess.Tests.Repository
     /// description, or by the home of its own few sentences, EngineWords (round 169). No file of
     /// the engine writes a text where it is spoken. The search is the one that counts the
     /// sentences in game-facing code, GameFacingText: a text that reads like a sentence, and a
-    /// text on a line with a call that speaks, which finds a single word too. A search of a
-    /// pattern, not a proof: a text that is glued from pieces, or kept as one word and spoken
-    /// on another line, is not found.
+    /// text in a call that speaks, which finds a single word too. A search of a pattern, not a
+    /// proof: one word, or a sentence that begins with a small letter, is not found where it is
+    /// kept first and spoken afterwards.
     /// </summary>
     public class EngineWritesNoSentenceTests
     {
@@ -25,10 +25,13 @@ namespace BannerlordAccess.Tests.Repository
         private const string Engine = RepositoryTree.ModSource + "Narration/NarrationCoordinator";
 
         /// <summary>The texts that a file writes where it speaks them, each with its line.</summary>
-        internal static IEnumerable<string> WrittenIn(string name, string code) =>
-            code.Replace("\r\n", "\n").Split('\n').SelectMany((line, index) =>
-                GameFacingText.SentencesIn(line).Concat(GameFacingText.HandedToSpeech(line)).Distinct()
-                    .Select(text => $"{name}, line {index + 1}: {text}"));
+        internal static IEnumerable<string> WrittenIn(string name, string code)
+        {
+            IReadOnlyList<string> sentences = GameFacingText.SentencesIn(code);
+            return GameFacingText.TextsIn(code)
+                .Where(text => text.IsSpoken || sentences.Contains(text.Written))
+                .Select(text => $"{name}, line {text.Line}: {text.Written}");
+        }
 
         [Fact]
         public void No_file_of_the_engine_writes_a_text_where_it_is_spoken()
@@ -57,6 +60,9 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("private const string NoEncyclopediaEntry = \"No encyclopedia entry here.\";", 1)]
         [InlineData("_log, \"grid gesture\", \"The board could not be read.\", () => gesture(context.Grid!));", 1)]
         [InlineData("return isOpen ? \"The page is open.\" : \"The page is closed.\";", 2)]
+        [InlineData("_screenReader.Announce(\n    \"Grid.\", AnnouncementPriority.Interrupt);", 1)]
+        [InlineData("_screenReader.Announce(\"No more headings in this dialog.\", AnnouncementPriority.Interrupt);", 1)]
+        [InlineData("_screenReader.Announce(\"No more headings for \" + nameof(NarrationCoordinator) + \".\", AnnouncementPriority.Interrupt);", 1)]
         [InlineData("_screenReader.Announce(EngineWords.NoObjectives, AnnouncementPriority.Interrupt);", 0)]
         [InlineData("_screenReader.Announce(context.Grid.Name, AnnouncementPriority.Interrupt);", 0)]
         [InlineData("_log.Warn($\"Back requested but companion '{name}' is not available.\");", 0)]

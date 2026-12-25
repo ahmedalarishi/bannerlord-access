@@ -11,32 +11,20 @@ namespace BannerlordAccess.Tests.Repository
     /// The texts that read like a sentence in the code that needs the running game may only
     /// get fewer (round 115). No offline test reaches that code, so a sentence spoken from
     /// there is a sentence no test checks: what the player hears belongs in a pure builder
-    /// under Services, with tests. Step 6 of the plan moves the mission behavior's sentences
-    /// out. It is a count of a pattern, not a proof: it leaves out log calls and comments,
-    /// and it can miss a sentence that starts with a small letter.
+    /// under Services, with tests. It is a count of a pattern, not a proof: a text that begins
+    /// with a small letter or with a value is not counted, and neither is a single word. What the
+    /// search leaves out, and why, stands at GameFacingText. Its own tests are here too.
     /// </summary>
     public class GameFacingTextTests
     {
         /// <summary>
-        /// 47 when round 115 began counting; 45 since round 129, when the two sentences of
-        /// the player's fall moved into a builder; 42 since round 131, when the count learned
-        /// that a log call which checks the log for null first is a log call: three of the 45
-        /// were log lines; 41 since round 132, when the trade rumors' line moved into a
-        /// builder, and 37 when the frame and the start's spoken lines moved from the start
-        /// into the root; 36 since round 134, when "Commanding:" moved into the order panel's
-        /// words; 27 in round 135, when the scene's words for the player's own body moved into
-        /// a builder, 22 when those of what the player can interact with followed, 21 with
-        /// the camera's, 17 with the key hint a scene begins with, four pieces of one line,
-        /// and 16 with the order bar's answer where a scene has no orders. Two of the 16 were
-        /// in the scene's code and not spoken: a comment after a line of code, and the label
-        /// of a summary for the log. 15 since round 149; 14 since round 154, when that
-        /// comment went with its line; 12 since round 158, when the modal host was told the
-        /// screen it refuses instead of naming the options in both of its refusals; 10 since
-        /// round 169, when the game's actions took "No encyclopedia entry here." from the home
-        /// of the engine's sentences in both of their refusals. When a sentence moves out,
-        /// lower it here.
+        /// Seven of the eight are spoken: three answers where no page of the encyclopedia opens
+        /// (GameActions), the reason where the sound library does not load (OpenAlDevice), and three
+        /// names for a place where the game gives none (QuestMarkerNavTargetSource and
+        /// TrainingFieldNavTargetSource). The eighth is the label of a summary for the log
+        /// (SceneSounds). When a sentence moves out, lower the number.
         /// </summary>
-        private const int SentencesLeft = 10;
+        private const int SentencesLeft = 8;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
@@ -49,16 +37,29 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.Files(Root, ".cs").Where(RepositoryTree.NeedsTheGame).ToList();
             Assert.True(files.Count >= 20, $"Only {files.Count} game-facing files were found.");
 
-            int count = files.Sum(name => GameFacingText.SentencesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Count);
+            List<string> found = files
+                .SelectMany(name => GameFacingText.SentencesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(text => $"{name}: {text}"))
+                .ToList();
 
             Assert.True(
-                count <= SentencesLeft,
-                $"The game-facing code has {count} texts that read like a sentence, and it had {SentencesLeft}. "
-                + "What the player hears is put together by a pure builder under Services, with tests.");
+                found.Count <= SentencesLeft,
+                $"The game-facing code has {found.Count} texts that read like a sentence, and this test allows {SentencesLeft}. "
+                + "What the player hears is put together by a pure builder under Services, with tests:\n" + string.Join("\n", found));
             Assert.True(
-                count == SentencesLeft,
-                $"The game-facing code has {count} texts that read like a sentence, fewer than the {SentencesLeft} this test allows. "
+                found.Count == SentencesLeft,
+                $"The game-facing code has {found.Count} texts that read like a sentence, fewer than the {SentencesLeft} this test allows. "
                 + "Lower the number in this test, so that the count cannot climb back.");
+        }
+
+        /// <summary>A text whose end the search missed would hide the code behind it, and what is said there.</summary>
+        [Fact]
+        public void The_search_finds_its_way_through_every_file_of_the_mod()
+        {
+            Assert.DoesNotContain(
+                RepositoryTree.ModSourceFiles(Root),
+                name => !GameFacingText.EveryBracketCloses(File.ReadAllText(RepositoryTree.FullPath(Root, name))));
+
+            Assert.False(GameFacingText.EveryBracketCloses("Say(\"Board.\";"));
         }
 
         // ---- the count can find one ----
@@ -67,9 +68,19 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("            _screenReader.Announce(\"Campaign map. Brackets choose destinations.\", AnnouncementPriority.High);")]
         [InlineData("                Say($\"Orders open for {count} formations\");")]
         [InlineData("            string text = \"No voice was free\";")]
-        public void A_sentence_handed_on_or_kept_is_counted(string line)
+        [InlineData("            _screenReader.Announce(\"No more headings in this dialog.\", AnnouncementPriority.Interrupt);")]
+        [InlineData("            _screenReader.Announce(\"No more headings for \" + nameof(NarrationCoordinator) + \".\", AnnouncementPriority.Interrupt);")]
+        [InlineData("            _dialog.Ask(NameKind.Amount, \"How much gold do you give?\", string.Empty, Take);")]
+        [InlineData("            _dialog.Warn(\"That name is taken.\");")]
+        [InlineData("            Show(_dialog, \"That name is taken.\");")]
+        [InlineData("            _log.Debug(line); return \"No encyclopedia page for this entry.\";")]
+        [InlineData("            [\"tutorial_npc_basic_melee\"] = \"Melee trainer\",")]
+        [InlineData("            () => $\"{(owner.Length > 0 ? owner : \"The other side\")}: {count}\",")]
+        [InlineData("            Say(\"\\nThe \\\"Done\\\" button is off.\");")]
+        [InlineData("            Say(@\"The \"\"Done\"\" button is off.\");")]
+        public void A_sentence_handed_on_or_kept_is_counted(string code)
         {
-            Assert.Single(GameFacingText.SentencesIn(line));
+            Assert.Single(GameFacingText.SentencesIn(code));
         }
 
         [Theory]
@@ -84,11 +95,19 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("            throw new InvalidOperationException(\"The library could not open a device\");")]
         [InlineData("            string cue = \"Ping\";")]
         [InlineData("            string field = \"_selectedAgent\";")]
+        [InlineData("            string sprite = \"ItemIcons\\\\Mount\";")]
+        [InlineData("            string sprite = @\"ItemIcons\\Mount\";")]
         [InlineData("            Say($\"{name} at {meters} m\");")]
         [InlineData("            Type? screen = Type.GetType(\"SandBox.View.Map.MapScreen\");")]
-        public void A_log_line_a_comment_a_word_or_a_name_is_not(string line)
+        [InlineData("            _log.Info(\n                $\"The keyboard is taken from '{before}'\"\n                + (paused ? \"The game is paused.\" : \"Nothing was paused.\"));")]
+        [InlineData("            throw new ArgumentException(\n                \"The layout is for rendering into memory.\");")]
+        [InlineData("            ReflectionAccess.Guard(_log,\n                \"Reading the order panel\", false, read);")]
+        [InlineData("            DoneButton = WayOn(\"Description\"), // \"Choose your culture:\"")]
+        [InlineData("            /* Says \"Orders open\"\n               when the panel opens. */")]
+        [InlineData("            [Obsolete(\"Say it in another way.\")]")]
+        public void A_log_line_a_comment_a_word_or_a_name_is_not(string code)
         {
-            Assert.Empty(GameFacingText.SentencesIn(line));
+            Assert.Empty(GameFacingText.SentencesIn(code));
         }
 
         [Theory]
@@ -96,22 +115,58 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("            _screenReader.Announce(text.Length > 0 ? text : \"closed\", AnnouncementPriority.Interrupt);")]
         [InlineData("                Say($\"{name} closed\");")]
         [InlineData("            AnnounceResult(context, \"nothing here\");")]
-        public void A_text_on_a_line_with_a_call_that_speaks_is_handed_to_speech_a_single_word_too(string line)
+        [InlineData("            _screenReader.Announce(\n                \"Grid.\", AnnouncementPriority.Interrupt);")]
+        [InlineData("            Say(_log, \"Board.\");")]
+        [InlineData("            _screenReader.Announce(Sentences.Finish(\"closed\"), AnnouncementPriority.Interrupt);")]
+        [InlineData("            Say(\"\\u672a\\u627e\");")]
+        [InlineData("            Say($\"{{V{index}}}\");")]
+        public void A_text_in_a_call_that_speaks_is_handed_to_speech_a_single_word_too(string code)
         {
-            Assert.Single(GameFacingText.HandedToSpeech(line));
+            Assert.True(Assert.Single(GameFacingText.TextsIn(code)).IsSpoken);
         }
 
         [Theory]
         [InlineData("            _screenReader.Announce($\"{name}. {text}\", AnnouncementPriority.Normal);")]
         [InlineData("            _screenReader.Announce(string.Join(\", \", parts), AnnouncementPriority.Normal);")]
+        [InlineData("            _screenReader.Announce(string.Join(\"\\n\", parts) + \"\\u00a0\", AnnouncementPriority.Normal);")]
         [InlineData("            _screenReader.Announce(EngineWords.NothingToGoBackTo, AnnouncementPriority.Interrupt);")]
         [InlineData("            _screenReader.Announce(ReflectionAccess.Guard<string?>(_log, \"what happened\", null, whatHappened) ?? text, priority);")]
         [InlineData("            // _screenReader.Announce(\"Board.\", AnnouncementPriority.Interrupt);")]
         [InlineData("            _log.Warn(\"Say failed\");")]
         [InlineData("            string label = \"Board.\";")]
-        public void A_text_with_no_letter_of_its_own_a_label_for_the_log_or_a_line_that_does_not_speak_is_not(string line)
+        [InlineData("            _screenReader.Announce(text, priority); string label = \"Board.\";")]
+        public void A_text_with_no_letter_of_its_own_a_label_for_the_log_or_one_outside_such_a_call_is_not(string code)
         {
-            Assert.Empty(GameFacingText.HandedToSpeech(line));
+            Assert.DoesNotContain(GameFacingText.TextsIn(code), text => text.IsSpoken);
+        }
+
+        /// <summary>
+        /// Every way to write a text: with an @, where a backslash is no mark in front of a quote;
+        /// with holes, and with texts of their own in them; and a quote that is a letter and no text.
+        /// </summary>
+        [Fact]
+        public void Each_text_is_found_from_its_beginning_to_its_end_with_its_line()
+        {
+            const string Code = "Say(@\"a folder\\\", \"a \\\"quote\\\" in it\");\n"
+                + "// \"in a comment\"\n"
+                + "Say($\"{{kept}} {(first ? \"one\" : $\"two of {Of(\"three\")}\")} and {width:F1}\");\n"
+                + "char quote = '\"'; Say(\"behind it\");\n"
+                + "Say($@\"{folder}\\\" + @$\"a \"\"quote\"\" of {name}\"); Say(\"last\");\n";
+
+            Assert.Equal(
+                new[]
+                {
+                    "1: @\"a folder\\\"",
+                    "1: \"a \\\"quote\\\" in it\"",
+                    "3: $\"{{kept}} {(first ? \"one\" : $\"two of {Of(\"three\")}\")} and {width:F1}\"",
+                    "3: \"one\"",
+                    "3: $\"two of {Of(\"three\")}\"",
+                    "3: \"three\"",
+                    "4: \"behind it\"",
+                    "5: @$\"a \"\"quote\"\" of {name}\"",
+                    "5: \"last\"",
+                },
+                GameFacingText.TextsIn(Code).Select(text => $"{text.Line}: {text.Written}"));
         }
 
         [Fact]
