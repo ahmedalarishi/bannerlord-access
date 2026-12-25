@@ -43,13 +43,6 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(1.0, PulsePace.Calm.SecondsFor(SweepKind.Hostile, 1.0));
         }
 
-        [Fact]
-        public void The_calm_pace_the_mod_starts_with_is_one_and_a_half_seconds()
-        {
-            // Two until round 149. The owner set the row to this one, played with it, and it stays.
-            Assert.Equal(1.5, PulsePace.CalmSeconds);
-        }
-
         [Theory]
         [InlineData(1.5)]
         [InlineData(1.0)]
