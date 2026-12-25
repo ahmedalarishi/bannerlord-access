@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 170: checks on GitHub, and the move to a new repository, as research and a plan](round-0170-checks-on-github-and-a-new-repository.md)
 - [Round 169: a sweep of the code, the tests and the tools](round-0169-a-sweep-of-code-tests-and-tools.md)
 - [Round 168: the money rows leave the clan screen, and four answers on the inventory](round-0168-the-money-rows-leave.md)
 - [Round 167: a list for trainers, and what the field tests showed](round-0167-a-list-for-trainers.md)
