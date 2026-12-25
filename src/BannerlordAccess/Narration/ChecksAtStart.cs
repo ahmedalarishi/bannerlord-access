@@ -20,7 +20,9 @@ namespace BannerlordAccess.Narration
         /// <summary>How the lines of the log begin that are this class's own. The script looks for them by it.</summary>
         internal const string Line = "The checks of this start";
 
-        /// <summary>A wait behind a check that lasts this long is written into the log.</summary>
+        private const string TheMainMenuIsNotReady = "the main menu is not ready";
+
+        /// <summary>A wait for the next check, or for the closing line, that lasts this long is written into the log.</summary>
         private static readonly TimeSpan WrittenAfter = TimeSpan.FromSeconds(10);
 
         private readonly IReadOnlyList<ICheckAtStart> _asked;
@@ -33,7 +35,9 @@ namespace BannerlordAccess.Narration
         private int _begun;
         private bool _over;
         private string? _keyboardBefore;
-        private DateTime _waitingSince;
+
+        /// <summary>From when a wait counts. Null before the first check, until the main menu is ready.</summary>
+        private DateTime? _waitingSince;
 
         /// <param name="asked">The checks that this start asks for, in the order they run in.</param>
         /// <param name="isTheMainMenuReady">Whether the main menu is up, narrated and not covered by a loading screen.</param>
@@ -93,7 +97,7 @@ namespace BannerlordAccess.Narration
         {
             if (!_isTheMainMenuReady())
             {
-                return "the main menu is not ready";
+                return TheMainMenuIsNotReady;
             }
 
             string? inTheWay = _whatHasTheKeyboard();
@@ -109,13 +113,22 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// A wait behind a check is a finding once it lasts, and the log names it once. It is no
-        /// giving up: the next check begins when it can. Before the first check the game loads
-        /// for as long as it does, and that is nothing to write down.
+        /// A wait is a finding once it lasts, and the log names it once, with what it waits for. It
+        /// is no giving up: the next check begins when it can. Before the first check the game loads
+        /// for as long as it does, and that is nothing to write down: the wait for that one counts
+        /// from where the main menu is ready.
         /// </summary>
         private void WriteDownAWaitThatLasts(string waitsFor)
         {
-            if (_begun == 0 || _clock.UtcNow - _waitingSince < WrittenAfter)
+            if (_begun == 0 && waitsFor == TheMainMenuIsNotReady)
+            {
+                _waitingSince = null;
+                return;
+            }
+
+            DateTime now = _clock.UtcNow;
+            DateTime since = _waitingSince ??= now;
+            if (now - since < WrittenAfter)
             {
                 return;
             }

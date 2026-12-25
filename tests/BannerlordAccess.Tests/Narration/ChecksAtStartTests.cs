@@ -283,6 +283,41 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, _console.Started);
         }
 
+        /// <summary>
+        /// Before the first check the ten seconds count from where the main menu is ready: from the
+        /// first frame, from the end of the game's loading, or anew from the end of a second one.
+        /// </summary>
+        /// <param name="ready">For how many frames the main menu is ready before the game loads once more.</param>
+        /// <param name="loading">For how many frames the game loads then.</param>
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(0, 400)]
+        [InlineData(30, 400)]
+        public void A_first_check_that_cannot_begin_for_ten_seconds_at_the_main_menu_is_named_once_with_what_it_waits_for(int ready, int loading)
+        {
+            const string line = "The checks of this start: Options does NOT begin: no screen of the mod's own opens now, and a player would hear \"Close the options first.\".";
+            ChecksAtStart checks = Checks(_options, _console);
+            Hold("screen", true);
+            Frames(checks, ready);
+            _theMainMenuIsReady = false;
+            Frames(checks, loading);
+            _theMainMenuIsReady = true;
+
+            Frames(checks, 40);
+            Assert.Empty(Written);
+
+            Frames(checks, 1);
+            Assert.Equal(new[] { line }, Written);
+
+            Frames(checks, 100);
+            Assert.Equal(new[] { line }, Written);
+            Assert.Equal(0, _options.Started);
+
+            Hold("screen", false);
+            Frames(checks, 1);
+            Assert.Equal(new[] { line, OptionsBegins }, Written);
+        }
+
         private void Hold(string what, bool held)
         {
             _theMainMenuIsReady = !(held && what == "menu");
