@@ -66,7 +66,12 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>A line as the mod's log file has it (Services\FileLogSink.cs), at a made-up time.</summary>
-        internal static string Line(LogLevel level, string message) => $"2026-01-01 10:00:00.000 [{level,-7}] {message}";
+        internal static string Line(LogLevel level, string message) => $"{Time} [{level,-7}] {message}";
+
+        private const string Time = "2026-01-01 10:00:00.000";
+
+        /// <summary>How a line of the log begins that the script prints.</summary>
+        internal const string Printed = "  " + Time;
 
         /// <summary>Reads every case in one PowerShell process. The readings come back by the cases' names.</summary>
         internal static IReadOnlyDictionary<string, Reading> Read(params Case[] cases)
@@ -85,7 +90,8 @@ namespace BannerlordAccess.Tests.Repository
             var list = new List<string>();
             foreach (Case one in cases)
             {
-                string log = scratch.File("logs", one.Name + ".log");
+                // By its number: a case's name can hold what the name of a file cannot.
+                string log = scratch.File("logs", list.Count + ".log");
                 if (one.Lines != null)
                 {
                     File.WriteAllLines(log, one.Lines, new UTF8Encoding(false));

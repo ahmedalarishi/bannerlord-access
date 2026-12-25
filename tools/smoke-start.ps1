@@ -425,14 +425,14 @@ if ($Options -and $reachedMenu) {
     $Show = @($Show) + 'Options' + 'keyboard'
 }
 
-# The console: it closed again, and nothing is NOT as it should be. The case counts: "the
-# engine is not paused" is right. What the console said stands between its first line and
-# its last, and only that stretch of the log is read for it.
+# The console: it opened and closed again, and nothing is NOT as it should be. The case
+# counts: "the engine is not paused" is right. What the console said stands between its first
+# line and its last, and only that stretch of the log is read for it.
 $consoleOk = $false
 if ($Console -and $reachedMenu) {
     $at = @(0..($checkLines.Count - 1) | Where-Object { $checkLines[$_] -cmatch '\] Console check: ' })
     $stretch = if ($at.Count -gt 0) { $checkLines[$at[0]..$at[-1]] -join "`n" } else { "" }
-    if ($stretch -cmatch 'Console check: closed; ' -and -not ($stretch -cmatch 'Console check: .*\bNOT\b')) {
+    if ($stretch -cmatch 'Console check: open; ' -and $stretch -cmatch 'Console check: closed; ' -and -not ($stretch -cmatch 'Console check: .*\bNOT\b')) {
         # One answer of the game's managed code, one of the engine, one command completed,
         # and one group of commands gone into: its first command is said after its name.
         # The field with the keyboard read as the cursor's words read it (round 150): the

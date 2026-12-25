@@ -12,11 +12,16 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// The check start's script, <c>tools/smoke-start.ps1</c>, run over logs written by hand
-    /// (round 169): one for each way a start can go. Before, only a real start showed what the
-    /// script passes and what it refuses. Since the options' check and the console's run in one
-    /// start, the script reads each one's result from that check's own lines, and these logs
-    /// hold that one's failure is never taken for the other's. One PowerShell process reads all
-    /// of them, once for the class.
+    /// (round 169). One is the whole log of a good start with both checks, and a few are good
+    /// starts of another kind. Each of the rest is made from these with one thing changed: a line
+    /// that a start is judged by is missing or stands elsewhere, a number or a word in it is
+    /// another, or there is a line too many. Since the options' check and the console's run in one
+    /// start, the script reads each one's result from that check's own lines, and these logs hold
+    /// that one's failure is never taken for the other's. One PowerShell process reads all of
+    /// them, once for the class.
+    ///
+    /// A log does not show how the game left: CloseBannerlordScriptTests holds that. No test runs
+    /// the wait for a real game, the answer to its question about safe mode, or a tour.
     /// </summary>
     public sealed class SmokeStartReadsALogTests : IClassFixture<SmokeStartReadsALogTests.Logs>
     {
@@ -24,6 +29,12 @@ namespace BannerlordAccess.Tests.Repository
         private const string ConsolePassed = "The mod's console: opened, went into a group of commands, completed, read its field, put its cursor at the start, "
             + "had its commands answered, closed, and the keyboard is back where it was.";
         private const string AllOver = "The checks of this start: all over.";
+        private const string OptionsFailed = "Options screen: the check did not pass; see the log lines below.";
+        private const string ConsoleFailed = "The mod's console: the check did not pass; see the log lines below.";
+        private const string LinesMissing = "The checks of this start: the line that says they are over did not come.";
+        private const string NoFilter = "The filter in front of the game's keys: NOT in place. No key can be kept from the game.";
+        private const string KeysNotRead = "The game's keys: NOT read. The mod's answers to them stay on the keys they start with.";
+        private const string NoLastWords = "The mod's last words: NOT in the log: no line says \"Bannerlord Access unloaded.\"";
 
         private readonly Logs _logs;
 
@@ -38,9 +49,11 @@ namespace BannerlordAccess.Tests.Repository
             {
                 (LogLevel.Info, "Build: 0.1.0, commit 0000000, built 2026-01-01 00:00."),
                 (LogLevel.Info, KeyFilterKeeper.InPlaceLine + " One question takes 0.010 microseconds without it and 0.014 with it."),
-                (LogLevel.Debug, "Spoke [High]: Main menu"),
+                (LogLevel.Debug, MainMenu),
                 (LogLevel.Debug, GameKeyCheck.ReadLine + " CombatHotKeyCategory 22 is on G; the game's texts name it \"Drop Weapon\"."),
             };
+
+            private const string MainMenu = "Spoke [High]: Main menu";
 
             private static readonly (LogLevel, string)[] TheOptions =
             {
@@ -49,7 +62,7 @@ namespace BannerlordAccess.Tests.Repository
                 (LogLevel.Info, "Options check: the Controls tab has 50 keys; the first reads \"Objectives and hints: Ctrl plus O\"."),
                 (LogLevel.Info, "Options check: the Controls tab has 91 keys of the game's; the first reads \"Move Forward: W\" under \"Action, the game's keys\", and Period on it \"Moves forward. The default is W.\""),
                 (LogLevel.Info, "Options check: closed; the keyboard is with 'MainMenu', as before; the engine is not paused."),
-                (LogLevel.Debug, "Spoke [High]: Main menu"),
+                (LogLevel.Debug, MainMenu),
             };
 
             private static readonly (LogLevel, string)[] TheConsole =
@@ -67,12 +80,42 @@ namespace BannerlordAccess.Tests.Repository
                 (LogLevel.Debug, "Spoke [Again]: .NET Framework 4.8"),
                 (LogLevel.Debug, UnknownCommand),
                 (LogLevel.Info, "Console check: closed; the keyboard is with 'MainMenu', as before; the engine is not paused."),
-                (LogLevel.Debug, "Spoke [High]: Main menu"),
+                (LogLevel.Debug, MainMenu),
             };
 
             private const string UnknownCommand = "Spoke [Again]: Unknown command.";
 
             private static readonly (LogLevel, string)[] Tail = { (LogLevel.Info, CheckStartScript.LastWords) };
+
+            /// <summary>
+            /// The lines of the whole log that a start with both checks is judged by, each by a piece
+            /// of it, with what the script says where that line is missing. For each of them there
+            /// is a log without it. Beside the main menu they are all that the script asks for:
+            /// a log of these lines alone passes.
+            /// </summary>
+            internal static readonly IReadOnlyDictionary<string, string> JudgedBy = new Dictionary<string, string>
+            {
+                [KeyFilterKeeper.InPlaceLine] = NoFilter,
+                [GameKeyCheck.ReadLine] = KeysNotRead,
+                ["Options check: open; "] = OptionsFailed,
+                [" keys of the game's; "] = OptionsFailed,
+                ["Options check: closed; "] = OptionsFailed,
+                ["Console check: open; "] = ConsoleFailed,
+                ["agent, group, 1 of 37"] = ConsoleFailed,
+                ["agent.add_health, 1 of 12"] = ConsoleFailed,
+                ["config.cheat_mode, 1 of 1"] = ConsoleFailed,
+                [TheField] = ConsoleFailed,
+                [TheHomeKey] = ConsoleFailed,
+                [".NET Framework"] = ConsoleFailed,
+                [UnknownCommand] = ConsoleFailed,
+                [TheConsoleClosed] = ConsoleFailed,
+                [" are over: "] = LinesMissing,
+                [CheckStartScript.LastWords] = NoLastWords,
+            };
+
+            private const string TheField = "the field with the keyboard holds ";
+            private const string TheHomeKey = "Home put the cursor ";
+            private const string TheConsoleClosed = "Console check: closed; ";
 
             private readonly IReadOnlyDictionary<string, CheckStartScript.Reading> _readings;
 
@@ -81,7 +124,8 @@ namespace BannerlordAccess.Tests.Repository
                 (LogLevel, string)[] whole = Join(Head, TheOptions, TheConsole, Over("Options, Console"), Tail);
                 (LogLevel, string)[] withoutItsEnd = Join(Head, TheOptions, TheConsole, Tail);
                 using var aside = new ManyScriptsFolder("check-start-copy");
-                _readings = CheckStartScript.Read(
+                var logs = new List<CheckStartScript.Case>
+                {
                     Log("both", whole, Both),
                     Log("both, and the log is set aside", whole, "Options", "Console", "CopyLogTo=" + aside.File("passed", "start.log")),
                     Log("no closing line, and the log is set aside", withoutItsEnd, "Options", "Console", "CopyLogTo=" + aside.File("failed", "start.log")),
@@ -125,15 +169,31 @@ namespace BannerlordAccess.Tests.Repository
                     Log("a warning", Join(Head, TheOptions, new[] { (LogLevel.Warning, "Something of the mod's could not be read.") }, TheConsole, Over("Options, Console"), Tail), Both),
                     Log("an answer after the console's last line", Join(Head, TheOptions, Without(TheConsole, UnknownCommand), new[] { (LogLevel.Debug, UnknownCommand) }, Over("Options, Console"), Tail), Both),
                     Log("an answer before the console's first line", Join(Head, new[] { (LogLevel.Debug, UnknownCommand) }, TheOptions, Without(TheConsole, UnknownCommand), Over("Options, Console"), Tail), Both),
-                    Log("no main menu", Join(Without(Head, "Spoke [High]: Main menu"), Tail)),
+                    Log("only the lines that are judged", whole.Where(line => line.Item2 == MainMenu || JudgedBy.Keys.Any(line.Item2.Contains)), Both),
+                    Log("the options' first line does not name the keys", Swap(whole, "Options check: open;", "Options check: open; the keyboard is with 'BannerlordAccessModal'; the engine is not paused."), Both),
+                    Log("the options' last line does not say as before", Swap(whole, "Options check: closed;", "Options check: closed; the keyboard is with 'MainMenu'; the engine is not paused."), Both),
+                    Log("the field's cursor is not behind its last letter", Swap(whole, TheField, "Console check: the field with the keyboard holds 'config.cheat_mode', its cursor at 16 of 17."), Both),
+                    Log("the field holds what was typed", Swap(whole, TheField, "Console check: the field with the keyboard holds 'config.cheat', its cursor at 12 of 12."), Both),
+                    Log("Home leaves the cursor where it was", Swap(whole, TheHomeKey, "Console check: Home put the cursor at 17 of 17."), Both),
+                    Log("a command of another group follows the group's name", Swap(whole, "agent.add_health, 1 of 12", "Spoke [Interrupt]: campaign.add_gold, 1 of 12"), Both),
+                    Log("the console's last line is not that it closed", Swap(whole, TheConsoleClosed, "Console check: over; the keyboard is with 'MainMenu', as before; the engine is not paused."), Both),
+                    Log("the sound check", Join(Head, Info("Sound check played: left, then right."), Tail), "SoundCheck"),
+                    Log("the sound check does not play", Join(Head, Tail), "SoundCheck"),
+                    Log("the quiz", Join(Head, Info("Hearing quiz opened."), Info("Hearing quiz check played: right, then left."), Tail), "Quiz"),
+                    Log("the quiz does not play", Join(Head, Info("Hearing quiz opened."), Tail), "Quiz"),
+                    Log("the combat mode is switched off", Join(Swap(Head, KeyFilterKeeper.InPlaceLine, ModRoot.CombatModeOffLine), Tail)),
+                    Log("something private", Join(Head, Info("A file: " + AFolderOfThisUser() + "\\file.txt"), Tail)),
+                    Log("no main menu", Join(Without(Head, MainMenu), Tail)),
                     Log("no filter", Join(Without(Head, KeyFilterKeeper.InPlaceLine), Tail)),
-                    Log("no last words", Without(whole, CheckStartScript.LastWords), Both),
                     Log("the game's keys are not read", Join(Without(Head, GameKeyCheck.ReadLine), Tail)),
                     Log("the quiz beside the options", whole, "Quiz", "Options"),
                     Log("the quiz beside the console", whole, "Quiz", "Console"),
                     Log("a tour", whole, "Tour"),
                     Log("a player's log folder", whole, "PlayersLogFolder=C:\\Folder"),
-                    new CheckStartScript.Case("no file", null, Both));
+                    new CheckStartScript.Case("no file", null, Both),
+                };
+                logs.AddRange(JudgedBy.Keys.Select(line => Log("without " + line, Without(whole, line), Both)));
+                _readings = CheckStartScript.Read(logs.ToArray());
                 SetAside = new Dictionary<string, (string[], string[]?)>
                 {
                     ["both, and the log is set aside"] = (Lines(whole), ReadIfThere(aside.File("passed", "start.log"))),
@@ -151,6 +211,9 @@ namespace BannerlordAccess.Tests.Repository
                 lines.Select(line => CheckStartScript.Line(line.Level, line.Message)).ToArray();
 
             private static string[]? ReadIfThere(string file) => File.Exists(file) ? File.ReadAllLines(file) : null;
+
+            /// <summary>A folder of the person who runs the tests. It stands in a log of this class for as long as the script reads that, and no test prints it.</summary>
+            private static string AFolderOfThisUser() => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
             /// <summary>What the script said of the log with this name.</summary>
             internal CheckStartScript.Reading this[string name] => _readings[name];
@@ -253,6 +316,20 @@ namespace BannerlordAccess.Tests.Repository
                 line => line.StartsWith(ChecksAtStart.Line, StringComparison.Ordinal) || line.StartsWith("Options screen:", StringComparison.Ordinal) || line.StartsWith("The mod's console:", StringComparison.Ordinal));
         }
 
+        /// <summary>The settings can switch the combat mode off. Then no filter stands in front of the game's keys, and that is no fault.</summary>
+        [Fact]
+        public void A_start_passes_without_the_filter_where_the_settings_switch_the_combat_mode_off()
+        {
+            Passes("the combat mode is switched off", "The filter in front of the game's keys: left out, because the settings switch the combat mode off.");
+        }
+
+        [Fact]
+        public void A_sound_check_and_a_quiz_that_played_pass()
+        {
+            Passes("the sound check", "Sound check: played.");
+            Passes("the quiz", "Hearing quiz: opened, played and closed.");
+        }
+
         /// <summary>A log is read with the switches of the start that wrote it. Read with one of them, only that check is judged.</summary>
         [Fact]
         public void Only_a_check_that_is_asked_for_is_judged()
@@ -269,25 +346,82 @@ namespace BannerlordAccess.Tests.Repository
             Assert.DoesNotContain(_logs["both"].Said, line => line.Contains(CheckStartScript.StandInRefusal));
         }
 
+        // ---- the lines that a start is judged by ----
+
+        /// <summary>What <see cref="Without_a_line_that_it_is_judged_by_the_start_fails"/> takes out, one line after the other.</summary>
+        public static IEnumerable<object[]> JudgedLines() => Logs.JudgedBy.Keys.Select(line => new object[] { line });
+
+        /// <summary>
+        /// The mod writes down what it found, whatever that is, and it says NOT of few things. For
+        /// the rest the script is the only judge: a line that did not come is found nowhere else.
+        /// Where a line of one check is missing, the other is still named as passed.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(JudgedLines))]
+        public void Without_a_line_that_it_is_judged_by_the_start_fails(string line)
+        {
+            string says = Logs.JudgedBy[line];
+            Fails("without " + line, new[] { says }.Concat(new[] { OptionsPassed, ConsolePassed }.Where(passed => passed != PassedInPlaceOf(says))).ToArray());
+        }
+
+        /// <summary>What a check says that passes, by what it says where it fails. Null for a line that belongs to neither check.</summary>
+        private static string? PassedInPlaceOf(string failed) => failed == OptionsFailed ? OptionsPassed : failed == ConsoleFailed ? ConsolePassed : null;
+
+        /// <summary>So no line that the script asks for is left out of that list: with the main menu, those lines alone pass.</summary>
+        [Fact]
+        public void The_lines_that_a_start_is_judged_by_are_enough_for_it_to_pass()
+        {
+            Passes("only the lines that are judged", AllOver, OptionsPassed, ConsolePassed);
+        }
+
+        /// <summary>Each line is there, and one of them says nothing of the keyboard. No line says NOT.</summary>
+        [Theory]
+        [InlineData("the options' first line does not name the keys")]
+        [InlineData("the options' last line does not say as before")]
+        public void The_options_fail_where_their_lines_say_less(string log)
+        {
+            Fails(log, AllOver, OptionsFailed, ConsolePassed);
+        }
+
+        /// <summary>Each line is there, and one number or one word in it is another. No line says NOT.</summary>
+        [Theory]
+        [InlineData("the field's cursor is not behind its last letter")]
+        [InlineData("the field holds what was typed")]
+        [InlineData("Home leaves the cursor where it was")]
+        [InlineData("a command of another group follows the group's name")]
+        [InlineData("the console's last line is not that it closed")]
+        public void The_console_fails_where_its_lines_say_something_else(string log)
+        {
+            Fails(log, AllOver, OptionsPassed, ConsoleFailed);
+        }
+
+        [Theory]
+        [InlineData("the sound check does not play", "Sound check: did not play; see the log lines below.")]
+        [InlineData("the quiz does not play", "Hearing quiz: did not play; see the log lines below.")]
+        public void A_sound_check_or_a_quiz_that_did_not_play_fails_the_start_that_asked_for_it(string log, string says)
+        {
+            Fails(log, says);
+        }
+
         // ---- one check's failure is its own ----
 
         [Fact]
         public void Where_the_options_do_not_open_the_start_fails_and_the_console_is_still_named_as_passed()
         {
-            Fails("the options do not open", AllOver, "Options screen: the check did not pass; see the log lines below.", ConsolePassed);
+            Fails("the options do not open", AllOver, OptionsFailed, ConsolePassed);
         }
 
         [Fact]
         public void Where_the_console_reads_no_field_the_start_fails_and_the_options_are_still_named_as_passed()
         {
-            Fails("the console reads no field", AllOver, OptionsPassed, "The mod's console: the check did not pass; see the log lines below.");
+            Fails("the console reads no field", AllOver, OptionsPassed, ConsoleFailed);
         }
 
         /// <summary>The console closed, and its last line says that the keyboard is with another than before. Nothing else is wrong.</summary>
         [Fact]
         public void Where_the_keyboard_is_not_back_after_the_console_the_start_fails_and_the_options_are_still_named_as_passed()
         {
-            Fails("the keyboard is not back after the console", AllOver, OptionsPassed, "The mod's console: the check did not pass; see the log lines below.");
+            Fails("the keyboard is not back after the console", AllOver, OptionsPassed, ConsoleFailed);
         }
 
         /// <summary>
@@ -297,7 +431,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_line_of_the_options_that_says_NOT_fails_them_also_one_that_the_script_does_not_know()
         {
-            Fails("a line of the options' that the script does not know says NOT", AllOver, "Options screen: the check did not pass; see the log lines below.", ConsolePassed);
+            Fails("a line of the options' that the script does not know says NOT", AllOver, OptionsFailed, ConsolePassed);
         }
 
         /// <summary>The engine's answer is spoken while the console is up. The same words said at another time are no answer.</summary>
@@ -306,7 +440,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("an answer before the console's first line")]
         public void What_the_console_said_counts_only_between_its_first_line_and_its_last(string log)
         {
-            Fails(log, AllOver, OptionsPassed, "The mod's console: the check did not pass; see the log lines below.");
+            Fails(log, AllOver, OptionsPassed, ConsoleFailed);
         }
 
         // ---- the checks as a whole ----
@@ -337,7 +471,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Without_the_line_that_all_are_over_the_start_fails_though_each_passed()
         {
-            Fails("no closing line", "The checks of this start: the line that says they are over did not come.", OptionsPassed, ConsolePassed);
+            Fails("no closing line", LinesMissing, OptionsPassed, ConsolePassed);
         }
 
         /// <summary>The mod took one variable up and not the other: its closing line names one check, and the other has no line.</summary>
@@ -357,21 +491,27 @@ namespace BannerlordAccess.Tests.Repository
 
         [Theory]
         [InlineData("no main menu", "Result: a new session started, the main menu was not reached.")]
-        [InlineData("no filter", "The filter in front of the game's keys: NOT in place. No key can be kept from the game.")]
-        [InlineData("the game's keys are not read", "The game's keys: NOT read. The mod's answers to them stay on the keys they start with.")]
+        [InlineData("no filter", NoFilter)]
+        [InlineData("the game's keys are not read", KeysNotRead)]
         public void A_start_fails_without_the_main_menu_the_filter_or_the_games_keys(string log, string says)
         {
             Fails(log, says);
         }
 
         /// <summary>
-        /// The game went down after the checks had passed, on its way out: everything else is as it
-        /// should be, and the log ends before the mod was let go of.
+        /// The log names a folder of the person who runs the tests. The start fails, and no line of
+        /// the log is printed. What was said is in no message here: a script that went wrong
+        /// would have printed that folder.
         /// </summary>
         [Fact]
-        public void A_log_without_the_mods_last_words_fails_a_start_whose_checks_passed()
+        public void A_log_that_names_something_private_fails_the_start_and_no_line_of_it_is_printed()
         {
-            Fails("no last words", AllOver, OptionsPassed, ConsolePassed, "The mod's last words: NOT in the log: no line says \"Bannerlord Access unloaded.\"");
+            CheckStartScript.Reading reading = _logs["something private"];
+            Assert.True(reading.Exit == "1", "The script ended with " + reading.Exit + " on a log that names a folder of the user's own.");
+            Assert.True(
+                reading.Said.Contains("  No line of the log is printed here: one of them holds something private."),
+                "The script did not say why it prints no line of the log.");
+            Assert.True(!reading.Said.Any(line => line.StartsWith(CheckStartScript.Printed, StringComparison.Ordinal)), "The script printed lines of a log that names a folder of the user's own.");
         }
 
         // ---- what is refused before anything is read ----
