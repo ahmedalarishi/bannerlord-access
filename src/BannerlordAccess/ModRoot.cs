@@ -204,9 +204,10 @@ namespace BannerlordAccess
             _ = writeKeys ?? throw new ArgumentNullException(nameof(writeKeys));
 
             // The settings file first: it decides the behaviors a player can switch.
-            // Two things are read once here and hold until the game closes: the board
-            // game's wording (at registration) and the achievements switch (at
-            // patching). Everything else is read through the store, which the options
+            // These settings are read once, so what is taken from them holds until the game
+            // closes: the sound output at the main menu, the combat mode, the achievements
+            // (at patching), and for the screens the board game's wording and the slaughter
+            // of animals. Everything else is read through the store, which the options
             // screen changes while the game runs (round 110).
             ModSettings settings;
             try
@@ -479,8 +480,8 @@ namespace BannerlordAccess
         }
 
         /// <summary>
-        /// The settings file as it was read at the start. Two things hold from it until the
-        /// game closes: the board game's wording and the achievements switch.
+        /// The settings file as it was read at the start. What is read from it holds until the
+        /// game closes; <see cref="Settings"/> has what the options screen changes.
         /// </summary>
         internal ModSettings SettingsAtStart { get; }
 
