@@ -50,6 +50,25 @@ namespace BannerlordAccess.Tests.Narration
                 TooltipReader.ReadBasicTooltip(hint, _log));
         }
 
+        /// <summary>
+        /// Some rows are worked out by the game, and hold what they said when it last did. So each
+        /// is asked to work its words out again before it is read (TooltipProperty.RefreshDefinition
+        /// and RefreshValue, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void ARowTheGameWorksOut_SaysWhatItIsNow()
+        {
+            string name = "Wage", amount = "12";
+            var row = FakeTooltipRow.WorkedOut(() => name, () => amount);
+            var hint = new FakeBasicTooltip(() => new List<object> { row });
+
+            name = "Daily wage";
+            Assert.Equal("Daily wage: 12", TooltipReader.ReadBasicTooltip(hint, _log));
+
+            amount = "15";
+            Assert.Equal("Daily wage: 15", TooltipReader.ReadBasicTooltip(hint, _log));
+        }
+
         [Fact]
         public void ExtendedOnlyRowsAndEmptyRows_AreSkippedLikeTheDefaultView()
         {

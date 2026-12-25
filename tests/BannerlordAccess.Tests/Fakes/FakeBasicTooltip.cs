@@ -53,6 +53,9 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The game's mark on the row after them: BattleModeOver (v1.5.7).</summary>
         public const int SidesOverFlag = 4;
 
+        private readonly Func<string>? definitionFunc;
+        private readonly Func<string>? valueFunc;
+
         public FakeTooltipRow(
             string definition, string value, bool onlyExtended = false, bool title = false, int mark = 0, bool onlyShort = false)
         {
@@ -63,15 +66,47 @@ namespace BannerlordAccess.Tests.Fakes
             PropertyModifier = title ? TitleFlag : mark;
         }
 
+        private FakeTooltipRow(Func<string> definition, Func<string> value)
+        {
+            definitionFunc = definition;
+            valueFunc = value;
+            DefinitionLabel = definition();
+            ValueLabel = value();
+        }
+
+        /// <summary>
+        /// A row whose words the game works out. It works them out once as it makes the row, and
+        /// again when it is asked to refresh them (TooltipProperty, read from the game's code,
+        /// v1.5.7).
+        /// </summary>
+        public static FakeTooltipRow WorkedOut(Func<string> definition, Func<string> value) => new FakeTooltipRow(definition, value);
+
         /// <summary>The row that the game's item tooltip begins with: no label, the item's plain name, marked as the title.</summary>
         public static FakeTooltipRow Title(string name) => new FakeTooltipRow(string.Empty, name, title: true);
 
         /// <summary>A row without words that only carries a mark, as the game sets one before and after a battle's sides.</summary>
         public static FakeTooltipRow Marked(int mark) => new FakeTooltipRow(string.Empty, string.Empty, mark: mark);
 
-        public string DefinitionLabel { get; }
+        public string DefinitionLabel { get; private set; }
 
-        public string ValueLabel { get; }
+        public string ValueLabel { get; private set; }
+
+        /// <summary>As the game does, nothing on a row whose words were given as they are.</summary>
+        public void RefreshDefinition()
+        {
+            if (definitionFunc != null)
+            {
+                DefinitionLabel = definitionFunc();
+            }
+        }
+
+        public void RefreshValue()
+        {
+            if (valueFunc != null)
+            {
+                ValueLabel = valueFunc();
+            }
+        }
 
         public bool OnlyShowWhenExtended { get; }
 
