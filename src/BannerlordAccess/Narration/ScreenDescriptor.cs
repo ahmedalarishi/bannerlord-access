@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -966,6 +968,26 @@ namespace BannerlordAccess.Narration
             return problems;
         }
 
+        /// <summary>
+        /// The names of the options that stand otherwise here than on a declaration that sets
+        /// none, in the order of their names. A list counts by what it holds. What a declaration
+        /// only works out from its options, such as IsAuxiliary, cannot be set and is no option.
+        /// </summary>
+        private IEnumerable<string> OptionsThatAreSet()
+        {
+            var untouched = new ScreenDescriptor(ScreenName);
+            return typeof(ScreenDescriptor)
+                .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(option => option.CanWrite && !Same(option.GetValue(this), option.GetValue(untouched)))
+                .Select(option => option.Name)
+                .OrderBy(name => name, StringComparer.Ordinal);
+
+            bool Same(object? here, object? there) =>
+                here is IEnumerable held && there is IEnumerable none && !(here is string)
+                    ? held.Cast<object?>().SequenceEqual(none.Cast<object?>())
+                    : Equals(here, there);
+        }
+
         private void Validate(List<string> problems, string prefix)
         {
             void Problem(string text) => problems.Add(prefix + text);
@@ -988,18 +1010,13 @@ namespace BannerlordAccess.Narration
 
             if (CompanionName != null)
             {
-                // A companion never speaks or navigates: everything else is dead.
-                if (hasList || hasItemOptions || IsOverlay || IsAuxiliary
-                    || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null || AttachHintParts != null
-                    || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
-                    || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
-                    || TabNextMethod != null || TabSwitch != null
-                    || OverlayComposer != null || OverlayReview != null || OverlayLines != null
-                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
-                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys
-                    || KeepsEscapeFromTheScene || Escape != null || MapTurn != null || OverlayQuestion != null || AddedRow != null)
+                // A companion never speaks or navigates, so its name is all it may set. What
+                // else is set is asked of the class itself, and no list is kept by hand: an
+                // option that is added later is refused here too.
+                string[] dead = OptionsThatAreSet().Where(option => option != nameof(CompanionName)).ToArray();
+                if (dead.Length > 0)
                 {
-                    Problem("CompanionName makes this a silent companion; every other option is dead.");
+                    Problem("CompanionName makes this a silent companion; every other option is dead: " + string.Join(", ", dead) + ".");
                 }
 
                 return;
