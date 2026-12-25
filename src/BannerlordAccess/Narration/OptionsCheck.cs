@@ -12,7 +12,9 @@ namespace BannerlordAccess.Narration
     /// closes two seconds later, and the log gets who has the keyboard before, while it is open
     /// and after it has closed, and how the Controls tab reads its keys in the game. It shows
     /// in the real game what no offline test reaches: that the mod's own layer gets the keyboard
-    /// and the game's layer has it again afterwards. No setting is touched.
+    /// and the game's layer has it again afterwards, and that the game's list of its keys and its
+    /// texts are read. A line about something that is not as it should be says NOT, outside the
+    /// texts that it quotes: the script looks for the word there. No setting is touched.
     /// </summary>
     internal sealed class OptionsCheck : ICheckAtStart
     {
@@ -57,19 +59,9 @@ namespace BannerlordAccess.Narration
                 + (_screens.IsPaused ? "paused" : "not paused") + ".");
             _closeAt = open ? _clock.UtcNow.AddSeconds(2) : DateTime.MinValue;
 
-            // Round 153: the Controls tab's keys, as its rows read them in the game.
-            PanelRow[] keys = _controls.Rows().Where(row => row.Item?.Invoke() is KeySlot).ToArray();
-            _log.Info($"Options check: the Controls tab has {keys.Length} keys; the first reads \"{(keys.Length == 0 ? string.Empty : keys[0].Text())}\".");
-
-            // Round 156: the game's own keys, as the tab reads them from the game's own list,
-            // with its four texts: a group's name, a key's, a key of the keyboard's, and an explanation.
             List<PanelRow> rows = _controls.Rows().ToList();
-            int first = rows.FindIndex(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
-            int count = rows.Count(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
-            _log.Info(first < 1
-                ? "Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read."
-                : $"Options check: the Controls tab has {count} keys of the game's; the first reads \"{rows[first].Text()}\" under \"{rows[first - 1].Text()}\", "
-                    + $"and Period on it \"{((ControlsTab.TheGamesKey)rows[first].Item!()!).Explain()}\"");
+            WriteDownTheModsKeys(rows);
+            WriteDownTheGamesKeys(rows);
         }
 
         /// <summary>One frame: nothing until the two seconds are over, then the screen is closed and the log gets who has the keyboard.</summary>
@@ -89,5 +81,60 @@ namespace BannerlordAccess.Narration
                 + (after == _keyboardBefore ? ", as before" : ", and it was with '" + _keyboardBefore + "' before: NOT the same")
                 + "; the engine is " + (_screens.IsPaused ? "paused" : "not paused") + ".");
         }
+
+        /// <summary>The mod's keys on the Controls tab, as its rows read them in the game (round 153): how many, and what the first says.</summary>
+        private void WriteDownTheModsKeys(List<PanelRow> rows)
+        {
+            PanelRow[] keys = rows.Where(row => row.Item?.Invoke() is KeySlot).ToArray();
+            if (keys.Length == 0)
+            {
+                _log.Info("Options check: the Controls tab does NOT have a key of the mod's.");
+                return;
+            }
+
+            string said = keys[0].Text();
+            _log.Info($"Options check: the Controls tab has {keys.Length} keys; {TheFirst(("a name", NameIn(said)))} \"{said}\".");
+        }
+
+        /// <summary>
+        /// The game's own keys, as the tab reads them from the game's own list (round 156): how many,
+        /// and what the first says with the game's texts, its row, its group's heading and Period.
+        /// </summary>
+        private void WriteDownTheGamesKeys(List<PanelRow> rows)
+        {
+            int first = rows.FindIndex(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
+            if (first < 1)
+            {
+                _log.Info("Options check: the Controls tab has 0 keys of the game's: its own list could NOT be read.");
+                return;
+            }
+
+            int count = rows.Count(row => row.Item?.Invoke() is ControlsTab.TheGamesKey);
+            var key = (ControlsTab.TheGamesKey)rows[first].Item!()!;
+            string said = rows[first].Text();
+            string heading = rows[first - 1].Text();
+            string explained = key.Explain();
+            string theDefault = GameKeyChoiceWords.Explain(string.Empty, TheGamesKeys.SaidOrItsNumber(_controls.Bindings.Game, key.Option.AtStart));
+            string theFirst = TheFirst(
+                ("a name", NameIn(said)),
+                ("a group's name", heading.Replace(GameKeyChoiceWords.Heading(string.Empty), string.Empty)),
+                ("an explanation", explained.Replace(theDefault, string.Empty)));
+            _log.Info($"Options check: the Controls tab has {count} keys of the game's; {theFirst} \"{said}\" under \"{heading}\", and Period on it \"{explained}\"");
+        }
+
+        /// <summary>
+        /// How a line goes on to what the first key says. Each text comes without the words that the
+        /// tab puts around it, for those stand around an empty one too: ": W", ", the game's keys",
+        /// "The default is W.". NOT stands before all that is quoted: a text of the game's can hold a
+        /// quotation mark or a line's end, and behind one the script could miss the word.
+        /// </summary>
+        private static string TheFirst(params (string What, string Text)[] texts)
+        {
+            string[] empty = texts.Where(text => string.IsNullOrWhiteSpace(text.Text)).Select(text => text.What).ToArray();
+            return empty.Length == 0 ? "the first reads" : $"the first does NOT have {string.Join(" or ", empty)}: it reads";
+        }
+
+        /// <summary>The name in a key's row: what stands before the words between it and the key.</summary>
+        private static string NameIn(string row) => row.Split(new[] { GameKeyChoiceWords.Row(string.Empty, string.Empty) }, StringSplitOptions.None)[0];
     }
 }
