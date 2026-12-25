@@ -21,6 +21,10 @@ namespace BannerlordAccess.Tests.Audio
     /// bar, one after the other; that is gone. What is left of the two sorts of pace: a
     /// thing whose pace is of the other sort now starts afresh.
     /// The beat keeps identities and times, and nothing of where a thing is.
+    ///
+    /// The tests put each thing as pulses do (<see cref="PulsePace"/>): an enemy goes by the
+    /// distance, so theirs is the pace that is short or that changes, and whoever and
+    /// whatever is no enemy keeps one pace.
     /// </summary>
     public class PulseBeatTests
     {
@@ -38,9 +42,10 @@ namespace BannerlordAccess.Tests.Audio
 
         private static DateTime At(double seconds) => Began.AddTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
 
+        /// <summary>A thing with the sort of pace that its kind has.</summary>
         private static PulseThing Thing(string id, SweepKind kind, double period)
         {
-            return new PulseThing(id, kind, meters: 10f, periodSeconds: period);
+            return new PulseThing(id, kind, meters: 10f, periodSeconds: period, keepsOnePace: PulsePace.Calm.KeepsOnePace(kind));
         }
 
         /// <summary>A look at a time: these things sound from now on, and no others.</summary>
@@ -54,11 +59,11 @@ namespace BannerlordAccess.Tests.Audio
             return _due.ToArray();
         }
 
-        /// <summary>One neutral thing, seen at the start: when its first beat comes, and its period.</summary>
+        /// <summary>One enemy, seen at the start: when its first beat comes, and its period.</summary>
         private void SeeOne(string id = "a", double first = 0.1, double period = 1.0)
         {
             _shares[id] = first / period;
-            See(0, Thing(id, SweepKind.Neutral, period));
+            See(0, Thing(id, SweepKind.Hostile, period));
         }
 
         /// <summary>
@@ -80,13 +85,13 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_new_thing_first_sounds_after_its_own_share_of_its_period()
         {
-            _shares["a"] = 0.25;
+            _shares["a"] = 0.2;
             _shares["b"] = 0.75;
-            See(0, Thing("a", SweepKind.Neutral, 0.8), Thing("b", SweepKind.Hostile, 0.4));
+            See(0, Thing("a", SweepKind.Neutral, 1.0), Thing("b", SweepKind.Hostile, 0.4));
 
             Assert.Empty(Due(0.199));
-            Assert.Equal(new[] { "a" }, Due(0.2)); // a quarter of 0.8 seconds
-            _beat.Sounded("a", At(0.2), 0.8);
+            Assert.Equal(new[] { "a" }, Due(0.2)); // a fifth of one second
+            _beat.Sounded("a", At(0.2), 1.0);
 
             Assert.Empty(Due(0.299));
             Assert.Equal(new[] { "b" }, Due(0.3)); // three quarters of 0.4 seconds
@@ -120,11 +125,8 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The calm pace in these tests.</summary>
         private const double CalmPace = 2.0;
 
-        /// <summary>A thing whose pace is the same wherever it is.</summary>
-        private static PulseThing Calm(string id, SweepKind? kind = null, double period = CalmPace)
-        {
-            return new PulseThing(id, kind ?? SweepKind.Neutral, meters: 10f, periodSeconds: period, keepsOnePace: true);
-        }
+        /// <summary>Someone who is no enemy, at the calm pace: on no side, unless a test says otherwise.</summary>
+        private static PulseThing Calm(string id, SweepKind? kind = null) => Thing(id, kind ?? SweepKind.Neutral, CalmPace);
 
         [Fact]
         public void One_who_keeps_one_pace_starts_after_their_own_share_of_it_like_everything_else()
@@ -180,31 +182,31 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void Two_who_begin_together_and_keep_different_paces_drift_apart()
+        public void Two_who_begin_together_and_have_different_paces_drift_apart()
         {
-            // Each keeps the pace that was read for them, as two enemies do who stand at
-            // different distances: two beats that fall together do not stay together.
-            _shares["a"] = 0.55; // of 1.8 seconds
-            _shares["b"] = 0.45; // of 2.2 seconds: both 0.99 seconds in
-            See(0, Calm("a", period: 1.8), Calm("b", period: 2.2));
+            // Two enemies who stand at different distances: two beats that fall together
+            // do not stay together.
+            _shares["a"] = 0.5; // of 0.8 seconds
+            _shares["b"] = 0.4; // of one second: both 0.4 seconds in
+            See(0, Thing("a", SweepKind.Hostile, 0.8), Thing("b", SweepKind.Hostile, 1.0));
 
-            Assert.Empty(Due(0.989));
-            Assert.Equal(new[] { "a" }, Due(0.99));
-            _beat.Sounded("a", At(0.99), 1.8);
-            Assert.Empty(Due(1.029)); // one kind: the other waits forty milliseconds
-            Assert.Equal(new[] { "b" }, Due(1.03));
-            _beat.Sounded("b", At(1.03), 2.2);
+            Assert.Empty(Due(0.399));
+            Assert.Equal(new[] { "a" }, Due(0.4));
+            _beat.Sounded("a", At(0.4), 0.8);
+            Assert.Empty(Due(0.439)); // one kind: the other waits forty milliseconds
+            Assert.Equal(new[] { "b" }, Due(0.44));
+            _beat.Sounded("b", At(0.44), 1.0);
 
-            Assert.Equal(new[] { "a" }, Due(2.79));
-            _beat.Sounded("a", At(2.79), 1.8);
-            Assert.Empty(Due(3.189));
-            Assert.Equal(new[] { "b" }, Due(3.19)); // from when it was due, not from when it sounded: 0.4 seconds apart now
-            _beat.Sounded("b", At(3.19), 2.2);
+            Assert.Equal(new[] { "a" }, Due(1.2));
+            _beat.Sounded("a", At(1.2), 0.8);
+            Assert.Empty(Due(1.399));
+            Assert.Equal(new[] { "b" }, Due(1.4)); // from when it was due, not from when it sounded: 0.2 seconds apart now
+            _beat.Sounded("b", At(1.4), 1.0);
 
-            Assert.Equal(new[] { "a" }, Due(4.59));
-            _beat.Sounded("a", At(4.59), 1.8);
-            Assert.Empty(Due(5.389));
-            Assert.Equal(new[] { "b" }, Due(5.39)); // and 0.8 seconds
+            Assert.Equal(new[] { "a" }, Due(2.0));
+            _beat.Sounded("a", At(2.0), 0.8);
+            Assert.Empty(Due(2.399));
+            Assert.Equal(new[] { "b" }, Due(2.4)); // and 0.4 seconds
         }
 
         [Fact]
@@ -272,20 +274,6 @@ namespace BannerlordAccess.Tests.Audio
             // Started afresh, b would be due a quarter of a second later.
             Assert.Empty(Due(0.999));
             Assert.Equal(new[] { "b" }, Due(1.0));
-        }
-
-        [Fact]
-        public void One_whose_pace_goes_by_the_distance_and_who_is_of_another_kind_now_keeps_their_beat()
-        {
-            // With no calm pace set, someone on no side goes by the distance as an enemy does.
-            _shares["a"] = 0.1;
-            See(0, Thing("a", SweepKind.Neutral, 1.0)); // due a tenth of a second in
-
-            See(0.05, Thing("a", SweepKind.Hostile, 1.0));
-
-            // Started afresh, a would be due a tenth of a second after this look.
-            Assert.Empty(Due(0.099));
-            Assert.Equal(new[] { "a" }, Due(0.101));
         }
 
         // ---- one kind, forty milliseconds ----------------------------------------------------------
@@ -443,8 +431,8 @@ namespace BannerlordAccess.Tests.Audio
             SeeOne(period: 0.5);
             _beat.Sounded("a", At(0.1), 0.5);
 
-            See(0.25, Thing("a", SweepKind.Neutral, 0.2));
-            See(0.5, Thing("a", SweepKind.Neutral, 0.2));
+            See(0.25, Thing("a", SweepKind.Hostile, 0.2));
+            See(0.5, Thing("a", SweepKind.Hostile, 0.2));
 
             Assert.Empty(Due(0.599));
             Assert.Equal(new[] { "a" }, Due(0.6));
@@ -455,7 +443,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             _shares["a"] = 0.100;
             _shares["b"] = 0.105;
-            See(0, Thing("a", SweepKind.Neutral, 1.0), Thing("b", SweepKind.Hostile, 1.0));
+            See(0, Thing("a", SweepKind.Neutral, 1.0), Thing("b", SweepKind.Friendly, 1.0));
 
             See(0.05, Thing("a", SweepKind.Neutral, 1.0), Thing("b", SweepKind.Neutral, 1.0));
 
@@ -490,7 +478,7 @@ namespace BannerlordAccess.Tests.Audio
             See(0.3);
             Assert.Empty(Due(0.6)); // it is out: it does not sound
 
-            See(1.0, Thing("a", SweepKind.Neutral, 0.5)); // back after 0.7 seconds
+            See(1.0, Thing("a", SweepKind.Hostile, 0.5)); // back after 0.7 seconds
 
             Assert.Empty(Due(1.0));
             Assert.Empty(Due(1.099));
@@ -504,7 +492,7 @@ namespace BannerlordAccess.Tests.Audio
             _beat.Sounded("a", At(0.1), 0.5); // its old beats would be 1.6, 2.1
 
             See(0.3);
-            See(1.9, Thing("a", SweepKind.Neutral, 0.5)); // back after 1.6 seconds
+            See(1.9, Thing("a", SweepKind.Hostile, 0.5)); // back after 1.6 seconds
 
             Assert.Empty(Due(1.999));
             Assert.Equal(new[] { "a" }, Due(2.0)); // a fifth of its period after it was seen
@@ -517,7 +505,7 @@ namespace BannerlordAccess.Tests.Audio
             _beat.Sounded("a", At(0.1), 0.5);
 
             See(0.3);
-            See(0.3 + PulseBeat.KeptWhileGone.TotalSeconds, Thing("a", SweepKind.Neutral, 0.5));
+            See(0.3 + PulseBeat.KeptWhileGone.TotalSeconds, Thing("a", SweepKind.Hostile, 0.5));
 
             Assert.Empty(Due(1.899));
             Assert.Equal(new[] { "a" }, Due(1.9)); // 1.8 and a fifth of half a second; its old beat would be 2.1
@@ -534,7 +522,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(_beat.Sounds("a"));
             Assert.Empty(Due(0.2));
 
-            See(0.25, Thing("a", SweepKind.Neutral, 0.5)); // the next look has it again
+            See(0.25, Thing("a", SweepKind.Hostile, 0.5)); // the next look has it again
             Assert.True(_beat.Sounds("a"));
             Assert.Empty(Due(0.25));
             Assert.Equal(new[] { "a" }, Due(0.6)); // on its old beat: 0.1 and one period
@@ -581,7 +569,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(0, _beat.Count);
             Assert.Empty(Due(0.6));
 
-            See(5.0, Thing("a", SweepKind.Neutral, 0.5));
+            See(5.0, Thing("a", SweepKind.Hostile, 0.5));
             Assert.Empty(Due(5.099));
             Assert.Equal(new[] { "a" }, Due(5.1));
         }
