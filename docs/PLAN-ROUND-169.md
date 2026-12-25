@@ -127,7 +127,7 @@ Saving: about 100 seconds a deploy, calculated from the measured parts.
 
 ### Step 5. Guards, scripts and documents
 
-State: in work, in round 169. Done: guards 4, 5 and 6, guard 7, and item 10. Open: guards 1, 2 and 3, and items 8 and 9.
+State: built in round 169, all ten items. Guard 3 lists nine places and not eight: the ninth is the engine's held arrow, which uses a function of the screens' base class. The critical reviewer read part one and found twelve points, and their mends are in work.
 
 For the player: nothing is meant to change. Items 1 to 3, 5 and 7 are tests. Item 4 changes a check that runs as the mod starts: a wrong description would be refused there, and the test that registers every screen shows that before any build. Item 6 moves sentences without changing a letter, and step 3's comparison proves it. Taken back by: reverting.
 
@@ -241,7 +241,7 @@ No check in the game. It needs the game's files.
 
 ### Step 12. The row helpers, then the long builders
 
-State: waits for the owner's word.
+State: waits for the owner's word. Guard 3 of step 5 found two more things for it to move: `KnownScreens.NoGame`, which is no row helper, and `ScreenRows.Gone`, which the engine's held arrow uses.
 
 One branch each. Checks by you: six.
 
