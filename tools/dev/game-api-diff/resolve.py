@@ -2,6 +2,9 @@
 or any subtype count, like the contract test). Usage:
   python -I resolve.py <dumpDir> <checksFile>
 checks file lines: <full type name> <dotted.path> [<dotted.path> ...]
+or, for what a list holds: @<full type name>::<list property> <dotted.path> [<dotted.path> ...]
+A line that begins with # is a note. What is missing has !! in front of it, and the script
+then ends with 1.
 """
 import collections
 import os
@@ -79,6 +82,7 @@ def resolve(type_name, path):
     return "ok -> " + ", ".join(sorted(set(current)))[:140]
 
 
+missing = False
 with open(checks_file, encoding="utf-8") as handle:
     for raw in handle:
         raw = raw.strip()
@@ -95,13 +99,17 @@ with open(checks_file, encoding="utf-8") as handle:
                     t = element_type(members[f][prop])
                     break
             if t is None:
-                print(f"{type_name}: list element type unknown")
+                print(f"!! {type_name}: list element type unknown")
+                missing = True
                 continue
             type_name = t
         if type_name not in bases:
-            print(f"{type_name}: TYPE MISSING")
+            print(f"!! {type_name}: TYPE MISSING")
+            missing = True
             continue
         for path in paths:
             result = resolve(type_name, path)
-            flag = "  " if result.startswith("ok") else "!!"
-            print(f"{flag} {type_name.split('.')[-1]}.{path}: {result}")
+            ok = result.startswith("ok")
+            missing = missing or not ok
+            print(f"{'  ' if ok else '!!'} {type_name.split('.')[-1]}.{path}: {result}")
+raise SystemExit(1 if missing else 0)

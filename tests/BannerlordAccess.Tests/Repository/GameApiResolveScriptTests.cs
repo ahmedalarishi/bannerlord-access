@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
@@ -57,13 +58,17 @@ namespace BannerlordAccess.Tests.Repository
 
         private void Write(string text, params string[] file) => File.WriteAllText(_scratch.File(file), text, new UTF8Encoding(false));
 
-        /// <summary>Asks for the paths behind each type, a line for each, and gives what the script said.</summary>
+        /// <summary>
+        /// Asks for the paths behind each type, a line for each, and gives what the script said. It
+        /// ends with 1 as soon as one line has the mark of what is missing, and else with 0.
+        /// </summary>
         private string[] Ask(params string[] checks)
         {
             Write(string.Join("\n", checks) + "\n", "checks.txt");
             (int exitCode, string output) = DevToolsTests.Python(Root, Script, Path.Combine(_scratch.Path, "dump"), _scratch.File("checks.txt"));
-            Assert.True(exitCode == 0, output);
-            return output.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            string[] said = output.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            Assert.True(exitCode == (said.Any(line => line.StartsWith("!! ", StringComparison.Ordinal)) ? 1 : 0), "It ended with " + exitCode + ":\n" + output);
+            return said;
         }
 
         [Fact]
@@ -116,21 +121,20 @@ namespace BannerlordAccess.Tests.Repository
         public void With_an_at_sign_the_paths_are_followed_from_what_a_list_holds()
         {
             Assert.Equal(
-                new[]
-                {
-                    "   FiefVM.Name: ok -> System.String",
-                    "!! FiefVM.Gone: MISSING 'Gone' on ['Game.Panels.FiefVM']",
-                    "@Game.Panels.FiefsVM::Title: list element type unknown",
-                    "@Game.Panels.FiefsVM::Gone: list element type unknown",
-                },
-                Ask("@Game.Panels.FiefsVM::Items Name Gone", "@Game.Panels.FiefsVM::Title Name", "@Game.Panels.FiefsVM::Gone Name"));
+                new[] { "   FiefVM.Name: ok -> System.String", "!! FiefVM.Gone: MISSING 'Gone' on ['Game.Panels.FiefVM']" },
+                Ask("@Game.Panels.FiefsVM::Items Name Gone"));
+
+            // One is no list, and the other is not there.
+            Assert.Equal(
+                new[] { "!! @Game.Panels.FiefsVM::Title: list element type unknown", "!! @Game.Panels.FiefsVM::Gone: list element type unknown" },
+                Ask("@Game.Panels.FiefsVM::Title Name", "@Game.Panels.FiefsVM::Gone Name"));
         }
 
         [Fact]
-        public void A_type_that_is_not_there_is_named_and_a_note_asks_for_nothing()
+        public void A_type_that_is_not_there_is_marked_and_a_note_asks_for_nothing()
         {
             Assert.Equal(
-                new[] { "Game.Panels.GoneVM: TYPE MISSING" },
+                new[] { "!! Game.Panels.GoneVM: TYPE MISSING" },
                 Ask("# Game.Panels.NoteVM Name", string.Empty, "Game.Panels.GoneVM Name"));
         }
     }
