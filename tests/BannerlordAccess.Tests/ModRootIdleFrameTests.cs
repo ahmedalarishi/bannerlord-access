@@ -29,18 +29,21 @@ namespace BannerlordAccess.Tests
     ///    map. Three of the nine are for the game's time keys (NarrationCoordinator.TimeKeysReach).
     ///    Those also ask whether the menu waits, and where it does, for the row in focus.
     ///
-    /// Each limit is a little above what a frame takes today, and lower than what it would take with one
-    /// more question to the engine. The room is for the runtime: where it collects memory in between,
-    /// about 1200 bytes come on top, once for each time.
+    /// These tests see memory, and not questions: one more question to the engine that takes no memory
+    /// passes here. Each names what a frame takes, the same number in every run. One object more in
+    /// every frame is too much, and the smallest there is has 24 bytes. The room below that is for the
+    /// runtime: where it collects memory in between, about 1200 bytes come on top of a thousand frames,
+    /// once for each time.
     /// </summary>
     public class ModRootIdleFrameTests : ModRootHarness
     {
         private const int Frames = 1000;
+        private const int OneObjectMore = 24;
 
         public ModRootIdleFrameTests() =>
             TheGameLoads("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM", new FakeSceneNotification());
 
-        /// <summary>1264 bytes with six rows.</summary>
+        /// <summary>With six rows.</summary>
         [Fact]
         public void At_the_main_menu()
         {
@@ -54,19 +57,19 @@ namespace BannerlordAccess.Tests
 
             TheGameLoads("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM", menu);
 
-            AnIdleFrameTakesLessThan(1290, "at the main menu");
+            AnIdleFrameTakes(1264, "at the main menu");
         }
 
-        /// <summary>736 bytes: 56 for the text, and eleven questions to the engine, ten of which ask for the story notices.</summary>
+        /// <summary>56 bytes for the text, and eleven questions to the engine, ten of which ask for the story notices.</summary>
         [Fact]
         public void On_the_open_map()
         {
             OnTheCampaignMap();
 
-            AnIdleFrameTakesLessThan(760, "on the open map");
+            AnIdleFrameTakes(736, "on the open map");
         }
 
-        /// <summary>18736 bytes with four options, in a menu that waits: a siege's. With one option it is 10888.</summary>
+        /// <summary>With four options, in a menu that waits: a siege's. With one option it is 10888 bytes.</summary>
         [Fact]
         public void In_a_menu_over_the_map()
         {
@@ -76,20 +79,20 @@ namespace BannerlordAccess.Tests
                 _menu!.ItemList.Add(new FakeGameMenuItemVM("Option " + option));
             }
 
-            AnIdleFrameTakesLessThan(18770, "in a siege's menu");
+            AnIdleFrameTakes(18736, "in a siege's menu");
         }
 
-        /// <summary>232 bytes: 64 for the text, and three questions to the engine, two of which ask for the story notices.</summary>
+        /// <summary>64 bytes for the text, and three questions to the engine, two of which ask for the story notices.</summary>
         [Fact]
         public void In_a_scene()
         {
             _location.IsInScene = true;
             _screens.TopScreenName = "MissionScreen";
 
-            AnIdleFrameTakesLessThan(260, "in a scene");
+            AnIdleFrameTakes(232, "in a scene");
         }
 
-        private void AnIdleFrameTakesLessThan(long limit, string where)
+        private void AnIdleFrameTakes(long bytes, string where)
         {
             // What comes with the place itself is over by then.
             _input.ReleaseAll();
@@ -97,7 +100,14 @@ namespace BannerlordAccess.Tests
             int spoken = _speech.Spoken.Count;
             int logged = _sink.Entries.Count;
 
-            Allocations.TakesLessThan(limit * Frames, $"{Frames} idle frames {where}", () => RunFrames(Frames));
+            Allocations.TakesLessThan((bytes + OneObjectMore) * Frames, $"{Frames} idle frames {where}", () => RunFrames(Frames));
+
+            // A frame that comes to take less is good news, and the number goes down with it.
+            long now = Allocations.During(() => RunFrames(Frames / 10)) / (Frames / 10);
+            Assert.True(
+                now >= bytes,
+                $"An idle frame {where} takes {now} bytes, fewer than the {bytes} this test names. "
+                + "Lower the number in this test, so that it cannot climb back.");
 
             Assert.Equal(spoken, _speech.Spoken.Count);
             Assert.Equal(logged, _sink.Entries.Count);
