@@ -131,7 +131,7 @@ namespace BannerlordAccess.Tests.Repository
                     Log("the quiz beside the options", whole, "Quiz", "Options"),
                     Log("the quiz beside the console", whole, "Quiz", "Console"),
                     Log("a tour", whole, "Tour"),
-                    Log("a player's log folder", whole, "PlayersLogFolder=C:\\Nowhere"),
+                    Log("a player's log folder", whole, "PlayersLogFolder=C:\\Folder"),
                     new CheckStartScript.Case("no file", null, Both));
                 SetAside = new Dictionary<string, (string[], string[]?)>
                 {

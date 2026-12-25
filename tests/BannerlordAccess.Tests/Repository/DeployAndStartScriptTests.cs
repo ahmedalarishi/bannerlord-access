@@ -60,7 +60,7 @@ namespace BannerlordAccess.Tests.Repository
         public sealed class Runs
         {
             /// <summary>A game's folder with what a path can hold: spaces, an ampersand, and a backslash at its end.</summary>
-            internal const string GamesFolder = @"X:\Steam Library\Mount & Blade II\";
+            internal const string GamesFolder = @"X:\Example\Mount & Blade II\";
 
             private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
                 ?? throw new InvalidOperationException("The tests are not running inside the repository.");

@@ -37,9 +37,9 @@ machine-folder  value:d38cc32fe2a0    an invented folder in a test's sample data
 machine-folder  value:1fd8594bbef2    an invented folder in a test's sample data
 network-share   value:725e81eadc6a    an invented network share in a test's sample data
 
-# Invented folders in the tests of the check start's scripts (round 169): a player's log
-# folder in a log written by hand, and a game's folder with a space and an ampersand in
-# its name. Neither was taken from a machine.
+# Two invented folders that stand only in the history (round 169). The tests of the check
+# start's scripts that held them use names which the scan knows to be nobody's. Neither
+# was taken from a machine.
 machine-folder  value:4a5ca25c07d9    an invented folder in a test's sample data
 machine-folder  value:21e6290406e6    an invented folder in a test's sample data
 
