@@ -59,13 +59,21 @@ def read_arguments():
 
 
 def why_no_build(output):
-    return " | ".join(line[-150:] for line in [line for line in output.splitlines() if " error " in line][:2])
+    """The first two errors of a build. The build says each twice, and puts the project's path behind it: neither is repeated here."""
+    errors = []
+    for line in output.splitlines():
+        error = (line.rsplit(" [", 1)[0] if line.rstrip().endswith("]") else line).strip()
+        if " error " in error and error not in errors:
+            errors.append(error)
+    return " | ".join(error[-150:] for error in errors[:2])
 
 
 def broken(folder, mutation):
     """Changes one rule in a folder, runs its tests there, and puts the file back. What came of it."""
     _, path, old, new, tests = mutation
     full = os.path.join(folder, path)
+    if not os.path.isfile(full):
+        return "NOT APPLIED: there is no such file"
     with io.open(full, encoding="utf-8", newline="") as source:
         raw = source.read()
     crlf = "\r\n" in raw
@@ -87,8 +95,12 @@ def broken(folder, mutation):
         failed = [line for line in lines if line.startswith("Failed ")]
         if failed:
             verdict = ("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])
+        elif summary:
+            verdict = "NOT CAUGHT: " + summary[-1][:70]
         else:
-            verdict = "NOT CAUGHT: " + (summary[-1][:70] if summary else "no summary")
+            # A filter that names no test ends without a result. That is no break that the tests let through.
+            none = [line.split(" in ")[0] for line in lines if "No test matches" in line]
+            verdict = "NO TEST RAN: " + (none[0][:110] if none else "the run gave no result line")
         return "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
     finally:
         with io.open(full, "w", encoding="utf-8", newline="") as source:

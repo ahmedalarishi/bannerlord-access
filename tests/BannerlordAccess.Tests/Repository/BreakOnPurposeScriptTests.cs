@@ -12,8 +12,8 @@ namespace BannerlordAccess.Tests.Repository
     /// The script that breaks a rule on purpose, tools/dev/break-on-purpose.py, run the way a
     /// person runs it. Whether a test protects its rule is decided by this script, so it is held
     /// to its own lines: what it refuses, and what it says of each break. The breaks are tried on
-    /// a small repository whose project is a stand-in: its build does nothing, and its tests are a
-    /// script that reads one file, the rule.
+    /// a small repository whose project is a stand-in: its build and its tests are a look at one
+    /// file, the rule.
     /// </summary>
     public sealed class BreakOnPurposeScriptTests : IDisposable
     {
@@ -110,11 +110,14 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// The small repository that the breaks are tried on, for so many runs of its probe side by
-        /// side. It passes over a file named prepared.txt, as a real one passes over what a build
-        /// leaves behind.
+        /// side. Its build fails where the rule says of itself that it does not compile, and names
+        /// the rule's file as a compiler names a source file: the build then puts the project's
+        /// path behind the error. It may be handed one more step. It passes over a file named
+        /// prepared.txt, as a real one passes over what a build leaves behind.
         /// </summary>
-        private SmallRepository Clone(int runs, string build = "<Target Name=\"Build\" />")
+        private SmallRepository Clone(int runs, string alsoInTheBuild = "")
         {
+            const string RuleFile = "'$(MSBuildProjectDirectory)/../../Rule.txt'";
             Directory.CreateDirectory(Meeting);
             var clone = new SmallRepository(Path.Combine(_scratch.Path, "clone"));
             clone.Commit(
@@ -122,7 +125,9 @@ namespace BannerlordAccess.Tests.Repository
                 ("Rule.txt", Rule),
                 (".gitignore", "prepared.txt\n"),
                 ("tests/BannerlordAccess.Tests/probe.proj",
-                    "<Project>\n  " + build + "\n  <Target Name=\"VSTest\">\n"
+                    "<Project>\n  <Target Name=\"Build\">\n"
+                    + "    <Error Condition=\"$([System.IO.File]::ReadAllText(" + RuleFile + ").Contains('does not compile'))\" File=\"Rule.txt\" Text=\"The rule does not compile.\" />\n"
+                    + alsoInTheBuild + "  </Target>\n  <Target Name=\"VSTest\">\n"
                     + "    <Exec Command=\"python -I probe.py &quot;$(VSTestTestCaseFilter)&quot;\" />\n  </Target>\n</Project>\n"),
                 ("tests/BannerlordAccess.Tests/probe.py", $"MEETING = '{Meeting.Replace('\\', '/')}'\nRUNS = {runs}\n" + Probe));
             return clone;
@@ -158,20 +163,24 @@ namespace BannerlordAccess.Tests.Repository
                 + "    ('the rule is gone', 'Rule.txt', 'the rule', 'no rule', 'Probe'),\n"
                 + "    ('a word that no test reads', 'Rule.txt', 'a word that', 'another word that', 'Probe'),\n"
                 + "    ('a filter that names no test', 'Rule.txt', 'loud', 'silent', 'Nothing'),\n"
+                + "    ('a rule that does not compile', 'Rule.txt', 'the rule', 'a rule that does not compile', 'Probe'),\n"
                 + "    ('a text that is not there', 'Rule.txt', 'no such text', '', 'Probe'),\n"
+                + "    ('a file that is not there', 'Nowhere.txt', 'the rule', '', 'Probe'),\n"
                 + "]\n");
 
             (int exitCode, string output) = DevToolsTests.Python(Root, Script, clone.Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             string[] lines = Lines(output);
-            Assert.True(lines.Length == 5, output);
+            Assert.True(lines.Length == 7, output);
             const string Times = @" +\(build \d+\.\d s, tests \d+\.\d s\) ";
             Assert.Matches("^the rule is gone" + Times + "caught by 1: The_rule_holds$", lines[0]);
             Assert.Matches("^a word that no test reads" + Times + "NOT CAUGHT: Passed!  - Failed: 0, the probe, for FullyQualifiedName~Probe$", lines[1]);
-            Assert.Matches("^a filter that names no test" + Times + "NOT CAUGHT: no summary$", lines[2]);
-            Assert.Matches("^a text that is not there +NOT APPLIED: the text to change is there 0 times$", lines[3]);
-            Assert.Equal("--- 4 mutations, 1 caught", lines[4]);
+            Assert.Matches("^a filter that names no test" + Times + "NO TEST RAN: No test matches the given testcase filter `FullyQualifiedName~Nothing`$", lines[2]);
+            Assert.Matches(@"^a rule that does not compile +DID NOT BUILD: Rule\.txt : error : The rule does not compile\.$", lines[3]);
+            Assert.Matches("^a text that is not there +NOT APPLIED: the text to change is there 0 times$", lines[4]);
+            Assert.Matches("^a file that is not there +NOT APPLIED: there is no such file$", lines[5]);
+            Assert.Equal("--- 6 mutations, 1 caught", lines[6]);
             Assert.Equal(new[] { "clone", "clone", "clone" }, Seats());
             AssertNothingIsLeftBroken(clone);
         }
@@ -235,14 +244,13 @@ namespace BannerlordAccess.Tests.Repository
         {
             SmallRepository clone = Clone(
                 runs: 2,
-                build: "<Target Name=\"Build\">\n    <Error Condition=\"!Exists('$(MSBuildProjectDirectory)/../../prepared.txt')\" Text=\"This folder was never prepared.\" />\n  </Target>");
+                alsoInTheBuild: "    <Error Condition=\"!Exists('$(MSBuildProjectDirectory)/../../prepared.txt')\" Text=\"This folder was never prepared.\" />\n");
             clone.Write("prepared.txt", "by hand\n");
 
             (int exitCode, string output) = DevToolsTests.Python(Root, Script, "--at-once", "2", clone.Folder, Breaks(TwoBreaks));
 
             Assert.NotEqual(0, exitCode);
-            Assert.Contains("Nothing was run. The copy clone.copy2: it did not build", output);
-            Assert.Contains("This folder was never prepared.", output);
+            Assert.Matches(@"Nothing was run\. The copy clone\.copy2: it did not build: [^|]*error : This folder was never prepared\.\r?\n", output);
             Assert.DoesNotContain("mutations", output);
             Assert.Empty(Seats());
             Assert.False(Directory.Exists(clone.Folder + ".copy2"), "A copy of the clone was left behind.");
