@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -22,6 +23,18 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         private string[] Marked() => _selector.ItemList.Where(item => item.IsSelected).Select(item => item.StringItem).ToArray();
+
+        private void Press(string arrow)
+        {
+            if (arrow == "next")
+            {
+                _selector.ExecuteSelectNextItem();
+            }
+            else
+            {
+                _selector.ExecuteSelectPreviousItem();
+            }
+        }
 
         /// <summary>ExecuteSelectNextItem, v1.5.7: after the last choice comes the first.</summary>
         [Fact]
@@ -60,6 +73,44 @@ namespace BannerlordAccess.Tests.Fakes
             Assert.Equal(2, _selector.SelectedIndex);
         }
 
+        /// <summary>
+        /// Both arrows, v1.5.7, from an index outside the list: the way that each goes. A choice is
+        /// closed once it was taken, so the next press from there takes the one after it on that way.
+        /// Every choice comes up, the last one too where it alone is open. From right past the end,
+        /// next begins at the second choice.
+        /// </summary>
+        [Theory]
+        [InlineData("next", -1, "Low, Medium, High")]
+        [InlineData("previous", -1, "High, Medium, Low")]
+        [InlineData("next", 3, "Medium, High, Low")]
+        [InlineData("previous", 3, "High, Medium, Low")]
+        public void AnArrow_FromOutsideTheList_LooksAtEveryChoice(string arrow, int outside, string way)
+        {
+            var taken = new List<string>();
+            for (int press = 0; press < _selector.ItemList.Count; press++)
+            {
+                _selector.SelectedIndex = outside;
+                Press(arrow);
+
+                FakeSelectorItem choice = _selector.ItemList[_selector.SelectedIndex];
+                choice.CanBeSelected = false;
+                taken.Add(choice.StringItem);
+            }
+
+            Assert.Equal(way, string.Join(", ", taken));
+        }
+
+        /// <summary>Both arrows, v1.5.7: from further out, the first step can miss the list, which throws, whatever is open.</summary>
+        [Theory]
+        [InlineData("next", -2)]
+        [InlineData("previous", 4)]
+        public void AnArrow_WhoseFirstStepMissesTheList_Throws(string arrow, int outside)
+        {
+            _selector.SelectedIndex = outside;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => Press(arrow));
+        }
+
         /// <summary>Both arrows, v1.5.7: a choice whose CanBeSelected is false is stepped over, in the middle and at either end.</summary>
         [Theory]
         [InlineData(1, 0, 2)]
@@ -91,6 +142,32 @@ namespace BannerlordAccess.Tests.Fakes
             Assert.Empty(_told);
         }
 
+        /// <summary>Both arrows, v1.5.7: the walk ends where it is back at the chosen choice, also where that one is closed like all the others.</summary>
+        [Fact]
+        public void BothArrows_WhereEveryChoiceIsClosed_EndAtTheChosenOne()
+        {
+            _selector.ItemList.ForEach(item => item.CanBeSelected = false);
+
+            _selector.ExecuteSelectNextItem();
+            _selector.ExecuteSelectPreviousItem();
+
+            Assert.Equal(1, _selector.SelectedIndex);
+            Assert.Empty(_told);
+        }
+
+        /// <summary>SelectorVM, v1.5.7: a new selector has nothing chosen, at minus one, and over an empty list its arrows do nothing.</summary>
+        [Fact]
+        public void ANewSelector_HasNothingChosen_AndItsArrowsLeaveAnEmptyListAlone()
+        {
+            var empty = new FakeSelector();
+            Assert.Equal(-1, empty.SelectedIndex);
+
+            empty.ExecuteSelectNextItem();
+            empty.ExecuteSelectPreviousItem();
+
+            Assert.Equal(-1, empty.SelectedIndex);
+        }
+
         /// <summary>
         /// The setter of SelectedIndex, v1.5.7. It takes the mark off the choice that it had itself
         /// and off no other: one that the screen marked past the selector stays marked beside the
@@ -109,6 +186,23 @@ namespace BannerlordAccess.Tests.Fakes
             _selector.SelectedIndex = 1;
             Assert.Equal(new[] { "Low", "Medium" }, Marked());
             Assert.Equal(new[] { "High", "Medium" }, _told);
+        }
+
+        /// <summary>
+        /// The setter of SelectedIndex, v1.5.7: outside the list there is no choice. The one that the
+        /// selector had loses its mark, none gets a new one, and the screen is told.
+        /// </summary>
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(3)]
+        public void AnIndexOutsideTheList_LeavesNoChoice_AndNoMark(int outside)
+        {
+            _selector.SelectedIndex = outside;
+
+            Assert.Equal(outside, _selector.SelectedIndex);
+            Assert.Null(_selector.SelectedItem);
+            Assert.Empty(Marked());
+            Assert.Equal(new string?[] { null }, _told);
         }
     }
 }
