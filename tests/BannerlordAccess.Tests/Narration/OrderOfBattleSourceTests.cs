@@ -29,15 +29,19 @@ namespace BannerlordAccess.Tests.Narration
             public FakeAgent(string name)
             {
                 Name = name;
+                Character = new FakeCharacter(name);
             }
 
             public string Name { get; }
+
+            public FakeCharacter Character { get; }
         }
 
-        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleHeroItemVM")]
-        private sealed class FakeHero
+        /// <summary>A hero to assign. Their page in the encyclopedia is told by the row's type's name, so the fake has the game's.</summary>
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle." + nameof(OrderOfBattleHeroItemVM))]
+        private sealed class OrderOfBattleHeroItemVM
         {
-            public FakeHero(string name, bool isMainHero = false)
+            public OrderOfBattleHeroItemVM(string name, bool isMainHero = false)
             {
                 Agent = new FakeAgent(name);
                 IsMainHero = isMainHero;
@@ -104,7 +108,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool HasCaptain { get; set; }
 
-            public FakeHero? Captain { get; set; }
+            public OrderOfBattleHeroItemVM? Captain { get; set; }
 
             public bool IsAdjustable { get; set; } = true;
 
@@ -115,7 +119,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<OrderOfBattleFormationClassVM> Classes { get; } = new List<OrderOfBattleFormationClassVM>();
 
-            public List<FakeHero> HeroTroops { get; } = new List<FakeHero>();
+            public List<OrderOfBattleHeroItemVM> HeroTroops { get; } = new List<OrderOfBattleHeroItemVM>();
 
             public FakeBasicTooltip? Tooltip { get; set; }
 
@@ -140,7 +144,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public int SelectedHeroCount { get; set; }
 
-            public FakeHero? LastSelectedHeroItem { get; set; }
+            public OrderOfBattleHeroItemVM? LastSelectedHeroItem { get; set; }
 
             public bool CanStartMission { get; set; } = true;
 
@@ -154,7 +158,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeFormation> FormationsSecondHalf { get; } = new List<FakeFormation>();
 
-            public List<FakeHero> UnassignedHeroes { get; } = new List<FakeHero>();
+            public List<OrderOfBattleHeroItemVM> UnassignedHeroes { get; } = new List<OrderOfBattleHeroItemVM>();
 
             [OnlyInTheFake]
             public int Begins { get; private set; }
@@ -195,8 +199,8 @@ namespace BannerlordAccess.Tests.Narration
             var second = new FakeFormation("2") { HasFormation = false };
             deployment.FormationsFirstHalf.Add(first);
             deployment.FormationsFirstHalf.Add(second);
-            deployment.UnassignedHeroes.Add(new FakeHero("Polmarc", isMainHero: true));
-            deployment.UnassignedHeroes.Add(new FakeHero("Gudra the Shieldmaiden"));
+            deployment.UnassignedHeroes.Add(new OrderOfBattleHeroItemVM("Polmarc", isMainHero: true));
+            deployment.UnassignedHeroes.Add(new OrderOfBattleHeroItemVM("Gudra the Shieldmaiden"));
             return deployment;
         }
 
@@ -249,7 +253,7 @@ namespace BannerlordAccess.Tests.Narration
             var list = new ListNavigator(source);
             Assert.True(list.TryFocusIndex(8));
 
-            deployment.UnassignedHeroes.Insert(0, new FakeHero("Furenhard"));
+            deployment.UnassignedHeroes.Insert(0, new OrderOfBattleHeroItemVM("Furenhard"));
 
             Assert.Equal("Auto Deploy. Resets every formation to the game's automatic arrangement, 10 of 11", list.ReadCurrent());
             AssertEveryRowHasAnIdentityOfItsOwn(source);
@@ -353,7 +357,7 @@ namespace BannerlordAccess.Tests.Narration
 
             deployment.SelectedHeroCount = 0;
             formation.HasCaptain = true;
-            formation.Captain = new FakeHero("Gudra the Shieldmaiden");
+            formation.Captain = new OrderOfBattleHeroItemVM("Gudra the Shieldmaiden");
             Assert.Equal("Gudra the Shieldmaiden no longer leads formation 1.", source.AlternateAt!(2));
             Assert.Equal(1, formation.Captain.Selections);
             Assert.Equal(1, deployment.PoolReturns);
@@ -506,6 +510,29 @@ namespace BannerlordAccess.Tests.Narration
             play.SaidAt(Key.Down);
             Assert.StartsWith("Polmarc", Assert.Single(play.SaidAt(Key.Down)));
             Assert.Equal(new[] { "One Handed: 120. Leadership: 85" }, play.SaidAt(Key.Period));
+        }
+
+        /// <summary>
+        /// With Ctrl, Period opens the page of a hero, which the game keeps on the character behind
+        /// them. A formation has none.
+        /// </summary>
+        [Fact]
+        public void CtrlPeriodOpensTheHeroesPage()
+        {
+            FakeDeployment deployment = TwoFormationsTwoHeroes();
+            var play = new ScreenInPlay(Descriptor(), deployment, Log);
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Down);
+            Assert.StartsWith("Formation 1", Assert.Single(play.SaidAt(Key.Down)));
+            Assert.Equal(new[] { "No encyclopedia entry here." }, play.SaidAt(Key.Period, Key.LeftControl));
+
+            foreach (string row in new[] { "Infantry: 60 percent", "Formation 2", "Heroes to assign", "Polmarc" })
+            {
+                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
+            }
+
+            Assert.Equal(new[] { "Page of Polmarc" }, play.SaidAt(Key.Period, Key.LeftControl));
         }
 
         [Fact]
