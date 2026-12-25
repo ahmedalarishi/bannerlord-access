@@ -197,7 +197,6 @@ Code:
 - The check of a declaration at registration does not look into the declaration of its search, as it does into the others inside it. [169]
 - The guard for the engine's sentences reads the files of the engine's central class. The navigator of grids holds one sentence of its own, "Nothing to do here." [169]
 - Both checks at a check start write into the log whether the engine was paused, and nothing judges those lines. [169]
-- U on a worn thing says "Unequipped" without looking whether it came off. Read from the game's code, v1.5.7: the game takes nothing off where the character shown is not the player and the thing cannot be transferred, as with a companion's equipment in a warehouse. Not checked in the game. The mend changes what is heard there, so the owner hears of it first: Q135. [169]
 
 The check start and the developer scripts:
 

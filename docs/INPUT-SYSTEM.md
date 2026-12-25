@@ -67,7 +67,7 @@ State: built in round 156, and not heard in the game yet: field tests A32 to A37
 - A new key is judged by `Services/GameKeyChoiceRules.cs`. Shift or Ctrl held refuses it, as the game's keys take no notice of them. A key of the same group is swapped, as the game's tab swaps it, and the swapped key's new key is judged too. Where the game would read the key, a key of the mod's that would take the press or answer with the game is named, and has no key on Enter; one that is fixed refuses the choice. Only what the catalog does not already know counts: the defaults meet as before.
 - The game changes and keeps the key, as its tab does on Done: the key's keyboard key in place, and its key file written in its next frame. Where it takes the key and not the swap, the first is put back. While the game's own options screen is open, no key of the game's changes: its Done writes back every key it shows.
 - Backspace and "Put all keys back" put back the keyboard's defaults. A controller's keys are never touched.
-- The check start counts the game's rows, and reads the first with its group's name and its explanation. Where the row's name, the group's name or the explanation is empty, the start fails.
+- The check start counts the game's rows, and reads the first with its group's name and its explanation. Where the row's name, the group's name or the explanation is empty, the start fails. It reads the first row alone: a later key of the game's without an explanation is not seen, and Period on such a row says only the key it starts with.
 
 ### Stage four: keeping a key from the game
 
