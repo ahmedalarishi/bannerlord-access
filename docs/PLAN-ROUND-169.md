@@ -111,7 +111,7 @@ Why: the reviewer counted 440 places in 74 test files where a test reads the las
 
 ### Step 4. One check start
 
-State: done in round 169.
+State: done in round 169. The logs by hand hold each line that a start with both checks is judged by. Six ways a start can fail are held by no test, and stand in the backlog.
 
 For the player: nothing. The checks run only when a check start asks for them. Taken back by: reverting; the two separate starts keep working throughout.
 
@@ -127,7 +127,7 @@ Saving: about 100 seconds a deploy, calculated from the measured parts.
 
 ### Step 5. Guards, scripts and documents
 
-State: built in round 169, all ten items. Guard 3 lists nine places and not eight: the ninth is the engine's held arrow, which uses a function of the screens' base class. The critical reviewer read part one and found twelve points, and their mends are in work.
+State: done in round 169, all ten items. Guard 3 lists nine places and not eight: the ninth is the engine's held arrow, which uses a function of the screens' base class. A critical reviewer read steps 2 to 5 as they were first pushed and found twelve points, which are mended. A second reading, of the last items, found fifteen more, which are not: `docs/CODE-REVIEW-ROUND-169.md`, section 7.
 
 For the player: nothing is meant to change. Items 1 to 3, 5 and 7 are tests. Item 4 changes a check that runs as the mod starts: a wrong description would be refused there, and the test that registers every screen shows that before any build. Item 6 moves sentences without changing a letter, and step 3's comparison proves it. Taken back by: reverting.
 
