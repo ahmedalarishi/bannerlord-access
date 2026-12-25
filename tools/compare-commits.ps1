@@ -13,7 +13,7 @@
     It reads only what the commits add, and it changes nothing. Run it before a push.
 
     Lines that would match everywhere are not counted: blank lines, lines with fewer
-    than four letters or digits (a brace, "else"), and a C# file's using and namespace
+    than four letters or digits (a brace, "try"), and a C# file's using and namespace
     lines.
 
 .PARAMETER Range
