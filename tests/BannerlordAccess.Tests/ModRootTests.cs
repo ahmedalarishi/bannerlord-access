@@ -866,12 +866,7 @@ namespace BannerlordAccess.Tests
         [Fact]
         public void The_mods_pulses_keep_the_calm_pace_for_people_who_are_no_enemies()
         {
-            // Round 145, the owner's word. Until then everyone went by the distance.
-            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
-            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Neutral));
-            Assert.False(Root.Pulses.Pace.KeepsOnePace(SweepKind.Hostile));
-
-            // With nothing in the file its length is the mod's own.
+            // With nothing in the file its length is the mod's own. The calm pace itself is the owner's word (round 145).
             Assert.Equal(PaceOfSomeone(PulsePace.Calm), PaceOfSomeone(Root.Pulses.Pace));
         }
 
@@ -889,7 +884,6 @@ namespace BannerlordAccess.Tests
             Root.Settings.Set(ModOptions.PulsesCalmPace, "1");
 
             Assert.Equal(1.0, PaceOfSomeone(Root.Pulses.Pace));
-            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
             Assert.Equal(0.3, Root.Pulses.Pace.SecondsFor(SweepKind.Hostile, 0.3)); // an enemy's pace is not the row's
 
             Root.Settings.Set(ModOptions.PulsesCalmPace, "1.5");

@@ -106,7 +106,7 @@ namespace BannerlordAccess.Audio
                 float meters = (float)candidate.Meters;
                 SweepKind kind = candidate.Thing.Kind;
                 pulsing.Add(new PulseThing(
-                    candidate.Thing.Id, kind, meters, pace.SecondsFor(kind, Placement.PeriodAt(meters, coding)), pace.KeepsOnePace(kind)));
+                    candidate.Thing.Id, kind, meters, pace.SecondsFor(kind, Placement.PeriodAt(meters, coding)), PulsePace.KeepsOnePace(kind)));
             }
 
             return pulsing;

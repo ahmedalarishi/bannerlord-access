@@ -45,7 +45,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>A thing with the sort of pace that its kind has.</summary>
         private static PulseThing Thing(string id, SweepKind kind, double period)
         {
-            return new PulseThing(id, kind, meters: 10f, periodSeconds: period, keepsOnePace: PulsePace.Calm.KeepsOnePace(kind));
+            return new PulseThing(id, kind, meters: 10f, periodSeconds: period, keepsOnePace: PulsePace.KeepsOnePace(kind));
         }
 
         /// <summary>A look at a time: these things sound from now on, and no others.</summary>

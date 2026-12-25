@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             SweepKind kind = SweepKind.Of(category);
 
-            Assert.True(PulsePace.Calm.KeepsOnePace(kind));
+            Assert.True(PulsePace.KeepsOnePace(kind));
             Assert.Equal(PulsePace.CalmSeconds, PulsePace.Calm.SecondsFor(kind, 0.16));
             Assert.Equal(PulsePace.CalmSeconds, PulsePace.Calm.SecondsFor(kind, 1.0));
         }
@@ -38,7 +38,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void An_enemy_alone_goes_by_how_near_they_are()
         {
-            Assert.Equal(new[] { SweepKind.Hostile }, SweepKind.All.Where(kind => !PulsePace.Calm.KeepsOnePace(kind)));
+            Assert.Equal(new[] { SweepKind.Hostile }, SweepKind.All.Where(kind => !PulsePace.KeepsOnePace(kind)));
             Assert.Equal(0.16, PulsePace.Calm.SecondsFor(SweepKind.Hostile, 0.16));
             Assert.Equal(1.0, PulsePace.Calm.SecondsFor(SweepKind.Hostile, 1.0));
         }
@@ -75,7 +75,6 @@ namespace BannerlordAccess.Tests.Audio
         {
             PulsePace pace = PulsePace.FromSetting(setting);
 
-            Assert.True(pace.KeepsOnePace(SweepKind.Neutral));
             Assert.Equal(seconds, pace.SecondsFor(SweepKind.Neutral, 0.3));
             Assert.Equal(0.3, pace.SecondsFor(SweepKind.Hostile, 0.3));
         }

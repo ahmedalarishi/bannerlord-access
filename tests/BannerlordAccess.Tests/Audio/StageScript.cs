@@ -38,9 +38,6 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>Which kinds pulse. Left as it is: the people and not the things, as pulses start.</summary>
         public Func<SweepKind, bool> PulseKinds { get; set; } = Pulses.StartsOnFor;
-
-        /// <summary>The pace of pulses (round 145). Left as it is: the mod's own, with the calm pace for people who are no enemies.</summary>
-        public PulsePace Pace { get; set; } = PulsePace.Calm;
     }
 
     /// <summary>What a scripted stretch played and said, each with its time into the stretch.</summary>
@@ -106,10 +103,7 @@ namespace BannerlordAccess.Tests.Audio
             Pulses? pulses = null;
             if (world.PulsesOn)
             {
-                pulses = new Pulses(cues, log, clock, whenEnded => whenEnded(true), director, on: true, remember: null, runElsewhere: work => work())
-                {
-                    Pace = world.Pace,
-                };
+                pulses = new Pulses(cues, log, clock, whenEnded => whenEnded(true), director, on: true, remember: null, runElsewhere: work => work());
                 foreach (SweepKind kind in SweepKind.All)
                 {
                     pulses.SetOn(kind, world.PulseKinds(kind));

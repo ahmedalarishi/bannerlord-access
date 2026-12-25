@@ -67,7 +67,7 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>Whether a kind's pace is the same wherever its things are: all but an enemy's.</summary>
-        public bool KeepsOnePace(SweepKind kind)
+        public static bool KeepsOnePace(SweepKind kind)
         {
             return kind != SweepKind.Hostile;
         }

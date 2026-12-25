@@ -10,7 +10,7 @@ namespace BannerlordAccess.Audio
     /// </summary>
     internal readonly struct PulseThing
     {
-        public PulseThing(string id, SweepKind kind, float meters, double periodSeconds, bool keepsOnePace = false)
+        public PulseThing(string id, SweepKind kind, float meters, double periodSeconds, bool keepsOnePace)
         {
             Id = id;
             Kind = kind;
