@@ -5,7 +5,7 @@ protect that rule. After a round's tests pass, each new rule is changed to somet
 wrong, once, and its tests are run: they have to fail.
 
 Usage:
-  python tools/dev/break-on-purpose.py <clone> <breaks file> [<word> ...]
+  python tools/dev/break-on-purpose.py [--at-once <number>] <clone> <breaks file> [<word> ...]
 
 <clone> is a scratch clone of the repository. This script
 changes source files in it and puts each back afterwards. It refuses to run on the
@@ -19,23 +19,109 @@ one of them are run.
 
 A break has to compile, and it has to change what the code does. Build the clone
 once before the first run.
+
+With --at-once 2 or more, so many breaks run side by side: one in the clone, and each
+other in a fresh copy of it. The script makes the copies beside the clone, as
+<clone>.copy2 and so on, builds each once, and removes them when the run is over. A copy
+is made from the clone's last commit, so the clone's files have to be as that commit has
+them. The lines come in the order of the breaks file, however the runs end.
 """
+import argparse
+import concurrent.futures
 import io
 import os
+import queue
 import runpy
-import subprocess
+import shutil
 import sys
 import time
 
+# The folder of a script is not searched where Python runs isolated, as the tests run it.
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fresh_clone import make_clone, run  # noqa: E402
 
-def run(args, cwd):
-    return subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, encoding="utf-8", errors="replace")
+PROJECT = "tests/BannerlordAccess.Tests"
+
+
+def read_arguments():
+    if len(sys.argv) < 3:
+        raise SystemExit(__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--at-once", type=int, default=1, metavar="NUMBER", help="how many breaks run side by side")
+    parser.add_argument("clone", help="a scratch clone of the repository, built once")
+    parser.add_argument("breaks", help="the breaks file")
+    parser.add_argument("words", nargs="*", help="only the breaks whose name holds one of them")
+    arguments = parser.parse_args()
+    if arguments.at_once < 1:
+        parser.error("argument --at-once: a number from 1 on")
+    return arguments
+
+
+def why_no_build(output):
+    return " | ".join(line[-150:] for line in [line for line in output.splitlines() if " error " in line][:2])
+
+
+def broken(folder, mutation):
+    """Changes one rule in a folder, runs its tests there, and puts the file back. What came of it."""
+    _, path, old, new, tests = mutation
+    full = os.path.join(folder, path)
+    with io.open(full, encoding="utf-8", newline="") as source:
+        raw = source.read()
+    crlf = "\r\n" in raw
+    text = raw.replace("\r\n", "\n")
+    if text.count(old) != 1:
+        return "NOT APPLIED: the text to change is there %d times" % text.count(old)
+    try:
+        mutated = text.replace(old, new)
+        with io.open(full, "w", encoding="utf-8", newline="") as source:
+            source.write(mutated.replace("\n", "\r\n") if crlf else mutated)
+        started = time.time()
+        build = run(["dotnet", "build", PROJECT, "-c", "Debug", "--no-restore", "-v", "q"], folder)
+        built = time.time()
+        if "Build succeeded" not in build.stdout:
+            return "DID NOT BUILD: " + why_no_build(build.stdout)
+        test = run(["dotnet", "test", PROJECT, "-c", "Debug", "--no-build", "--filter", "FullyQualifiedName~" + tests], folder)
+        lines = [line.strip() for line in test.stdout.splitlines()]
+        summary = [line for line in lines if "Failed!" in line or "Passed!" in line]
+        failed = [line for line in lines if line.startswith("Failed ")]
+        if failed:
+            verdict = ("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])
+        else:
+            verdict = "NOT CAUGHT: " + (summary[-1][:70] if summary else "no summary")
+        return "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
+    finally:
+        with io.open(full, "w", encoding="utf-8", newline="") as source:
+            source.write(raw)
+        os.utime(full, None)
+
+
+def make_copies(clone, folders):
+    """Makes each folder a fresh copy of the clone's last commit and builds it once, all side by side."""
+    changed = run(["git", "status", "--porcelain"], clone).stdout.rstrip().splitlines()
+    if changed:
+        raise SystemExit(
+            "Refused: a copy is made from the clone's last commit, and %d of the clone's files are not as that commit has them. "
+            "Commit them in the clone first, or leave --at-once out.\n%s" % (len(changed), "\n".join(changed[:5])))
+    commit = run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
+
+    def make(folder):
+        trouble = make_clone(clone, commit, folder)
+        if trouble:
+            return "it could not be made: " + trouble
+        build = run(["dotnet", "build", PROJECT, "-c", "Debug", "-v", "q"], folder)
+        return "" if "Build succeeded" in build.stdout else "it did not build: " + why_no_build(build.stdout)
+
+    with concurrent.futures.ThreadPoolExecutor(len(folders)) as side_by_side:
+        troubles = list(side_by_side.map(make, folders))
+    for folder, trouble in zip(folders, troubles):
+        if trouble:
+            raise SystemExit("Nothing was run. The copy %s: %s" % (os.path.basename(folder), trouble))
 
 
 def main():
-    if len(sys.argv) < 3:
-        raise SystemExit(__doc__)
-    clone = os.path.abspath(sys.argv[1])
+    arguments = read_arguments()
+    clone = os.path.abspath(arguments.clone)
     own = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if os.path.normcase(clone) == os.path.normcase(own):
         raise SystemExit("Refused: this is the repository the script lives in. Point it at a scratch clone.")
@@ -47,46 +133,38 @@ def main():
     # run goes on. Without this a run of many breaks ended on writing one name.
     sys.stdout.reconfigure(errors="backslashreplace")
 
-    mutations = runpy.run_path(sys.argv[2])["MUTATIONS"]
-    only = sys.argv[3:] or None
-    results = []
-    for name, path, old, new, tests in mutations:
-        if only and not any(word in name for word in only):
-            continue
-        full = os.path.join(clone, path)
-        raw = io.open(full, encoding="utf-8", newline="").read()
-        crlf = "\r\n" in raw
-        text = raw.replace("\r\n", "\n")
-        if text.count(old) != 1:
-            results.append((name, "NOT APPLIED: the text to change is there %d times" % text.count(old)))
-            print("%-62s %s" % results[-1])
-            sys.stdout.flush()
-            continue
-        verdict = "?"
-        try:
-            mutated = text.replace(old, new)
-            io.open(full, "w", encoding="utf-8", newline="").write(mutated.replace("\n", "\r\n") if crlf else mutated)
-            started = time.time()
-            build = run(["dotnet", "build", "tests/BannerlordAccess.Tests", "-c", "Debug", "--no-restore", "-v", "q"], clone)
-            built = time.time()
-            if "Build succeeded" not in build.stdout:
-                errors = [line for line in build.stdout.splitlines() if " error " in line][:2]
-                verdict = "DID NOT BUILD: " + " | ".join(error[-150:] for error in errors)
-            else:
-                test = run(["dotnet", "test", "tests/BannerlordAccess.Tests", "-c", "Debug", "--no-build", "--filter", "FullyQualifiedName~" + tests], clone)
-                summary = [line for line in test.stdout.splitlines() if "Failed!" in line or "Passed!" in line]
-                failed = [line.strip() for line in test.stdout.splitlines() if line.strip().startswith("Failed ")]
-                verdict = (("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])) if failed \
-                    else "NOT CAUGHT: " + (summary[-1].strip()[:70] if summary else "no summary")
-                verdict = "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
-        finally:
-            io.open(full, "w", encoding="utf-8", newline="").write(raw)
-            os.utime(full, None)
-        results.append((name, verdict))
-        print("%-62s %s" % results[-1])
-        sys.stdout.flush()
+    mutations = [
+        mutation for mutation in runpy.run_path(arguments.breaks)["MUTATIONS"]
+        if not arguments.words or any(word in mutation[0] for word in arguments.words)]
+    copies = ["%s.copy%d" % (clone, number) for number in range(2, min(arguments.at_once, len(mutations)) + 1)]
+    free = queue.Queue()
 
-    print("--- %d mutations, %d caught" % (len(results), sum(1 for _, verdict in results if " caught by " in verdict)))
+    def one(mutation):
+        folder = free.get()
+        try:
+            return broken(folder, mutation)
+        finally:
+            free.put(folder)
+
+    caught = 0
+    try:
+        if copies:
+            make_copies(clone, copies)
+        for folder in [clone] + copies:
+            free.put(folder)
+        with concurrent.futures.ThreadPoolExecutor(1 + len(copies)) as side_by_side:
+            verdicts = [side_by_side.submit(one, mutation) for mutation in mutations]
+            for mutation, verdict in zip(mutations, verdicts):
+                said = verdict.result()
+                caught += " caught by " in said
+                print("%-62s %s" % (mutation[0], said), flush=True)
+    finally:
+        for folder in copies:
+            shutil.rmtree(folder, ignore_errors=True)
+            if os.path.exists(folder):
+                print("The copy %s could not be removed whole. Remove it by hand." % folder)
+
+    print("--- %d mutations, %d caught" % (len(mutations), caught))
 
 
 if __name__ == "__main__":

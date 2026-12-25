@@ -23,13 +23,13 @@ import concurrent.futures
 import io
 import os
 import shutil
-import subprocess
 import sys
 import time
 
-
-def run(args, cwd=None):
-    return subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, encoding="utf-8", errors="replace")
+# The folder of a script is not searched where Python runs isolated, as the tests run it.
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fresh_clone import make_clone, run  # noqa: E402
 
 
 def read_arguments():
@@ -43,25 +43,6 @@ def read_arguments():
     if arguments.at_once < 1:
         parser.error("argument --at-once: a number from 1 on")
     return arguments
-
-
-def make_clone(repository, commit, folder):
-    """Checks the commit out in a clone of its own. What git said where that failed, and otherwise nothing.
-
-    A clone has a list of checkouts and an index of its own, so no run takes anything away that
-    another one uses. The commit gets a branch, and that is a file: a clone of a repository whose
-    branches are packed has empty folders alone under its refs. Something that clears empty
-    folders out of the temp folder then takes refs away, and git sees no repository any more.
-    """
-    shutil.rmtree(folder, ignore_errors=True)
-    for step, cwd in (
-        (["git", "clone", "-q", "--shared", "--no-checkout", repository, folder], None),
-        (["git", "checkout", "-q", "-B", "being-checked", commit], folder),
-    ):
-        done = run(step, cwd=cwd)
-        if done.returncode != 0:
-            return done.stdout.strip()[-200:]
-    return ""
 
 
 def check(repository, scratch, number, given):
