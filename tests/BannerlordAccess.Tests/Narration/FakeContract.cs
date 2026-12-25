@@ -24,7 +24,9 @@ namespace BannerlordAccess.Tests.Narration
     /// is held by its values: the mod reads an enum of the game's as text by a value's name, or as
     /// its number (round 169). A member that gives another marked fake, or a list of one, has to give
     /// that one's game type in the game as well: the next name of a joined name is read from there
-    /// (round 169).
+    /// (round 169). What the game keeps private on a base type does not count as a member of the type:
+    /// a read by name does not see it there (round 169). A part of the fake may have it, as a fake
+    /// that is built like the game's type hides it the same way.
     /// </summary>
     internal static class FakeContract
     {
@@ -70,6 +72,10 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have.");
                 }
+                else if (member.DeclaringType == fake && ofTheGame.DeclaringType != gameType && IsPrivate(ofTheGame))
+                {
+                    problems.Add($"{fake.Name} has {member.Name} on itself, and the game keeps it private on {ofTheGame.DeclaringType!.Name}, a base of {gameTypeName}.");
+                }
                 else if (!wantsMethod && LeadsElsewhere(member, ofTheGame, findGameType) is { } elsewhere)
                 {
                     problems.Add($"{fake.Name} leads by {member.Name} to {elsewhere}");
@@ -78,6 +84,13 @@ namespace BannerlordAccess.Tests.Narration
 
             return problems;
         }
+
+        private static bool IsPrivate(MemberInfo member) => member switch
+        {
+            FieldInfo field => field.IsPrivate,
+            PropertyInfo property => property.GetAccessors(nonPublic: true).All(accessor => accessor.IsPrivate),
+            _ => ((MethodBase)member).IsPrivate,
+        };
 
         /// <summary>
         /// What the fake's member and the game's lead to, in words, where the two are not the same; null

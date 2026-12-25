@@ -109,6 +109,20 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>The game has the field, and has it on the base type of all these panels, where it is private.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.ArmyMenuOverlayVM")]
+        private sealed class PlantedPanel
+        {
+#pragma warning disable CS0414 // only the name counts here
+            private readonly bool _closedHandled;
+#pragma warning restore CS0414
+
+            public PlantedPanel()
+            {
+                _closedHandled = true;
+            }
+        }
+
         /// <summary>
         /// Every name is the game's. There the first leads to a persuasion, the second to answers, and the
         /// third to one answer and not to a list.
@@ -235,6 +249,19 @@ namespace BannerlordAccess.Tests.Narration
             string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedTooltip), FindGameType));
 
             Assert.Contains("_noSuchFieldOnTooltips", problem);
+        }
+
+        /// <summary>
+        /// A read by name finds what the thing's own type has, and what its base types let it see. A private
+        /// field of a base type is not among that, so a fake that has it on itself would answer where the game does not.
+        /// </summary>
+        [Fact]
+        public void A_name_that_the_game_keeps_private_on_a_base_type_is_named()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedPanel), FindGameType));
+
+            Assert.Contains("_closedHandled", problem);
+            Assert.Contains("GameMenuOverlay", problem);
         }
 
         [Fact]

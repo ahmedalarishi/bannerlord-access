@@ -16,7 +16,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         private readonly Action<object, string> _changed;
 
+        /// <summary>The game keeps its own on the base type of its dialogs, where a read by name does not see it.</summary>
+        [OnlyInTheFake]
         private string? _popUpLabel;
+
         private string? _inputText = string.Empty;
 
         public FakeTextDialog(Action<object, string> changed)
