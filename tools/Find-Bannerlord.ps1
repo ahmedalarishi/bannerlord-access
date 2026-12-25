@@ -23,10 +23,11 @@ function Find-BannerlordFolder {
     if (-not $steam) { return $null }
 
     $libraries = @($steam -replace '/', '\')
-    $list = Join-Path $libraries[0] "steamapps\libraryfolders.vdf"
-    if (Test-Path $list) {
+    # A plain file check, as in Test-BannerlordFolder: Steam's own drive may not be there.
+    $list = $libraries[0].TrimEnd('\') + "\steamapps\libraryfolders.vdf"
+    if ([System.IO.File]::Exists($list)) {
         # One line per library: "path" and the folder, its backslashes doubled.
-        foreach ($line in Get-Content $list -Encoding UTF8) {
+        foreach ($line in Get-Content -LiteralPath $list -Encoding UTF8) {
             if ($line -match '^\s*"path"\s+"(.+)"\s*$') {
                 $libraries += ($Matches[1] -replace '\\\\', '\')
             }

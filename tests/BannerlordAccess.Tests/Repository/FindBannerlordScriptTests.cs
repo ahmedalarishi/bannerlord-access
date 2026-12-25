@@ -76,12 +76,15 @@ namespace BannerlordAccess.Tests.Repository
 
                 // The list as Steam writes it: a path with its backslashes doubled, as UTF-8. The
                 // last path ends with one, as that of a library does which is a whole drive.
-                string[] libraries = { scratch.File("Steam"), scratch.File("Emptied"), NotThere, scratch.File("Library") + "\\" };
-                File.WriteAllText(
-                    scratch.File("Steam", "steamapps", "libraryfolders.vdf"),
-                    "\"libraryfolders\"\n{\n" + string.Concat(libraries.Select((library, at) =>
-                        "\t\"" + at + "\"\n\t{\n\t\t\"path\"\t\t\"" + library.Replace("\\", "\\\\") + "\"\n\t\t\"label\"\t\t\"\"\n\t}\n")) + "}\n",
-                    new UTF8Encoding(false));
+                foreach (string steam in new[] { "Steam", "Steam [2]" })
+                {
+                    string[] libraries = { scratch.File(steam), scratch.File("Emptied"), NotThere, scratch.File("Library") + "\\" };
+                    File.WriteAllText(
+                        scratch.File(steam, "steamapps", "libraryfolders.vdf"),
+                        "\"libraryfolders\"\n{\n" + string.Concat(libraries.Select((library, at) =>
+                            "\t\"" + at + "\"\n\t{\n\t\t\"path\"\t\t\"" + library.Replace("\\", "\\\\") + "\"\n\t\t\"label\"\t\t\"\"\n\t}\n")) + "}\n",
+                        new UTF8Encoding(false));
+                }
 
                 // Steam writes the user's key with forward slashes.
                 string OfUser(string steam) => OfTheUser + "=SteamPath=" + scratch.File(steam).Replace('\\', '/');
@@ -92,13 +95,16 @@ namespace BannerlordAccess.Tests.Repository
                 string[] cases =
                 {
                     "a library|" + Find + "||" + OfUser("Steam"),
+                    "Steam in brackets|" + Find + "||" + OfUser("Steam [2]"),
                     "all three keys|" + Find + "||" + OfMachineToo("Steam of the machine too") + "|" + OfMachine("Steam of the machine") + "|" + OfUser("Steam of the user"),
                     "both keys of the machine|" + Find + "||" + OfMachineToo("Steam of the machine too") + "|" + OfMachine("Steam of the machine"),
                     "the last key alone|" + Find + "||" + OfMachineToo("Steam of the machine too"),
                     "no key|" + Find + "||",
                     "no game|" + Find + "||" + OfUser("Emptied"),
+                    "Steam on no drive|" + Find + "||" + OfTheUser + "=SteamPath=" + NotThere,
                     "resolve what Steam knows|" + Resolve + "||" + OfUser("Steam"),
                     "resolve without Steam|" + Resolve + "||",
+                    "resolve with Steam on no drive|" + Resolve + "||" + OfTheUser + "=SteamPath=" + NotThere,
                     "resolve a folder|" + Resolve + "|" + scratch.File("Library", Game) + "\\|" + OfUser("Steam of the user"),
                     "resolve a folder without the game|" + Resolve + "|" + scratch.File("Emptied", Game) + "|" + OfUser("Steam of the user"),
                     "resolve a folder on no drive|" + Resolve + "|" + NotThere + "|" + OfUser("Steam of the user"),
@@ -191,6 +197,13 @@ exit 0
             AssertAnswer("a library", @"SCRATCH\Library\" + Game, OfTheUser);
         }
 
+        /// <summary>PowerShell's own commands read brackets in a path as a pattern, which this folder does not fit.</summary>
+        [Fact]
+        public void The_list_is_read_in_a_folder_of_Steams_whose_name_holds_brackets()
+        {
+            AssertAnswer("Steam in brackets", @"SCRATCH\Library\" + Game, OfTheUser);
+        }
+
         /// <summary>Each of the three Steam folders here holds the game itself and has no list, so the answer tells which key was taken.</summary>
         [Theory]
         [InlineData("all three keys", "Steam of the user", 1)]
@@ -218,6 +231,14 @@ exit 0
         public void A_script_that_was_given_no_folder_stops_with_what_to_do_where_Steam_knows_none()
         {
             AssertAnswer("resolve without Steam", NotFound, OfTheUser, OfTheMachine, OfTheMachineToo);
+        }
+
+        /// <summary>The registry names Steam's folder also while the drive that holds it is not there. PowerShell's own commands stop at such a drive with an error that tells nobody what to do.</summary>
+        [Fact]
+        public void Where_Steams_own_drive_is_not_there_the_game_is_not_found_and_a_script_stops_with_what_to_do()
+        {
+            AssertAnswer("Steam on no drive", "nothing", OfTheUser);
+            AssertAnswer("resolve with Steam on no drive", NotFound, OfTheUser);
         }
 
         [Fact]
