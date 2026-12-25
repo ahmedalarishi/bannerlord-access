@@ -972,8 +972,9 @@ namespace BannerlordAccess.Narration
         /// The names of the options that stand otherwise here than on a declaration that sets
         /// none, in the order of their names. A list counts by what it holds. What a declaration
         /// only works out from its options, such as IsAuxiliary, cannot be set and is no option.
+        /// The tests ask it too, where they count the options that one declaration alone sets.
         /// </summary>
-        private IEnumerable<string> OptionsThatAreSet()
+        internal IEnumerable<string> OptionsThatAreSet()
         {
             var untouched = new ScreenDescriptor(ScreenName);
             return typeof(ScreenDescriptor)

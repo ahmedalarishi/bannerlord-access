@@ -30,7 +30,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The name "Polmarc", in the manual's example and in old records, is a character's name and one of the game's own. It is no private value, by the owner's word. [131]
 - No release, public repository or forced push without the owner's word. [98]
 - A cut of a class that does too much waits until the behavior it touches has been heard in the game, unless the owner says otherwise at that cut. One cut at a time, and each is one merge, so that one revert takes it back. `docs/PLAN-ROUND-169.md` has the cuts. [169]
-- A new kind of option for a screen's description is added only when two screens need it. What one screen alone needs becomes code of that screen's own, once a screen can bring it (the plan's step 8). Until then a new option with one user carries its reason. [169]
+- A new kind of option for a screen's description is added only when two screens need it. What one screen alone needs becomes code of that screen's own, once a screen can bring it (the plan's step 8). Until then a new option with one user carries its reason. The reason stands beside the option in `tests/BannerlordAccess.Tests/Narration/OptionsOfOneDeclarationTests.cs`, which counts by declaration and holds the rule. When the rule came, one declaration alone set 51 of the options. [169]
 - A comment says what the code is and why it is so now. It tells no history. A pointer to a round, as "(round 145)", stays allowed. [169]
 - The status counts what awaits a test in the game and holds no list by round. It has a limit of its own: 5,000 characters and 45 lines. [169]
 - A deploy is checked by starts that each ask something of the mod. The start with nothing asked of it is dropped. [169]

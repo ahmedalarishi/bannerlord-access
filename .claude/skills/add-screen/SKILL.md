@@ -17,6 +17,7 @@ The steps are in `docs/CODE-MAP.md`, under "How to add a screen". That is their 
 ## While building
 
 - Prefer what a registration can declare. A list built by hand is for a shape the declared options cannot express; its names are checked through its tests, as `.claude/rules/tests.md` says.
+- A new kind of option needs a second screen that sets it, or its reason written beside it: `docs/DECISIONS.md` has the rule, and `OptionsOfOneDeclarationTests` holds it.
 - A test first, over a fake view model with the game's own member names and texts, marked with the game type it stands for: each row's spoken line, the disabled reasons, what Space does.
 - The screen says what the sighted screen shows, in the screen's order, the distinguishing word first.
 - A row that can do nothing says why.
