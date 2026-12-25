@@ -100,8 +100,8 @@ reasons.
 10. A changelog for players. [113]
 11. Continuous integration, under these conditions: the test suite is fast first; three
     green runs in a row before it is trusted; no secrets in it; read-only permissions;
-    the .NET version pinned. The plan of round 170, `docs/PLAN-ROUND-170.md`, has what it
-    would cost, what it would save and what has to come first. Nothing of it is decided.
-    [113, 170]
+    the .NET version pinned. The plan of round 170, `docs/PLAN-ROUND-170.md`, has what a
+    trial measured, what it would cost and save, and what has to come first. Its shape is
+    ruled in `docs/DECISIONS.md`, and nothing of it is built. [113, 170]
 12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
     timing work is done. This is tidying, not a condition. [103]

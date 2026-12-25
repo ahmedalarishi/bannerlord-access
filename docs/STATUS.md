@@ -31,7 +31,7 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. I
 ## Next
 
 1. What the owner's notes bring. First, by the owner's note at round 169's end: whether the checks should run on GitHub, and the move to a new repository, as research and a plan before anything is built. Then round 168's four answers.
-2. What the second reading found in two scripts and three guards, not mended yet: `docs/CODE-REVIEW-ROUND-169.md`, section 7. Q136 goes with its first point.
+2. What the second reading found in two scripts and three guards, not mended yet: `docs/CODE-REVIEW-ROUND-169.md`, section 7. Its first point goes with the scan's refusal, which the owner ruled in round 170.
 3. The plan's part two, each step on the owner's word.
 4. The troop deployment mode, `docs/DEPLOYMENT.md`, once the owner's design is there. The engines' places as an assault begins need no answer.
 5. Puluc's waiting pawns (B10). And the next log with a slow opening (Q75), or with the short music of round 158's note 7.
