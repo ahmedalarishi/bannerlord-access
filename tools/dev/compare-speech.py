@@ -20,6 +20,11 @@ counts them, and the end is 0. Where not, the end is 1, and each class that diff
 with the sequences that one run alone has: two that belong together from the first line on
 where they part, any other whole.
 
+It does not see two things. One is the order between two stand-ins of one test: each is
+compared by itself. The other is two runs that both ended early at the same place: they are
+equal, with fewer classes in the count. So hold the number of tests that passed in each run
+against the number you expect.
+
 A record that is not whole is refused, and the end is 2. Before a difference is put down to
 the change, two runs of the same code have to be equal.
 """

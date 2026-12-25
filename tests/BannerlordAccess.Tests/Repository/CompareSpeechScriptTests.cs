@@ -13,7 +13,8 @@ namespace BannerlordAccess.Tests.Repository
     /// The script that compares everything the tests said before a change with everything they said
     /// after it (round 169). A cut through the code rests on its "Equal", so each kind of
     /// difference is planted here and has to be found, and what differs from one run to the next
-    /// anyway, the order of the tests, is no difference. It is run as a person runs it.
+    /// anyway, the order of the tests, is no difference. What it does not see is planted too, beside
+    /// the words with which it says so. It is run as a person runs it.
     /// </summary>
     public sealed class CompareSpeechScriptTests : IDisposable
     {
@@ -265,6 +266,46 @@ namespace BannerlordAccess.Tests.Repository
             Assert.True(exitCode == 2, output);
             Assert.Contains(said, output);
             Assert.DoesNotContain("Equal", output);
+        }
+
+        /// <summary>
+        /// Each stand-in is compared by itself. Which of two spoke first is not seen, and the script's
+        /// own text has to say so for as long as that holds.
+        /// </summary>
+        [Fact]
+        public void The_order_between_two_stand_ins_of_one_test_is_not_seen_and_the_script_says_so()
+        {
+            Write("before", "one", Page(1, Menu, "ma"), Page(2, Menu, "b"));
+            Write("after", "one", Page(2, Menu, "b"), Page(1, Menu, "ma"));
+
+            Assert.Equal((0, "Equal: 1 class, 2 stand-ins, 3 lines.\n"), Compare());
+            Assert.Contains("the order between two stand-ins of one test", WhatTheScriptSaysOfItself());
+        }
+
+        /// <summary>
+        /// Two runs that both ended early at the same place are equal, and only their count is lower
+        /// than that of a whole run. The script's own text has to say that as well.
+        /// </summary>
+        [Fact]
+        public void Two_runs_that_both_ended_early_at_the_same_place_are_equal_and_the_script_says_so()
+        {
+            string[][] whole = { Page(1, Menu, "ma"), Page(2, Map, "mab") };
+            Write("before", "one", whole);
+            Write("after", "one", whole);
+            Assert.Equal((0, "Equal: 2 classes, 2 stand-ins, 5 lines.\n"), Compare());
+
+            Write("before", "one", whole[0]);
+            Write("after", "one", whole[0]);
+            Assert.Equal((0, "Equal: 1 class, 1 stand-in, 2 lines.\n"), Compare());
+            Assert.Contains("two runs that both ended early at the same place", WhatTheScriptSaysOfItself());
+        }
+
+        /// <summary>The script's text as it is shown where it is called without folders, in one line.</summary>
+        private static string WhatTheScriptSaysOfItself()
+        {
+            (int exitCode, string output) = DevToolsTests.Python(Root, Script);
+            Assert.Equal(2, exitCode);
+            return string.Join(" ", output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         }
 
         /// <summary>A slip of the hand must not read as a proof.</summary>
