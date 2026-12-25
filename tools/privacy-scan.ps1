@@ -26,7 +26,8 @@ Where it looks:
 Findings that were looked at and accepted are listed, each with its reason, in
 tools\privacy-allow.txt; the scan prints the short id to put there.
 
-Exit code 0: nothing open. 1: findings to decide on. 2: something could not be examined.
+Exit code 0: nothing open. 1: findings to decide on, of any kind above. 2: something could
+not be examined.
 Every scan that ran ends with a line that begins "Result:". Where the script stops with an
 error in place of it, nothing was examined.
 
@@ -53,9 +54,6 @@ Only what a push would send: the commits that no remote has yet, with their file
 versions, messages and signatures. The hook before every push runs the scan this way
 (tools\hooks\pre-push). It takes seconds where the whole scan takes most of a minute.
 
-.PARAMETER FailOn
-What makes the exit code 1: secret, identity, personal (the default) or review.
-
 .EXAMPLE
 tools\privacy-scan.ps1
 tools\privacy-scan.ps1 -Built dist -Details
@@ -72,16 +70,14 @@ param(
     [string]$Report,
     [switch]$ShowValues,
     [switch]$NoHistory,
-    [switch]$Unpushed,
-    [ValidateSet("secret", "identity", "personal", "review")]
-    [string]$FailOn = "personal"
+    [switch]$Unpushed
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot "Invoke-PrivacyTool.ps1")
 
-$arguments = @("--repo", $repoRoot, "--fail-on", $FailOn)
+$arguments = @("--repo", $repoRoot)
 foreach ($path in $Built) { $arguments += @("--built", $path) }
 if ($Details) { $arguments += "--details" }
 if ($Report) { $arguments += @("--report", $Report) }

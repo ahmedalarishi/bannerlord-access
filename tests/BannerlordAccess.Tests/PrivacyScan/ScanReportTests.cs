@@ -23,6 +23,25 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains("Secrets (tokens, keys, passwords): nothing found.", text);
             Assert.Contains("Result: nothing open.", text);
             Assert.Equal(0, report.OpenCount(Severity.Review));
+            Assert.Equal(0, report.ExitCode);
+        }
+
+        /// <summary>
+        /// How a scan ends and what its last line says are one answer, whichever class the
+        /// finding is of (round 171). The hook before a push and the script for the three
+        /// checks go by the end alone.
+        /// </summary>
+        [Fact]
+        public void AFindingOfAnyClassAloneKeepsTheScanFromEndingWell()
+        {
+            foreach (Rule rule in new[] { RuleNamed("github-token"), OwnName, RuleNamed("email"), RuleNamed("ip-address") })
+            {
+                var report = new ScanReport("project");
+                report.Add(rule, "someone", new Occurrence(Place.WorkingTree, "README.md", 1));
+
+                Assert.True(report.ExitCode == 1, "A finding of the class " + rule.Severity + " alone ended the scan with " + report.ExitCode + ".");
+                Assert.DoesNotContain("Result: nothing open.", report.Render(false, false));
+            }
         }
 
         [Fact]
@@ -164,6 +183,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains("Public by design (counted, never a failure): 1 finding.", text);
             Assert.Equal(0, report.OpenCount(Severity.Public));
             Assert.Contains("Result: nothing open.", text);
+            Assert.Equal(0, report.ExitCode);
         }
 
         [Fact]
@@ -192,6 +212,11 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains("PROBLEM: big.bin is too large to read; it was not examined.", text);
             Assert.DoesNotContain("Result: nothing open.", text);
             Assert.Contains("1 problem", text);
+            Assert.Equal(2, report.ExitCode);
+
+            // Beside a finding too: what was not examined can hold more.
+            report.Add(RuleNamed("email"), "someone", new Occurrence(Place.WorkingTree, "README.md", 1));
+            Assert.Equal(2, report.ExitCode);
         }
     }
 }

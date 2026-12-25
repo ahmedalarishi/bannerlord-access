@@ -68,7 +68,9 @@ given. `-Details` adds line numbers; `-Report <file>` writes the full list to a 
 belongs outside the repository.
 
 Exit code 0 means nothing is open, 1 that there are findings to decide on, and 2 that
-something could not be examined, which is never to be read as clean.
+something could not be examined, which is never to be read as clean. A finding of any of the
+four kinds above counts, also one that is only worth a look, wherever the scan runs: before a
+push, by hand, and over the two files of a release. No option lets a kind pass.
 
 **Accepting a finding.** A finding that was looked at and is fine goes into
 `tools\privacy-allow.txt` with its reason: the rule and the short id the report prints in

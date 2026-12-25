@@ -56,7 +56,6 @@ namespace BannerlordAccess.PrivacyScan
             string? reportFile = null;
             bool showValues = false;
             bool details = false;
-            Severity failOn = Severity.Personal;
             var options = new ScanOptions();
 
             for (int i = 0; i < args.Length; i++)
@@ -90,9 +89,6 @@ namespace BannerlordAccess.PrivacyScan
                         break;
                     case "--details":
                         details = true;
-                        break;
-                    case "--fail-on":
-                        failOn = ParseSeverity(Next(args, ref i));
                         break;
                     case "--help":
                     case "-h":
@@ -139,12 +135,7 @@ namespace BannerlordAccess.PrivacyScan
                 Console.WriteLine("The full list is in " + reportFile + ".");
             }
 
-            if (report.Problems.Count > 0)
-            {
-                return 2;
-            }
-
-            return report.OpenCount(failOn) > 0 ? 1 : 0;
+            return report.ExitCode;
         }
 
         /// <summary>
@@ -233,7 +224,7 @@ namespace BannerlordAccess.PrivacyScan
             options.Terms = IdentityTerms.FromMachine(privateTerms, PublicNames(repository));
             ScanReport report = new RepositoryScan(options).Run();
             Console.Write(report.Render(showValues: false, details: false));
-            return report.Problems.Count > 0 ? 2 : report.OpenCount(Severity.Personal) > 0 ? 1 : 0;
+            return report.ExitCode;
         }
 
         /// <summary>What the repository shows by design: its owners' logins and the name commits are signed with.</summary>
@@ -274,23 +265,6 @@ namespace BannerlordAccess.PrivacyScan
             return args[++index];
         }
 
-        private static Severity ParseSeverity(string text)
-        {
-            switch (text.ToLowerInvariant())
-            {
-                case "secret":
-                    return Severity.Secret;
-                case "identity":
-                    return Severity.Identity;
-                case "personal":
-                    return Severity.Personal;
-                case "review":
-                    return Severity.Review;
-                default:
-                    throw new FormatException("--fail-on takes secret, identity, personal or review, not " + text + ".");
-            }
-        }
-
         private const string Usage =
 @"Looks for private things in a git repository and changes nothing.
 
@@ -303,8 +277,7 @@ namespace BannerlordAccess.PrivacyScan
   --details           line numbers and every file, not the short lists
   --report <file>     also write the detailed list to a file
   --show-values       show this machine's names in full (secrets are never shown in full)
-  --fail-on <level>   secret, identity, personal (default) or review: what makes the exit code 1
 
-Exit code 0: nothing open. 1: findings to decide on. 2: something could not be examined.";
+Exit code 0: nothing open, in any class. 1: findings to decide on. 2: something could not be examined.";
     }
 }

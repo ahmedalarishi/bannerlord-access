@@ -203,6 +203,13 @@ namespace BannerlordAccess.PrivacyScan.Core
             return _findings.Values.Count(f => f.IsOpen && f.Rule.Severity <= leastSerious && f.Rule.Severity != Severity.Public);
         }
 
+        /// <summary>
+        /// How the scan ends, for whoever goes by that alone: 0 where nothing is open, in any
+        /// class, 1 where there are findings to decide on, 2 where something could not be
+        /// examined. The report's last line says the same (round 171).
+        /// </summary>
+        public int ExitCode => Problems.Count > 0 ? 2 : OpenCount(Severity.Review) > 0 ? 1 : 0;
+
         /// <param name="showValues">
         /// Shows this machine's names in full. Secrets are never shown in full, whatever is asked.
         /// </param>
@@ -280,18 +287,16 @@ namespace BannerlordAccess.PrivacyScan.Core
             }
 
             text.AppendLine();
-            int secrets = OpenOf(Severity.Secret);
-            int names = OpenOf(Severity.Identity);
-            int personal = OpenOf(Severity.Personal);
-            int review = OpenOf(Severity.Review);
-            if (secrets + names + personal + review == 0 && Problems.Count == 0)
+            if (ExitCode == 0)
             {
                 text.AppendLine("Result: nothing open.");
             }
             else
             {
-                text.AppendLine("Result: " + Count(secrets, "secret") + ", " + Count(names, "of this machine's names", plural: "of this machine's names")
-                    + ", " + Count(personal, "personal finding") + ", " + Count(review, "thing") + " worth a look"
+                text.AppendLine("Result: " + Count(OpenOf(Severity.Secret), "secret")
+                    + ", " + Count(OpenOf(Severity.Identity), "of this machine's names", plural: "of this machine's names")
+                    + ", " + Count(OpenOf(Severity.Personal), "personal finding")
+                    + ", " + Count(OpenOf(Severity.Review), "thing") + " worth a look"
                     + (Problems.Count > 0 ? ", " + Count(Problems.Count, "problem") : "") + ".");
             }
 

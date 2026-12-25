@@ -119,9 +119,8 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   above, those commits are compared by `tools/compare-commits.ps1`, and
   `tools/privacy-scan.ps1` looks for private things. What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
-  passed, the comparison ran and the scan ended with nothing open. It goes by how the scan
-  itself ends, and a thing worth a look alone does not end the scan with a finding: read the
-  scan's last line as well. The comparison has no pass or fail and is still to be read.
+  passed, the comparison ran and the scan ended with nothing open, in any of its classes.
+  The comparison has no pass or fail and is still to be read.
   Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
   the comparison take all commits of that round, also those that a remote has.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
