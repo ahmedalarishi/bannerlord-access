@@ -478,10 +478,10 @@ namespace BannerlordAccess.Tests.Audio
             See(0.3);
             Assert.Empty(Due(0.6)); // it is out: it does not sound
 
-            See(1.0, Thing("a", SweepKind.Hostile, 0.5)); // back after 0.7 seconds
+            See(0.9, Thing("a", SweepKind.Hostile, 0.5)); // back after 0.6 seconds
 
-            Assert.Empty(Due(1.0));
-            Assert.Empty(Due(1.099));
+            Assert.Empty(Due(0.9));
+            Assert.Empty(Due(1.099)); // started afresh, it would be due at 1.0
             Assert.Equal(new[] { "a" }, Due(1.1));
         }
 
@@ -525,6 +525,7 @@ namespace BannerlordAccess.Tests.Audio
             See(0.25, Thing("a", SweepKind.Hostile, 0.5)); // the next look has it again
             Assert.True(_beat.Sounds("a"));
             Assert.Empty(Due(0.25));
+            Assert.Empty(Due(0.599)); // started afresh, it would be due at 0.35
             Assert.Equal(new[] { "a" }, Due(0.6)); // on its old beat: 0.1 and one period
         }
 
