@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -52,16 +53,19 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsShown { get; set; } = true;
 
+            public FakeBasicTooltip? Tooltip { get; set; }
+
             [OnlyInTheFake]
             public int Selections { get; private set; }
 
             private void ExecuteSelection() => Selections++;
         }
 
-        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationClassVM")]
-        private sealed class FakeClass
+        /// <summary>A share of a troop type in a formation. Period tells it from the other rows by its type's name, so the fake has the game's.</summary>
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle." + nameof(OrderOfBattleFormationClassVM))]
+        private sealed class OrderOfBattleFormationClassVM
         {
-            public FakeClass(string className, int weight)
+            public OrderOfBattleFormationClassVM(string className, int weight)
             {
                 Class = className;
                 Weight = weight;
@@ -109,9 +113,11 @@ namespace BannerlordAccess.Tests.Narration
             // In the game's order, the unset one first, and each with its name in the hint too (v1.5.7).
             public FakeSelector FormationClassSelector { get; } = new FakeSelector(1, "Unset", "Infantry", "Ranged");
 
-            public List<FakeClass> Classes { get; } = new List<FakeClass>();
+            public List<OrderOfBattleFormationClassVM> Classes { get; } = new List<OrderOfBattleFormationClassVM>();
 
             public List<FakeHero> HeroTroops { get; } = new List<FakeHero>();
+
+            public FakeBasicTooltip? Tooltip { get; set; }
 
             [OnlyInTheFake]
             public int CaptainAccepts { get; private set; }
@@ -127,6 +133,9 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("SandBox.ViewModelCollection.SPOrderOfBattleVM")]
         private sealed class FakeDeployment
         {
+            /// <summary>The game shows the screen under this, only where the player can deploy (OrderOfBattleVM, v1.5.7).</summary>
+            public bool IsEnabled { get; set; } = true;
+
             public bool IsPlayerGeneral { get; set; } = true;
 
             public int SelectedHeroCount { get; set; }
@@ -168,14 +177,21 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteClearHeroSelection() => Clears++;
         }
 
+        private static ScreenDescriptor Descriptor()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find("SandBox.ViewModelCollection.SPOrderOfBattleVM")!;
+        }
+
         private static FakeDeployment TwoFormationsTwoHeroes()
         {
             var deployment = new FakeDeployment();
             var first = new FakeFormation("1");
-            first.Classes.Add(new FakeClass("Infantry", 60));
+            first.Classes.Add(new OrderOfBattleFormationClassVM("Infantry", 60));
             // The second slot of a single-type formation: the 1.4.8 enum spells the
             // unset value "Unset"; the VM's own IsUnset flag is what hides it.
-            first.Classes.Add(new FakeClass("Unset", 0) { IsUnset = true, IsLocked = true });
+            first.Classes.Add(new OrderOfBattleFormationClassVM("Unset", 0) { IsUnset = true, IsLocked = true });
             var second = new FakeFormation("2") { HasFormation = false };
             deployment.FormationsFirstHalf.Add(first);
             deployment.FormationsFirstHalf.Add(second);
@@ -456,6 +472,40 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal("Freigegeben.", source.ActivateForResultAt!(3));
                 Assert.False(share.IsLocked);
             }
+        }
+
+        /// <summary>
+        /// Period says what the pointer shows over a row: a formation's troops, a captain's skills,
+        /// and over a share of a troop type its lock's hint, which is all that has one there.
+        /// </summary>
+        [Fact]
+        public void PeriodReadsWhatThePointerShowsOverARow()
+        {
+            FakeDeployment deployment = TwoFormationsTwoHeroes();
+            deployment.FormationsFirstHalf[0].Tooltip = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow("Imperial Recruit", "14"),
+                new FakeTooltipRow("Imperial Infantryman", "10"),
+            });
+            deployment.UnassignedHeroes[0].Tooltip = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow("One Handed", "120"),
+                new FakeTooltipRow("Leadership", "85"),
+            });
+            var play = new ScreenInPlay(Descriptor(), deployment, Log);
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Down);
+            Assert.StartsWith("Formation 1", Assert.Single(play.SaidAt(Key.Down)));
+            Assert.Equal(new[] { "Imperial Recruit: 14. Imperial Infantryman: 10" }, play.SaidAt(Key.Period));
+
+            Assert.StartsWith("Infantry: 60 percent", Assert.Single(play.SaidAt(Key.Down)));
+            Assert.Equal(new[] { "Lock troop percentage from relative changes." }, play.SaidAt(Key.Period));
+
+            play.SaidAt(Key.Down);
+            play.SaidAt(Key.Down);
+            Assert.StartsWith("Polmarc", Assert.Single(play.SaidAt(Key.Down)));
+            Assert.Equal(new[] { "One Handed: 120. Leadership: 85" }, play.SaidAt(Key.Period));
         }
 
         [Fact]
