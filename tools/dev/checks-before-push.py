@@ -1,17 +1,24 @@
 """Runs the three checks before a push, one after another, and ends in one result.
 
-  1. Each commit that no remote has yet is built and tested by itself, with
+  1. Each commit that the push sends is built and tested by itself, with
      check-each-commit.py beside this script.
   2. Those commits are compared with each other, with tools/compare-commits.ps1. That
      check has no pass or fail: what it prints is to be read.
   3. The repository is searched for private things, with tools/privacy-scan.ps1.
 
 Usage:
-  python tools/dev/checks-before-push.py [--at-once <number>] [--round <number>] <scratch folder>
+  python tools/dev/checks-before-push.py [--at-once <number>] [--round <number>] [--to <remote> <branch>] <scratch folder>
 
 The scratch folder lies outside the repository: the first check makes its clones there.
 --at-once is handed on to the first check. With --round the second check compares all
-commits of that round, also those that a remote has already.
+commits of that round, also those that the remote has already.
+
+The push goes to the branch that the one checked out here follows, or to the one named
+with --to, as in "--to origin main". The remote itself is asked what it has, and the
+commits here that its branch lacks are the ones to check. A branch that is new there
+lacks what no branch and no tag of the remote has. What this folder remembers of a remote
+does not count: a side branch can hold the commits already, and another remote none of
+them. Where nothing is lacking, no check runs, and the script says so and ends with 0.
 
 Every check runs, also after one that did not pass. What each printed stands under its
 heading, and a closing list says of each how it ended. The script ends with 0 only when
@@ -35,6 +42,7 @@ def read_arguments():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--at-once", type=int, metavar="NUMBER", help="how many commits the first check takes side by side")
     parser.add_argument("--round", type=int, metavar="NUMBER", help="the round whose commits the second check compares")
+    parser.add_argument("--to", nargs=2, metavar=("REMOTE", "BRANCH"), help="where the push goes, as in: --to origin main")
     parser.add_argument("scratch", help="a folder outside the repository")
     arguments = parser.parse_args()
     for name in ("at_once", "round"):
@@ -44,8 +52,49 @@ def read_arguments():
 
 
 def git(*words):
+    # A remote can ask for a name and a password. Where a program started this script, nobody
+    # sees that question, and git would wait for good.
     return subprocess.run(
-        ("git", "-C", REPOSITORY) + words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, encoding="utf-8", errors="replace")
+        ("git", "-C", REPOSITORY) + words, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, encoding="utf-8", errors="replace",
+        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+
+
+def refused(why, answer=None):
+    """Ends the script before any check, with git's own words behind it where git gave the reason."""
+    raise SystemExit("Refused: " + " ".join([why] + (answer.stderr.split() if answer else [])))
+
+
+def followed():
+    """The remote and the branch that the branch checked out here follows."""
+    branch = git("symbolic-ref", "-q", "--short", "HEAD").stdout.strip()
+    upstream = git("for-each-ref", "--format=%(upstream:remotename) %(upstream:remoteref)", "refs/heads/" + branch).stdout.split() if branch else []
+    if len(upstream) != 2 or upstream[0] == ".":  # git's name for this folder itself
+        refused("no branch of a remote is followed here, so where the push goes is not known. Name it, as in --to origin main.")
+    return upstream[0], upstream[1].replace("refs/heads/", "", 1)
+
+
+def lacking(remote, branch):
+    """The commits here that the branch lacks to which the push goes, the oldest first, and what to call the one who lacks them."""
+    address = git("remote", "get-url", "--push", remote)
+    named = address.returncode == 0
+    who = remote if named else "that address"
+    answer = git("ls-remote", address.stdout.splitlines()[0] if named else remote, "refs/heads/*", "refs/tags/*")
+    if answer.returncode != 0:
+        refused(who + " did not say what it has.", answer)
+    there = {name: commit for commit, name in (line.split("\t") for line in answer.stdout.splitlines())}
+    stands = there.get("refs/heads/" + branch)
+    if stands:
+        who = "%s at %s" % (branch, who)
+        there = {branch: stands}
+    known = git("rev-list", "--no-walk", "--ignore-missing", *there.values()).stdout.split() if there else []
+    if stands and not known:
+        refused(who + " has a commit that is not here, so git would refuse the push. Fetch it first.")
+    if not known:
+        refused(who + " has nothing that is known here, so every commit of the history would count as one to check.")
+    listed = git("rev-list", "--reverse", "--abbrev-commit", "HEAD", "--not", *known)
+    if listed.returncode != 0:
+        refused("git did not name the commits that %s does not have." % who, listed)
+    return listed.stdout.split(), who
 
 
 def inside(folder, of):
@@ -80,21 +129,16 @@ def main():
     # A line of a check can hold a character that the console's code page does not have.
     sys.stdout.reconfigure(errors="backslashreplace")
 
-    # Without a branch of a remote, every commit since the first would count as not pushed.
-    if not git("for-each-ref", "--count=1", "refs/remotes").stdout.strip():
-        raise SystemExit("Refused: no branch of a remote is known here, so every commit of the history would count as one that no remote has.")
-    listed = git("rev-list", "--reverse", "--abbrev-commit", "HEAD", "--not", "--remotes")
-    if listed.returncode != 0:
-        raise SystemExit("git did not name the commits that no remote has: " + listed.stdout.strip())
-    commits = listed.stdout.split()
+    commits, who = lacking(*(arguments.to or followed()))
     if not commits:
-        print("Every commit here is on a remote already: there is nothing to check before a push.")
+        print("Nothing to check before a push: %s has every commit here already." % who)
         return 0
 
     each = [sys.executable, "-X", "utf8", os.path.join(HERE, "check-each-commit.py")]
     if arguments.at_once:
         each += ["--at-once", str(arguments.at_once)]
-    each_ended, each_lines = shown("1 of 3. Each of the %d commits that no remote has, built and tested by itself" % len(commits), each + [scratch] + commits)
+    each_ended, each_lines = shown(
+        "1 of 3. Each of the %d commits that %s does not have, built and tested by itself" % (len(commits), who), each + [scratch] + commits)
 
     if arguments.round:
         compared, which = ["-Round", str(arguments.round)], "all commits of round %d" % arguments.round
@@ -105,7 +149,7 @@ def main():
     scan_ended, scan_lines = shown("3 of 3. The search for private things", POWERSHELL + [os.path.join(REPOSITORY, "tools", "privacy-scan.ps1")])
     scan_result = last_of(scan_lines, "Result:")
 
-    print("\n=== The three checks before a push, for %d commits that no remote has" % len(commits))
+    print("\n=== The three checks before a push, for %d commits that %s does not have" % (len(commits), who))
     against = []
     if each_ended == 0:
         print("1. Each commit by itself: passed. " + (last_of(each_lines) or ""))

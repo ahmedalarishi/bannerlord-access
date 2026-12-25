@@ -115,14 +115,17 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   pass. The commits that are not pushed yet are named by
   `git log --reverse --format=%h origin/main..HEAD`.
 - `checks-before-push.py <scratch folder>` runs the three checks before a push, one after
-  another: each commit that no remote has is built and tested by itself with the tool
+  another: each commit that the push sends is built and tested by itself with the tool
   above, those commits are compared by `tools/compare-commits.ps1`, and
-  `tools/privacy-scan.ps1` looks for private things. What each check printed stands under
+  `tools/privacy-scan.ps1` looks for private things. The push goes to the branch that the
+  one checked out here follows, or to the one named with `--to`, as in `--to origin main`.
+  The remote itself is asked what that branch has: a side branch at the same remote can hold
+  the commits already, and another remote none of them. What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
   passed, the comparison ran and the scan ended with nothing open, in any of its classes.
   The comparison has no pass or fail and is still to be read.
   Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
-  the comparison take all commits of that round, also those that a remote has.
+  the comparison take all commits of that round, also those that the remote has.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
