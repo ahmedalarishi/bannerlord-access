@@ -116,6 +116,7 @@ exit 0
 
                 castle.Git.Run("branch", "pushed", "HEAD~1");
                 castle.Git.Run("branch", "--set-upstream-to=pushed", "main");
+                castle.Git.Run("update-ref", "refs/original/refs/heads/pushed", "HEAD~3"); // git keeps such a name where a history was rewritten
                 string script = Path.Combine(Root, "tools", "compare-commits.ps1");
                 string itsOwn = scratch.File("castle", "tools", "compare-commits.ps1");
                 File.Copy(script, itsOwn);
@@ -123,6 +124,30 @@ exit 0
                 // A second working folder of the repository, on a branch that nobody pushed.
                 string beside = scratch.File("beside");
                 castle.Git.Run("worktree", "add", "-q", "--no-track", "-b", "beside", beside);
+
+                // More of them, each on a branch that follows "main" at a remote. The repository
+                // remembers that this "main" has every commit, and at no remote it does.
+                string Following(string remote, string address)
+                {
+                    castle.Git.Run("remote", "add", remote, address);
+                    castle.Git.Run("update-ref", "refs/remotes/" + remote + "/main", "main");
+                    castle.Git.Run("worktree", "add", "-q", "--no-track", "-b", remote, scratch.File(remote));
+                    castle.Git.Run("config", "branch." + remote + ".remote", remote);
+                    castle.Git.Run("config", "branch." + remote + ".merge", "refs/heads/main");
+                    return scratch.File(remote);
+                }
+
+                string Bare(string repository)
+                {
+                    castle.Git.Run("init", "-q", "--bare", "-b", "main", scratch.File(repository));
+                    return scratch.File(repository);
+                }
+
+                string older = Bare("older.git");
+                castle.Git.Run("push", "-q", older, "main~2:refs/heads/main");
+                castle.Git.Run("push", "-q", older, "main:refs/heads/side");
+                var another = new SmallRepository(scratch.File("another"));
+                another.Commit("Round 7: somebody else's", ("tent.txt", "The tent is far away.\n"));
 
                 // name | script | its parameters
                 string Ask(string name, params string[] words) => name + "|" + script + "|RepositoryPath=" + castle.Folder + "|" + string.Join("|", words);
@@ -140,6 +165,10 @@ exit 0
                     Ask("a range without commits", "Range=HEAD..HEAD"),
                     Ask("runs of one line", "Round=7", "MinLines=1"),
                     "no upstream|" + script + "|RepositoryPath=" + beside,
+                    "a remote's branch|" + script + "|RepositoryPath=" + Following("behind", older),
+                    "a remote without the branch|" + script + "|RepositoryPath=" + Following("fresh", Bare("fresh.git")),
+                    "a remote with more|" + script + "|RepositoryPath=" + Following("ahead", another.Folder),
+                    "a remote without an answer|" + script + "|RepositoryPath=" + Following("closed", "ext::nothing"), // git refuses this kind by itself
                     "no repository|" + script + "|Round=7|RepositoryPath=" + scratch.File("nowhere"),
                 };
 
@@ -301,8 +330,13 @@ exit 0
                 _made.Found("a range"));
         }
 
+        /// <summary>
+        /// With nothing asked, the commits are those that the branch lacks which this one follows, by
+        /// that repository's own answer. What this folder remembers of a remote does not count: here
+        /// it remembers that every remote has everything. Nor does a side branch of the same remote.
+        /// </summary>
         [Fact]
-        public void A_range_can_be_asked_for_and_with_nothing_asked_it_is_what_the_scripts_own_repository_has_not_pushed_yet()
+        public void A_range_can_be_asked_for_and_with_nothing_asked_it_is_what_the_followed_branch_does_not_have()
         {
             Assert.Equal(
                 new[]
@@ -314,8 +348,17 @@ exit 0
                 },
                 _made["a range"].Take(4));
             Assert.Equal(
-                new[] { "Comparing 1 commit (the commits in pushed..HEAD):", _made.Named(1, "Round 70: a third look"), string.Empty },
+                new[] { "Comparing 1 commit (the commits that pushed does not have):", _made.Named(1, "Round 70: a third look"), string.Empty },
                 _made["nothing asked"].Take(3));
+            Assert.Equal(
+                new[]
+                {
+                    "Comparing 2 commits (the commits that main at behind does not have):",
+                    _made.Named(1, Comparisons.AfterRound7),
+                    _made.Named(2, "Round 70: a third look"),
+                    string.Empty,
+                },
+                _made["a remote's branch"].Take(4));
         }
 
         [Fact]
@@ -329,6 +372,9 @@ exit 0
         [Theory]
         [InlineData("runs of one line", "MinLines must be 2 or more.")]
         [InlineData("no upstream", "This branch has no upstream to compare against. Pass -Range or -Round.")]
+        [InlineData("a remote without the branch", "fresh has no branch main yet. Pass -Range or -Round.")]
+        [InlineData("a remote with more", "main at ahead has a commit that is not here. Fetch it first, or pass -Range or -Round.")]
+        [InlineData("a remote without an answer", "closed did not say what it has. Pass -Range or -Round.")]
         [InlineData("no repository", "git log --reverse --format=%H --extended-regexp --grep=^Round 7: failed with exit code 128.")]
         public void What_cannot_be_compared_stops_the_script_with_the_reason(string name, string reason)
         {

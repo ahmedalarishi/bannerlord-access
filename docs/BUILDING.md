@@ -52,8 +52,9 @@ read as one group. Before pushing, compare them with each other:
 powershell -ExecutionPolicy Bypass -File tools\compare-commits.ps1
 ```
 
-With no arguments it reads the commits that are not pushed yet. `-Round 96` reads every
-commit of a round instead, and `-Range "HEAD~5..HEAD"` any range. It reports two things and
+With no arguments it reads the commits that are not pushed yet: it asks the remote where the
+branch stands that this one follows. `-Round 96` reads every commit of a round instead, and
+`-Range "HEAD~5..HEAD"` any range. It reports two things and
 changes nothing: the files that more than one of the commits change, and every run of four
 or more identical added lines that appears in more than one place, in one commit or across
 several. A file shared by commits is often right (the player guide gets a few lines from

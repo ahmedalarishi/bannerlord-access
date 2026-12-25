@@ -18,7 +18,8 @@
 
 .PARAMETER Range
     A git revision range, for example "origin/main..HEAD" or "HEAD~5..HEAD".
-    Default: the commits not pushed yet (the branch's upstream to HEAD).
+    Default: the commits not pushed yet. Those are the ones that the branch does not have
+    which the branch here follows, and the remote itself is asked for it.
 
 .PARAMETER Round
     Compare all commits whose message starts with "Round <N>:" instead of a range.
@@ -80,20 +81,39 @@ if ($Round -gt 0) {
     $hashes = @(Invoke-Git @('log', '--reverse', '--format=%H', '--extended-regexp', "--grep=^Round ${Round}:"))
 }
 else {
+    $what = "the commits in $Range"
     if (-not $Range) {
         # Asked through for-each-ref, which answers with nothing where a branch has no
         # upstream; "rev-parse @{upstream}" answers on the error stream instead.
         $branch = & git -C $RepositoryPath symbolic-ref -q --short HEAD
-        $upstream = $null
+        $remote, $followed = $null, $null
         if ($branch) {
-            $upstream = & git -C $RepositoryPath for-each-ref '--format=%(upstream:short)' "refs/heads/$branch"
+            $remote, $followed = (Invoke-Git @('for-each-ref', '--format=%(upstream:remotename) %(upstream:remoteref)', "refs/heads/$branch")) -split ' '
         }
-        if (-not $upstream) {
+        if (-not $followed) {
             throw "This branch has no upstream to compare against. Pass -Range or -Round."
         }
-        $Range = "$upstream..HEAD"
+
+        # The remote itself says where its branch stands. What this folder remembers of it can
+        # be old, or be of another repository that had the same name.
+        $answer = @(& git -C $RepositoryPath ls-remote $remote $followed)
+        if ($LASTEXITCODE -ne 0) {
+            throw "$remote did not say what it has. Pass -Range or -Round."
+        }
+        $short = $followed -replace '^refs/heads/', ''
+        $there = $answer | Where-Object { $_.EndsWith("`t$followed") } | ForEach-Object { $_.Split("`t")[0] }
+        if (-not $there) {
+            throw "$remote has no branch $short yet. Pass -Range or -Round."
+        }
+
+        # A point is git's name for this repository itself.
+        $who = if ($remote -eq '.') { $short } else { "$short at $remote" }
+        if (-not (Invoke-Git @('rev-list', '--no-walk', '--ignore-missing', $there))) {
+            throw "$who has a commit that is not here. Fetch it first, or pass -Range or -Round."
+        }
+        $Range = "$there..HEAD"
+        $what = "the commits that $who does not have"
     }
-    $what = "the commits in $Range"
     $hashes = @(Invoke-Git @('rev-list', '--reverse', $Range))
 }
 
