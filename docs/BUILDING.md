@@ -151,6 +151,9 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   `BANNERLORDACCESS_SPEECH_RECORD` names with its whole path. It stands before and after a
   change that must not alter what is said: passing tests do not prove that, since many read
   only the last line. Two runs of the same code have to be equal before a difference counts.
+  It does not see the order between two stand-ins of one test, and it takes two runs that
+  ended early at the same place for equal: hold the number of tests that passed against the
+  number you expect.
 - `test-times.py <file.trx>` says where a test run's time goes, by class and by test.
 - `coverage-summary.py <file.cobertura.xml>` says which lines the tests ran, by folder and
   by file. It is a map of where tests have never been, not a target.
@@ -210,14 +213,18 @@ powershell -ExecutionPolicy Bypass -File tools\smoke-start.ps1
 ```
 
 Starts the game with the mod, waits until the mod's log says "Main menu", prints how many
-warnings and errors the log holds, and closes the game. Exit code 0 means the main menu was
-reached, the log is clean and names nothing private, the filter stood in front of the
-game's keys, a key of the game's was read from the game, and the game closed by itself.
+warnings and errors the log holds, and closes the game. Exit code 0 means that the main
+menu was reached, that the log is clean, names nothing private and holds the mod's last
+words, that the filter stood in front of the game's keys, that a key of the game's was
+read from the game, and that the game closed when the script asked it to. Exit code 2
+means that the main menu was reached and a check that was asked for did not pass, did not
+begin or did not end. Everything else ends with 1.
 It prints what that filter costs, the key the game binds to Drop Weapon, and where the
 mod's keys meet the game's beyond the catalog's own: "none" while the game's keys stand
 where they start. Where the mod's settings switch the combat mode off, the filter is left
-out on purpose, and the log's line for that will do. `-Show 'Runtime:'` also prints the log lines that match a
-pattern.
+out on purpose, and the log's line for that will do. Below the results it prints every
+line of the log that they rest on, each once. `-Show 'Runtime:'` also prints the lines
+that match a pattern.
 
 It exists because both of its steps have gone wrong by hand:
 
@@ -228,6 +235,11 @@ It exists because both of its steps have gone wrong by hand:
   already waiting, the script answers No (a normal start) and says so. Only when the game
   has not left 45 seconds after it was asked does the script end it by force. It says so,
   and the next start then asks that question.
+- **A game that is gone did not close.** Where the script comes to close the game and
+  finds none, the game had ended by itself, and the start fails. So does a start whose log
+  lacks the mod's last words, "Bannerlord Access unloaded.": that game did not come to
+  unload the mod. `tools\Close-Bannerlord.ps1` decides how the game left, so that a test
+  can hold it without a game.
 - **The log of the session before also holds "Main menu".** The script waits for a new
   first line in the log before it looks for the main menu.
 - **A check start is a session, and the mod keeps the logs of two.** So the script names
@@ -265,6 +277,8 @@ the sound check, and that the cue sounds are made and played there.
 `tools\smoke-start.ps1 -Options` opens the mod's options screen without a key press:
 over the main menu it takes the keyboard from the game, closes after two seconds, and
 the log says which layer had the keyboard before, while it was open, and afterwards. It
+also reads the Controls tab, and the start fails where that tab has no key of the mod's
+or none of the game's, or where the first of either lacks a text. It
 is the check that the mod's own keyboard layer works in the real game and that the game
 has its keys back when the screen closes. It changes no setting. What it cannot reach
 is the pause on the campaign map and in a scene: that part is checked by playing.
@@ -282,17 +296,21 @@ so the mod runs the asked checks one after another: the next begins when the mai
 is ready again, none of the mod's own screens is open, and the keyboard is back with
 whoever had it before the first check. Then the mod writes one closing line, "The checks
 of this start are over: Options, Console." The script waits for that line, reads each
-check's result from that check's own lines of the log, and names each. Where a check
-does not begin within ten seconds, the log says once what it waits for, and the start
-fails. `-Quiz` goes in a start of its own: the script refuses it beside either of the
-two before it starts the game. `-SoundCheck` goes with any of them.
+check's result from that check's own lines of the log, and names each. Where a check, or
+the closing line, has to wait for ten seconds, the log says once what for, and the start
+fails. For the first check the ten seconds count from where the main menu is ready: until
+then the game loads for as long as it does, and nothing is written. `-Quiz` goes in a
+start of its own: the script refuses it beside either of the two before it starts the
+game. `-SoundCheck` goes with any of them.
 
 `tools\smoke-start.ps1 -ReadLog <a log>` starts nothing. It reads a log that lies there
 already as the log of a check start, with the switches of the start that wrote it, and
 says of it what it would have said of that start. The tests hold the script that way
-against logs written by hand, one for each way a start can fail, and against what the
-mod's root writes in a test. `-CopyLogTo <a file>` leaves a copy of the log that the
-script read.
+against logs written by hand: a good one of a start with both checks, one without each
+line that such a start is judged by, and some in which such a line says something else.
+They hold it against what the mod's root writes in a test as well. How the game left is
+in no log: for that the tests hand `tools\Close-Bannerlord.ps1` stand-ins.
+`-CopyLogTo <a file>` leaves a copy of the log that the script read.
 
 `tools\smoke-start.ps1 -PlayersLogFolder <folder>` names no folder to the mod, so the
 log goes where a player's does, and reads the log in the folder that is named. It is the
@@ -318,14 +336,19 @@ output first (`Out-String`), then pick the lines.
 powershell -ExecutionPolicy Bypass -File tools\deploy-and-start.ps1 -Out <a folder outside the repository>
 ```
 
-The check after a change of the mod's code. It runs `tools\deploy.ps1` and then one
-check start with `-Options -Console`. What each of the two said goes into a file of the
-folder, and the start's log lies beside it. Exit code 0 means that the deploy went
-through and the start passed.
+The check after a change of the mod's code. First it takes away what an older run left
+in the folder, by the names of the files that it writes itself; a file of any other name
+stays. Then it runs `tools\deploy.ps1` and one check start with `-Options -Console`. What
+each of the two said goes into a file of the folder, and the start's log lies beside it,
+where the start left one. The result line names the folder, and a name that is no whole
+path counts from the folder you stand in. Exit code 0 means that the deploy went through
+and the start passed.
 
-Where the start does not pass, each of its two checks gets a start of its own
-afterwards, so that the folder shows which of them fails by itself. That is a diagnosis
-and never a second try: the result stays "not passed" whatever those two starts bring.
+Where a check of the start did not pass or did not begin, each of the two gets a start
+of its own afterwards, so that the folder shows which of them fails by itself. That is a
+diagnosis and never a second try: the result stays "not passed" whatever those two starts
+bring. Where the start failed for something else, as a warning in the log or a game that
+did not close, no further start is made: it could say nothing of that.
 The folder has to lie outside the repository, since a log is never committed.
 
 ### The sound library

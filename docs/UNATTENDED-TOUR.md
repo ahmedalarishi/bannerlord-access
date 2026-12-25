@@ -19,7 +19,7 @@ How to read it:
 2. Deploy the build, then run `tools\smoke-start.ps1 -Tour`.
 3. It prints the tour's last line, a line for each screen that opened or was skipped, and what became of the game's files.
 
-Exit code 0: the tour went through, the log holds no warning and no error, the game closed by itself, and no save and no setting changed. `-TourSeconds` sets how long it waits for the tour's end once the menu or the map is reached: 480 seconds when left out. The tour goes in a start of its own, never with another switch of the check start.
+Exit code 0: the tour went through, the log holds no warning and no error and has the mod's last words, the game closed when it was asked to, and no save and no setting changed. `-TourSeconds` sets how long it waits for the tour's end once the menu or the map is reached: 480 seconds when left out. The tour goes in a start of its own, never with another switch of the check start.
 
 ## What it does, step by step
 

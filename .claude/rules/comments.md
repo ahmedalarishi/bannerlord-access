@@ -13,7 +13,7 @@ paths:
 
 ## The list of those that still tell it
 
-- `tests/BannerlordAccess.Tests/Repository/HistoryInCommentsTests.cs` lists the files under `src` with comments that tell history, a number for each. A number only goes down, and a file that is not listed may have none.
+- `tests/BannerlordAccess.Tests/Repository/HistoryInCommentsTests.cs` lists the files under `src` with comments that tell history, a number for each. A number only goes down, and a file that is not listed may have none. The tests and the tools have no such list: there the rule is held by reading alone.
 - Nobody sweeps them. When a listed file is opened for another reason, its comments are mended then, in a commit of their own, and its number goes down with them.
 - The test knows words and not their meaning. Where the words it found say what is so now, as in "the key there is the game's as before", say it in other words, or put a piece of the comment on that test's list of excuses. A story in words the test does not know is against the rule all the same.
 
