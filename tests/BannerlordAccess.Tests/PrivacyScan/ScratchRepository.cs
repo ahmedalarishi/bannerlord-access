@@ -7,6 +7,7 @@ using System.Text;
 using BannerlordAccess.PrivacyScan;
 using BannerlordAccess.PrivacyScan.Core;
 using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -31,14 +32,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         public ScratchRepository()
         {
             _root = Path.Combine(Path.GetTempPath(), "privacy-scan-test-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(_root);
-            Git = new GitRepository(_root);
-            Git.Run("init", "-q", "-b", "main");
-            Git.Run("config", "user.name", "Scratch Dev");
-            Git.Run("config", "user.email", SignatureAddress);
-            Git.Run("config", "commit.gpgsign", "false");
-            Git.Run("config", "tag.gpgsign", "false");
-            Git.Run("config", "core.autocrlf", "false");
+            Git = new SmallRepository(_root, SignatureAddress).Git;
             BuildHistory();
         }
 

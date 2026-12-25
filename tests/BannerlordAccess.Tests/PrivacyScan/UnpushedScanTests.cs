@@ -4,6 +4,7 @@ using System.Linq;
 using BannerlordAccess.PrivacyScan;
 using BannerlordAccess.PrivacyScan.Core;
 using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -29,13 +30,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         public UnpushedScanTests()
         {
             _remote = _root + "-remote.git";
-            Directory.CreateDirectory(_root);
-            _git = new GitRepository(_root);
-            _git.Run("init", "-q", "-b", "main");
-            _git.Run("config", "user.name", "Scratch Dev");
-            _git.Run("config", "user.email", Sample.Mail("dev", "users.noreply.github.com"));
-            _git.Run("config", "commit.gpgsign", "false");
-            _git.Run("config", "core.autocrlf", "false");
+            _git = new SmallRepository(_root, Sample.Mail("dev", "users.noreply.github.com")).Git;
 
             Write("a.txt", "write to " + _pushedAddress + "\n");
             _git.Run("add", "-A");

@@ -25,12 +25,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
             using (var folder = new ManyScriptsFolder("scan"))
             {
                 string named = "notes " + ManyScriptsFolder.Letters + ".txt";
-                var git = new GitRepository(folder.Path);
-                git.Run("init", "-q", "-b", "main");
-                git.Run("config", "user.name", "Scratch Dev");
-                git.Run("config", "user.email", Sample.Mail("dev.box", "corp-mail.io"));
-                git.Run("config", "commit.gpgsign", "false");
-                git.Run("config", "core.autocrlf", "false");
+                GitRepository git = new SmallRepository(folder.Path, Sample.Mail("dev.box", "corp-mail.io")).Git;
                 File.WriteAllText(Path.Combine(folder.Path, named), "token " + Sample.GitHubToken + "\n");
                 File.WriteAllText(folder.File("deep", "plain.txt"), "nothing here\n");
                 git.Run("add", "-A");
