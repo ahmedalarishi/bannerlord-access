@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
@@ -22,7 +25,7 @@ namespace BannerlordAccess.Tests.Repository
     /// is found. It does not see a thing of the game's that arrives without its name, through
     /// var or as a member of another. Only the code that needs the game could hand one on, and
     /// the folders' order keeps every folder from that code, but not the root, ModRoot. Nor does
-    /// it see which types a kept file with a using line names.
+    /// it see which types a kept file with a using line names; there the runtime does.
     /// </summary>
     public class PureCodeNamesNothingOfTheGameTests
     {
@@ -98,6 +101,58 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains(RepositoryTree.ModSource + "BannerlordAccess.csproj", files);
 
             Problems.AssertNone(ProblemsIn(files.Select(name => (name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))), Kept));
+        }
+
+        // ---- what is kept runs without the game ----
+
+        /// <summary>
+        /// The library that a type of the mod's asks for and does not find, or null, as the runtime
+        /// makes its methods ready. None of the game's lies where the tests run.
+        /// </summary>
+        private static string? AskedForBy(Type type)
+        {
+            const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            try
+            {
+                foreach (MethodBase method in type.GetNestedTypes(Own).Append(type).SelectMany(own => own.GetMembers(Own)).OfType<MethodBase>())
+                {
+                    RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                }
+
+                return null;
+            }
+            catch (FileNotFoundException missing)
+            {
+                return missing.FileName;
+            }
+        }
+
+        [Fact]
+        public void What_is_kept_asks_for_nothing_of_the_game_as_it_runs()
+        {
+            var problems = new List<string>();
+            foreach (string file in Kept.Keys.Select(entry => entry.Substring(0, entry.IndexOf(' '))).Distinct())
+            {
+                List<string> types = FoldersInOrderTests.TypesDeclaredIn(FoldersInOrderTests.CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, file)))).ToList();
+                Assert.Contains(Path.GetFileNameWithoutExtension(file), types);
+
+                string space = file.Substring("src/".Length, file.LastIndexOf('/') + 1 - "src/".Length).Replace('/', '.');
+                problems.AddRange(types.Select(type => (Name: type, Asked: AskedForBy(typeof(ModRoot).Assembly.GetType(space + type, throwOnError: true)!)))
+                    .Where(type => type.Asked != null)
+                    .Select(type => $"{file} is kept for constants alone, and its type {type.Name} asks for {type.Asked} as it runs."));
+            }
+
+            Problems.AssertNone(problems);
+        }
+
+        /// <summary>By its own methods, by static ones alone, and by nothing but its lambdas, which the compiler puts into types inside it.</summary>
+        [Theory]
+        [InlineData(typeof(GameLocation))]
+        [InlineData(typeof(MapTooltip))]
+        [InlineData(typeof(TroopPopupAdapter))]
+        public void A_type_that_uses_more_of_the_game_than_constants_asks_for_it(Type type)
+        {
+            Assert.StartsWith("TaleWorlds.", AskedForBy(type));
         }
 
         // ---- the pattern finds one ----
