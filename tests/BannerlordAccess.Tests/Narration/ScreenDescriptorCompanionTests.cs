@@ -96,7 +96,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>A value of the option's type that is not the one a new declaration has.</summary>
-        private static object SomethingElse(Type type, object? untouched)
+        internal static object SomethingElse(Type type, object? untouched)
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
             if (type == typeof(string))

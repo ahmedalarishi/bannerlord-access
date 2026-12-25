@@ -21,14 +21,20 @@ namespace BannerlordAccess.Tests.Narration
     /// shorter as an option finds a second user or becomes code of its screen; an option that
     /// comes later with one user needs its reason written beside it.
     ///
-    /// How it counts. A declaration is one that the catalog registers, one that a screen of the
-    /// mod's own makes, or one inside another: a popup, a stand-in, a search, an overlay. Each
-    /// counts once, also where several others hold it. An option is set where it stands
-    /// otherwise than on a declaration that sets nothing, as the declaration itself says
-    /// (OptionsThatAreSet). The catalog is handed everything that the root hands it, since an
-    /// option can hang on one of those: the row behind a siege's menu is there only where the
-    /// list of its engines is handed in. A declaration that is made only while the game runs,
-    /// inside a function, is not seen.
+    /// How it counts. It counts declarations and not screens: an option that one screen sets in
+    /// two declarations of its own has two users here, and needs no reason. DigitItemActivation
+    /// has its two that way: both declarations speak the name "Conversation". A declaration is one
+    /// that the catalog registers, one that a screen of the mod's own makes, or one inside another:
+    /// a popup, a stand-in, a search, an overlay. Each counts once, also where several others hold
+    /// it. It is a user of an option where it writes that option, so that it stands otherwise than
+    /// on a declaration that sets nothing (OptionsThatAreSet). What a getter works out from another
+    /// option is no use. The catalog is handed everything that the root hands it, since an option
+    /// can hang on one of those: the row behind a siege's menu is there only where the list of its
+    /// engines is handed in. A declaration that is made only while the game runs, inside a function,
+    /// is not seen.
+    ///
+    /// The list from before the rule is held by its length, and not by its names. A change that
+    /// takes one option off it and writes a new one in would pass here without a reason.
     /// </summary>
     public class OptionsOfOneDeclarationTests
     {
@@ -51,6 +57,7 @@ namespace BannerlordAccess.Tests.Narration
             ("GameTimeKeys", "Menu"),
             ("GoesOnWhenItsRowGoes", "Notices"),
             ("HasItsOwnKeys", "Console"),
+            ("HasMainRow", "Smithy"),
             ("ItemActivateAnnounceProperties", "Review"),
             ("ItemActivateToggleProperty", "Dialog"),
             ("ItemAlternateAction", "Inventory"),
@@ -207,13 +214,30 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>
+        /// The options that a declaration sets by writing them. One that its getter only works out
+        /// from another option, as HasMainRow from EnterPressesMainRow, is not among them.
+        /// </summary>
+        internal static IEnumerable<string> WrittenBy(ScreenDescriptor declaration)
+        {
+            var untouched = new ScreenDescriptor(declaration.ScreenName);
+            return declaration.OptionsThatAreSet()
+                .Where(option => !Equals(KeptIn(option).GetValue(declaration), KeptIn(option).GetValue(untouched)));
+        }
+
+        /// <summary>The field that keeps what is written to an option: the compiler's own, or the one beside an option whose getter is written out.</summary>
+        private static FieldInfo KeptIn(string option) =>
+            typeof(ScreenDescriptor).GetField($"<{option}>k__BackingField", Any)
+            ?? typeof(ScreenDescriptor).GetField("_" + char.ToLowerInvariant(option[0]) + option.Substring(1), Any)
+            ?? throw new InvalidOperationException($"No field is known that keeps what is written to {option}, so nobody can count who writes it.");
+
         /// <summary>For every option that any of the declarations sets: the declarations that set it.</summary>
         internal static Dictionary<string, List<ScreenDescriptor>> WhoSets(IEnumerable<ScreenDescriptor> declarations)
         {
             var users = new Dictionary<string, List<ScreenDescriptor>>(StringComparer.Ordinal);
             foreach (ScreenDescriptor declaration in declarations)
             {
-                foreach (string option in declaration.OptionsThatAreSet())
+                foreach (string option in WrittenBy(declaration))
                 {
                     if (!users.TryGetValue(option, out List<ScreenDescriptor> those))
                     {
@@ -313,7 +337,7 @@ namespace BannerlordAccess.Tests.Narration
                 $"BeforeTheRule has got shorter, to {BeforeTheRule.Length}. Lower BeforeTheRuleAtMost to that, so that it stays so.");
         }
 
-        private const int BeforeTheRuleAtMost = 51;
+        private const int BeforeTheRuleAtMost = 52;
 
         /// <summary>A reason says why the option is every screen's and not code of that one screen's own: a sentence, not a word.</summary>
         internal static bool IsAReason(string reason) =>
@@ -400,6 +424,44 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { "Deeper", "First", "Overlay", "Popup", "Search", "Second", "Stand-in" },
                 all.Select(one => one.ScreenName).OrderBy(name => name, StringComparer.Ordinal));
+        }
+
+        /// <summary>
+        /// A window whose Enter presses its main row has one without writing so. It is no user of
+        /// that option: what its getter works out needs no option at all.
+        /// </summary>
+        [Fact]
+        public void An_option_that_is_worked_out_from_another_does_not_count()
+        {
+            var says = new ScreenDescriptor("Says so") { HasMainRow = true };
+            var enter = new ScreenDescriptor("Enter presses it") { EnterPressesMainRow = true };
+            var both = new ScreenDescriptor("Both") { HasMainRow = true, EnterPressesMainRow = true };
+
+            Dictionary<string, List<ScreenDescriptor>> users = WhoSets(new[] { says, enter, both });
+
+            Assert.Equal(new[] { "Says so", "Both" }, users[nameof(ScreenDescriptor.HasMainRow)].Select(one => one.ScreenName));
+            Assert.Equal(new[] { "Enter presses it", "Both" }, users[nameof(ScreenDescriptor.EnterPressesMainRow)].Select(one => one.ScreenName));
+        }
+
+        /// <summary>Each option in turn, written alone: it counts, and no other does.</summary>
+        [Fact]
+        public void An_option_that_is_written_alone_is_the_one_that_counts()
+        {
+            var problems = new List<string>();
+            foreach (string option in Options())
+            {
+                var declaration = new ScreenDescriptor("Screen");
+                PropertyInfo property = typeof(ScreenDescriptor).GetProperty(option, Any)!;
+                property.SetValue(declaration, ScreenDescriptorCompanionTests.SomethingElse(property.PropertyType, property.GetValue(declaration)));
+
+                List<string> counted = WrittenBy(declaration).ToList();
+                if (!counted.SequenceEqual(new[] { option }))
+                {
+                    problems.Add($"{option} is written, and counted {(counted.Count == 0 ? "is none" : "are " + string.Join(", ", counted))}");
+                }
+            }
+
+            Assert.True(problems.Count == 0, string.Join("\n", problems));
         }
 
         [Fact]
