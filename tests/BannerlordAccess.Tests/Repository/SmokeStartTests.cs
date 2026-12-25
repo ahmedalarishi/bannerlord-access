@@ -40,7 +40,7 @@ namespace BannerlordAccess.Tests.Repository
         public void The_check_start_passes_only_when_everything_it_looked_at_is_as_it_should_be()
         {
             Assert.EndsWith(
-                "\nif ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead"
+                "\nif ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead"
                 + " -and ($soundPlayed -or -not $SoundCheck)"
                 + " -and ($quizPlayed -or -not $Quiz)"
                 + " -and ($checksPassed -or -not ($Options -or $Console))"
@@ -74,6 +74,21 @@ namespace BannerlordAccess.Tests.Repository
                 + "    $closedCleanly = $close.Cleanly\n"
                 + "}\n",
                 Script);
+        }
+
+        /// <summary>
+        /// The mod writes these words as the last of its own, once everything that it opened is
+        /// closed; behind them the log only counts its lines. A game that goes down on its way out
+        /// leaves a log without them, and the look at the program alone would take it for one that
+        /// closed. SubModule writes them; it needs the running game, so its side is read here as text.
+        /// </summary>
+        [Fact]
+        public void The_check_start_looks_for_the_mods_last_words()
+        {
+            Assert.Contains($"$lastWords = {Quoted(CheckStartScript.LastWords)}\n", Script);
+            Assert.Contains("$unloaded = $text.Contains($lastWords)", Script);
+            string module = File.ReadAllText(Path.Combine(Root, "src", "BannerlordAccess", "SubModule.cs")).Replace("\r\n", "\n");
+            Assert.Contains("_log.Info(\"" + CheckStartScript.LastWords + "\");\n                _fileSink?.Dispose();\n", module);
         }
 
         // ---- private things in the log (round 127) ----

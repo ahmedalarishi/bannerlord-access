@@ -72,7 +72,7 @@ namespace BannerlordAccess.Tests.Repository
 
             private const string UnknownCommand = "Spoke [Again]: Unknown command.";
 
-            private static readonly (LogLevel, string)[] Tail = { (LogLevel.Info, "Bannerlord Access unloaded.") };
+            private static readonly (LogLevel, string)[] Tail = { (LogLevel.Info, CheckStartScript.LastWords) };
 
             private readonly IReadOnlyDictionary<string, CheckStartScript.Reading> _readings;
 
@@ -127,6 +127,7 @@ namespace BannerlordAccess.Tests.Repository
                     Log("an answer before the console's first line", Join(Head, new[] { (LogLevel.Debug, UnknownCommand) }, TheOptions, Without(TheConsole, UnknownCommand), Over("Options, Console"), Tail), Both),
                     Log("no main menu", Join(Without(Head, "Spoke [High]: Main menu"), Tail)),
                     Log("no filter", Join(Without(Head, KeyFilterKeeper.InPlaceLine), Tail)),
+                    Log("no last words", Without(whole, CheckStartScript.LastWords), Both),
                     Log("the game's keys are not read", Join(Without(Head, GameKeyCheck.ReadLine), Tail)),
                     Log("the quiz beside the options", whole, "Quiz", "Options"),
                     Log("the quiz beside the console", whole, "Quiz", "Console"),
@@ -225,7 +226,15 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_start_with_both_checks_passes_and_each_check_is_named_by_itself()
         {
-            Passes("both", "Result: main menu reached.", AllOver, OptionsPassed, ConsolePassed, "The filter in front of the game's keys: in place.", "The game's keys: read.");
+            Passes(
+                "both",
+                "Result: main menu reached.",
+                AllOver,
+                OptionsPassed,
+                ConsolePassed,
+                "The filter in front of the game's keys: in place.",
+                "The game's keys: read.",
+                "The mod's last words: in the log.");
         }
 
         [Fact]
@@ -353,6 +362,16 @@ namespace BannerlordAccess.Tests.Repository
         public void A_start_fails_without_the_main_menu_the_filter_or_the_games_keys(string log, string says)
         {
             Fails(log, says);
+        }
+
+        /// <summary>
+        /// The game went down after the checks had passed, on its way out: everything else is as it
+        /// should be, and the log ends before the mod was let go of.
+        /// </summary>
+        [Fact]
+        public void A_log_without_the_mods_last_words_fails_a_start_whose_checks_passed()
+        {
+            Fails("no last words", AllOver, OptionsPassed, ConsolePassed, "The mod's last words: NOT in the log: no line says \"Bannerlord Access unloaded.\"");
         }
 
         // ---- what is refused before anything is read ----

@@ -24,6 +24,9 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>What a stand-in says when the script reaches for it.</summary>
         internal const string StandInRefusal = "A test reached for the game:";
 
+        /// <summary>What the mod writes as the last thing of its own, when the game lets go of it (SubModule.cs).</summary>
+        internal const string LastWords = "Bannerlord Access unloaded.";
+
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 

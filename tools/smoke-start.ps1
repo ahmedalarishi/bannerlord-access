@@ -19,7 +19,8 @@ What this script looks after:
   * How the game closes is seen only where it was there to be asked. A game that is gone by
     then has ended by itself, and such a start fails (round 169). What is done and said at
     the close is decided in tools\Close-Bannerlord.ps1, so that a test can hold it without
-    a game.
+    a game. A game that was asked can still go down on its way out. So the log then has to
+    hold the mod's last words, which it writes when everything of its own is closed.
 
   * The mod's log of the session before holds "Main menu" as well. So the wait first
     looks for a new first line in the log, and only then for the main menu (round 98).
@@ -40,8 +41,8 @@ What this script looks after:
     combat mode off, the filter is left out on purpose, and the log's line for that will do.
 
 Exit code 0: the main menu was reached, the filter stood in front of the game's keys or
-was switched off, the log holds no warning or error and names nothing private, and the
-game closed when it was asked. 1 otherwise.
+was switched off, the log holds no warning or error, names nothing private and holds the
+mod's last words, and the game closed when it was asked. 1 otherwise.
 
 With -Tour, the game continues the latest save, and the mod's unattended tour opens the
 screens reached from the map and walks their rows into the log (round 131). Every run that
@@ -489,6 +490,7 @@ if ($Tour) {
 $warnings = 0
 $private = 0
 $filterAsWanted = $false
+$unloaded = $false
 if (-not $log) {
     Write-Host "Log: no log of a new session in $logPlace."
 }
@@ -514,6 +516,13 @@ else {
     $Show = @($Show) + 'Where the mod''s keys meet the game''s, beyond the catalog''s own:'
     Write-Host ("The game's keys: " + $(if ($gameKeysRead) { "read." } else { "NOT read. The mod's answers to them stay on the keys they start with." }))
 
+    # The mod's last words (round 169), from SubModule.cs: a game that went down or was ended
+    # before the mod was let go of leaves a log without them.
+    $lastWords = 'Bannerlord Access unloaded.'
+    $unloaded = $text.Contains($lastWords)
+    $Show = @($Show) + $lastWords
+    Write-Host ("The mod's last words: " + $(if ($unloaded) { "in the log." } else { "NOT in the log: no line says ""$lastWords""" }))
+
     # What the log must never hold (round 127). The sound library lists the machine's
     # sound devices in its own log, which lies in the game's folder wherever the mod's
     # log lies.
@@ -536,5 +545,5 @@ else {
 # know where its log lies.
 if ($CopyLogTo -and $log) { Copy-Item -LiteralPath $log -Destination $CopyLogTo -Force }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($checksPassed -or -not ($Options -or $Console)) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $unloaded -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($checksPassed -or -not ($Options -or $Console)) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1

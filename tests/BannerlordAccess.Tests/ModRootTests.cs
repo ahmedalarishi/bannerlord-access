@@ -3092,15 +3092,18 @@ namespace BannerlordAccess.Tests
         /// <summary>
         /// What the root writes into the log is what the check start's script reads. The script
         /// is run over the log of a start with both checks and passes it, so a word that changes
-        /// on one side alone fails here, and not in the next real start.
+        /// on one side alone fails here, and not in the next real start. The mod's last words are
+        /// put behind the root's lines: SubModule writes them, which needs the running game.
         /// </summary>
         [Fact]
         public void The_check_starts_script_passes_what_the_root_writes_in_a_start_with_both_checks()
         {
             RunAStartWithBothChecks();
 
-            CheckStartScript.Reading reading = CheckStartScript.Read(
-                new CheckStartScript.Case("the root's own", _sink.Entries.Select(entry => CheckStartScript.Line(entry.Level, entry.Message)), "Options", "Console"))["the root's own"];
+            IEnumerable<string> log = _sink.Entries
+                .Select(entry => CheckStartScript.Line(entry.Level, entry.Message))
+                .Append(CheckStartScript.Line(LogLevel.Info, CheckStartScript.LastWords));
+            CheckStartScript.Reading reading = CheckStartScript.Read(new CheckStartScript.Case("the root's own", log, "Options", "Console"))["the root's own"];
             Assert.True(reading.Exit == "0", "The check start's script does not pass what the root wrote: " + reading);
         }
 
