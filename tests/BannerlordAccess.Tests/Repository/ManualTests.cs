@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using BannerlordAccess.Audio;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -25,8 +24,7 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         private const int LongLinesLeft = 12;
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static string Manual() => File.ReadAllText(Path.Combine(Root, "PLAYING.md"));
 

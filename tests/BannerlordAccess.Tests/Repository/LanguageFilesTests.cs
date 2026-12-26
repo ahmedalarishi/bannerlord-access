@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Services;
 using Xunit;
 
@@ -17,8 +16,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class LanguageFilesTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly string Languages = Path.Combine(Root, "_Module", "ModuleData", "Languages");
 

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Repository;
 using Xunit;
 
@@ -21,8 +20,7 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public sealed class GameMembersTests : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly GameMetadata _game = new GameMetadata();
 

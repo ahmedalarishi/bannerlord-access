@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Narration;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -18,8 +17,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public sealed class SmokeStartTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly string Script = Read("smoke-start.ps1");
 

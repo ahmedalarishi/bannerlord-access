@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -56,8 +55,7 @@ foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
 exit 0
 ";
 
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly Dictionary<string, string> _commits = new Dictionary<string, string>();
             private readonly Dictionary<string, string[]> _said = new Dictionary<string, string[]>();

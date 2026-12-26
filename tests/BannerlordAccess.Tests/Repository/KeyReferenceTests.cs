@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -47,8 +46,7 @@ namespace BannerlordAccess.Tests.Repository
     {
         private const string NarrationFolder = "src/BannerlordAccess/Narration/";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         // ---- the real manual and the real catalog ----
 

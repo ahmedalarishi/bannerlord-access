@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using BannerlordAccess.PrivacyScan;
 using BannerlordAccess.PrivacyScan.Core;
-using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -19,8 +19,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void TheFilesOfThisRepositoryHoldNoSecrets()
         {
-            string root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            string root = RepositoryTree.Root;
             var options = new ScanOptions { RepositoryRoot = root, History = false };
             string allowFile = Path.Combine(root, Program.AllowFilePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(allowFile))

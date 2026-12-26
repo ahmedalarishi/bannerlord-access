@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BannerlordAccess.PrivacyScan.Git;
 
 namespace BannerlordAccess.Tests.Repository
 {
@@ -14,6 +15,15 @@ namespace BannerlordAccess.Tests.Repository
     internal static class RepositoryTree
     {
         private const string GitFolder = ".git";
+
+        private static readonly Lazy<string> Asked = new Lazy<string>(() =>
+            GitRepository.FindRoot(AppContext.BaseDirectory) ?? throw new InvalidOperationException("The tests are not running inside the repository."));
+
+        /// <summary>
+        /// The top folder of the repository that the tests run in. Git is asked for it once in a run,
+        /// for all the classes that read a file of the repository: to ask is to start a program.
+        /// </summary>
+        public static string Root => Asked.Value;
 
         // Build output, and what an editor, a test run or a package restore leaves behind.
         // Each is a folder that git ignores here; a test holds the list against the ignore file.

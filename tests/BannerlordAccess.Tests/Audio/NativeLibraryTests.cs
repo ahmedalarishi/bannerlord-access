@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using BannerlordAccess.Abstractions.Adapters;
-using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Audio
@@ -40,9 +40,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(ExpectedChecksum, checksum);
 
-            string? root = GitRepository.FindRoot(AppContext.BaseDirectory);
-            Assert.True(root != null, "The repository's folder was not found from the test folder.");
-            string readme = File.ReadAllText(Path.Combine(root!, "libs", "openal", "README.md"));
+            string readme = File.ReadAllText(Path.Combine(RepositoryTree.Root, "libs", "openal", "README.md"));
             Assert.Contains(ExpectedChecksum, readme);
         }
 

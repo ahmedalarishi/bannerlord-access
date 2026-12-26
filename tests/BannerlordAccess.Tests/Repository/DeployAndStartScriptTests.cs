@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -65,8 +64,7 @@ namespace BannerlordAccess.Tests.Repository
             /// <summary>Files that lie in a folder for -Out before the first run, and are not the script's. Each name is close to one that it writes.</summary>
             internal static readonly string[] OfTheCallers = { "deploy.log", "older\\start.log", "restart.txt", "start-Quiz.txt", "start.log.txt" };
 
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly Dictionary<string, Run> _runs = new Dictionary<string, Run>();
 

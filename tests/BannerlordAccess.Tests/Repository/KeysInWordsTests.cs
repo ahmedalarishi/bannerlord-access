@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -23,8 +22,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class KeysInWordsTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private const string Log = "a line of the log";
         private const string TheWordItself = "the word that a sign is said with";

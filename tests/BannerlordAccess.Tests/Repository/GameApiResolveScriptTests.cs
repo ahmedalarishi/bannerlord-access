@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -43,8 +42,7 @@ namespace BannerlordAccess.Tests.Repository
             "M Game.Library.ViewModel::RefreshValues() : System.Void public\n"
             + "T Game.Library.ViewModel [class] : System.Object\n";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("game-api-resolve");
 

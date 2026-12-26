@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
@@ -14,8 +15,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public sealed class RepositoryTreeTests : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-tree-" + Guid.NewGuid().ToString("N"));
 
@@ -36,6 +36,31 @@ namespace BannerlordAccess.Tests.Repository
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllText(path, "x");
             }
+        }
+
+        // ---- the root ----
+
+        /// <summary>
+        /// Some sixty classes want the root. Where each of them asked git for it, the run would start as
+        /// many programs for one and the same answer. Beside the one place that asks, two classes try
+        /// out the question itself, on folders of their own.
+        /// </summary>
+        [Fact]
+        public void Git_is_asked_for_the_root_in_one_place()
+        {
+            string question = nameof(GitRepository.FindRoot) + "(";
+
+            Assert.Equal(
+                new[]
+                {
+                    "tests/BannerlordAccess.Tests/PrivacyScan/GitRepositoryTests.cs",
+                    "tests/BannerlordAccess.Tests/PrivacyScan/ManyScriptsFolderScanTests.cs",
+                    "tests/BannerlordAccess.Tests/Repository/RepositoryTree.cs",
+                },
+                RepositoryTree.Files(Root, ".cs")
+                    .Where(name => name.StartsWith("tests/", StringComparison.Ordinal))
+                    .Where(name => File.ReadAllText(RepositoryTree.FullPath(Root, name)).Contains(question))
+                    .OrderBy(name => name, StringComparer.Ordinal));
         }
 
         // ---- the walk ----

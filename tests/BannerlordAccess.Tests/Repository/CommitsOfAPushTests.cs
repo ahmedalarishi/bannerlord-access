@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -48,8 +47,7 @@ namespace BannerlordAccess.Tests.Repository
                 + "with io.open(sys.argv[1], encoding='utf-8') as cases, concurrent.futures.ThreadPoolExecutor(8) as pool:\n"
                 + "    print('\\n'.join(pool.map(ask, cases.read().splitlines())))\n";
 
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("commits-of-a-push");
             private readonly SmallRepository _repository;

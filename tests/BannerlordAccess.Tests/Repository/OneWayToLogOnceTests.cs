@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -17,8 +16,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class OneWayToLogOnceTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly Regex OwnMemory = new Regex(
             @"^\s*(?:private|internal|protected|public)\b[^=;(]*\b(?:bool|int|HashSet<string>)\s+_?\w*(?:[Ll]ogged|[Ww]arned)\w*\s*[;=]");

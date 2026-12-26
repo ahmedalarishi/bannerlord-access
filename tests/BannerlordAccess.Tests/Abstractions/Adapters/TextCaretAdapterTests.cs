@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Reflection;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Narration;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Abstractions.Adapters
@@ -17,8 +17,7 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
     /// </summary>
     public sealed class TextCaretAdapterTests : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly GameMetadata _game = new GameMetadata();
 

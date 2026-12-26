@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -22,8 +21,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class StaticStateTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private const string WayIn = "the patches' one way in: a patch is a static method that the game calls, and nothing can be handed to it";
         private const string Library = "one sound library in one process: it reads its settings once and writes one log";

@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Repository;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -15,8 +15,7 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     internal sealed class SpokenLanguage : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private SpokenLanguage(FakeTextLanguage language)
         {

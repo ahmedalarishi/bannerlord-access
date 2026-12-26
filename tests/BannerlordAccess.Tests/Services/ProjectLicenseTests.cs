@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Services
@@ -14,8 +14,7 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class ProjectLicenseTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static string Read(params string[] parts) => File.ReadAllText(Path.Combine(Root, Path.Combine(parts)));
 

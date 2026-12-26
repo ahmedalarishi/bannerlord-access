@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -116,8 +115,7 @@ namespace BannerlordAccess.Tests.Repository
             }),
         };
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         /// <summary>A kind of option as a string of its own, alone or after a comma, or after a value put into a string.</summary>
         private static string[] KindInAString(string word) => new[] { $"\"{word}\"", $"\", {word}\"", $"}}, {word}" };

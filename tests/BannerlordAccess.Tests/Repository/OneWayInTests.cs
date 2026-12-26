@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -18,8 +17,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class OneWayInTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private const string Start = "src/BannerlordAccess/SubModule.cs";
         private const string Patches = "src/BannerlordAccess/Hooks/HarmonyPatches/";

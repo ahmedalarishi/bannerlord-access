@@ -1,8 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -17,8 +17,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
     /// </summary>
     public sealed class ScanScriptTests : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-scan-script-" + Guid.NewGuid().ToString("N"));
 

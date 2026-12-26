@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -23,7 +23,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
     public sealed class PrivacyToolScriptTests : IDisposable
     {
         private static readonly string Tools = Path.Combine(
-            GitRepository.FindRoot(AppContext.BaseDirectory) ?? throw new InvalidOperationException("The tests are not running inside the repository."),
+            RepositoryTree.Root,
             "tools");
 
         private static readonly string System32 = Environment.GetFolderPath(Environment.SpecialFolder.System);

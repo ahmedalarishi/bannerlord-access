@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Narration;
 using BannerlordAccess.Tests.Repository;
 using Xunit;
@@ -32,8 +31,7 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
         /// <summary>The questions about one key that the judge answers with yes or no.</summary>
         private static readonly string[] KeyQuestions = { "IsKeyPressed", "IsKeyDown", "IsKeyDownImmediate", "IsKeyReleased" };
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly GameMetadata _game = new GameMetadata();
 

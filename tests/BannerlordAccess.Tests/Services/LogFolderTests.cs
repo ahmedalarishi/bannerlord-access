@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Services
@@ -214,8 +214,7 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void The_check_start_names_a_folder_of_its_own_and_reads_the_log_there()
         {
-            string root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            string root = RepositoryTree.Root;
             string script = File.ReadAllText(Path.Combine(root, "tools", "smoke-start.ps1")).Replace("\r\n", "\n");
 
             Assert.Contains("$env:" + LogFolder.NamedBy + " = $ownLogFolder", script);

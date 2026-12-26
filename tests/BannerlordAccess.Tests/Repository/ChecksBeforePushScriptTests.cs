@@ -86,8 +86,7 @@ namespace BannerlordAccess.Tests.Repository
 
             private const string Findings = "Result: 0 secrets, 1 of this machine's names, 0 personal findings, 1 thing worth a look.";
 
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("checks-before-push");
             private readonly Dictionary<string, Ended> _ended = new Dictionary<string, Ended>(StringComparer.Ordinal);

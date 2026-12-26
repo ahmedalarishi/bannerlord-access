@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 
@@ -33,8 +32,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>What the mod writes as the last thing of its own, when the game lets go of it (SubModule.cs).</summary>
         internal const string LastWords = "Bannerlord Access unloaded.";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         /// <summary>One log and the switches the script reads it with. An argument that takes a value is written "Name=value".</summary>
         internal sealed class Case

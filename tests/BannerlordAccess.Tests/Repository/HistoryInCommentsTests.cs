@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -180,8 +179,7 @@ namespace BannerlordAccess.Tests.Repository
             ["src/BannerlordAccess/Services/PanelLinesWatch.cs"] = new[] { "the opponents remaining and what was earned" },
         };
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<HistoryInComments.Find>>> InTheSource =
             new Lazy<IReadOnlyDictionary<string, IReadOnlyList<HistoryInComments.Find>>>(ReadTheSource);

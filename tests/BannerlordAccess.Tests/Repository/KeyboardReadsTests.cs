@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Services;
 using Xunit;
@@ -30,8 +29,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class KeyboardReadsTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private const string Adapter = "src/BannerlordAccess/Abstractions/Adapters/GameInputSource.cs";
 

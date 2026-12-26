@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -32,8 +31,7 @@ namespace BannerlordAccess.Tests.Repository
     {
         private const string Folder = RepositoryTree.ModSource + "Narration/";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         /// <summary>
         /// The lists in their order. A list knows a file by its name up to the first dot, so all

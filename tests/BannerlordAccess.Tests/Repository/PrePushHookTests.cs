@@ -55,8 +55,7 @@ namespace BannerlordAccess.Tests.Repository
                 + "    cmd /c (\"exit \" + [System.IO.File]::ReadAllText((Join-Path $beside 'ends-with.txt')))\n"
                 + "}\n";
 
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("pre-push-hook");
             private readonly SmallRepository _repository;

@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Runtime;
 using System.Xml.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -24,8 +23,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private const string SettingsFile = "tests.runsettings";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly string Project = Path.Combine(Root, "tests", "BannerlordAccess.Tests");
 

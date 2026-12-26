@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -27,8 +26,7 @@ namespace BannerlordAccess.Tests.Repository
         private const string Changed = "== MEMBERS CHANGED whose name appears in our strings: ";
         private const string TypesNamed = "== OUR TYPE-NAME STRINGS that resolve to a removed/moved type";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("game-api-analyze");
 

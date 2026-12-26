@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Audio;
 using BannerlordAccess.Tests.Hooks;
 using BannerlordAccess.Tests.Narration;
@@ -66,8 +65,7 @@ namespace BannerlordAccess.Tests.Repository
                 Tests + "Repository/OneWayInTests.cs"),
         };
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         public static TheoryData<string> Names
         {

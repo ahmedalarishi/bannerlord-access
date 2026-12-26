@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Hooks
@@ -14,7 +14,7 @@ namespace BannerlordAccess.Tests.Hooks
     public sealed class SceneSoundsTests
     {
         private static readonly string Source = File.ReadAllText(Path.Combine(
-            GitRepository.FindRoot(AppContext.BaseDirectory) ?? throw new InvalidOperationException("The tests are not running inside the repository."),
+            RepositoryTree.Root,
             "src", "BannerlordAccess", "Hooks", "SceneSounds.cs"));
 
         [Theory]

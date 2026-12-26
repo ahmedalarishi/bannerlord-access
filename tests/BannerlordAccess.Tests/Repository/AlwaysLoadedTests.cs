@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -15,8 +14,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public sealed class AlwaysLoadedTests : IDisposable
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-loaded-" + Guid.NewGuid().ToString("N"));
 

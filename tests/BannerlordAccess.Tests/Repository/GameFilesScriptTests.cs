@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -33,8 +32,7 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         public sealed class Looks
         {
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             /// <summary>What happens to a game's folder between the snapshot and the comparison.</summary>
             private static readonly (string Name, Action<string> Change)[] Cases =

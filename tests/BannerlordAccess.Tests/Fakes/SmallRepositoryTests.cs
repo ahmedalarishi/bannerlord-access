@@ -75,7 +75,7 @@ namespace BannerlordAccess.Tests.Fakes
         public void No_test_has_git_make_a_repository()
         {
             const string word = "\"in" + "it\"";
-            string root = GitRepository.FindRoot(AppContext.BaseDirectory)!;
+            string root = RepositoryTree.Root;
 
             Assert.DoesNotContain(
                 RepositoryTree.Files(root, ".cs").Where(name => name.StartsWith("tests/", StringComparison.Ordinal)),

@@ -3,8 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using BannerlordAccess.Hooks;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Narration;
+using BannerlordAccess.Tests.Repository;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Hooks
@@ -19,8 +19,7 @@ namespace BannerlordAccess.Tests.Hooks
     {
         private const string Widget = "TaleWorlds.GauntletUI.BaseTypes.Widget";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private readonly GameMetadata _game = new GameMetadata();
 

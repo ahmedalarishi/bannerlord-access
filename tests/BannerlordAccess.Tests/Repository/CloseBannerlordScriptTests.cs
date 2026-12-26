@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -51,8 +50,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The cases, each taken once.</summary>
         public sealed class Closes
         {
-            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+            private static readonly string Root = RepositoryTree.Root;
 
             private readonly Dictionary<string, Close> _closes = new Dictionary<string, Close>();
             private readonly Dictionary<string, string[]> _before = new Dictionary<string, string[]>();

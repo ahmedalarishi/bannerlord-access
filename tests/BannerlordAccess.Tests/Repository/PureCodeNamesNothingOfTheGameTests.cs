@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using BannerlordAccess.Abstractions.Adapters;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -29,8 +28,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class PureCodeNamesNothingOfTheGameTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private const string Abstractions = RepositoryTree.ModSource + "Abstractions/";
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -17,8 +16,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class EveryCatchLogsTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         /// <summary>The files with catches that write no line themselves: how many, and where the failure goes.</summary>
         private static readonly IReadOnlyDictionary<string, (int Catches, string Where)> HandedOn = new Dictionary<string, (int, string)>

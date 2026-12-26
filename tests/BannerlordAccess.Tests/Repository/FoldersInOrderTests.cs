@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -26,8 +25,7 @@ namespace BannerlordAccess.Tests.Repository
         private const string Mod = "BannerlordAccess";
         private const string Source = RepositoryTree.ModSource;
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         /// <summary>Each folder's place in the order: a folder uses only those with a lower number.</summary>
         internal static readonly IReadOnlyDictionary<string, int> Place = new Dictionary<string, int>

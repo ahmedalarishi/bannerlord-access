@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -15,8 +14,7 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class ClaudeFilesTests
     {
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private static readonly string Root = RepositoryTree.Root;
 
         private static readonly string Rules = Path.Combine(Root, ".claude", "rules");
         private static readonly string Skills = Path.Combine(Root, ".claude", "skills");
