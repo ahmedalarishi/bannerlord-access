@@ -1,6 +1,7 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Fakes;
@@ -12,218 +13,225 @@ namespace BannerlordAccess.Tests.Repository
     /// The braces of an unattended tour (round 131, rule 4 of docs/UNATTENDED-TOUR.md): the
     /// script <c>tools/game-files.ps1</c> takes every save and every settings file of the game
     /// before a run, and holds them against the same after it. A checker has to find a planted
-    /// change before its clean result is believed, so each kind of change is planted here, in a
-    /// folder whose name no code page holds whole. A save's name is planted too, and is never
-    /// printed, nor written into the snapshot.
+    /// change before its clean result is believed, so each kind of change is planted here, each in
+    /// a game's folder of its own, whose name no code page holds whole. A save's name is planted
+    /// too, and is never printed, nor written into the snapshot.
     /// </summary>
-    public sealed class GameFilesScriptTests : IDisposable
+    public sealed class GameFilesScriptTests : IClassFixture<GameFilesScriptTests.Looks>
     {
         private const string SaveName = "Planted Hero of Pravend.sav";
 
-        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+        private readonly Looks _looks;
 
-        private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("game-files");
-        private readonly string _game;
-        private readonly string _snapshot;
+        public GameFilesScriptTests(Looks looks) => _looks = looks;
 
-        public GameFilesScriptTests()
+        /// <summary>
+        /// One game's folder for each kind of change. The script takes a snapshot of every folder,
+        /// then each folder gets its change, and then the script holds every folder against its own
+        /// snapshot. One PowerShell process takes all the snapshots, and a second one makes all the
+        /// comparisons: starting a process costs more than a look does.
+        /// </summary>
+        public sealed class Looks
         {
-            _game = Path.Combine(_scratch.Path, "Mount and Blade II Bannerlord");
-            Write("Game Saves", SaveName, "the first campaign");
-            Write("Game Saves", "Second.sav", "the second campaign");
-            Write("Configs", "BannerlordConfig.txt", "Language=English");
-            Write("Configs", "engine_config.txt", "fullscreen 1");
-            _snapshot = Path.Combine(_scratch.Path, "before.txt");
+            private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
+                ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+
+            /// <summary>What happens to a game's folder between the snapshot and the comparison.</summary>
+            private static readonly (string Name, Action<string> Change)[] Cases =
+            {
+                ("nothing", _ => { }),
+                ("a settings file is written anew", game =>
+                {
+                    string settings = Write(game, "Configs", "BannerlordConfig.txt", "Language=English");
+                    File.SetLastWriteTimeUtc(settings, File.GetLastWriteTimeUtc(settings).AddHours(1));
+                }),
+                ("a save's content", game =>
+                {
+                    // The same size and the same time: only the checksum tells.
+                    string save = Path.Combine(game, "Game Saves", SaveName);
+                    DateTime time = File.GetLastWriteTimeUtc(save);
+                    long size = new FileInfo(save).Length;
+                    Write(game, "Game Saves", SaveName, "the third campaign");
+                    File.SetLastWriteTimeUtc(save, time);
+                    Assert.Equal(size, new FileInfo(save).Length);
+                }),
+                ("a save's time", game =>
+                {
+                    string save = Path.Combine(game, "Game Saves", SaveName);
+                    File.SetLastWriteTimeUtc(save, File.GetLastWriteTimeUtc(save).AddMinutes(1));
+                }),
+                ("a new save", game => Write(game, "Game Saves", "Planted Autosave.sav", "a new campaign")),
+                ("a save is gone", game => File.Delete(Path.Combine(game, "Game Saves", SaveName))),
+                ("a settings file's content", game => Write(game, "Configs", "BannerlordConfig.txt", "Language=Deutsch")),
+                ("a new settings file", game => Write(game, "Configs", "NewsFeedConfig.xml", "<news/>")),
+                ("a settings file is gone", game => File.Delete(Path.Combine(game, "Configs", "engine_config.txt"))),
+                ("the game's folder is gone", game => Directory.Delete(game, recursive: true)),
+            };
+
+            private readonly IReadOnlyDictionary<string, ScriptDriver.Start> _compared;
+
+            public Looks()
+            {
+                using var scratch = new ManyScriptsFolder("game-files");
+                string[] names = Cases.Select(one => one.Name).ToArray();
+
+                // Numbers, so that no path grows longer than Windows takes it.
+                string Game(string name) => Path.Combine(scratch.Path, Array.IndexOf(names, name).ToString(), "Mount and Blade II Bannerlord");
+                string SnapshotOf(string name) => scratch.File(Array.IndexOf(names, name).ToString(), "before.txt");
+                IEnumerable<string> Each(string mode) => names.Select(name => name + "|Root=" + Game(name) + "|" + mode + "=" + SnapshotOf(name));
+                IReadOnlyDictionary<string, ScriptDriver.Start> StartEach(IEnumerable<string> starts) => ScriptDriver.StartEach(
+                    scratch, Path.Combine(Root, "tools", "game-files.ps1"), starts, "The script that compares the game's files");
+                foreach (string name in names)
+                {
+                    Write(Game(name), "Game Saves", SaveName, "the first campaign");
+                    Write(Game(name), "Game Saves", "Second.sav", "the second campaign");
+                    Write(Game(name), "Configs", "BannerlordConfig.txt", "Language=English");
+                    Write(Game(name), "Configs", "engine_config.txt", "fullscreen 1");
+                }
+
+                Taken = StartEach(Each("Snapshot"));
+                Snapshot = File.ReadAllText(SnapshotOf("nothing"));
+                foreach ((string name, Action<string> change) in Cases)
+                {
+                    change(Game(name));
+                }
+
+                _compared = StartEach(Each("Compare").Concat(new[] { "neither|Root=" + Game("nothing") }));
+            }
+
+            /// <summary>How the script ended as it took each snapshot.</summary>
+            internal IReadOnlyDictionary<string, ScriptDriver.Start> Taken { get; }
+
+            /// <summary>What it wrote into a snapshot.</summary>
+            internal string Snapshot { get; }
+
+            /// <summary>All that the script said, at every start.</summary>
+            internal IEnumerable<string> AllSaid => Taken.Values.Concat(_compared.Values).SelectMany(answer => answer.Said);
+
+            /// <summary>How the comparison of a changed folder ended; "neither" is a start with no snapshot named at all.</summary>
+            internal ScriptDriver.Start this[string name] => _compared[name];
+
+            private static string Write(string game, string folder, string name, string content)
+            {
+                string path = Path.Combine(game, folder, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, content, new UTF8Encoding(false));
+                return path;
+            }
         }
 
-        public void Dispose()
+        [Fact]
+        public void Each_snapshot_is_taken_of_every_file_and_names_no_save()
         {
-            _scratch.Dispose();
+            Assert.All(_looks.Taken.Values, taken =>
+            {
+                Assert.Equal("0", taken.Exit);
+                Assert.Equal(new[] { "Snapshot of the game's files: 2 saves, 2 settings files." }, taken.Said);
+            });
+            Assert.Contains("settings|BannerlordConfig.txt|", _looks.Snapshot);
+            AssertNamesNoSave(_looks.Snapshot);
         }
 
         [Fact]
         public void Nothing_changed_passes_and_says_so()
         {
-            Snapshot();
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.True(exitCode == 0, "The script found a change where there was none. It said: " + output);
-            Assert.Contains("Saves: 2 before, 2 after; changed 0, new 0, gone 0.", output);
-            Assert.Contains("Settings files: 2 before, 2 after; content changed: none; new: none; gone: none.", output);
-            Assert.Contains("Result: nothing changed.", output);
+            AssertPassed("nothing");
         }
 
         /// <summary>The game writes its settings at every end, with the same content: that is no change.</summary>
         [Fact]
         public void A_settings_file_written_anew_with_the_same_content_passes()
         {
-            Snapshot();
-            string settings = Write("Configs", "BannerlordConfig.txt", "Language=English");
-            File.SetLastWriteTimeUtc(settings, File.GetLastWriteTimeUtc(settings).AddHours(1));
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.True(exitCode == 0, "A settings file whose time alone changed failed the comparison. It said: " + output);
+            AssertPassed("a settings file is written anew");
         }
 
-        /// <summary>The same size and the same time: only the checksum tells.</summary>
         [Fact]
         public void A_save_whose_content_changed_fails_and_is_not_named()
         {
-            Snapshot();
-            string save = Path.Combine(_game, "Game Saves", SaveName);
-            DateTime time = File.GetLastWriteTimeUtc(save);
-            long size = new FileInfo(save).Length;
-            Write("Game Saves", SaveName, "the third campaign");
-            File.SetLastWriteTimeUtc(save, time);
-            Assert.Equal(size, new FileInfo(save).Length);
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("Saves: 2 before, 2 after; changed 1, new 0, gone 0.", output);
+            AssertFailed("a save's content", "2 before, 2 after; changed 1, new 0, gone 0.", SettingsAsBefore);
         }
 
         [Fact]
         public void A_save_whose_time_alone_changed_fails()
         {
-            Snapshot();
-            string save = Path.Combine(_game, "Game Saves", SaveName);
-            File.SetLastWriteTimeUtc(save, File.GetLastWriteTimeUtc(save).AddMinutes(1));
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("changed 1, new 0, gone 0.", output);
+            AssertFailed("a save's time", "2 before, 2 after; changed 1, new 0, gone 0.", SettingsAsBefore);
         }
 
         [Fact]
         public void A_new_save_fails()
         {
-            Snapshot();
-            Write("Game Saves", "Planted Autosave.sav", "a new campaign");
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("Saves: 2 before, 3 after; changed 0, new 1, gone 0.", output);
+            AssertFailed("a new save", "2 before, 3 after; changed 0, new 1, gone 0.", SettingsAsBefore);
         }
 
         [Fact]
         public void A_save_that_is_gone_fails()
         {
-            Snapshot();
-            File.Delete(Path.Combine(_game, "Game Saves", SaveName));
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("Saves: 2 before, 1 after; changed 0, new 0, gone 1.", output);
+            AssertFailed("a save is gone", "2 before, 1 after; changed 0, new 0, gone 1.", SettingsAsBefore);
         }
 
         [Fact]
         public void A_settings_file_whose_content_changed_fails_and_is_named()
         {
-            Snapshot();
-            Write("Configs", "BannerlordConfig.txt", "Language=Deutsch");
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("content changed: BannerlordConfig.txt; new: none; gone: none.", output);
-            Assert.Contains("Result: the game's files changed; see above.", output);
+            AssertFailed("a settings file's content", SavesAsBefore, "2 before, 2 after; content changed: BannerlordConfig.txt; new: none; gone: none.");
         }
 
         [Fact]
         public void A_new_settings_file_fails_and_is_named()
         {
-            Snapshot();
-            Write("Configs", "NewsFeedConfig.xml", "<news/>");
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("content changed: none; new: NewsFeedConfig.xml; gone: none.", output);
+            AssertFailed("a new settings file", SavesAsBefore, "2 before, 3 after; content changed: none; new: NewsFeedConfig.xml; gone: none.");
         }
 
         [Fact]
         public void A_settings_file_that_is_gone_fails_and_is_named()
         {
-            Snapshot();
-            File.Delete(Path.Combine(_game, "Configs", "engine_config.txt"));
-
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("content changed: none; new: none; gone: engine_config.txt.", output);
-        }
-
-        [Fact]
-        public void The_snapshot_names_no_save()
-        {
-            Snapshot();
-
-            string written = File.ReadAllText(_snapshot);
-            Assert.DoesNotContain("Planted", written);
-            Assert.DoesNotContain("Second", written);
-            Assert.Contains("settings|BannerlordConfig.txt|", written);
+            AssertFailed("a settings file is gone", SavesAsBefore, "2 before, 1 after; content changed: none; new: none; gone: engine_config.txt.");
         }
 
         [Fact]
         public void Without_a_snapshot_or_a_comparison_it_prints_its_use_and_fails()
         {
-            (int exitCode, string output) = Run(null);
+            ScriptDriver.Start start = _looks["neither"];
 
-            Assert.Equal(1, exitCode);
-            Assert.Contains("Usage:", output);
+            Assert.Equal("1", start.Exit);
+            Assert.StartsWith("Usage:", start.Said.First());
         }
 
         [Fact]
         public void Without_the_games_folder_nothing_is_compared_and_it_fails()
         {
-            Snapshot();
-            Directory.Delete(_game, recursive: true);
+            ScriptDriver.Start start = _looks["the game's folder is gone"];
 
-            (int exitCode, string output) = Run("Compare");
-
-            Assert.Equal(1, exitCode);
-            Assert.Contains("Nothing was compared.", output);
+            Assert.Equal("1", start.Exit);
+            Assert.Equal(new[] { "The game's folder under Documents was not found. Nothing was compared." }, start.Said);
         }
 
-        private void Snapshot()
+        [Fact]
+        public void No_start_of_the_script_prints_the_name_of_a_save()
         {
-            (int exitCode, string output) = Run("Snapshot");
-            Assert.True(exitCode == 0, "The snapshot was not taken. The script said: " + output);
-            Assert.Contains("Snapshot of the game's files: 2 saves, 2 settings files.", output);
+            Assert.All(_looks.AllSaid, AssertNamesNoSave);
         }
 
-        private string Write(string folder, string name, string content)
+        private const string SavesAsBefore = "2 before, 2 after; changed 0, new 0, gone 0.";
+        private const string SettingsAsBefore = "2 before, 2 after; content changed: none; new: none; gone: none.";
+
+        private void AssertPassed(string name) => AssertCompared(name, "0", SavesAsBefore, SettingsAsBefore, "nothing changed.");
+
+        private void AssertFailed(string name, string saves, string settings) => AssertCompared(name, "1", saves, settings, "the game's files changed; see above.");
+
+        /// <summary>Holds everything that the script said of a folder, and how it ended.</summary>
+        private void AssertCompared(string name, string exit, string saves, string settings, string result)
         {
-            string path = Path.Combine(_game, folder, name);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, content, new UTF8Encoding(false));
-            return path;
+            ScriptDriver.Start start = _looks[name];
+
+            Assert.Equal(new[] { "Saves: " + saves, "Settings files: " + settings, "Result: " + result }, start.Said);
+            Assert.Equal(exit, start.Exit);
         }
 
-        /// <summary>Runs the script with -Snapshot or -Compare and the snapshot's file, or with neither; no save's name may be printed.</summary>
-        private (int ExitCode, string Output) Run(string? mode)
+        private static void AssertNamesNoSave(string text)
         {
-            string arguments = mode == null ? string.Empty : $" -{mode} $env:BLA_SNAPSHOT";
-            var info = new ProcessStartInfo(
-                "powershell.exe",
-                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& $env:BLA_SCRIPT -Root $env:BLA_ROOT" + arguments + "; exit $LASTEXITCODE\"");
-
-            // Through the environment, which is Unicode: a command line would be read in a code page on the way.
-            info.EnvironmentVariables["BLA_SCRIPT"] = Path.Combine(Root, "tools", "game-files.ps1");
-            info.EnvironmentVariables["BLA_ROOT"] = _game;
-            info.EnvironmentVariables["BLA_SNAPSHOT"] = _snapshot;
-            (int exitCode, string output) = OtherProcess.Run(info, 120000, "The script that compares the game's files");
-
-            Assert.DoesNotContain("Planted", output);
-            Assert.DoesNotContain("Pravend", output);
-            return (exitCode, output);
+            Assert.DoesNotContain("Planted", text);
+            Assert.DoesNotContain("Pravend", text);
+            Assert.DoesNotContain("Second", text);
         }
     }
 }
