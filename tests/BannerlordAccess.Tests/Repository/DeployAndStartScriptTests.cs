@@ -12,8 +12,10 @@ namespace BannerlordAccess.Tests.Repository
     /// <summary>
     /// <c>tools/deploy-and-start.ps1</c> puts the build into the game and makes the one check
     /// start (round 169). Here it runs beside stand-ins for the two scripts it starts, which
-    /// write down how they were called and end as the test tells them: nothing is built, and
-    /// no game is started. One PowerShell process runs all the cases, once for the class.
+    /// write down how they were called: nothing is built, and no game is started. In one case
+    /// Windows starts them, as it does for a person. In all others a function stands in Windows'
+    /// place, takes the same line, and ends as the case tells it. One PowerShell process runs all
+    /// the cases, once for the class.
     /// </summary>
     public sealed class DeployAndStartScriptTests : IClassFixture<DeployAndStartScriptTests.Runs>
     {
@@ -79,20 +81,22 @@ namespace BannerlordAccess.Tests.Repository
                     File.WriteAllText(scratch.File("kept", "twice", name), "the caller's own");
                 }
 
-                scratch.File("stands here", "nothing yet");
-                scratch.File("began here", "nothing yet");
+                // Two folders to stand in. Neither is empty: something may clear such a one out of the temp folder.
+                File.WriteAllText(scratch.File("stands here", "a file"), string.Empty);
+                File.WriteAllText(scratch.File("began here", "a file"), string.Empty);
 
                 // name | the deploy's exit | the starts' exits, in order | -Out, with SCRATCH for the scratch folder | further arguments
                 // | a file in that folder that another program holds open | where the caller stands, below the scratch folder
+                // Windows starts the two scripts in the first case alone, and they end there as their stand-ins do.
                 string[] cases =
                 {
-                    "all passes|0,loud|0|SCRATCH\\kept\\all passes|GameDir=" + GamesFolder + "||",
+                    "as Windows starts them|0|7|SCRATCH\\kept\\by Windows|GameDir=" + GamesFolder + "||",
+                    "all passes|0+loud|0|SCRATCH\\kept\\all passes|||",
                     "the deploy fails|1|0|SCRATCH\\kept\\the deploy fails|||",
                     "a check of the start fails|0|" + CheckStartScript.ACheckFailed + ",0,0|SCRATCH\\kept\\a check fails|||",
                     "the start fails, and none of its checks|0|1|SCRATCH\\kept\\the start fails|||",
-                    "the deploy leaves a program behind|0,stays|0|SCRATCH\\kept\\a program behind|||",
                     "a folder in the repository|0|0|SCRATCH\\repository\\kept|||",
-                    "every file is written|0,loud|" + CheckStartScript.ACheckFailed + "+loud,0+loud,0+loud|SCRATCH\\kept\\twice|||",
+                    "every file is written|0+loud|" + CheckStartScript.ACheckFailed + "+loud,0+loud,0+loud|SCRATCH\\kept\\twice|||",
                     "the next run ends with the deploy|1|0|SCRATCH\\kept\\twice|||",
                     "an older run's file is held|0|0|SCRATCH\\kept\\held||start.log|",
                     "a folder from where the caller stands|0|0|kept\\from here|||stands here",
@@ -127,36 +131,28 @@ namespace BannerlordAccess.Tests.Repository
             private const string Mark = "== ran: ";
 
             /// <summary>
-            /// Writes down how it was called, says a word, and ends as the case tells it. "loud":
-            /// with a line on the error stream. "stays": it leaves a program behind that goes on
+            /// Writes down how it was called, says a word, and leaves a program behind that goes on
             /// for two minutes and holds what the stand-in held, as a build can leave a server.
             /// </summary>
-            private const string DeployStandIn = @"param([string]$GameDir, [string]$Configuration)
-Add-Content -LiteralPath $env:BLA_CALLS -Value ('deploy' + $(if ($GameDir) { ' -GameDir ' + $GameDir } else { '' })) -Encoding UTF8
+            private const string DeployStandIn = @"param([string]$GameDir)
+Add-Content -LiteralPath $env:BLA_CALLS -Value ('deploy -GameDir ' + $GameDir) -Encoding UTF8
 Write-Host 'the deploy speaks'
-$how = $env:BLA_DEPLOY -split ','
-if ($how -contains 'loud') { [Console]::Error.WriteLine('the deploy complains') }
-if ($how -contains 'stays') {
-    $behind = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -Command Start-Sleep -Seconds 120' -NoNewWindow -PassThru
-    Set-Content -LiteralPath ($env:BLA_CALLS + '.behind') -Value $behind.Id -Encoding ASCII
-}
-exit [int]$how[0]
+$behind = Start-Process -FilePath 'ping.exe' -ArgumentList '-n 120 localhost' -NoNewWindow -PassThru
+Set-Content -LiteralPath ($env:BLA_CALLS + '.behind') -Value $behind.Id -Encoding ASCII
+exit 0
 ";
 
             /// <summary>
-            /// Writes down how it was called, leaves a log where it is told to, and ends as the case
-            /// tells it: the first start with the first number, and so on. "loud", behind a number:
-            /// with a line on the error stream.
+            /// Writes down how it was called, says a word on either stream, leaves a log where it is
+            /// told to, and ends with a number that nothing but the script itself would give.
             /// </summary>
             private const string StartStandIn = @"param([switch]$Options, [switch]$Console, [string]$CopyLogTo, [string]$GameDir)
-$asked = @($(if ($Options) { '-Options' }), $(if ($Console) { '-Console' }), $(if ($GameDir) { '-GameDir ' + $GameDir })) | Where-Object { $_ }
-$before = @(Get-Content -LiteralPath $env:BLA_CALLS | Where-Object { $_ -like 'start*' }).Count
-Add-Content -LiteralPath $env:BLA_CALLS -Value ('start ' + ($asked -join ' ')) -Encoding UTF8
-Write-Host ('the start speaks of ' + ($asked -join ' '))
-if ($CopyLogTo) { Set-Content -LiteralPath $CopyLogTo -Value 'a log' -Encoding UTF8 }
-$how = ($env:BLA_STARTS -split ',')[$before] -split '\+'
-if ($how -contains 'loud') { [Console]::Error.WriteLine('the start complains') }
-exit [int]$how[0]
+$asked = @($(if ($Options) { '-Options' }), $(if ($Console) { '-Console' })) | Where-Object { $_ }
+Add-Content -LiteralPath $env:BLA_CALLS -Value ('start ' + ($asked -join ' ') + ' -GameDir ' + $GameDir) -Encoding UTF8
+Write-Host 'the start speaks'
+[Console]::Error.WriteLine('the start complains')
+Set-Content -LiteralPath $CopyLogTo -Value 'a log' -Encoding UTF8
+exit 7
 ";
 
             /// <summary>
@@ -166,6 +162,11 @@ exit [int]$how[0]
             /// is written as "SCRATCH", so nothing goes through a code page on its way back. The
             /// process itself began in another folder than the one the caller stands in, as a
             /// PowerShell window does in which somebody went elsewhere.
+            ///
+            /// PowerShell takes a function before a command of the same name. So from the second case
+            /// on the script asks the function here where it means Windows. It knows one line alone,
+            /// the one that a script is started with, and writes what the two scripts would have
+            /// written. "loud", behind a number: with a line on the error stream.
             /// </summary>
             private const string Driver = @"$ErrorActionPreference = 'Stop'
 $script = Join-Path $env:BLA_SCRATCH 'repository\tools\deploy-and-start.ps1'
@@ -195,11 +196,26 @@ foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
     $behind = $env:BLA_CALLS + '.behind'
     $there = ''
     if (Test-Path -LiteralPath $behind) {
-        $own = Get-Process -Id ([int](Get-Content -LiteralPath $behind)) -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'powershell' }
+        $own = Get-Process -Id ([int](Get-Content -LiteralPath $behind)) -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'ping' }
         $there = [string][bool]$own
-        if ($own) { $own | Stop-Process -Force }
+        if ($own) { $own | Stop-Process -Force; $own.WaitForExit() }
     }
     '== ran: ' + $name + '|' + $code + '|' + $files + '|' + $there
+
+    function Start-Process([string]$FilePath, [string[]]$ArgumentList, [switch]$NoNewWindow, [switch]$PassThru, [string]$RedirectStandardOutput, [string]$RedirectStandardError) {
+        $line = $FilePath + ' ' + ($ArgumentList -join ' ')
+        if (-not ($NoNewWindow -and $PassThru) -or $line -cnotmatch '^powershell\.exe -NoProfile -ExecutionPolicy Bypass -File ""[^""]+\\repository\\tools\\(deploy|smoke-start)\.ps1""((?: -\w+)*?)(?: -CopyLogTo ""([^""]+)"")?$') {
+            throw ""Nothing is known here that is started so: $line""
+        }
+        $step, $asked, $log = $Matches[1], $Matches[2], $Matches[3]
+        $before = @(Get-Content -LiteralPath $env:BLA_CALLS -ErrorAction SilentlyContinue | Where-Object { $_ -like 'start*' }).Count
+        Add-Content -LiteralPath $env:BLA_CALLS -Value (($step -replace '^smoke-', '') + $asked) -Encoding UTF8
+        $exit, $loud = $(if ($step -eq 'deploy') { $env:BLA_DEPLOY } else { ($env:BLA_STARTS -split ',')[$before] }) -split '\+'
+        [System.IO.File]::WriteAllText($RedirectStandardOutput, 'it speaks')
+        [System.IO.File]::WriteAllText($RedirectStandardError, $(if ($loud) { 'it complains' }))
+        if ($log) { [System.IO.File]::WriteAllText($log, 'a log') }
+        return [pscustomobject]@{ Handle = 1; ExitCode = [int]$exit } | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { } -PassThru
+    }
 }
 exit 0
 ";
@@ -208,16 +224,59 @@ exit 0
         private Run Of(string name) => _runs[name];
 
         /// <summary>
-        /// The deploy's stand-in also writes a line on its error stream here. A script that stops
-        /// at errors is ended by such a line of a program that PowerShell itself redirects, so
-        /// the files are written by Windows, and the line is kept beside what was said.
+        /// Windows starts the two scripts here, and what comes back is theirs: the numbers they end
+        /// with, and what they said. The start's stand-in also writes a line on its error stream. A
+        /// script that stops at errors is ended by such a line of a program that PowerShell itself
+        /// redirects, so the files are written by Windows, and the line is kept beside what was said.
         /// </summary>
+        [Fact]
+        public void Each_script_is_started_as_a_person_starts_it_and_what_it_says_and_ends_with_is_its_own()
+        {
+            Run run = Of("as Windows starts them");
+
+            Assert.True(run.Exit == "1", run.ToString());
+            Assert.Equal(
+                new[]
+                {
+                    "deploy: exit 0; what it said is in deploy.txt.",
+                    "start: exit 7; what it said is in start.txt, and its errors in start.errors.txt.",
+                    "The start failed for something else than its two checks. What it said names the cause, and no further start is made.",
+                    "Result: the check start did NOT pass. The files are in SCRATCH\\kept\\by Windows",
+                },
+                run.Said.Skip(1));
+        }
+
+        /// <summary>A path with spaces, an ampersand and a backslash at its end reaches both scripts as it was given.</summary>
+        [Fact]
+        public void The_games_folder_is_handed_on_to_both_scripts_as_it_was_given()
+        {
+            Assert.Equal(new[] { "deploy -GameDir " + Runs.GamesFolder, "start -Options -Console -GameDir " + Runs.GamesFolder }, Of("as Windows starts them").Calls);
+        }
+
+        /// <summary>
+        /// A build leaves the compiler's server behind, and that stays for ten minutes where
+        /// nothing asks it again. The script goes on when the deploy itself has ended: here the
+        /// program that the deploy left behind still runs as the script ends (round 169). It holds
+        /// the deploy's file of errors, which is empty: that one stays, and the script says so.
+        /// </summary>
+        [Fact]
+        public void The_start_follows_when_the_deploy_has_ended_though_a_program_it_started_stays_behind()
+        {
+            Run run = Of("as Windows starts them");
+
+            Assert.Equal(2, run.Calls.Length);
+            Assert.True(run.LeftBehind == "True", run.ToString());
+            Assert.Equal(new[] { "deploy.errors.txt", "deploy.txt", "start.errors.txt", "start.log", "start.txt" }, run.Files);
+            Assert.StartsWith("deploy.errors.txt is empty and could not be taken away: ", run.Said.First());
+        }
+
         [Fact]
         public void One_start_with_both_checks_follows_the_deploy_and_what_each_said_is_kept_with_the_log()
         {
             Run run = Of("all passes");
 
             Assert.True(run.Exit == "0", run.ToString());
+            Assert.Equal(new[] { "deploy", "start -Options -Console" }, run.Calls);
             Assert.Equal(new[] { "deploy.errors.txt", "deploy.txt", "start.log", "start.txt" }, run.Files);
             Assert.Equal(
                 new[]
@@ -227,13 +286,6 @@ exit 0
                     "Result: the build is in the game, and the check start passed. The files are in SCRATCH\\kept\\all passes",
                 },
                 run.Said);
-        }
-
-        /// <summary>A path with spaces, an ampersand and a backslash at its end reaches both scripts as it was given.</summary>
-        [Fact]
-        public void The_games_folder_is_handed_on_to_both_scripts_as_it_was_given()
-        {
-            Assert.Equal(new[] { "deploy -GameDir " + Runs.GamesFolder, "start -Options -Console -GameDir " + Runs.GamesFolder }, Of("all passes").Calls);
         }
 
         [Fact]
@@ -250,22 +302,6 @@ exit 0
                     "Result: the build was NOT put into the game, and no start was made. The files are in SCRATCH\\kept\\the deploy fails",
                 },
                 run.Said);
-        }
-
-        /// <summary>
-        /// A build leaves the compiler's server behind, and that stays for ten minutes where
-        /// nothing asks it again. The script goes on when the deploy itself has ended: here the
-        /// program that the deploy left behind still runs as the script ends (round 169).
-        /// </summary>
-        [Fact]
-        public void The_start_follows_when_the_deploy_has_ended_though_a_program_it_started_stays_behind()
-        {
-            Run run = Of("the deploy leaves a program behind");
-
-            Assert.True(run.Exit == "0", run.ToString());
-            Assert.Equal(new[] { "deploy", "start -Options -Console" }, run.Calls);
-            Assert.True(run.LeftBehind == "True", run.ToString());
-            Assert.StartsWith("Result: the build is in the game, and the check start passed.", run.Said.Last());
         }
 
         /// <summary>The two starts afterwards are a diagnosis. Both pass here, and the result stays as it was.</summary>
