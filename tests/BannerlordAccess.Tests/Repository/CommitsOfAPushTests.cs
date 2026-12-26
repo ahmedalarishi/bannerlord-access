@@ -9,10 +9,11 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// Which commits a push sends: the question that the script for the three checks,
-    /// tools/dev/checks-before-push.py, asks of git before any check. Git answers each push with up
-    /// to ten programs, so one small driver asks for all of them, several at once, in one
-    /// repository with several remotes and several working folders. What the script does with an
-    /// answer is held by ChecksBeforePushScriptTests.
+    /// tools/dev/checks-before-push.py, asks of git before any check. Git knows where a push goes,
+    /// so no case here tries out a setting of git's by itself: each stands for something that the
+    /// script does with an answer. Git answers a push with up to ten programs. So one small driver
+    /// asks for all of them, several at once, in repositories written by hand. What the script does
+    /// with the commits is held by ChecksBeforePushScriptTests.
     /// </summary>
     public sealed class CommitsOfAPushTests : IClassFixture<CommitsOfAPushTests.Pushes>
     {
@@ -24,8 +25,8 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
-        /// The repository, and the script's answer for every push. The branch "main" has two commits
-        /// that "main" at no remote has, and that a side branch of the first remote has already.
+        /// The repository, and the script's answer for every push. The branch "main" is checked out
+        /// and has two commits that "main" at no remote has. The branch "half" has the older one.
         /// </summary>
         public sealed class Pushes : IDisposable
         {
@@ -47,81 +48,71 @@ namespace BannerlordAccess.Tests.Repository
                 + "with io.open(sys.argv[1], encoding='utf-8') as cases, concurrent.futures.ThreadPoolExecutor(8) as pool:\n"
                 + "    print('\\n'.join(pool.map(ask, cases.read().splitlines())))\n";
 
-            private static readonly string Root = RepositoryTree.Root;
-
             private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("commits-of-a-push");
             private readonly SmallRepository _repository;
             private readonly Dictionary<string, string[]> _answers;
 
             public Pushes()
             {
-                string script = File.ReadAllText(RepositoryTree.FullPath(Root, Script));
+                string script = File.ReadAllText(RepositoryTree.FullPath(RepositoryTree.Root, Script));
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
-                _repository.Commit("Round 6: what the remotes have", (Script, script), ("notes.txt", "one\n"));
                 string first = Remote("first.git");
-                _repository.Git.Run("remote", "add", "origin", first);
-                _repository.Git.Run("push", "-q", "-u", "origin", "main");
-
-                // A remote can be fetched from one address and pushed to at another.
                 string second = Remote("second.git");
-                _repository.Git.Run("remote", "add", "second", Path.Combine(_scratch.Path, "nowhere.git"));
-                _repository.Git.Run("remote", "set-url", "--push", "second", second);
-                _repository.Git.Run("push", "-q", "second", "main");
-                var elsewhere = new SmallRepository(Path.Combine(_scratch.Path, "elsewhere"));
-                elsewhere.Commit("Round 7: somebody else's", ("notes.txt", "another one\n"));
-                elsewhere.Git.Run("push", "-q", second, "main:ahead");
-
-                Older = _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n"));
-                Younger = _repository.Commit("Round 7: one more", ("notes.txt", "one\ntwo\nthree\n"));
-                _repository.Git.Run("push", "-q", "origin", "main:side");
-                _repository.Git.Run("push", "-q", second, "main:refs/pull/1/head"); // as GitHub keeps what a pull request brings
-
-                // A remote with two addresses to push to. The first lacks the younger of the two commits, the second both.
                 string part = Remote("part.git");
                 string old = Remote("old.git");
-                _repository.Git.Run("push", "-q", part, "main~1:refs/heads/main");
-                _repository.Git.Run("push", "-q", old, "main~2:refs/heads/main");
-                _repository.Git.Run("remote", "add", "twice", part);
-                _repository.Git.Run("remote", "set-url", "--add", "--push", "twice", part);
-                _repository.Git.Run("remote", "set-url", "--add", "--push", "twice", old);
 
-                // The branch follows "main" at the first remote, and git is told to push it to that one.
-                _repository.Git.Run("config", "branch.main.pushRemote", "twice");
+                _repository.Commit("Round 6: what the remotes have", (Script, script), ("notes.txt", "one\n"));
+                string start = _repository.Id("HEAD")!;
+                _repository.Bring(first, ("refs/heads/main", start), ("refs/heads/old", start));
+                _repository.Bring(second, ("refs/heads/main", start));
+                _repository.Bring(old, ("refs/heads/main", start));
 
-                // What git would start for a remote behind a secure shell: it says whether git may ask back.
-                _repository.Git.Run("config", "ssh.variant", "simple");
-                _repository.Git.Run("config", "core.sshCommand", "echo git may ask: $GIT_TERMINAL_PROMPT >&2; false");
+                Older = _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n"));
+                string older = _repository.Id("HEAD")!;
+                _repository.Stand("refs/heads/half", older);
+                _repository.Bring(second, ("refs/heads/half", older));
+                _repository.Bring(part, ("refs/heads/main", older));
+
+                Younger = _repository.Commit("Round 7: one more", ("notes.txt", "one\ntwo\nthree\n"));
+                string younger = _repository.Id("HEAD")!;
+                _repository.Bring(first, ("refs/heads/side", younger));
+                _repository.Bring(second, ("refs/pull/1/head", younger)); // as GitHub keeps what a pull request brings
+
+                var elsewhere = new SmallRepository(Path.Combine(_scratch.Path, "elsewhere"));
+                elsewhere.Commit("Round 7: somebody else's", ("notes.txt", "another one\n"));
+                elsewhere.Bring(second, ("refs/heads/ahead", elsewhere.Id("HEAD")!));
+
+                // A remote can be fetched from one address and pushed to at another, and to more than one.
+                // The branch follows "main" at the first remote, and git is told to push it to "twice". The
+                // command in the place of a secure shell says whether git may ask back.
+                _repository.Set(
+                    Section("remote \"origin\"", "url = " + first)
+                    + Section("remote \"second\"", "url = " + Address("nowhere.git"), "pushurl = " + second)
+                    + Section("remote \"twice\"", "url = " + Address("nowhere.git"), "pushurl = " + part, "pushurl = " + old)
+                    + Section("branch \"main\"", "remote = origin", "merge = refs/heads/main", "pushRemote = twice")
+                    + Section("ssh", "variant = simple")
+                    + Section("core", "sshCommand = \"echo git may ask: $GIT_TERMINAL_PROMPT >&2; false\""));
 
                 // The hook before a push. The script's own push only pretends, and starts no scan.
                 _repository.Write(".git/hooks/pre-push", "#!/bin/sh\necho the hook ran >&2\nexit 1\n");
 
-                string aside = WorkingFolder("aside", "-b", "aside", "main~2");
-                string alone = WorkingFolder("alone", "-b", "alone", "main");
-                string own = WorkingFolder("own", "-b", "own", "main");
-                _repository.Git.Run("branch", "-q", "--set-upstream-to=main", "own");
-                string none = WorkingFolder("none", "--detach", "main");
+                // Nobody has said yet where this one is pushed to.
+                var alone = new SmallRepository(Path.Combine(_scratch.Path, "alone"));
+                alone.Commit("a start", (Script, script));
 
                 _answers = Asked(new Dictionary<string, string[]>
                 {
-                    ["another remote than it follows"] = new[] { _repository.Folder },
-                    ["another remote"] = new[] { _repository.Folder, "second", "main" },
-                    ["another branch is checked out"] = new[] { aside, "second", "main" },
-                    ["what is checked out, under another name"] = new[] { aside, "second", "HEAD:main" },
+                    ["where git sends it, to two addresses"] = new[] { _repository.Folder },
+                    ["another branch than the one checked out"] = new[] { _repository.Folder, "second", "half:main" },
                     ["a new branch"] = new[] { _repository.Folder, "second", "HEAD:topic" },
-                    ["a new branch, and a side branch has it all"] = new[] { _repository.Folder, "origin", "HEAD:topic" },
-                    ["a remote by its address"] = new[] { _repository.Folder, first, "HEAD:side" },
-                    ["two addresses"] = new[] { _repository.Folder, "twice", "main" },
                     ["a new branch at two addresses"] = new[] { _repository.Folder, "twice", "HEAD:topic" },
-                    ["one commit alone"] = new[] { _repository.Folder, part, "main" },
-                    ["a branch is deleted"] = new[] { _repository.Folder, "origin", ":side" },
+                    ["a branch that is there, and one that is deleted, by the address"] = new[] { _repository.Folder, first, "HEAD:side", ":old" },
                     ["a branch that is not here"] = new[] { _repository.Folder, "second", "topic" },
                     ["the remote is ahead"] = new[] { _repository.Folder, "second", "HEAD:ahead" },
                     ["by force over a commit that is not here"] = new[] { _repository.Folder, "second", "+HEAD:ahead" },
                     ["an empty remote"] = new[] { _repository.Folder, Remote("empty.git"), "main" },
                     ["the remote does not answer"] = new[] { _repository.Folder, "ssh://server/project.git", "main" },
-                    ["follows nothing"] = new[] { alone },
-                    ["follows a branch of its own repository"] = new[] { own },
-                    ["has no branch checked out"] = new[] { none },
+                    ["to nowhere"] = new[] { alone.Folder },
                 });
             }
 
@@ -135,15 +126,12 @@ namespace BannerlordAccess.Tests.Repository
 
             public void Dispose() => _scratch.Dispose();
 
-            private string Remote(string name) => SmallRepository.Remote(Path.Combine(_scratch.Path, name));
+            /// <summary>A folder's name with the slashes that git's settings want.</summary>
+            private string Address(string name) => Path.Combine(_scratch.Path, name).Replace('\\', '/');
 
-            /// <summary>One more working folder of the repository, with the script in it: it asks for the folder that it lies in.</summary>
-            private string WorkingFolder(string name, params string[] at)
-            {
-                string folder = Path.Combine(_scratch.Path, name);
-                _repository.Git.Run(new[] { "worktree", "add", "-q" }.Concat(at.Take(at.Length - 1)).Concat(new[] { folder, at.Last() }).ToArray());
-                return folder;
-            }
+            private string Remote(string name) => SmallRepository.Remote(Address(name));
+
+            private static string Section(string name, params string[] settings) => "[" + name + "]\n" + string.Concat(settings.Select(setting => "\t" + setting + "\n"));
 
             private Dictionary<string, string[]> Asked(Dictionary<string, string[]> pushes)
             {
@@ -160,49 +148,42 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
-        /// The branch counts to which the push goes: where git would send it, or the one that is
-        /// named. A side branch of the first remote has the commits already, and that is no
-        /// matter. A branch that is new at the remote lacks what no branch and no tag there has. A
-        /// pull request's own name has the commits at the second remote, and does not count. Nor
-        /// does it matter what is checked out where another branch is pushed.
+        /// Git sends the branch to another remote than the one that it follows. That remote has two
+        /// addresses, and the push goes to each. The first one lacks one commit, and the second lacks
+        /// another one besides. Each is named once, the oldest first. The branch counts to which the
+        /// push goes: a side branch of the first remote has the commits already, and that is no matter.
         /// </summary>
-        [Theory]
-        [InlineData("another remote", "main at second")]
-        [InlineData("another branch is checked out", "main at second")]
-        [InlineData("a new branch", "second")]
-        public void What_the_branch_at_the_remote_lacks_is_named_the_oldest_first(string push, string who)
+        [Fact]
+        public void What_the_branch_lacks_at_any_address_is_named_once_and_the_oldest_first()
         {
-            Assert.Equal(new[] { _pushes.Older + " " + _pushes.Younger, who }, _pushes[push]);
-        }
-
-        /// <summary>
-        /// A remote can have more than one address to push to, and a push goes to each. The first one
-        /// here lacks one commit, and the second lacks another one besides.
-        /// </summary>
-        [Theory]
-        [InlineData("two addresses", "main at twice")]
-        [InlineData("a new branch at two addresses", "twice")]
-        [InlineData("another remote than it follows", "main at twice")]
-        public void What_only_one_address_of_the_remote_lacks_is_named_too_and_once(string push, string who)
-        {
-            Assert.Equal(new[] { _pushes.Older + " " + _pushes.Younger, who }, _pushes[push]);
+            Assert.Equal(new[] { _pushes.Older + " " + _pushes.Younger, "main at twice" }, _pushes["where git sends it, to two addresses"]);
         }
 
         [Fact]
-        public void What_the_remote_has_already_is_not_named()
+        public void The_branch_that_is_pushed_counts_and_not_the_one_that_is_checked_out()
         {
-            Assert.Equal(new[] { _pushes.Younger, "main at that address" }, _pushes["one commit alone"]);
+            Assert.Equal(new[] { _pushes.Older, "main at second" }, _pushes["another branch than the one checked out"]);
         }
 
-        /// <summary>A branch that is new at the remote sends nothing where another branch there has it all, and neither does one that is deleted.</summary>
-        [Theory]
-        [InlineData("a new branch, and a side branch has it all", "origin")]
-        [InlineData("a remote by its address", "side at that address")]
-        [InlineData("what is checked out, under another name", "main at second")]
-        [InlineData("a branch is deleted", "side at origin")]
-        public void Where_the_remote_has_every_commit_none_is_named(string push, string who)
+        /// <summary>
+        /// A branch that is new at the remote lacks what no branch and no tag there has. The second
+        /// remote has the older commit on another branch. A pull request's own name has the younger
+        /// one there, and does not count. Where the remote has two addresses, each is asked for itself.
+        /// </summary>
+        [Fact]
+        public void A_branch_that_is_new_there_lacks_what_no_branch_and_no_tag_there_has()
         {
-            Assert.Equal(new[] { string.Empty, who }, _pushes[push]);
+            Assert.Equal(new[] { _pushes.Younger, "second" }, _pushes["a new branch"]);
+            Assert.Equal(new[] { _pushes.Older + " " + _pushes.Younger, "twice" }, _pushes["a new branch at two addresses"]);
+        }
+
+        /// <summary>One push can be of several branches. A remote that has no name here is not called by its address.</summary>
+        [Fact]
+        public void A_branch_that_is_there_already_and_one_that_is_deleted_name_no_commit()
+        {
+            Assert.Equal(
+                new[] { string.Empty, "old at that address and side at that address" },
+                _pushes["a branch that is there, and one that is deleted, by the address"]);
         }
 
         /// <summary>
@@ -226,13 +207,10 @@ namespace BannerlordAccess.Tests.Repository
             Assert.DoesNotContain(".git", answer); // no address: it can name an account or a folder
         }
 
-        [Theory]
-        [InlineData("follows nothing")]
-        [InlineData("follows a branch of its own repository")]
-        [InlineData("has no branch checked out")]
-        public void Where_the_push_goes_has_to_be_known(string push)
+        [Fact]
+        public void Where_the_push_goes_has_to_be_known()
         {
-            string answer = Assert.Single(_pushes[push]);
+            string answer = Assert.Single(_pushes["to nowhere"]);
 
             Assert.StartsWith("Refused: git would not make this push. fatal: ", answer);
             Assert.EndsWith("Where it goes can be named, as in --to origin main.", answer);
