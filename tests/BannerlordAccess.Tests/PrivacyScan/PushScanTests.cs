@@ -139,6 +139,9 @@ namespace BannerlordAccess.Tests.PrivacyScan
             return remote + "\n" + address + "\n" + string.Concat(lines.Select(line => "HEAD " + line.Sent + " " + line.To + " " + line.There + "\n"));
         }
 
+        /// <summary>A branch is deleted at the remote, and nothing is sent.</summary>
+        private string PushOfNothing() => Told("origin", _made.Origin, (None, Main, _made.First));
+
         /// <summary>The first push into a remote that has nothing.</summary>
         private ScanReport FirstPush() => _made.Scan(Told("origin", _made.Empty, (_made.Second, Main, None)));
 
@@ -147,6 +150,14 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         /// <summary>The merge, pushed to a branch that has all the rest.</summary>
         private ScanReport PushOfTheMerge() => _made.Scan(Told("origin", _made.Origin, (_made.Merge, Main, _made.Second)));
+
+        /// <summary>How the program ends that the hook starts: it takes the push from a file.</summary>
+        private int Ends(string told, params string[] more)
+        {
+            string file = _made.File("told.txt");
+            File.WriteAllText(file, told);
+            return Program.Main(new[] { "--repo", _made.Folder, "--push", file }.Concat(more).ToArray());
+        }
 
         private static string[] Addresses(ScanReport report)
         {
@@ -157,16 +168,15 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         /// <summary>
         /// The program takes the push from the file that the hook writes, and what is accepted from
-        /// the repository's own list. The address in the message is on that list.
+        /// the repository's own list. The address in the message is on that list. It ends as its
+        /// report does, and in the same place as a scrub, whose copy is scanned.
         /// </summary>
         [Fact]
         public void A_branch_that_the_remote_has_is_read_for_what_it_lacks()
         {
-            string told = _made.File("told.txt");
             string report = _made.File("report.txt");
-            File.WriteAllText(told, Told("origin", _made.Origin, (_made.Second, Main, _made.First)));
 
-            Assert.Equal(1, Program.Main(new[] { "--repo", _made.Folder, "--push", told, "--report", report }));
+            Assert.Equal(1, Ends(Told("origin", _made.Origin, (_made.Second, Main, _made.First)), "--report", report));
 
             string said = File.ReadAllText(report);
             Assert.Contains("- 1 file version and 1 commit that the push to origin sends, with their messages and signatures.", said);
@@ -237,7 +247,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void A_push_that_deletes_a_branch_or_has_nothing_new_sends_nothing_to_read()
         {
-            foreach (string told in new[] { Told("origin", _made.Origin), Told("origin", _made.Origin, (None, Main, _made.First)) })
+            foreach (string told in new[] { Told("origin", _made.Origin), PushOfNothing() })
             {
                 ScanReport report = _made.Scan(told);
 
@@ -291,14 +301,19 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void The_program_does_not_end_well_where_nobody_tells_it_of_the_push()
         {
-            string nothing = _made.File("nothing.txt");
-            File.WriteAllText(nothing, Told("origin", _made.Origin, (None, Main, _made.First)));
-            string empty = _made.File("empty.txt");
-            File.WriteAllText(empty, string.Empty);
-
-            Assert.Equal(0, Program.Main(new[] { "--repo", _made.Folder, "--push", nothing }));
-            Assert.Equal(2, Program.Main(new[] { "--repo", _made.Folder, "--push", empty }));
+            Assert.Equal(0, Ends(PushOfNothing()));
+            Assert.Equal(2, Ends(string.Empty));
             Assert.Equal(2, Program.Main(new[] { "--repo", _made.Folder, "--push", _made.File("none.txt") }));
+        }
+
+        /// <summary>
+        /// No option lets a class of findings pass: a scan has one meaning wherever it runs. Without
+        /// that option the scan of this push ends with 0.
+        /// </summary>
+        [Fact]
+        public void The_program_takes_no_word_on_which_class_counts()
+        {
+            Assert.Equal(2, Ends(PushOfNothing(), "--fail-on", "personal"));
         }
     }
 }

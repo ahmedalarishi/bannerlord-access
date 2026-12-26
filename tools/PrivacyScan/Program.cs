@@ -123,6 +123,15 @@ namespace BannerlordAccess.PrivacyScan
                 + privateTerms.Count + " private term" + (privateTerms.Count == 1 ? "" : "s")
                 + (File.Exists(termsFile) ? " from the local terms file" : " (no local terms file at .git/info/" + TermsFileName + ")") + ".");
 
+            return EndWith(report, showValues, details, reportFile);
+        }
+
+        /// <summary>
+        /// The end of every scan, of the copy that a scrub makes too: its report is written, and how
+        /// the program ends is what the report says.
+        /// </summary>
+        private static int EndWith(ScanReport report, bool showValues = false, bool details = false, string? reportFile = null)
+        {
             Console.Write(report.Render(showValues, details));
             if (reportFile != null)
             {
@@ -217,9 +226,7 @@ namespace BannerlordAccess.PrivacyScan
                 ? IdentityTerms.ParseTermsFile(File.ReadAllText(termsFile))
                 : new string[0];
             options.Terms = IdentityTerms.FromMachine(privateTerms, PublicNames(repository));
-            ScanReport report = new RepositoryScan(options).Run();
-            Console.Write(report.Render(showValues: false, details: false));
-            return report.ExitCode;
+            return EndWith(new RepositoryScan(options).Run());
         }
 
         /// <summary>What the repository shows by design: its owners' logins and the name commits are signed with.</summary>
