@@ -14,7 +14,7 @@ namespace BannerlordAccess.Tests.Repository
     /// reads by name. The versions here are made up, in the words that the dump program beside
     /// the script writes (Program.cs), and so is the mod's source.
     /// </summary>
-    public sealed class GameApiAnalyzeScriptTests : IDisposable
+    public sealed class GameApiAnalyzeScriptTests : IClassFixture<PythonDriver>, IDisposable
     {
         private const string Script = "tools/dev/game-api-diff/analyze.py";
 
@@ -28,7 +28,14 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly string Root = RepositoryTree.Root;
 
+        private readonly PythonDriver _python;
+
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("game-api-analyze");
+
+        public GameApiAnalyzeScriptTests(PythonDriver python)
+        {
+            _python = python;
+        }
 
         public void Dispose() => _scratch.Dispose();
 
@@ -41,7 +48,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>Compares the two versions, and gives the report's lines, with what the script said as the last.</summary>
         private string[] Compare(string before = "old", string after = "new")
         {
-            (int exitCode, string output) = DevToolsTests.Python(
+            (int exitCode, string output) = _python.Run(
                 Root,
                 Script,
                 Path.Combine(_scratch.Path, before),

@@ -15,7 +15,7 @@ namespace BannerlordAccess.Tests.Repository
     /// (Program.cs). In it a clan has fiefs, a fief is a town or a castle, a town alone has
     /// walls, and a castle alone has a keep.
     /// </summary>
-    public sealed class GameApiResolveScriptTests : IDisposable
+    public sealed class GameApiResolveScriptTests : IClassFixture<PythonDriver>, IDisposable
     {
         private const string Script = "tools/dev/game-api-diff/resolve.py";
 
@@ -44,10 +44,13 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly string Root = RepositoryTree.Root;
 
+        private readonly PythonDriver _python;
+
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("game-api-resolve");
 
-        public GameApiResolveScriptTests()
+        public GameApiResolveScriptTests(PythonDriver python)
         {
+            _python = python;
             Write(Panels, "dump", "Game.Panels.txt");
             Write(Library, "dump", "Game.Library.txt");
         }
@@ -63,7 +66,7 @@ namespace BannerlordAccess.Tests.Repository
         private string[] Ask(params string[] checks)
         {
             Write(string.Join("\n", checks) + "\n", "checks.txt");
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, Path.Combine(_scratch.Path, "dump"), _scratch.File("checks.txt"));
+            (int exitCode, string output) = _python.Run(Root, Script, Path.Combine(_scratch.Path, "dump"), _scratch.File("checks.txt"));
             string[] said = output.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
             Assert.True(exitCode == (said.Any(line => line.StartsWith("!! ", StringComparison.Ordinal)) ? 1 : 0), "It ended with " + exitCode + ":\n" + output);
             return said;

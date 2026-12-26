@@ -16,14 +16,17 @@ namespace BannerlordAccess.Tests.Repository
     /// guide names as a developer's tool: started bare it says how to use it, and each
     /// that reads a file or refuses a folder is tried on a small one made for the purpose.
     /// </summary>
-    public sealed class DevToolsTests : IDisposable
+    public sealed class DevToolsTests : IClassFixture<PythonDriver>, IDisposable
     {
         private static readonly string Root = RepositoryTree.Root;
 
+        private readonly PythonDriver _python;
+
         private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-devtools-" + Guid.NewGuid().ToString("N"));
 
-        public DevToolsTests()
+        public DevToolsTests(PythonDriver python)
         {
+            _python = python;
             Directory.CreateDirectory(_scratch);
         }
 
@@ -45,9 +48,10 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
-        /// Runs one of the scripts the way a person does, with Python 3: how it ended, and everything
-        /// it wrote. The script is named from the repository's root, or with its whole path where a
-        /// test has put a copy of it beside stand-ins.
+        /// Runs one of the scripts in a Python of its own: how it ended, and everything it wrote. A
+        /// class with several runs asks <see cref="PythonDriver"/> for them. The script is named from
+        /// the repository's root, or with its whole path where a test has put a copy of it beside
+        /// stand-ins.
         /// </summary>
         internal static (int ExitCode, string Output) Python(string workingDirectory, string script, params string[] arguments)
         {
@@ -76,7 +80,7 @@ namespace BannerlordAccess.Tests.Repository
         [MemberData(nameof(Scripts))]
         public void A_developer_script_started_bare_says_how_to_use_it(string script)
         {
-            (int exitCode, string output) = Python(Root, script);
+            (int exitCode, string output) = _python.Run(Root, script);
 
             Assert.NotEqual(0, exitCode);
             Assert.True(output.IndexOf("Usage", StringComparison.OrdinalIgnoreCase) >= 0, script + " said:" + Environment.NewLine + output);
@@ -88,7 +92,7 @@ namespace BannerlordAccess.Tests.Repository
             Write("code/Alpha.cs", "namespace X\n{\n    /// <summary>The first thing, for a test.</summary>\n    public class Alpha { }\n}\n");
             Write("code/Beta.cs", "namespace X\n{\n    /// <summary>The second thing.</summary>\n    internal static class Beta { }\n}\n");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/list-files.py", Path.Combine(_scratch, "code"));
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/list-files.py", Path.Combine(_scratch, "code"));
 
             Assert.Equal(0, exitCode);
             Assert.Contains("Alpha.cs: The first thing, for a test.", output);
@@ -102,7 +106,7 @@ namespace BannerlordAccess.Tests.Repository
             Write("docs/FIELD-TESTS-MAP.md", "- **M9.** Nine. [61]\n- **M7.** Seven. [154]\n- **M10.** Ten. [61]\n");
             Write("docs/OTHER.md", "- **Z9.** No field test. [300]\n");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
 
             Assert.Equal(0, exitCode);
             Assert.Equal(
@@ -116,7 +120,7 @@ namespace BannerlordAccess.Tests.Repository
             Write("docs/FIELD-TESTS.md", "- **A1.** One. [61]\n- **A2.** Two.\n- **A3.** Three. [154] And a word after it.\n");
             Write("elsewhere/NOTES.md", "- **A1.** One. [61]\n");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "docs"));
 
             Assert.NotEqual(0, exitCode);
             Assert.Contains("FIELD-TESTS.md: the line of A2 does not end with its rounds", output);
@@ -124,7 +128,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.DoesNotContain("Round 61", output);
             Assert.DoesNotContain("items, the oldest", output);
 
-            (exitCode, output) = Python(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "elsewhere"));
+            (exitCode, output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "elsewhere"));
 
             Assert.NotEqual(0, exitCode);
             Assert.Contains("No item of the field tests was found", output);
@@ -137,7 +141,7 @@ namespace BannerlordAccess.Tests.Repository
                 .Where(name => name.StartsWith(DocumentRules.FieldTests, StringComparison.Ordinal))
                 .Select(name => new KeyValuePair<string, string>(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
 
-            (int exitCode, string output) = Python(Root, "tools/dev/field-tests-by-round.py", RepositoryTree.FullPath(Root, "docs"));
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", RepositoryTree.FullPath(Root, "docs"));
 
             Assert.Equal(0, exitCode);
             string[] lines = output.Replace("\r\n", "\n").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
@@ -156,7 +160,7 @@ namespace BannerlordAccess.Tests.Repository
             Write("decompiled/InputSystem/InputContext.cs", "class InputContext\n{\n    bool Down() => IsGameKeyDown(0);\n}\n");
             string list = Path.Combine(_scratch, "reads.tsv");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/game-key-reads.py", Path.Combine(_scratch, "decompiled"), list);
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/game-key-reads.py", Path.Combine(_scratch, "decompiled"), list);
 
             Assert.Equal(0, exitCode);
             string[] lines = File.ReadAllLines(list);
@@ -196,7 +200,7 @@ namespace BannerlordAccess.Tests.Repository
             Write("mod/Hooks/BarHook.cs", "class BarHook\n{\n    void See(BarVM bar) { }\n}\n");
             string list = Path.Combine(_scratch, "screens.tsv");
 
-            (int exitCode, string output) = Python(
+            (int exitCode, string output) = _python.Run(
                 Root, "tools/dev/unknown-screens.py", Path.Combine(_scratch, "decompiled"), Path.Combine(_scratch, "mod"), list);
 
             Assert.Equal(0, exitCode);
@@ -229,7 +233,7 @@ namespace BannerlordAccess.Tests.Repository
                 "class Words\n{\n    GameText Wall = new GameText(\"wall1\", \"Wall\");\n    GameText Empty = new GameText(\n        \"empty1\", \"Empty\");\n}\n");
             Write("Modules/Native/ModuleData/Languages/DE/strings.xml", "<base><strings>\n<string id=\"wall1\" text=\"Mauer\" />\n</strings></base>");
             Write("Modules/SandBox/ModuleData/Languages/FR/strings.xml", "<base><strings>\n<string id=\"empty1\" text=\"Vide\" />\n</strings></base>");
-            (int ExitCode, string Output) In(string language) => Python(
+            (int ExitCode, string Output) In(string language) => _python.Run(
                 Root, "tools/dev/game-texts.py", Path.Combine(_scratch, "mod"), Path.Combine(_scratch, "Modules"), language);
 
             (int exitCode, string output) = In("DE");
@@ -259,7 +263,7 @@ namespace BannerlordAccess.Tests.Repository
                 + "<UnitTestResult testName=\"A.Slow.Two\" duration=\"00:00:01.0000000\" outcome=\"Failed\" />"
                 + "</Results></TestRun>");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/test-times.py", results);
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/test-times.py", results);
 
             Assert.Equal(0, exitCode);
             string[] lines = output.Replace("\r\n", "\n").Split('\n');
@@ -277,7 +281,7 @@ namespace BannerlordAccess.Tests.Repository
                 + "<line number=\"1\" hits=\"3\" /><line number=\"2\" hits=\"0\" /><line number=\"3\" hits=\"1\" /><line number=\"4\" hits=\"0\" />"
                 + "</lines></class></classes></package></packages></coverage>");
 
-            (int exitCode, string output) = Python(Root, "tools/dev/coverage-summary.py", coverage);
+            (int exitCode, string output) = _python.Run(Root, "tools/dev/coverage-summary.py", coverage);
 
             Assert.Equal(0, exitCode);
             Assert.Contains("=== the mod's library by folder", output);
@@ -346,7 +350,7 @@ namespace BannerlordAccess.Tests.Repository
             SmallRepository repository = WithoutAProject();
             string commit = repository.Git.Run("rev-parse", "--short", "HEAD").Trim();
 
-            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), commit, "no-such-commit");
+            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), commit, "no-such-commit");
 
             Assert.Equal(1, exitCode);
             Assert.Matches(commit + @" a commit without tests \| \d+ s \| NO TEST RUN", output);
@@ -372,7 +376,7 @@ namespace BannerlordAccess.Tests.Repository
             repository.Git.Run("checkout", "-q", "--detach", first);
             repository.Git.Run("pack-refs", "--all");
 
-            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
+            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
 
             Assert.True(exitCode == 0, output);
             Assert.Matches("(?s)" + first + @" the probe \| \d+ s \| Passed!  - the run of " + first
@@ -392,13 +396,13 @@ namespace BannerlordAccess.Tests.Repository
             string third = repository.Commit("the third", ("notes.txt", "it is quick, the third\n"));
             string trees = Path.Combine(_scratch, "trees");
 
-            (int exitCode, string output) = Python(repository.Folder, CheckEachCommit, "--at-once", "3", trees, first, second, third);
+            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, "--at-once", "3", trees, first, second, third);
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("3 commits passed", output);
 
             string failing = repository.Commit("a failure", ("probe.py", "print('  Failed A.Test [1 ms]')\nprint('Failed!  - one')\n"));
-            (int failedCode, string failed) = Python(repository.Folder, CheckEachCommit, "--at-once", "1", trees, failing);
+            (int failedCode, string failed) = _python.Run(repository.Folder, CheckEachCommit, "--at-once", "1", trees, failing);
 
             Assert.Equal(1, failedCode);
             Assert.Matches(failing + @" a failure \| \d+ s \| Failed!  - one", failed);
@@ -417,7 +421,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             string trees = Path.Combine(_scratch, "trees");
 
-            (int exitCode, string output) = Python(_scratch, CheckEachCommit, name, number, trees, "HEAD");
+            (int exitCode, string output) = _python.Run(_scratch, CheckEachCommit, name, number, trees, "HEAD");
 
             Assert.NotEqual(0, exitCode);
             Assert.Contains("--at-on", output);

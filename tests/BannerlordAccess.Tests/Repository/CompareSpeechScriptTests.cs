@@ -15,7 +15,7 @@ namespace BannerlordAccess.Tests.Repository
     /// anyway, the order of the tests, is no difference. What it does not see is planted too, beside
     /// the words with which it says so. It is run as a person runs it.
     /// </summary>
-    public sealed class CompareSpeechScriptTests : IDisposable
+    public sealed class CompareSpeechScriptTests : IClassFixture<PythonDriver>, IDisposable
     {
         private const string Script = "tools/dev/compare-speech.py";
         private const string Menu = "BannerlordAccess.Tests.Narration.MenuTests";
@@ -23,7 +23,14 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly string Root = RepositoryTree.Root;
 
+        private readonly PythonDriver _python;
+
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("compare-speech");
+
+        public CompareSpeechScriptTests(PythonDriver python)
+        {
+            _python = python;
+        }
 
         public void Dispose()
         {
@@ -56,7 +63,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private (int ExitCode, string Output) Compare(string before = "before", string after = "after")
         {
-            (int exitCode, string output) = DevToolsTests.Python(
+            (int exitCode, string output) = _python.Run(
                 Root, Script, Path.Combine(_scratch.Path, before), Path.Combine(_scratch.Path, after));
             return (exitCode, output.Replace("\r\n", "\n"));
         }
@@ -299,9 +306,9 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>The script's text as it is shown where it is called without folders, in one line.</summary>
-        private static string WhatTheScriptSaysOfItself()
+        private string WhatTheScriptSaysOfItself()
         {
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script);
+            (int exitCode, string output) = _python.Run(Root, Script);
             Assert.Equal(2, exitCode);
             return string.Join(" ", output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         }
