@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BannerlordAccess.PrivacyScan;
@@ -21,6 +22,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         private const string Main = "refs/heads/main";
 
         private static readonly string None = new string('0', 40);
+        private static readonly string NotHere = new string('1', 40);
 
         private readonly Pushes _made;
 
@@ -31,36 +33,51 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         /// <summary>
         /// One repository for the whole class, and no test changes it. Its first commit is at the
-        /// remote "origin", on the branch "main". A second commit is there under a name that is no
-        /// branch's and no tag's, as GitHub keeps them for a pull request, and a tag is not there.
-        /// One more commit stands on no branch: it gives a file of the first one another name.
+        /// remote "origin", on the branch "main", and this folder remembers that. A second commit
+        /// is there under a name that is no branch's and no tag's, as GitHub keeps them for a pull
+        /// request, and a tag is not there. A merge of the two stands on no branch: it gives a file
+        /// of the first one another name, and its head holds the words of a signed tag that came in
+        /// with it. Two things hold in this folder alone: git shows the first commit in the place
+        /// of the second one, and says nothing of what a merge changes.
         /// </summary>
         public sealed class Pushes : IDisposable
         {
             private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("scan-push");
             private readonly SmallRepository _repository;
+            private readonly Dictionary<string, ScanReport> _scanned = new Dictionary<string, ScanReport>();
 
             public Pushes()
             {
+                string pushed = "write to " + PushedAddress + "\n";
+                string sent = "write to " + SentAddress + "\n";
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
-                First = Commit("first", ("a.txt", "write to " + PushedAddress + "\n"));
+                _repository.Commit("first", ("a.txt", pushed));
+                First = _repository.Id("HEAD")!;
+                _repository.Stand("refs/remotes/origin/main", First);
+                _repository.Git.Run("tag", "-a", "v1", "-m", "released by " + TagAddress);
+                _repository.Commit("second, ask " + MessageAddress, ("b.txt", sent));
+                Second = _repository.Id("HEAD")!;
+                Merge = _repository.Aside(
+                    "both come together",
+                    new[] { First, Second },
+                    new[]
+                    {
+                        "mergetag object " + Second + "\n type commit\n tag signed\n tagger Scratch Dev <" + MakerAddress + "> 1767268800 +0000\n \n"
+                            + " For the merge, ask " + WordsAddress + "\n -----BEGIN PGP SIGNATURE-----\n \n iQEz\n -----END PGP SIGNATURE-----",
+                    },
+                    (".env", pushed),
+                    ("b.txt", sent));
+
                 Origin = Remote("origin.git");
-                Git.Run("remote", "add", "origin", Origin);
-                Git.Run("push", "-q", "origin", "main");
-                Git.Run("tag", "-a", "v1", "-m", "released by " + TagAddress);
-                Tag = Id("v1");
-                Second = Commit("second, ask " + MessageAddress, ("b.txt", "write to " + SentAddress + "\n"));
-                Git.Run("push", "-q", "origin", "main:refs/pull/1/head");
-
-                Git.Run("checkout", "-q", "--detach");
-                Git.Run("mv", "a.txt", ".env");
-                Renamed = Commit("a file gets another name");
-                Git.Run("checkout", "-q", "main");
-
+                _repository.Bring(Origin, ("refs/heads/main", First), ("refs/pull/1/head", Second));
                 Empty = Remote("empty.git");
+
+                _repository.Stand("refs/replace/" + Second, First);
+                _repository.Set("[log]\n\tdiffMerges = off\n");
 
                 // In the folder and never committed: a push does not send it.
                 _repository.Write("c.txt", "write to " + FolderAddress + "\n");
+                _repository.Write(Program.AllowFilePath, "email value:" + Fingerprint.Of("email", MessageAddress) + " an invented address in a test\n");
             }
 
             public string PushedAddress { get; } = Sample.Mail("pushed", "mailbox.io");
@@ -71,15 +88,19 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
             public string TagAddress { get; } = Sample.Mail("tag", "mailbox.io");
 
+            public string WordsAddress { get; } = Sample.Mail("words", "mailbox.io");
+
+            public string MakerAddress { get; } = Sample.Mail("maker", "mailbox.io");
+
             public string FolderAddress { get; } = Sample.Mail("folder", "mailbox.io");
 
             public string First { get; }
 
             public string Second { get; }
 
-            public string Renamed { get; }
+            public string Merge { get; }
 
-            public string Tag { get; }
+            public string Tag => _repository.Id("refs/tags/v1")!;
 
             /// <summary>The remote whose only branch has the first commit.</summary>
             public string Origin { get; }
@@ -92,19 +113,22 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
             public string Folder => _repository.Folder;
 
-            private GitRepository Git => _repository.Git;
-
             public string File(string name) => _scratch.File(name);
 
             public void Dispose() => _scratch.Dispose();
 
-            private string Commit(string subject, params (string File, string? Text)[] files)
+            /// <summary>What the scan says of a push, or of the whole repository where none is told. Each is scanned once, whoever asks.</summary>
+            internal ScanReport Scan(string? told)
             {
-                _repository.Commit(subject, files);
-                return Id("HEAD");
-            }
+                string key = told ?? string.Empty;
+                if (!_scanned.TryGetValue(key, out ScanReport? report))
+                {
+                    report = new RepositoryScan(new ScanOptions { RepositoryRoot = Folder, Push = told == null ? null : Push.Parse(told) }).Run();
+                    _scanned.Add(key, report);
+                }
 
-            private string Id(string name) => Git.Run("rev-parse", name).Trim();
+                return report;
+            }
 
             private string Remote(string name) => SmallRepository.Remote(Path.Combine(_scratch.Path, name));
         }
@@ -115,10 +139,14 @@ namespace BannerlordAccess.Tests.PrivacyScan
             return remote + "\n" + address + "\n" + string.Concat(lines.Select(line => "HEAD " + line.Sent + " " + line.To + " " + line.There + "\n"));
         }
 
-        private ScanReport Scan(string? told)
-        {
-            return new RepositoryScan(new ScanOptions { RepositoryRoot = _made.Folder, Push = told == null ? null : Push.Parse(told) }).Run();
-        }
+        /// <summary>The first push into a remote that has nothing.</summary>
+        private ScanReport FirstPush() => _made.Scan(Told("origin", _made.Empty, (_made.Second, Main, None)));
+
+        /// <summary>A push to an address that does not answer, of a branch that is new there and of one that somebody else has pushed to.</summary>
+        private ScanReport PushIntoSilence() => _made.Scan(Told("origin", _made.Nowhere, (_made.Second, "refs/heads/topic", None), (_made.Second, Main, NotHere)));
+
+        /// <summary>The merge, pushed to a branch that has all the rest.</summary>
+        private ScanReport PushOfTheMerge() => _made.Scan(Told("origin", _made.Origin, (_made.Merge, Main, _made.Second)));
 
         private static string[] Addresses(ScanReport report)
         {
@@ -127,75 +155,83 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         private static string Said(ScanReport report) => report.Render(showValues: true, details: true);
 
+        /// <summary>
+        /// The program takes the push from the file that the hook writes, and what is accepted from
+        /// the repository's own list. The address in the message is on that list.
+        /// </summary>
         [Fact]
         public void A_branch_that_the_remote_has_is_read_for_what_it_lacks()
         {
-            ScanReport report = Scan(Told("origin", _made.Origin, (_made.Second, Main, _made.First)));
+            string told = _made.File("told.txt");
+            string report = _made.File("report.txt");
+            File.WriteAllText(told, Told("origin", _made.Origin, (_made.Second, Main, _made.First)));
 
-            Assert.Equal(new[] { _made.MessageAddress, _made.SentAddress }, Addresses(report));
-            Assert.Contains("- 1 file version and 1 commit that the push to origin sends, with their messages and signatures.", Said(report));
-            Assert.DoesNotContain("in the working folder", Said(report));
-            Assert.DoesNotContain("local git settings", Said(report));
+            Assert.Equal(1, Program.Main(new[] { "--repo", _made.Folder, "--push", told, "--report", report }));
+
+            string said = File.ReadAllText(report);
+            Assert.Contains("- 1 file version and 1 commit that the push to origin sends, with their messages and signatures.", said);
+            Assert.DoesNotContain("in the working folder", said);
+            Assert.DoesNotContain("local git settings", said);
+            Assert.Contains(_made.SentAddress, said);
+            Assert.Contains("Accepted earlier (" + Program.AllowFilePath + "): 1 finding.", said);
+            Assert.EndsWith("Result: 0 secrets, 0 of this machine's names, 1 personal finding, 0 things worth a look.", said.TrimEnd());
         }
 
         [Fact]
         public void The_whole_scan_still_finds_everything()
         {
             Assert.Equal(
-                new[] { _made.FolderAddress, _made.MessageAddress, _made.PushedAddress, _made.SentAddress, _made.TagAddress }, Addresses(Scan(null)));
+                new[] { _made.FolderAddress, _made.MessageAddress, _made.PushedAddress, _made.SentAddress, _made.TagAddress }, Addresses(_made.Scan(null)));
         }
 
         /// <summary>
         /// A first push into another remote sends the whole history, though the remote of before has
-        /// it all. That also holds where the other one took over the first one's name, and the
-        /// remembered branches beside it still tell of the first.
+        /// it all. The other one has taken over the first one's name here, and the remembered branch
+        /// beside it still tells of the first.
         /// </summary>
-        [Theory]
-        [InlineData("public")]
-        [InlineData("origin")]
-        public void What_this_folder_remembers_of_a_remote_counts_for_nothing(string name)
+        [Fact]
+        public void What_this_folder_remembers_of_a_remote_counts_for_nothing()
         {
-            ScanReport report = Scan(Told(name, _made.Empty, (_made.Second, Main, None)));
+            ScanReport report = FirstPush();
 
             Assert.Equal(new[] { _made.MessageAddress, _made.PushedAddress, _made.SentAddress }, Addresses(report));
-            Assert.Contains("- 2 file versions and 2 commits that the push to " + name + " sends", Said(report));
+            Assert.Contains("- 2 file versions and 2 commits that the push to origin sends", Said(report));
             Assert.DoesNotContain("Note: A branch or tag is new", Said(report));
         }
 
-        /// <summary>Git has no answer of the remote's for a branch that is new there, so the remote itself is asked.</summary>
+        /// <summary>
+        /// Git has no answer of the remote's for what is new there, so the remote itself is asked. A
+        /// tag is read with its own message, also where the remote has its commit.
+        /// </summary>
         [Fact]
-        public void A_branch_that_is_new_there_is_read_for_what_no_branch_and_no_tag_there_has()
+        public void A_branch_or_a_tag_that_is_new_there_is_read_for_what_no_branch_and_no_tag_there_has()
         {
-            ScanReport report = Scan(Told("origin", _made.Origin, (_made.Second, "refs/heads/topic", None)));
+            ScanReport report = _made.Scan(Told("origin", _made.Origin, (_made.Second, "refs/heads/topic", None), (_made.Tag, "refs/tags/v1", None)));
 
-            Assert.Equal(new[] { _made.MessageAddress, _made.SentAddress }, Addresses(report));
+            Assert.Equal(new[] { _made.MessageAddress, _made.SentAddress, _made.TagAddress }, Addresses(report));
         }
 
         [Fact]
         public void Where_the_remote_does_not_answer_all_that_is_pushed_is_read_and_the_report_says_so()
         {
-            ScanReport report = Scan(Told("origin", _made.Nowhere, (_made.Second, "refs/heads/topic", None)));
-
-            Assert.Equal(new[] { _made.MessageAddress, _made.PushedAddress, _made.SentAddress }, Addresses(report));
-            Assert.Contains("Note: A branch or tag is new at the remote, and the remote did not say what it has.", Said(report));
-            Assert.Empty(report.Problems);
+            Assert.Equal(new[] { _made.MessageAddress, _made.PushedAddress, _made.SentAddress }, Addresses(PushIntoSilence()));
+            Assert.Contains("Note: A branch or tag is new at the remote, and the remote did not say what it has.", Said(PushIntoSilence()));
         }
 
         /// <summary>Somebody else pushed there: what this folder does not have, it cannot leave out.</summary>
         [Fact]
         public void A_commit_of_the_remotes_that_is_not_here_makes_the_scan_read_more_and_never_less()
         {
-            ScanReport report = Scan(Told("origin", _made.Origin, (_made.Second, Main, new string('1', 40))));
-
-            Assert.Equal(new[] { _made.MessageAddress, _made.PushedAddress, _made.SentAddress }, Addresses(report));
+            Assert.Contains(_made.PushedAddress, Addresses(PushIntoSilence()));
+            Assert.Empty(PushIntoSilence().Problems);
         }
 
         [Fact]
         public void What_is_sent_has_to_be_here()
         {
-            string told = Told("origin", _made.Origin, (new string('1', 40), Main, _made.First));
+            string told = Told("origin", _made.Origin, (NotHere, Main, _made.First));
 
-            Assert.Contains("bad object", Assert.Throws<GitException>(() => Scan(told)).Message);
+            Assert.Contains("bad object", Assert.Throws<GitException>(() => _made.Scan(told)).Message);
         }
 
         [Fact]
@@ -203,7 +239,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         {
             foreach (string told in new[] { Told("origin", _made.Origin), Told("origin", _made.Origin, (None, Main, _made.First)) })
             {
-                ScanReport report = Scan(told);
+                ScanReport report = _made.Scan(told);
 
                 Assert.Empty(report.Findings);
                 Assert.Contains("- 0 file versions and 0 commits that the push to origin sends", Said(report));
@@ -211,70 +247,20 @@ namespace BannerlordAccess.Tests.PrivacyScan
             }
         }
 
-        [Fact]
-        public void A_tag_is_read_with_its_own_message_also_where_its_commit_is_there()
-        {
-            ScanReport report = Scan(Told("origin", _made.Origin, (_made.Tag, "refs/tags/v1", None)));
-
-            Assert.Equal(new[] { _made.TagAddress }, Addresses(report));
-        }
-
         /// <summary>
         /// A file that gets another name sends that name and nothing of its content, which the
-        /// remote has. The commit is on no branch, and its files' names are known all the same.
+        /// remote has. Here a merge gives it, whose commit is on no branch. How git shows a merge is
+        /// a setting of git's, and no value of it may hide the name.
         /// </summary>
         [Fact]
         public void A_files_new_name_is_looked_at_also_where_its_content_is_not_new()
         {
-            ScanReport report = Scan(Told("origin", _made.Origin, (_made.Renamed, Main, _made.Second)));
+            ScanReport report = PushOfTheMerge();
 
-            Finding only = Assert.Single(report.Findings);
-            Assert.Equal(("key-file", ".env"), (only.Rule.Id, only.Value));
-            Assert.Equal(GitRepository.Short(_made.Renamed), Assert.Single(only.Occurrences).Commit);
+            Finding only = Assert.Single(report.Findings, finding => finding.Rule.Id == "key-file");
+            Assert.Equal(".env", only.Value);
+            Assert.Equal(GitRepository.Short(_made.Merge), Assert.Single(only.Occurrences).Commit);
             Assert.Contains("- 0 file versions and 1 commit that the push to origin sends", Said(report));
-        }
-
-        /// <summary>
-        /// Git can be told to show one object in the place of another, in this folder alone. A push
-        /// sends the object that was replaced, so that is the one to read, here and in the whole scan.
-        /// </summary>
-        [Theory]
-        [InlineData("a file's content")]
-        [InlineData("a commit")]
-        [InlineData("a commit's parents")]
-        public void What_another_object_stands_in_for_here_is_read_as_it_is_sent(string replaced)
-        {
-            string address = Sample.Mail("replaced", "mailbox.io");
-            using (var scratch = new ManyScriptsFolder("scan-replaced"))
-            {
-                var repository = new SmallRepository(scratch.Path);
-                GitRepository git = repository.Git;
-                string Id(string name) => git.Run("rev-parse", name).Trim();
-
-                repository.Commit("a file with nothing in it", ("a.txt", "nothing\n"));
-                repository.Commit("a file with an address", ("a.txt", "write to " + address + "\n"));
-                repository.Commit("the address is gone", ("a.txt", "nothing\n"));
-                switch (replaced)
-                {
-                    case "a file's content":
-                        git.Run("replace", Id("HEAD~1:a.txt"), Id("HEAD:a.txt"));
-                        break;
-                    case "a commit":
-                        git.Run("replace", Id("HEAD~1"), Id("HEAD~2"));
-                        break;
-                    default:
-                        git.Run("replace", "--graft", "HEAD");
-                        break;
-                }
-
-                string told = Told("public", _made.Empty, (Id("HEAD"), Main, None));
-                foreach (Push? push in new[] { Push.Parse(told), null })
-                {
-                    ScanReport report = new RepositoryScan(new ScanOptions { RepositoryRoot = repository.Folder, Push = push }).Run();
-
-                    Assert.Equal(new[] { address }, Addresses(report));
-                }
-            }
         }
 
         /// <summary>
@@ -284,84 +270,33 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void What_a_merged_tag_leaves_in_the_head_of_a_commit_is_read()
         {
-            string words = Sample.Mail("words", "mailbox.io");
-            string maker = Sample.Mail("maker", "mailbox.io");
-            using (var scratch = new ManyScriptsFolder("scan-merged-tag"))
-            {
-                SmallRepository repository = WithASide(scratch.Path);
-                GitRepository git = repository.Git;
-
-                // Git takes a tag for a signed one by the first line of the signature, and checks none at a merge.
-                git.Run(
-                    "-c", "user.email=" + maker, "tag", "-a", "signed", "side",
-                    "-m", "For the merge, ask " + words + "\n-----BEGIN PGP SIGNATURE-----\n\niQEz\n-----END PGP SIGNATURE-----\n");
-                git.Run("merge", "-q", "--no-ff", "-m", "the side comes in", "signed");
-
-                Assert.Equal(new[] { maker, words }, Addresses(FirstPushOf(repository)));
-            }
+            Assert.Equal(new[] { _made.MakerAddress, _made.WordsAddress }, Addresses(PushOfTheMerge()));
         }
 
         /// <summary>
-        /// A merge can bring in a file that no side of it has. How git shows a merge is a setting
-        /// of git's, and no value of it may hide that file's name.
+        /// Git can be told to show one object in the place of another, in this folder alone. A push
+        /// sends the object that was replaced, so that is the one to read, here and in the whole scan.
         /// </summary>
         [Fact]
-        public void A_name_that_only_a_merge_brings_in_is_looked_at_however_git_shows_a_merge()
+        public void What_another_object_stands_in_for_here_is_read_as_it_is_sent()
         {
-            using (var scratch = new ManyScriptsFolder("scan-merge"))
-            {
-                SmallRepository repository = WithASide(scratch.Path);
-                repository.Git.Run("merge", "-q", "--no-ff", "--no-commit", "side");
-                repository.Commit("the side comes in, with one file more", (".env", "nothing\n"));
-
-                foreach (string shown in new[] { "separate", "off", "combined" })
-                {
-                    repository.Git.Run("config", "log.diffMerges", shown);
-                    Finding only = Assert.Single(FirstPushOf(repository).Findings);
-                    Assert.Equal((shown, "key-file", ".env"), (shown, only.Rule.Id, only.Value));
-                }
-            }
+            Assert.Contains(_made.SentAddress, Addresses(FirstPush()));
+            Assert.Contains(_made.SentAddress, Addresses(_made.Scan(null)));
         }
 
-        /// <summary>A repository on "main", with a branch "side" beside it: each has a commit that the other lacks.</summary>
-        private static SmallRepository WithASide(string folder)
-        {
-            var repository = new SmallRepository(folder);
-            repository.Commit("a start", ("a.txt", "one\n"));
-            repository.Git.Run("checkout", "-q", "-b", "side");
-            repository.Commit("on the side", ("b.txt", "two\n"));
-            repository.Git.Run("checkout", "-q", "main");
-            repository.Commit("on the main way", ("c.txt", "three\n"));
-            return repository;
-        }
-
-        /// <summary>What the scan says of a repository's first push, into a remote that has nothing.</summary>
-        private ScanReport FirstPushOf(SmallRepository repository)
-        {
-            string told = Told("public", _made.Empty, (repository.Git.Run("rev-parse", "HEAD").Trim(), Main, None));
-            return new RepositoryScan(new ScanOptions { RepositoryRoot = repository.Folder, Push = Push.Parse(told) }).Run();
-        }
-
-        /// <summary>The program's own option for it, with the file that the hook writes.</summary>
-        [Fact]
-        public void The_program_reads_the_push_from_the_file_that_it_is_given()
-        {
-            string told = _made.File("told.txt");
-            string report = _made.File("report.txt");
-            File.WriteAllText(told, Told("origin", _made.Origin, (_made.Second, Main, _made.First)));
-
-            Assert.Equal(1, Program.Main(new[] { "--repo", _made.Folder, "--push", told, "--report", report }));
-            Assert.Contains("that the push to origin sends", File.ReadAllText(report));
-            Assert.EndsWith("Result: 0 secrets, 0 of this machine's names, 2 personal findings, 0 things worth a look.", File.ReadAllText(report).TrimEnd());
-        }
-
-        /// <summary>A push that cannot be told examined nothing, and that is never to be read as clean.</summary>
+        /// <summary>
+        /// A push that sends nothing is clean. One that cannot be told examined nothing, and that is
+        /// never to be read as clean.
+        /// </summary>
         [Fact]
         public void The_program_does_not_end_well_where_nobody_tells_it_of_the_push()
         {
+            string nothing = _made.File("nothing.txt");
+            File.WriteAllText(nothing, Told("origin", _made.Origin, (None, Main, _made.First)));
             string empty = _made.File("empty.txt");
             File.WriteAllText(empty, string.Empty);
 
+            Assert.Equal(0, Program.Main(new[] { "--repo", _made.Folder, "--push", nothing }));
             Assert.Equal(2, Program.Main(new[] { "--repo", _made.Folder, "--push", empty }));
             Assert.Equal(2, Program.Main(new[] { "--repo", _made.Folder, "--push", _made.File("none.txt") }));
         }

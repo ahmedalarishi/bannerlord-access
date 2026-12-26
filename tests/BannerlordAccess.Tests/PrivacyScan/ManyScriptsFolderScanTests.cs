@@ -25,11 +25,8 @@ namespace BannerlordAccess.Tests.PrivacyScan
             using (var folder = new ManyScriptsFolder("scan"))
             {
                 string named = "notes " + ManyScriptsFolder.Letters + ".txt";
-                GitRepository git = new SmallRepository(folder.Path, Sample.Mail("dev.box", "corp-mail.io")).Git;
-                File.WriteAllText(Path.Combine(folder.Path, named), "token " + Sample.GitHubToken + "\n");
-                File.WriteAllText(folder.File("deep", "plain.txt"), "nothing here\n");
-                git.Run("add", "-A");
-                git.Run("commit", "-q", "-m", "first");
+                new SmallRepository(folder.Path, Sample.Mail("dev.box", "corp-mail.io"))
+                    .Commit("first", (named, "token " + Sample.GitHubToken + "\n"), ("deep/plain.txt", "nothing here\n"));
 
                 // The root, from git's own answer, asked from a folder below it.
                 string? root = GitRepository.FindRoot(Path.Combine(folder.Path, "deep"));

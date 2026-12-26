@@ -21,7 +21,7 @@ paths:
 - A screen's tests derive from `ScreenBuilderTests`, which fails a test on any warning the builder logs: a default can read the same as the right value, and then only the warning tells.
 - A test presses a row through the list, `new ListNavigator(source).Activate(index)`, as Space does. The list asks for the row's reason against it; the row's own action does not. A guard holds it.
 - A test that reads a file of the repository takes the root from `RepositoryTree.Root`, which asks git once in a run. A guard holds it.
-- A PowerShell script runs over many cases through `ScriptDriver`, and a test that needs git makes a `SmallRepository`. No test starts the game, asks Windows for its process, or closes a program that it did not start.
+- A PowerShell script runs over many cases through `ScriptDriver`, and a test that needs git makes a `SmallRepository`, which is written by hand. No test starts the game, asks Windows for its process, or closes a program that it did not start.
 - A public test method cannot take a type that is not public: write a theory's cases as words or numbers.
 - No blocking wait on a task: the analyzer refuses it. Use a plain thread with a time limit.
 - The suite runs its classes side by side. What there is one of for all of them, the clock, the language the mod speaks in, the patches' way in, has a collection, and a test that uses it names that collection: `tests/BannerlordAccess.Tests/Repository/OneClassAtATimeTests.cs` lists them and holds it. Beside the others, the clock also counts the wait for the processor.

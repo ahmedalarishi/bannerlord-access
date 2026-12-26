@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -21,22 +20,23 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
     /// <summary>
     /// A small repository made for the tests, with one planted finding in every place a
-    /// private thing can hide. Built once for every test class that uses it: its couple
-    /// of dozen git commands are the slow part on Windows.
+    /// private thing can hide. Built once for every test class that uses it, and no test
+    /// changes it.
     /// </summary>
     public sealed class ScratchRepository : IDisposable
     {
         private readonly string _root;
+        private readonly SmallRepository _repository;
         private ScanReport? _scanned;
 
         public ScratchRepository()
         {
             _root = Path.Combine(Path.GetTempPath(), "privacy-scan-test-" + Guid.NewGuid().ToString("N"));
-            Git = new SmallRepository(_root, SignatureAddress).Git;
+            _repository = new SmallRepository(_root, SignatureAddress);
             BuildHistory();
         }
 
-        public GitRepository Git { get; }
+        public GitRepository Git => _repository.Git;
 
         public string Root => _root;
 
@@ -78,33 +78,27 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         private void BuildHistory()
         {
-            Write(".gitignore", "out/\n");
-            Write("notes.txt", "token " + Sample.GitHubToken + "\nfolder " + Sample.Profile("Leopold", "project") + "\n");
-            Commit("first notes");
-
-            Write(".env", "MODE=test\n");
-            Commit("add env");
-
-            File.Delete(Path.Combine(_root, ".env"));
-            Write("notes.txt", "clean now\n");
-            Write("contact.md", "Write to " + ContactAddress + "\n");
-            Commit("cleanup", "steam " + Sample.SteamId);
-
-            Git.Run("checkout", "-q", "-b", "side");
-            Write("side.txt", "key " + Sample.AwsKey + "\n");
-            Commit("side work");
-            Git.Run("checkout", "-q", "main");
+            _repository.Commit(
+                "first notes",
+                (".gitignore", "out/\n"), ("notes.txt", "token " + Sample.GitHubToken + "\nfolder " + Sample.Profile("Leopold", "project") + "\n"));
+            _repository.Commit("add env", (".env", "MODE=test\n"));
+            _repository.Commit(
+                "cleanup\n\nsteam " + Sample.SteamId,
+                (".env", null), ("notes.txt", "clean now\n"), ("contact.md", "Write to " + ContactAddress + "\n"));
+            _repository.Stand("refs/heads/side", _repository.Aside(
+                "side work", new[] { _repository.Id("HEAD")! }, new string[0],
+                (".gitignore", "out/\n"), ("contact.md", "Write to " + ContactAddress + "\n"), ("notes.txt", "clean now\n"), ("side.txt", "key " + Sample.AwsKey + "\n")));
 
             byte[] noise = new byte[400];
             new Random(11).NextBytes(noise);
             File.WriteAllBytes(
                 Path.Combine(_root, "tool.bin"),
                 noise.Concat(new byte[] { 0, 0, 0 }).Concat(Encoding.Unicode.GetBytes(Sample.Profile("Ottilie", "build"))).Concat(new byte[] { 0, 0 }).ToArray());
-            Commit("binary");
+            _repository.Commit("binary");
 
             Git.Run("tag", "-a", "v1", "-m", "release by " + TaggerAddress);
 
-            Write("draft.txt", "session " + Sample.WebToken + "\n");
+            _repository.Write("draft.txt", "session " + Sample.WebToken + "\n");
 
             Directory.CreateDirectory(Path.Combine(_root, "out"));
             File.WriteAllBytes(
@@ -118,24 +112,6 @@ namespace BannerlordAccess.Tests.PrivacyScan
                     writer.Write("built in " + Sample.Profile("Quentin", "src"));
                 }
             }
-        }
-
-        private void Write(string path, string content)
-        {
-            File.WriteAllText(Path.Combine(_root, path), content, new UTF8Encoding(false));
-        }
-
-        private void Commit(params string[] paragraphs)
-        {
-            Git.Run("add", "-A");
-            var arguments = new List<string> { "commit", "-q" };
-            foreach (string paragraph in paragraphs)
-            {
-                arguments.Add("-m");
-                arguments.Add(paragraph);
-            }
-
-            Git.Run(arguments.ToArray());
         }
     }
 }

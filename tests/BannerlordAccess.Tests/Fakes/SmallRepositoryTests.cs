@@ -8,9 +8,9 @@ using Xunit;
 namespace BannerlordAccess.Tests.Fakes
 {
     /// <summary>
-    /// The small repository that the tests of scripts and scans stand on. It is written by hand up
-    /// to its first commit, and it reads a commit's name out of git's answer. So both are held
-    /// against what git itself says (round 171).
+    /// The small repository that the tests of scripts and scans stand on. It is written by hand, its
+    /// commits and its remotes too. So each kind of file that it writes is held against what git
+    /// itself says of it (round 171).
     /// </summary>
     public sealed class SmallRepositoryTests : IDisposable
     {
@@ -21,46 +21,95 @@ namespace BannerlordAccess.Tests.Fakes
         [Fact]
         public void Git_takes_it_for_a_new_repository_and_reads_its_settings()
         {
-            GitRepository git = new SmallRepository(_scratch.Path, "somebody@users.noreply.github.com").Git;
+            var repository = new SmallRepository(_scratch.Path, "somebody@users.noreply.github.com");
+            repository.Set("[color]\n\tui = always\n");
 
-            Assert.Equal("## No commits yet on main", git.Run("status", "--porcelain", "--branch").Trim());
+            Assert.Null(repository.Id("HEAD"));
+            Assert.Equal("## No commits yet on main", repository.Git.Run("-c", "color.ui=never", "status", "--porcelain", "--branch").Trim());
             Assert.Equal(
                 new[]
                 {
-                    "commit.gpgsign=false", "core.autocrlf=false", "core.bare=false", "core.filemode=false", "core.ignorecase=true",
-                    "core.logallrefupdates=true", "core.repositoryformatversion=0", "core.symlinks=false", "maintenance.auto=false",
+                    "color.ui=always", "commit.gpgsign=false", "core.autocrlf=false", "core.bare=false", "core.filemode=false", "core.ignorecase=true",
+                    "core.logallrefupdates=false", "core.repositoryformatversion=0", "core.symlinks=false", "maintenance.auto=false",
                     "tag.gpgsign=false", "user.email=somebody@users.noreply.github.com", "user.name=Scratch Dev",
                 },
-                Settings(git));
+                Settings(repository.Git));
+        }
+
+        /// <summary>An empty folder can be cleared out of the temp folder while a test still needs it.</summary>
+        [Fact]
+        public void No_folder_of_it_is_empty_before_the_first_commit()
+        {
+            string repository = new SmallRepository(Path.Combine(_scratch.Path, "repository")).Folder;
+            string remote = SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git"));
+
+            foreach (string folder in new[] { repository, remote })
+            {
+                Assert.DoesNotContain(Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories), inside => !Directory.EnumerateFileSystemEntries(inside).Any());
+            }
         }
 
         /// <summary>A repository's own settings as git reads them, sorted.</summary>
         private static string[] Settings(GitRepository git) =>
             git.Run("config", "--local", "--list").Trim().Split('\n').OrderBy(setting => setting, StringComparer.Ordinal).ToArray();
 
-        /// <summary>The first commit of all, one whose subject looks like git's own words, and one on no branch.</summary>
+        /// <summary>
+        /// The names stand in git's own order, in which a slash ends a folder's name: here it comes
+        /// between two files that begin like the folder. One name is in letters of many scripts, and
+        /// one file goes again. Git finds the folder as the last commit has it, and nothing wrong
+        /// with any object. One commit stands on no branch, and is the only one that git calls so.
+        /// </summary>
         [Fact]
-        public void A_commit_goes_by_the_short_name_that_git_gives_it()
+        public void Git_reads_its_commits_like_its_own()
         {
             var repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
-            void HasGitsName(string commit) => Assert.Equal(repository.Git.Run("rev-parse", "--short", "HEAD").Trim(), commit);
+            string first = repository.Commit(
+                "the first\n\nand why",
+                ("a.txt", "one\n"), ("a/b/c.txt", "two\n"), ("a/b.txt", "two\n"), ("a0.txt", "three\n"), (ManyScriptsFolder.Letters + ".txt", "four\n"), ("gone.txt", "five\n"));
+            string firstId = repository.Id("HEAD")!;
+            string second = repository.Commit("the second", ("a.txt", "another one\n"), ("gone.txt", null));
+            string aside = repository.Aside("both come together", new[] { firstId, repository.Id("refs/heads/main")! }, new[] { "encoding UTF-8" }, ("a/b.txt", "six\n"));
 
-            HasGitsName(repository.Commit("the first", ("notes.txt", "one\n")));
-            HasGitsName(repository.Commit("[main 1234567] is no name", ("notes.txt", "two\n")));
-            repository.Git.Run("checkout", "-q", "--detach");
-            HasGitsName(repository.Commit("on no branch", ("notes.txt", "three\n")));
+            Assert.Equal("dangling commit " + aside, repository.Git.Run("fsck", "--strict").Trim());
+            Assert.Equal("## main", repository.Git.Run("status", "--porcelain", "--branch").Trim());
+            Assert.Equal(
+                new[]
+                {
+                    GitRepository.Short(aside) + "|" + first + " " + second + "|both come together|",
+                    second + "|" + first + "|the second|",
+                    first + "||the first|and why",
+                },
+                repository.Git.Run("log", "--format=%h|%p|%s|%-b", aside).Trim().Split('\n').Where(line => line.Length > 0));
         }
 
+        /// <summary>Where a commit is checked out and no branch, the next one stands on no branch either.</summary>
+        [Fact]
+        public void A_commit_lands_where_git_would_put_it()
+        {
+            var repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
+            repository.Commit("on the branch", ("notes.txt", "one\n"));
+            string branch = repository.Id("refs/heads/main")!;
+            repository.Stand("HEAD", branch);
+
+            string detached = repository.Commit("on no branch", ("notes.txt", "two\n"));
+
+            Assert.Equal(branch, repository.Id("refs/heads/main"));
+            Assert.Equal(detached + " HEAD", repository.Git.Run("log", "-1", "--format=%h %D").Trim());
+        }
+
+        /// <summary>What is brought there by hand is there as after a push: git takes it for what the remote has, and pushes the rest to it.</summary>
         [Fact]
         public void A_remote_has_no_working_folder_and_takes_a_push_to_its_branch()
         {
             var repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
-            string commit = repository.Commit("the first", ("notes.txt", "one\n"));
+            string first = repository.Commit("the first", ("notes.txt", "one\n"));
             var remote = new GitRepository(SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git")));
+            repository.Bring(remote.Root, ("refs/heads/main", repository.Id("HEAD")!));
+            string second = repository.Commit("the second", ("notes.txt", "two\n"));
 
-            repository.Git.Run("push", "-q", remote.Root, "main");
+            Assert.Contains("\t" + first + ".." + second, repository.Git.Run("push", "--porcelain", remote.Root, "main"));
 
-            Assert.Equal(commit, remote.Run("rev-parse", "--short", "HEAD").Trim());
+            Assert.Equal(second + "\n" + first, remote.Run("log", "--format=%h").Trim());
             Assert.Equal(
                 new[]
                 {
@@ -70,16 +119,16 @@ namespace BannerlordAccess.Tests.Fakes
                 Settings(remote));
         }
 
-        /// <summary>Each would be one more program, and many tests want one.</summary>
+        /// <summary>Each would be one more program, or two, and many tests want one.</summary>
         [Fact]
-        public void No_test_has_git_make_a_repository()
+        public void No_test_has_git_make_a_repository_or_a_commit()
         {
-            const string word = "\"in" + "it\"";
+            string[] words = { "\"in" + "it\"", "Run(\"com" + "mit\"" };
             string root = RepositoryTree.Root;
 
             Assert.DoesNotContain(
                 RepositoryTree.Files(root, ".cs").Where(name => name.StartsWith("tests/", StringComparison.Ordinal)),
-                name => File.ReadAllText(RepositoryTree.FullPath(root, name)).Contains(word));
+                name => words.Any(File.ReadAllText(RepositoryTree.FullPath(root, name)).Contains));
         }
     }
 }

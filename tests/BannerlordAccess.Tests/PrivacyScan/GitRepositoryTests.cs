@@ -1,6 +1,6 @@
+using System;
 using System.Text;
 using BannerlordAccess.PrivacyScan.Git;
-using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -71,13 +71,9 @@ namespace BannerlordAccess.Tests.PrivacyScan
         [Fact]
         public void GitAsksForNoNameAndNoPasswordWhereNobodySeesIt()
         {
-            using (var scratch = new ManyScriptsFolder("git-questions"))
-            {
-                GitRepository git = new SmallRepository(scratch.Path).Git;
-                git.Run("config", "alias.may-ask", "!echo $GIT_TERMINAL_PROMPT");
+            var git = new GitRepository(AppContext.BaseDirectory);
 
-                Assert.Equal("0", git.Run("may-ask").Trim());
-            }
+            Assert.Equal("0", git.Run("-c", "alias.may-ask=!echo $GIT_TERMINAL_PROMPT", "may-ask").Trim());
         }
 
         [Fact]

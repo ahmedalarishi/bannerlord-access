@@ -67,7 +67,7 @@ exit 0
                 void Commit(string subject, params (string File, string? Text)[] files) => _commits.Add(subject.Split('\n')[0], castle.Commit(subject, files));
 
                 // A machine may have told its git to color all that it writes.
-                castle.Git.Run("config", "color.ui", "always");
+                castle.Set("[color]\n\tui = always\n");
                 Commit("Round 6: the start", ("towers.txt", "The tower is round.\n"), ("ground.txt", "The ground is flat.\n" + Yard), ("apart.txt", "The well is deep.\n"));
 
                 Commit("Round 7: the walls", ("walls.txt", Wall), ("moat.txt", "The moat is deep.\n"));

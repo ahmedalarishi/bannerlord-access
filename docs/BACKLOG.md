@@ -171,7 +171,7 @@ Tests:
 - 21 types of the game besides the selector have more than one stand-in in the tests. [169]
 - Four tests hold exact pieces of the code that chooses a thing's sound and a character's list, in three files. A harmless rename fails them, and a value that is worked out right and then not used passes them. Better, when that code is next touched: the choice in a pure class, with a test. [169]
 - A third setting of the test run, tests without a domain of their own, would save about ten seconds more. It needs 64 test files changed, so that they ask their own assembly for their folder; a guard that no test asks the domain; and the cause of one memory check that failed in one of 12 runs with it. [169]
-- What tests only read, prepared once, and two long classes split: 2 to 6 seconds. The game's snapshot for the tests of the game files' script; the scratch repository of the push scan's tests; the names of the game's members; the repository's folder, asked of git once; and the three real runs of the check of each commit in classes of their own. [169]
+- What tests only read, prepared once, and a long class split. Left of a longer list: the names of the game's members; and the three real runs of the check of each commit in classes of their own. [169]
 - Hints for three rules of the privacy scan that run their pattern on every line. Over the whole repository: 9.4 seconds where it takes 11.7, with the same hits. The scan before a push gains too. Each hint needs a test that a planted hit is still found. [169]
 - The listening files' tests in three classes, and fewer rendering threads there. Written down, not measured. [169]
 - Three test names say other than their test asserts, all among the tests of single keys. [169]
@@ -213,7 +213,6 @@ The check start and the developer scripts:
 
 ## Things to check when their time comes
 
-- A program can clear empty folders out of the temp folder. A repository that was just made has only empty folders for its objects and its branches, and without them git sees no repository. The per-commit check gives each of its clones a branch since round 164. Not covered: the moment between a test's own `git init` and its first commit (`ScratchRepository`, `UnpushedScanTests`, `ManyScriptsFolderScanTests`, `DevToolsTests`). A test failed so once, and passes when it is run again. [158, 160, 164]
 - When the game's dialog for a text is next touched: `INameDialog` and `NameKind` ask for an amount as well since round 158, and a name such as `ITextDialog` would be truer. [158]
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98] And the edge of a naval scene's area: the game measures it from the ship, the mod from the player. [149]
 - After a game update: the method in `docs/BUILDING.md`.
