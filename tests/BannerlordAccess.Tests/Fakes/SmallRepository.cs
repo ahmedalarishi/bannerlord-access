@@ -113,7 +113,8 @@ namespace BannerlordAccess.Tests.Fakes
                 .ToList();
             WriteIndex(all);
             string? before = Id(Head);
-            string id = StoreCommit(message, before == null ? new string[0] : new[] { before }, new string[0], all);
+            (string author, string committer) = NextSignatures();
+            string id = StoreCommit(author, committer, message, before == null ? new string[0] : new[] { before }, new string[0], all);
             Stand(_gitFolder, CheckedOut, id);
             return GitRepository.Short(id);
         }
@@ -125,7 +126,19 @@ namespace BannerlordAccess.Tests.Fakes
         /// </summary>
         public string Aside(string message, string[] parents, string[] moreInItsHead, params (string File, string Text)[] files)
         {
-            return StoreCommit(message, parents, moreInItsHead, files.Select(file => (file.File, Store("blob", Encoding.UTF8.GetBytes(file.Text)))));
+            (string author, string committer) = NextSignatures();
+            return StoreCommit(author, committer, message, parents, moreInItsHead, Stored(files));
+        }
+
+        /// <summary>The same with two signatures of the test's own, each written as git keeps it: a name, an address and a time.</summary>
+        public string AsideSignedBy(string author, string committer, string message, string[] parents, params (string File, string Text)[] files)
+        {
+            return StoreCommit(author, committer, message, parents, new string[0], Stored(files));
+        }
+
+        private IEnumerable<(string File, string Id)> Stored(IEnumerable<(string File, string Text)> files)
+        {
+            return files.Select(file => (file.File, Store("blob", Encoding.UTF8.GetBytes(file.Text))));
         }
 
         /// <summary>The whole name of what a branch or a tag stands at, or the commit that is checked out; null where there is none yet.</summary>
@@ -197,13 +210,19 @@ namespace BannerlordAccess.Tests.Fakes
         /// same commits have the same names in every run. The committer has a time and a zone of
         /// its own, so that one that is lost or exchanged shows.
         /// </summary>
-        private string StoreCommit(string message, IEnumerable<string> parents, IEnumerable<string> moreInItsHead, IEnumerable<(string File, string Id)> files)
+        private (string Author, string Committer) NextSignatures()
         {
             long written = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(_commits++).ToUnixTimeSeconds();
+            return (_signature + written + " +0530", _signature + (written + 20) + " -0200");
+        }
+
+        private string StoreCommit(
+            string author, string committer, string message, IEnumerable<string> parents, IEnumerable<string> moreInItsHead, IEnumerable<(string File, string Id)> files)
+        {
             var head = new List<string> { "tree " + StoreFolder(files) };
             head.AddRange(parents.Select(parent => "parent " + parent));
-            head.Add("author " + _signature + written + " +0530");
-            head.Add("committer " + _signature + (written + 20) + " -0200");
+            head.Add("author " + author);
+            head.Add("committer " + committer);
             head.AddRange(moreInItsHead);
             return Store("commit", GitObjects.SerializeCommit(new StoredCommit(head, Encoding.UTF8.GetBytes(message + "\n"))));
         }

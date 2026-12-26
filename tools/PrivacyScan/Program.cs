@@ -199,7 +199,8 @@ namespace BannerlordAccess.PrivacyScan
             ScrubPlan plan = ScrubPlan.Parse(File.ReadAllText(planFile));
             string target = Path.GetFullPath(into);
             said.WriteLine("Scrubbing a copy of branch " + branch + " into " + target + ".");
-            said.WriteLine("The plan: " + plan.ReplacementCount + " texts to replace, " + plan.RemovedPaths.Count + " files to remove.");
+            said.WriteLine("The plan: " + plan.ReplacementCount + " texts to replace, " + plan.RemovedPaths.Count + " files to remove, "
+                + plan.ChecksumFiles.Count + " files of checksums to renew.");
             return EndOfScrub(ScrubCommand.Run(root, branch, target, plan), repository, said);
         }
 
@@ -211,7 +212,9 @@ namespace BannerlordAccess.PrivacyScan
         {
             said.WriteLine("Rewritten: " + result.Outcome.Commits + " commits; " + result.Outcome.ChangedFileVersions
                 + " file versions changed; " + result.Outcome.RemovedFileVersions + " file entries removed; "
-                + result.Outcome.ChangedMessages + " commit messages changed.");
+                + result.Outcome.ChangedMessages + " commit messages and " + result.Outcome.ChangedSignatures + " signatures changed.");
+            said.WriteLine("Carried over: " + result.Outcome.CarriedNames + " names of commits in the texts; "
+                + result.Outcome.RenewedChecksumFiles + " versions of files of checksums.");
             if (result.Problems.Count > 0)
             {
                 said.WriteLine("NOT PROVEN. The copy differs from the original in ways the plan does not explain:");

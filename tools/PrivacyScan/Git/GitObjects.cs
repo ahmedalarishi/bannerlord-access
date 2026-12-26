@@ -28,6 +28,9 @@ namespace BannerlordAccess.PrivacyScan.Git
         public string Id { get; }
 
         public bool IsFolder => Mode == "40000";
+
+        /// <summary>Whether its object is a file version: another repository's commit is not held here.</summary>
+        public bool IsFile => !IsFolder && Mode != "160000";
     }
 
     /// <summary>A commit or a tag as stored: its header lines and its message, as bytes.</summary>

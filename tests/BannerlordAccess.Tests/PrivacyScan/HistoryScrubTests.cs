@@ -54,7 +54,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
         public void TheCopyIsTheOriginalWithThePlanApplied_AndIsProvenSo()
         {
             // The four commits of main; the side branch is not in the copy.
-            Assert.Contains("Rewritten: 4 commits; 1 file versions changed; 1 file entries removed; 1 commit messages changed.", _copy.Said);
+            Assert.Contains("Rewritten: 4 commits; 1 file versions changed; 1 file entries removed; 1 commit messages and 0 signatures changed.", _copy.Said);
             Assert.Contains("Proven: every commit of the copy is its original with the plan applied and nothing else,", _copy.Said);
 
             // The original was only read.

@@ -127,16 +127,27 @@ copy's history, and then proves the copy against the original.
 
 What goes is named in a plan: `.git\info\privacy-scrub.txt`, inside `.git` like the
 private terms, because it names the private things. It holds `find:` and `with:` line
-pairs (plain text, applied in order to every version of every file and to every commit
-message) and `remove:` lines (files that leave every commit).
+pairs (plain text, applied in order to every version of every file, to every commit
+message, and to the names and addresses that commits are signed with), `remove:` lines
+(files that leave every commit) and `sums:` lines (files of checksums).
+
+Two things become wrong by the rewrite itself, and the tool carries them over:
+
+- **The names of commits.** Every commit gets a new id. A text that names a commit by its
+  id, or by the first seven letters of it or more, names the same commit by its new id
+  afterwards, with as many letters. A text can name only a commit that was there before it.
+  Where one names a later commit, the scrub stops and says which.
+- **Checksums.** A file named by `sums:` gets the sums of the rewritten files beside it, in
+  every commit. The frozen record has such a file, `docs/history/0001-0112/SHA256SUMS.txt`.
 
 The proof is the point. After the rewrite the tool reads the original and the copy side by
-side and requires, of every commit: the same author, dates and other header lines to the
-byte; a message that is exactly the original message through the plan; the same files at
-the same places, less the removed ones; and every file version either the identical
-object or exactly the original content through the plan. Then it searches the whole copy
-for each text the plan looks for, and runs the privacy scan over it. "Proven" means the
-copy is the original with the plan applied, and nothing else was lost or changed.
+side and requires, of every commit: the same times and other header lines to the byte; the
+same files at the same places, less the removed ones; and every signature, every message
+and every file version exactly the original through the plan, with those two things carried
+over. Then it searches the whole copy for each text the plan looks for, and for the name of
+a commit that would fit two of the copy's commits, and runs the privacy scan over it.
+"Proven" means the copy is the original with the plan applied, and nothing else was lost or
+changed.
 
 The copy has one branch, `main`, no remote, and new ids for every commit. Making it the
 real history (a forced push here, or a push to a fresh repository, which leaves no old
@@ -149,6 +160,8 @@ Only on the owner's word. The order matters:
 1. **A second check that shares no code with the tool.**
    `python -I tools\privacy-scrub-check.py <original> <copy>` reads the plan itself and
    compares the two histories commit by commit in its own way. It must report 0 problems.
+   One test writes a small history twice by hand, before and after, and holds both checks
+   to it (`ScrubCarriesOverTests`).
 2. **Read every line the scrub changes at the head, as it stands afterwards.** A
    replacement can be correct and still leave a false sentence: an invented folder in
    place of a real one reads as a fact in a document. Where that happens, add a more

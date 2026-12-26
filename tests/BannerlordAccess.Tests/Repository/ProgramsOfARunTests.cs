@@ -35,13 +35,16 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string[] Askers = { ProgramsOfARun.TheTests, Python, "powershell", PrivacyProgram };
 
         /// <summary>
-        /// A whole run, as it was counted in round 171. A number goes up only with a reason, and the
+        /// A whole run, as it was counted in round 172. A number goes up only with a reason, and the
         /// reason stands here beside it.
         /// </summary>
         private static readonly IReadOnlyDictionary<string, int> Counted = new Dictionary<string, int>
         {
-            ["git"] = 305,
-            [Python] = 12,
+            // 59 of git and 4 of Python are the scrub's: its tests write a small history twice, before
+            // and after, and hold both checks of a copy to it. Those checks read each history by git,
+            // and they stand before the one step that nobody can take back.
+            ["git"] = 364,
+            [Python] = 16,
             ["powershell"] = 16,
             [AnyOther] = 10,
         };
