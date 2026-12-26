@@ -51,6 +51,9 @@ namespace BannerlordAccess.Tests.Repository
             private const string Starter = "tools/hooks/starter";
             private const string HookInForce = ".git/hooks/pre-push";
 
+            /// <summary>What the first check says before a sign that no console's own code page has.</summary>
+            internal const string BeforeTheSign = "a sign for a console: ";
+
             /// <summary>In the starter's place. The script compares it and never runs it: its own push only pretends.</summary>
             private const string StarterText = "#!/bin/sh\necho the hook ran >&2\nexit 1\n";
 
@@ -184,6 +187,7 @@ namespace BannerlordAccess.Tests.Repository
                     + "with io.open(os.path.join(here, '..', '..', '..', 'calls.txt'), 'a', encoding='utf-8') as calls:\n"
                     + "    calls.write('each ' + ' '.join(sys.argv[1:]) + '\\n')\n"
                     + "print('the first check says its lines')\n"
+                    + "print('" + BeforeTheSign + "\\u2603')\n"
                     + "print('" + eachSays + "')\n"
                     + "sys.exit(" + each + ")\n");
                 _repository.Write(
@@ -250,6 +254,17 @@ namespace BannerlordAccess.Tests.Repository
                 run.Calls);
         }
 
+        /// <summary>Such a sign is written by its number, or as it is where the console can show it. Without that the script would stop at it.</summary>
+        [Fact]
+        public void A_sign_that_the_console_does_not_have_stops_nothing()
+        {
+            Assert.All(new[] { _runs["every check passes"], _runs["no check passes"] }, run =>
+            {
+                Assert.Single(run.Lines, line => line.StartsWith(Runs.BeforeTheSign, StringComparison.Ordinal));
+                Assert.StartsWith("Result: ", run.Lines.Last());
+            });
+        }
+
         [Fact]
         public void What_each_check_says_stands_under_its_heading_and_a_closing_list_names_how_each_ended()
         {
@@ -270,7 +285,7 @@ namespace BannerlordAccess.Tests.Repository
                     "3. The privacy scan: nothing open. Result: nothing open.",
                     "Result: every commit passed by itself, and the scan left nothing open. Read the comparison. Nothing was pushed.",
                 },
-                _runs["every check passes"].Lines);
+                _runs["every check passes"].Lines.Where(line => !line.StartsWith(Runs.BeforeTheSign, StringComparison.Ordinal)));
         }
 
         /// <summary>Every check runs, also after one that did not pass, and each is named with its own last words.</summary>
