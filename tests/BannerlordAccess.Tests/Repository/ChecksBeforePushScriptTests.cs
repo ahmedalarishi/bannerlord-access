@@ -95,7 +95,7 @@ namespace BannerlordAccess.Tests.Repository
                 _repository = WithTheScript("repository", StarterText, StarterText);
                 _repository.Commit("Round 6: what the remotes have", ("notes.txt", "one\n"));
                 _remote = SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git"));
-                _repository.Bring(_remote, ("refs/heads/main", _repository.Id("HEAD")!));
+                _repository.Bring(_remote, "origin", ("refs/heads/main", _repository.Id("HEAD")!));
                 _repository.Set(
                     "[remote \"origin\"]\n\turl = " + _remote.Replace('\\', '/') + "\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n"
                     + "[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/main\n");

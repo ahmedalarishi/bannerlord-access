@@ -97,18 +97,25 @@ namespace BannerlordAccess.Tests.Fakes
             Assert.Equal(detached + " HEAD", repository.Git.Run("log", "-1", "--format=%h %D").Trim());
         }
 
-        /// <summary>What is brought there by hand is there as after a push: git takes it for what the remote has, and pushes the rest to it.</summary>
+        /// <summary>
+        /// What is brought there by hand is there as after a push: git takes it for what the remote
+        /// has, and pushes the rest to it. What is remembered of it here stands where git writes it.
+        /// </summary>
         [Fact]
         public void A_remote_has_no_working_folder_and_takes_a_push_to_its_branch()
         {
             var repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
             string first = repository.Commit("the first", ("notes.txt", "one\n"));
             var remote = new GitRepository(SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git")));
-            repository.Bring(remote.Root, ("refs/heads/main", repository.Id("HEAD")!));
+            repository.Set("[remote \"origin\"]\n\turl = " + remote.Root.Replace('\\', '/') + "\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n");
+            repository.Bring(remote.Root, "origin", ("refs/heads/main", repository.Id("HEAD")!));
+            const string remembered = "refs/remotes/origin/main";
+            string? rememberedByHand = repository.Id(remembered);
             string second = repository.Commit("the second", ("notes.txt", "two\n"));
 
-            Assert.Contains("\t" + first + ".." + second, repository.Git.Run("push", "--porcelain", remote.Root, "main"));
+            Assert.Contains("\t" + first + ".." + second, repository.Git.Run("push", "--porcelain", "origin", "main"));
 
+            Assert.Equal((first, second), (GitRepository.Short(rememberedByHand!), GitRepository.Short(repository.Id(remembered)!)));
             Assert.Equal(second + "\n" + first, remote.Run("log", "--format=%h").Trim());
             Assert.Equal(
                 new[]

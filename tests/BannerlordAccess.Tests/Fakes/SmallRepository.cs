@@ -145,9 +145,10 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>
         /// Brings to a remote what a push would bring there: all objects that are here, and these
-        /// branches, each at its commit. Nothing here remembers it.
+        /// branches, each at its commit. Where the remote has a name here, git remembers under that
+        /// name what it pushed to a branch, and so does this. A push to a bare address leaves nothing.
         /// </summary>
-        public void Bring(string remote, params (string Name, string Id)[] branches)
+        public void Bring(string remote, string? name, params (string Name, string Id)[] branches)
         {
             string objects = Path.Combine(_gitFolder, "objects") + Path.DirectorySeparatorChar;
             foreach (string file in Directory.EnumerateFiles(objects, "*", SearchOption.AllDirectories))
@@ -160,9 +161,14 @@ namespace BannerlordAccess.Tests.Fakes
                 }
             }
 
-            foreach ((string name, string id) in branches)
+            const string branchMark = "refs/heads/";
+            foreach ((string branch, string id) in branches)
             {
-                Stand(remote, name, id);
+                Stand(remote, branch, id);
+                if (name != null && branch.StartsWith(branchMark, StringComparison.Ordinal))
+                {
+                    Stand("refs/remotes/" + name + "/" + branch.Substring(branchMark.Length), id);
+                }
             }
         }
 
@@ -188,15 +194,16 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>
         /// Every commit is a minute younger than the one before it, from one fixed day on. So the
-        /// same commits have the same names in every run.
+        /// same commits have the same names in every run. The committer has a time and a zone of
+        /// its own, so that one that is lost or exchanged shows.
         /// </summary>
         private string StoreCommit(string message, IEnumerable<string> parents, IEnumerable<string> moreInItsHead, IEnumerable<(string File, string Id)> files)
         {
-            string signed = _signature + new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(_commits++).ToUnixTimeSeconds() + " +0000";
+            long written = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(_commits++).ToUnixTimeSeconds();
             var head = new List<string> { "tree " + StoreFolder(files) };
             head.AddRange(parents.Select(parent => "parent " + parent));
-            head.Add("author " + signed);
-            head.Add("committer " + signed);
+            head.Add("author " + _signature + written + " +0530");
+            head.Add("committer " + _signature + (written + 20) + " -0200");
             head.AddRange(moreInItsHead);
             return Store("commit", GitObjects.SerializeCommit(new StoredCommit(head, Encoding.UTF8.GetBytes(message + "\n"))));
         }

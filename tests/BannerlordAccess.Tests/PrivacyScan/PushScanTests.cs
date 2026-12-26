@@ -53,10 +53,11 @@ namespace BannerlordAccess.Tests.PrivacyScan
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
                 _repository.Commit("first", ("a.txt", pushed));
                 First = _repository.Id("HEAD")!;
-                _repository.Stand("refs/remotes/origin/main", First);
                 _repository.Git.Run("tag", "-a", "v1", "-m", "released by " + TagAddress);
                 _repository.Commit("second, ask " + MessageAddress, ("b.txt", sent));
                 Second = _repository.Id("HEAD")!;
+
+                // The words of the tag stand in the merge's head as git itself puts them there. It was asked, in round 171.
                 Merge = _repository.Aside(
                     "both come together",
                     new[] { First, Second },
@@ -69,7 +70,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
                     ("b.txt", sent));
 
                 Origin = Remote("origin.git");
-                _repository.Bring(Origin, ("refs/heads/main", First), ("refs/pull/1/head", Second));
+                _repository.Bring(Origin, "origin", ("refs/heads/main", First), ("refs/pull/1/head", Second));
                 Empty = Remote("empty.git");
 
                 _repository.Stand("refs/replace/" + Second, First);
@@ -228,7 +229,11 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains("Note: A branch or tag is new at the remote, and the remote did not say what it has.", Said(PushIntoSilence()));
         }
 
-        /// <summary>Somebody else pushed there: what this folder does not have, it cannot leave out.</summary>
+        /// <summary>
+        /// Somebody else pushed there: what this folder does not have, it cannot leave out. The push
+        /// has a second branch, for which everything is read in any case. So this holds that nothing
+        /// is missed and nothing fails, and not the exact list for such a branch alone.
+        /// </summary>
         [Fact]
         public void A_commit_of_the_remotes_that_is_not_here_makes_the_scan_read_more_and_never_less()
         {

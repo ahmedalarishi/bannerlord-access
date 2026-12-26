@@ -27,6 +27,8 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// The repository, and the script's answer for every push. The branch "main" is checked out
         /// and has two commits that "main" at no remote has. The branch "half" has the older one.
+        /// The folder remembers what it pushed, as a real one does. By that memory each of the two
+        /// commits is at a remote already, and it counts for no push here.
         /// </summary>
         public sealed class Pushes : IDisposable
         {
@@ -63,32 +65,32 @@ namespace BannerlordAccess.Tests.Repository
 
                 _repository.Commit("Round 6: what the remotes have", (Script, script), ("notes.txt", "one\n"));
                 string start = _repository.Id("HEAD")!;
-                _repository.Bring(first, ("refs/heads/main", start), ("refs/heads/old", start));
-                _repository.Bring(second, ("refs/heads/main", start));
-                _repository.Bring(old, ("refs/heads/main", start));
+                _repository.Bring(first, "origin", ("refs/heads/main", start), ("refs/heads/old", start));
+                _repository.Bring(second, "second", ("refs/heads/main", start));
+                _repository.Bring(old, "twice", ("refs/heads/main", start));
 
                 Older = _repository.Commit("Round 7: a change", ("notes.txt", "one\ntwo\n"));
                 string older = _repository.Id("HEAD")!;
                 _repository.Stand("refs/heads/half", older);
-                _repository.Bring(second, ("refs/heads/half", older));
-                _repository.Bring(part, ("refs/heads/main", older));
+                _repository.Bring(second, "second", ("refs/heads/half", older));
+                _repository.Bring(part, "twice", ("refs/heads/main", older));
 
                 Younger = _repository.Commit("Round 7: one more", ("notes.txt", "one\ntwo\nthree\n"));
                 string younger = _repository.Id("HEAD")!;
-                _repository.Bring(first, ("refs/heads/side", younger));
-                _repository.Bring(second, ("refs/pull/1/head", younger)); // as GitHub keeps what a pull request brings
+                _repository.Bring(first, "origin", ("refs/heads/side", younger));
+                _repository.Bring(second, "second", ("refs/pull/1/head", younger)); // as GitHub keeps what a pull request brings
 
                 var elsewhere = new SmallRepository(Path.Combine(_scratch.Path, "elsewhere"));
                 elsewhere.Commit("Round 7: somebody else's", ("notes.txt", "another one\n"));
-                elsewhere.Bring(second, ("refs/heads/ahead", elsewhere.Id("HEAD")!));
+                elsewhere.Bring(second, null, ("refs/heads/ahead", elsewhere.Id("HEAD")!));
 
                 // A remote can be fetched from one address and pushed to at another, and to more than one.
                 // The branch follows "main" at the first remote, and git is told to push it to "twice". The
                 // command in the place of a secure shell says whether git may ask back.
                 _repository.Set(
-                    Section("remote \"origin\"", "url = " + first)
-                    + Section("remote \"second\"", "url = " + Address("nowhere.git"), "pushurl = " + second)
-                    + Section("remote \"twice\"", "url = " + Address("nowhere.git"), "pushurl = " + part, "pushurl = " + old)
+                    Section("remote \"origin\"", "url = " + first, Remembered("origin"))
+                    + Section("remote \"second\"", "url = " + Address("nowhere.git"), "pushurl = " + second, Remembered("second"))
+                    + Section("remote \"twice\"", "url = " + Address("nowhere.git"), "pushurl = " + part, "pushurl = " + old, Remembered("twice"))
                     + Section("branch \"main\"", "remote = origin", "merge = refs/heads/main", "pushRemote = twice")
                     + Section("ssh", "variant = simple")
                     + Section("core", "sshCommand = \"echo git may ask: $GIT_TERMINAL_PROMPT >&2; false\""));
@@ -130,6 +132,9 @@ namespace BannerlordAccess.Tests.Repository
             private string Address(string name) => Path.Combine(_scratch.Path, name).Replace('\\', '/');
 
             private string Remote(string name) => SmallRepository.Remote(Address(name));
+
+            /// <summary>The setting that git writes for every remote: where its branches are remembered.</summary>
+            private static string Remembered(string remote) => "fetch = +refs/heads/*:refs/remotes/" + remote + "/*";
 
             private static string Section(string name, params string[] settings) => "[" + name + "]\n" + string.Concat(settings.Select(setting => "\t" + setting + "\n"));
 
