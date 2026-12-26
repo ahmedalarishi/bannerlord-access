@@ -28,7 +28,7 @@ paths:
 ## Private things
 
 - `tools/privacy-scan.ps1` runs before every push, and before a release with `-Built` over each of the release's two files, one run for each. Started with `powershell -File`, a list after a parameter is not read as a list. It reads and reports; it changes nothing. Its last line begins "Result:". Where it stops with an error instead, nothing was examined.
-- Git also runs it by itself before every push, through `tools/hooks/pre-push`, over what the push sends. A push it refuses has a finding to tell the owner about: never push past it, and never skip the hook.
+- Git also runs the scan by itself before every push, through `tools/hooks/pre-push`, over what the push sends. A push it refuses has a finding to tell the owner about, or a scan that did not run: never push past it, and never skip the hook.
 - A finding is told to the owner before anything is done about it.
 - A private value is never written into a file, a commit message, a test or a record. Say what kind of thing it is and where it stands.
 - A scrub or any rewrite of the history happens in a scratch copy, with a backup of the original, and reaches the real repository only on the owner's word.

@@ -14,8 +14,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
     /// The scripts that start the privacy tool know whether it ran (round 166). A scan once ended
     /// after a second with the exit code 0 and without a word, and its program ran on unheard:
     /// Windows PowerShell had not waited for it, and the exit code that was read was the build's.
-    /// The hook before every push goes by that exit code alone, so such a scan would let a push
-    /// through that nobody looked at.
+    /// Whoever goes by that exit code takes a repository for clean that nobody looked at.
     ///
     /// The shell does the same at every start with a program that has windows, so that is what
     /// stands in here for the rare moment in which it takes the tool for one.

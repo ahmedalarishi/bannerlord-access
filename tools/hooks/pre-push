@@ -1,17 +1,29 @@
 #!/bin/sh
 # The privacy scan before every push (rounds 115 and 171).
 #
-# This runs before a push sends anything, from a terminal and from a graphical program alike,
-# started by the copy of the file beside it, "starter", that lies in the git folder. The scan
-# reads what the push sends: all that stands behind the pushed branches and tags and that the
-# remote does not have, by the remote's own answer. A finding stops the push, and the scan
-# says what it found and where. Nothing here changes a file of the repository.
+# This runs before a push sends anything, from a terminal and from a graphical program alike. The
+# copy of the file beside it, "starter", that lies in the git folder starts it, always in the
+# main folder. The scan reads what the push sends: all that stands behind the pushed branches
+# and tags and that the remote does not have, by the remote's own answer. A finding stops the
+# push, and the scan says what it found and where. Nothing here changes a file of the
+# repository.
 #
 # Git hands over the remote's name and its address, and a line for every branch and tag. The
 # scan takes them from a file in the git folder, which git never sends. The file goes again
 # when the hook ends.
-root="$(git rev-parse --show-toplevel)" || exit 1
-push="$(git rev-parse --absolute-git-dir)/push-$$.txt" || exit 1
+#
+# One command builds the scan's program where a source of it changed, and starts it. A push
+# goes on only where the scan's result is that nothing is open. A build that fails has no
+# result, and neither has a scan that something ended in the middle.
+push=".git/push-$$.txt"
 trap 'rm -f "$push"' EXIT
 { printf '%s\n' "$1" "$2" && cat; } > "$push" || exit 1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/tools/privacy-scan.ps1" -Push "$push"
+said="$(dotnet run --project tools/PrivacyScan --no-launch-profile -c Release -v quiet -- --push "$push")"
+printf '%s\n' "$said"
+case "${said##*Result: }" in
+    "nothing open."*) ;;
+    *)
+        echo "This push is refused: the scan did not say that nothing is open." >&2
+        exit 1
+        ;;
+esac

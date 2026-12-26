@@ -185,8 +185,8 @@ namespace BannerlordAccess.Tests.Repository
                 _repository.Write(
                     "tools/privacy-scan.ps1",
                     "[CmdletBinding(PositionalBinding = $false)]\n"
-                    + "param([string]$Push, [switch]$NoHistory)\n"
-                    + "[System.IO.File]::AppendAllText((Join-Path $PSScriptRoot '..\\..\\calls.txt'), \"scan Push='$Push' NoHistory=$NoHistory`n\")\n"
+                    + "param([switch]$NoHistory)\n"
+                    + "[System.IO.File]::AppendAllText((Join-Path $PSScriptRoot '..\\..\\calls.txt'), \"scan NoHistory=$NoHistory`n\")\n"
                     + "Write-Output 'the scan says its lines'\n"
                     + "Write-Output '" + one.ScanSays.Replace("'", "''") + "'\n"
                     + "exit " + one.Scan + "\n");
@@ -209,7 +209,7 @@ namespace BannerlordAccess.Tests.Repository
                 {
                     "each " + _runs.Trees + " " + _runs.Commits[0] + " " + _runs.Commits[1],
                     "compare -Commits '" + _runs.Commits[0] + " " + _runs.Commits[1] + "' -Round 0",
-                    "scan Push='' NoHistory=False",
+                    "scan NoHistory=False",
                 },
                 run.Calls);
         }

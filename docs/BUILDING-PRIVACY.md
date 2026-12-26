@@ -24,6 +24,12 @@ scan reads only what the push sends: the commits and tags that the remote does n
 their file versions, file names, messages and signatures. That takes seconds. A finding
 refuses the push, and the scan says what it found and where.
 
+The hook has `dotnet run` build the scan's program where its sources changed, and start it. A
+push goes on only where the scan's result is that nothing is open. So a build that fails
+refuses the push as well, and so does a scan that something ended in the middle. The hook
+waits for no other build: a push at the very moment of one can be refused, and is then made
+again.
+
 What the remote has is the remote's own answer, never what this folder remembers of it. For a
 branch that is there, git hands the answer over with the push. For a new branch or tag the
 scan asks the remote itself. Where the remote does not answer, all that stands behind the push

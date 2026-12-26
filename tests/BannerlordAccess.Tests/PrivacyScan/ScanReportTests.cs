@@ -28,8 +28,8 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         /// <summary>
         /// How a scan ends and what its last line says are one answer, whichever class the
-        /// finding is of (round 171). The hook before a push and the script for the three
-        /// checks go by the end alone.
+        /// finding is of (round 171). The hook before a push goes by that line, and the script
+        /// for the three checks by the end.
         /// </summary>
         [Fact]
         public void AFindingOfAnyClassAloneKeepsTheScanFromEndingWell()

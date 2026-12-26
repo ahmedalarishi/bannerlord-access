@@ -49,13 +49,8 @@ Shows this machine's names in full. Secrets are never shown in full.
 .PARAMETER NoHistory
 Only the files as they are now.
 
-.PARAMETER Push
-Only what a push sends: the commits and tags that the remote does not have, by the remote's
-own answer, with their file versions, file names, messages and signatures. The value is a
-file that says where the push goes and what is pushed. The hook before every push writes it
-and runs the scan this way (tools\hooks\pre-push), in seconds where the whole scan takes
-almost two minutes. To look at a push without sending it: git push --dry-run, which runs the
-hook too.
+Only what a push sends is another scan, in seconds where this one takes almost two minutes:
+tools\hooks\pre-push, which git runs by itself before every push.
 
 .EXAMPLE
 tools\privacy-scan.ps1
@@ -72,8 +67,7 @@ param(
     [switch]$Details,
     [string]$Report,
     [switch]$ShowValues,
-    [switch]$NoHistory,
-    [string]$Push
+    [switch]$NoHistory
 )
 
 $ErrorActionPreference = "Stop"
@@ -86,7 +80,6 @@ if ($Details) { $arguments += "--details" }
 if ($Report) { $arguments += @("--report", $Report) }
 if ($ShowValues) { $arguments += "--show-values" }
 if ($NoHistory) { $arguments += "--no-history" }
-if ($Push) { $arguments += @("--push", $Push) }
 
 Invoke-PrivacyTool -Arguments $arguments
 exit $LASTEXITCODE
