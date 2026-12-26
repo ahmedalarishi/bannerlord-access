@@ -11,10 +11,13 @@ namespace BannerlordAccess.Tests.Repository
     /// that has no byte order mark in the machine's own code page, so a character outside
     /// ASCII inside a string would be read as something else on a machine with another
     /// code page, and nothing would say so. One rule is simpler to keep than a byte order
-    /// mark on every script: nothing outside ASCII.
+    /// mark on every script: nothing outside ASCII. How a script begins that is started by
+    /// itself is held here too.
     /// </summary>
     public class ToolScriptsTests
     {
+        private const string Parameters = "\nparam(";
+
         private static readonly string Root = RepositoryTree.Root;
 
         public static IEnumerable<object[]> Scripts()
@@ -25,11 +28,16 @@ namespace BannerlordAccess.Tests.Repository
                 .Select(name => new object[] { name! });
         }
 
+        /// <summary>The scripts that are started by themselves: they take parameters. The others hold functions only and are loaded with a dot.</summary>
+        public static IEnumerable<object[]> StartedScripts() => Scripts().Where(script => Text((string)script[0]).Contains(Parameters));
+
+        private static string Text(string script) => File.ReadAllText(Path.Combine(Root, "tools", script));
+
         [Fact]
         public void There_are_tool_scripts_to_check()
         {
             // A moved folder must not pass as "every script is fine".
-            Assert.True(Scripts().Count() >= 9, "Fewer tool scripts than the repository is known to have were found under tools.");
+            Assert.True(StartedScripts().Count() >= 9, "Fewer tool scripts than the repository is known to have were found under tools.");
         }
 
         /// <summary>
@@ -39,20 +47,33 @@ namespace BannerlordAccess.Tests.Repository
         /// to, and a stray word would become the deploy's configuration or the scrub's target.
         /// </summary>
         [Theory]
-        [MemberData(nameof(Scripts))]
+        [MemberData(nameof(StartedScripts))]
         public void A_tool_script_with_parameters_takes_named_ones_only(string script)
         {
-            string text = File.ReadAllText(Path.Combine(Root, "tools", script));
-            int parameters = text.IndexOf("\nparam(", StringComparison.Ordinal);
-            if (parameters < 0)
-            {
-                return; // a script of functions only, loaded with a dot
-            }
+            string text = Text(script);
+            string before = text.Substring(0, text.IndexOf(Parameters, StringComparison.Ordinal));
 
-            string before = text.Substring(0, parameters);
             Assert.True(
                 before.TrimEnd().EndsWith("[CmdletBinding(PositionalBinding = $false)]", StringComparison.Ordinal),
                 $"tools/{script} takes parameters by position: put [CmdletBinding(PositionalBinding = $false)] right above its param.");
+        }
+
+        /// <summary>
+        /// Every script stops at its first error (round 171). Without that line a statement that
+        /// fails ends alone, and the script goes on: the look through a log that is not there would
+        /// say that nothing private is in it. It is held by the text, because a case that runs
+        /// through one of the tests' drivers does not show it: the driver sets the same for itself,
+        /// and a script that it calls has it from there.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(StartedScripts))]
+        public void A_tool_script_stops_at_its_first_error(string script)
+        {
+            string text = Text(script);
+            string behind = text.Substring(text.IndexOf("\n)", text.IndexOf(Parameters, StringComparison.Ordinal), StringComparison.Ordinal) + 2);
+            string first = behind.Split('\n').Select(line => line.Trim()).First(line => line.Length > 0 && line[0] != '#');
+
+            Assert.Equal("$ErrorActionPreference = 'Stop'", first.Replace('"', '\''));
         }
 
         /// <summary>What the hook and its starter do is held by real pushes, in PrePushHookTests.</summary>

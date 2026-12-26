@@ -9,12 +9,13 @@ paths:
 
 ## Writing a script
 
-- A PowerShell script holds nothing outside ASCII; a test holds every script to that. Windows PowerShell reads a script without a byte order mark in the machine's own code page.
+- A PowerShell script holds nothing outside ASCII: Windows PowerShell reads a script without a byte order mark in the machine's own code page.
 - No folder of one machine is written into a script. The game is found through `tools/Find-Bannerlord.ps1`, the way the setup program finds it.
 - A script that holds backslashes or quotes is written as a file. Passed through a shell here-document, its backslashes are eaten.
 - A script that edits files reads both kinds of line end, and checks every file it will change before it writes the first.
 - The developer scripts in `tools/dev` take their paths as arguments and print their usage when started without any.
-- A script that can write a file takes named parameters only: `[CmdletBinding(PositionalBinding = $false)]` above its `param`. A word that belongs to no parameter then stops the script. Without that line a plain word goes to the next parameter in line, which may be the file to write to, and a misspelled switch is passed over without a word.
+- A script that can write a file takes named parameters only: `[CmdletBinding(PositionalBinding = $false)]` above its `param`. A word that belongs to no parameter then stops the script. Without that line a plain word goes to the next parameter, perhaps the file to write to, and a misspelled switch is passed over.
+- Its first statement is `$ErrorActionPreference = 'Stop'`, or a look that failed can read as a clean one.
 
 ## Running them
 
