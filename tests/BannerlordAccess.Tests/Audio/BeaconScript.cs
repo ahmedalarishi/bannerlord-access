@@ -116,19 +116,7 @@ namespace BannerlordAccess.Tests.Audio
         public static List<PlayedSound> Add(SoundScene scene, double seconds, Func<double, BeaconMoment> world, CueBank bank)
         {
             List<PlayedSound> sounds = Run(seconds, world, bank);
-            double start = scene.Seconds;
-            foreach (PlayedSound sound in sounds)
-            {
-                PlayedSound played = sound;
-                scene.DoAt(start + played.Seconds, run =>
-                {
-                    if (run.Device.Play(run.Buffer(played.Samples), played.Where) == 0)
-                    {
-                        throw new InvalidOperationException($"No voice was free for the beacon's {played.Cue} at {start + played.Seconds:F2} seconds.");
-                    }
-                });
-            }
-
+            scene.Lay(sounds);
             scene.Wait(seconds);
             return sounds;
         }

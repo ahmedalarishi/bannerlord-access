@@ -72,9 +72,9 @@ namespace BannerlordAccess.Tests.Audio
 
     /// <summary>
     /// The audition scenes (round 102, step 1b of the sound engine): each of the plan's
-    /// codes once by itself, then together. The tests assert on these scenes, and
-    /// <c>tools\render-auditions.ps1</c> writes the very same scenes as sound files with
-    /// spoken labels, for a listener to judge before the game is started.
+    /// codes once by itself, then together. The tests read off them what is played and said,
+    /// and <c>tools\render-auditions.ps1</c> writes them as sound files with spoken labels,
+    /// for a listener to judge before the game is started. Only then are they rendered.
     ///
     /// The labels are constants because the tests find a scene's stretches by them.
     /// </summary>
@@ -117,6 +117,9 @@ namespace BannerlordAccess.Tests.Audio
         public const string BeaconAgain = "On course, a little right, a little left, right, left, behind.";
         public const string BeaconWalkStart = "You turn onto it, and walk on to the target.";
         public const string BeaconWalkEnd = "Reached.";
+
+        /// <summary>The six knocks of the crowd, each as degrees clockwise from straight ahead and meters.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> CrowdOfKnocks = Places((-110, 6), (-60, 15), (-20, 30), (30, 9), (75, 22), (140, 12));
 
         // ---- the sweep (round 111) ----
 
@@ -447,13 +450,6 @@ namespace BannerlordAccess.Tests.Audio
             new KeyValuePair<string, double>("Two.", 2),
         };
 
-        /// <summary>
-        /// The sound check's tick (F11) as a cue: one tone of 2,000 Hz, sixty milliseconds,
-        /// no overtones. A listener asked to try it as a cue (round 105) and liked it, so
-        /// it is one of the mod's cue sounds since round 106 (<see cref="CueSounds.Tick"/>).
-        /// </summary>
-        public static CueSpec TickSpec => CueSounds.Tick;
-
         public const double TurnSeconds = 8;
         public const double ApproachSeconds = 8;
 
@@ -462,11 +458,11 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The quiet between two parts of a scene.</summary>
         public const double Pause = 0.4;
 
-        public static IReadOnlyList<Audition> All(CueCoding coding)
+        /// <summary>Every scene, with the cues of this bank, in the order of their numbers.</summary>
+        public static IReadOnlyList<Audition> All(CueBank bank)
         {
-            CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
-            CueVersions tock = CueVersions.Build("Tock", CueSounds.Tock, coding);
-            var bank = new CueBank(coding);
+            CueCoding coding = bank.Coding;
+            CueVersions ping = bank.Cue(CueSounds.PingName), tock = bank.Cue(CueSounds.TockName), tick = bank.Cue(CueSounds.TickName);
             return new[]
             {
                 LeftAndRight(coding, ping),
@@ -480,7 +476,7 @@ namespace BannerlordAccess.Tests.Audio
                 ASteadyTone(coding),
                 FarOrBehind(coding, ping),
                 CloserWithTheMetersSpoken(coding, ping),
-                PingOrTick(coding, ping, CueVersions.Build("Tick", TickSpec, coding)),
+                PingOrTick(coding, ping, tick),
                 TheBeaconsSounds(coding, bank),
                 AWalkWithTheBeacon(coding, bank),
                 ASweepFromLeftToRight(coding, bank),
@@ -501,10 +497,9 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>The comparisons: one scene played two ways each, for a listener who is not told which is which.</summary>
-        public static IReadOnlyList<Comparison> Comparisons(CueCoding coding)
+        public static IReadOnlyList<Comparison> Comparisons(CueBank bank)
         {
-            CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
-            return new[] { DiagonalAgainstSide(coding, ping) };
+            return new[] { DiagonalAgainstSide(bank.Coding, bank.Cue(CueSounds.PingName)) };
         }
 
         /// <summary>
@@ -686,22 +681,12 @@ namespace BannerlordAccess.Tests.Audio
 
         private static Audition ACrowd(CueCoding coding, CueVersions ping, CueVersions tock)
         {
-            var knocks = new[]
-            {
-                new KeyValuePair<double, double>(-110, 6),
-                new KeyValuePair<double, double>(-60, 15),
-                new KeyValuePair<double, double>(-20, 30),
-                new KeyValuePair<double, double>(30, 9),
-                new KeyValuePair<double, double>(75, 22),
-                new KeyValuePair<double, double>(140, 12),
-            };
-
             const double seconds = 9;
             var scene = new SoundScene(coding);
             scene.Say("Six knocks around you, near and far. One ping moves from your left to your right, in front of you.");
-            for (int i = 0; i < knocks.Length; i++)
+            for (int i = 0; i < CrowdOfKnocks.Count; i++)
             {
-                KeyValuePair<double, double> knock = knocks[i];
+                KeyValuePair<double, double> knock = CrowdOfKnocks[i];
                 scene.Repeat(tock, seconds, _ => Spot.At(knock.Key, knock.Value), startAfter: 0.07 * i);
             }
 

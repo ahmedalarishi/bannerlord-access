@@ -16,8 +16,10 @@
     Each file says in words what comes next ("Ahead.", "Behind.") and then plays it. The
     words come from a voice Windows brings; the cue sounds are made by the mod's own code.
 
-    The scenes are the ones the tests measure: the script runs those tests, and writes
-    nothing it could not first hold to its numbers.
+    A scene is written only when it is fit to be heard: in every rendering it sounds, and it
+    stays below full scale. One that is not is refused by its name, and the script fails.
+    The tests of what the scenes play, and of the mod's codes as they leave the library,
+    run beside the writing.
 
 .PARAMETER Into
     The folder to write into. Default: dist\sound-auditions in the repository (dist is
@@ -45,7 +47,7 @@ $Into = (Resolve-Path -LiteralPath $Into).Path
 $env:BANNERLORDACCESS_AUDITIONS = $Into
 try {
     $project = Join-Path $root 'tests\BannerlordAccess.Tests\BannerlordAccess.Tests.csproj'
-    dotnet test $project --nologo -v q --filter 'FullyQualifiedName~AuditionTests'
+    dotnet test $project --nologo -v q --filter 'FullyQualifiedName~AuditionFilesTests|FullyQualifiedName~AuditionTests|FullyQualifiedName~RenderedCodesTests'
     if ($LASTEXITCODE -ne 0) {
         throw 'The audition scenes did not pass their tests. No file from this run is to be trusted.'
     }

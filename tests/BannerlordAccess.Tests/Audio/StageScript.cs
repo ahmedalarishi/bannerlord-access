@@ -207,22 +207,11 @@ namespace BannerlordAccess.Tests.Audio
         {
             StageResult result = Run(world, bank, seconds, afterLastLine);
             double start = scene.Seconds;
-            foreach (PlayedSound sound in result.Sounds)
-            {
-                PlayedSound played = sound;
-                scene.DoAt(start + played.Seconds, run =>
-                {
-                    if (run.Device.Play(run.Buffer(played.Samples), played.Where) == 0)
-                    {
-                        throw new InvalidOperationException($"No voice was free for the {played.Cue} at {start + played.Seconds:F2} seconds.");
-                    }
-                });
-            }
-
+            scene.Lay(result.Sounds);
             foreach (KeyValuePair<double, string> line in result.Lines)
             {
                 scene.Wait(Math.Max(0, start + line.Key - scene.Seconds));
-                scene.Say(line.Value);
+                scene.Say(line.Value, isALine: true);
             }
 
             scene.Wait(Math.Max(0, start + result.Seconds - scene.Seconds));

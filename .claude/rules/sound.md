@@ -31,7 +31,8 @@ Read `docs/SOUND-ENGINE.md` before changing anything here: the decision, the one
 
 - Tests measure sound: rendered through the real library into memory and compared ear against ear. A direction is pinned against a convention that is not the mod's own, because a mirrored sign agrees with itself.
 - A rule is broken on purpose once, in a scratch clone, and its tests have to fail.
-- The audition tests are theories over the renderings. Never start rendering from a static constructor: it hangs the test run.
+- What has to be measured as it leaves the library is measured on a few short sounds, in every rendering (`RenderedCodesTests`), and never on a whole audition scene: those are rendered only where their files are written. Never start rendering from a static constructor: it hangs the test run.
+- A round that changes a cue's loudness, a gain, or how many may sound at once writes the audition files before its last push (`tools/render-auditions.ps1`). Only there is a whole scene rendered, and one that is all but silent or reaches full scale is refused.
 - Windows' speech synthesizer works on a thread of its own, or the test run never ends.
 
 ## Listening tests for the owner

@@ -18,9 +18,9 @@ A measure says what reaches each ear. Only a listener says whether a sound is pl
 ## How a scene is made
 
 1. A scene is written on a time line in `tests/BannerlordAccess.Tests/Audio/Auditions.cs`. A scene of a whole system is not written sound by sound: the real system is played over a scripted stretch, and what it plays is laid into the scene (`BeaconScript.cs`, `StageScript.cs` beside it).
-2. `AuditionTests` holds the scene to numbers first, in every rendering: where each sound lands, its pitch, its pace. Nothing reaches the listener that was not measured.
+2. `AuditionTests` holds the scene to numbers first: that what follows its words is what they say, which sounds it plays, from where and when, and that every answer it speaks is right. That is read off the scene and renders nothing. A sign that is new is measured as it leaves the library too, in every rendering, in `RenderedCodesTests`: on the few short sounds that show it, never on a whole scene, because every run of the tests pays for it. Nothing reaches the listener that was not measured.
 3. A spoken label has to fit the quiet slot the scene keeps for it, or the file is refused. Write several short labels: a colon and a sentence break cost more time than a comma.
-4. `tools/render-auditions.ps1` writes the files, in each rendering. `docs/SOUND-AUDITIONS.md` says what it writes and what the scenes are.
+4. `tools/render-auditions.ps1` writes the files, in each rendering, and refuses a scene that is all but silent or reaches full scale. `docs/SOUND-AUDITIONS.md` says what it writes and what the scenes are.
 
 ## Before offering a sound
 

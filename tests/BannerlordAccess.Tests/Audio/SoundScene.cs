@@ -36,11 +36,12 @@ namespace BannerlordAccess.Tests.Audio
     /// <summary>A spoken label of a scene: when it starts, and how long the scene keeps quiet for it.</summary>
     internal sealed class SceneLabel
     {
-        public SceneLabel(string text, double startSeconds, double slotSeconds)
+        public SceneLabel(string text, double startSeconds, double slotSeconds, bool isALine)
         {
             Text = text;
             StartSeconds = startSeconds;
             SlotSeconds = slotSeconds;
+            IsALine = isALine;
         }
 
         public string Text { get; }
@@ -48,6 +49,9 @@ namespace BannerlordAccess.Tests.Audio
         public double StartSeconds { get; }
 
         public double SlotSeconds { get; }
+
+        /// <summary>Whether the mod says it, as the screen reader would in the game, and not the voice that leads through the file.</summary>
+        public bool IsALine { get; }
     }
 
     /// <summary>What an event of a scene can use while the scene is rendered.</summary>
@@ -85,8 +89,8 @@ namespace BannerlordAccess.Tests.Audio
 
     /// <summary>
     /// Sound events on a time line, rendered through the real sound library into memory
-    /// (round 102). One scene serves three uses: the rendering tests assert on it, the
-    /// audition files are it written out, and a recorded battle will be replayed as one.
+    /// (round 102). One scene serves three uses: the rendering tests assert on a small one,
+    /// the audition files are one written out, and a recorded battle will be replayed as one.
     ///
     /// A scene is written from start to end with a cursor: <see cref="Say"/> keeps a quiet
     /// slot for a spoken label and moves on, <see cref="Cue"/> plays at the cursor,
@@ -103,6 +107,7 @@ namespace BannerlordAccess.Tests.Audio
 
         private readonly List<KeyValuePair<double, Action<SceneRun>>> _events = new List<KeyValuePair<double, Action<SceneRun>>>();
         private readonly List<SceneLabel> _labels = new List<SceneLabel>();
+        private readonly List<PlayedSound> _sounds = new List<PlayedSound>();
         private double _cursor;
 
         public SoundScene(CueCoding coding)
@@ -117,8 +122,16 @@ namespace BannerlordAccess.Tests.Audio
 
         public IReadOnlyList<SceneLabel> Labels => _labels;
 
+        /// <summary>
+        /// Every cue of the scene as the device will get it, with its time from the scene's
+        /// start, in the order they were written: those that the scene places itself, and what a
+        /// script lays in. A voice that is held and moved, as the steady tone, is none of them.
+        /// </summary>
+        public IReadOnlyList<PlayedSound> Sounds => _sounds;
+
         /// <summary>A spoken label at the cursor. The scene stays quiet for as long as the words are expected to take.</summary>
-        public void Say(string text)
+        /// <param name="isALine">Whether the mod says it, and not the voice that leads through the file.</param>
+        public void Say(string text, bool isALine = false)
         {
             // Measured on the Windows voice the labels are spoken with (round 102): about
             // 55 milliseconds a letter and half a second at each comma, colon, full stop or
@@ -127,7 +140,7 @@ namespace BannerlordAccess.Tests.Audio
             int pausesInside = Math.Max(0, text.Count(letter => ",.:?".IndexOf(letter) >= 0) - 1);
             int letters = text.Length + 4 * text.Count(char.IsDigit);
             double slot = 0.65 + 0.055 * letters + 0.5 * pausesInside;
-            _labels.Add(new SceneLabel(text, _cursor, slot));
+            _labels.Add(new SceneLabel(text, _cursor, slot, isALine));
             _cursor += slot;
         }
 
@@ -159,6 +172,16 @@ namespace BannerlordAccess.Tests.Audio
                 Spot spot = where(t / seconds);
                 CueAt(_cursor + t, cue, spot, gain);
                 t += Placement.Place(spot.Right, spot.Up, spot.Ahead, Coding).PeriodSeconds;
+            }
+        }
+
+        /// <summary>What one of the mod's systems played over a stretch, each sound at its time from the cursor on. The cursor stays.</summary>
+        public void Lay(IEnumerable<PlayedSound> stretch)
+        {
+            double start = _cursor;
+            foreach (PlayedSound sound in stretch)
+            {
+                Play(new PlayedSound(start + sound.Seconds, sound.Cue, sound.Samples, sound.Where));
             }
         }
 
@@ -214,17 +237,23 @@ namespace BannerlordAccess.Tests.Audio
 
         private void CueAt(double seconds, CueVersions cue, Spot spot, float gain)
         {
-            DoAt(seconds, run =>
+            PlacedCue placed = Placement.Place(spot.Right, spot.Up, spot.Ahead, Coding, gain);
+            if (!placed.IsValid)
             {
-                PlacedCue placed = Placement.Place(spot.Right, spot.Up, spot.Ahead, Coding, gain);
-                if (!placed.IsValid)
-                {
-                    throw new InvalidOperationException("A scene placed a cue at a place that is not a number.");
-                }
+                throw new InvalidOperationException("A scene placed a cue at a place that is not a number.");
+            }
 
-                if (run.Device.Play(run.Buffer(cue.Samples(placed.Glide, placed.Darkness, placed.Lowering)), placed.Sound) == 0)
+            Play(new PlayedSound(seconds, cue.Name, cue.Samples(placed.Glide, placed.Darkness, placed.Lowering), placed.Sound));
+        }
+
+        private void Play(PlayedSound sound)
+        {
+            _sounds.Add(sound);
+            DoAt(sound.Seconds, run =>
+            {
+                if (run.Device.Play(run.Buffer(sound.Samples), sound.Where) == 0)
                 {
-                    throw new InvalidOperationException($"No voice was free for the cue '{cue.Name}' at {seconds:F2} seconds.");
+                    throw new InvalidOperationException($"No voice was free for the cue '{sound.Cue}' at {sound.Seconds:F2} seconds.");
                 }
             });
         }

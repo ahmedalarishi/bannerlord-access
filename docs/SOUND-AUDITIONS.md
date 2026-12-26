@@ -40,8 +40,8 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 - Four more are the sounds of people (round 121): which is which, near and far; each
   ahead and behind; three sweeps of a town square; and a sweep while the path beacon
   goes on, which is an option. A sound that comes without a word has a number, so a
-  listener can name the ones they missed. The tests take each of them as it reaches the
-  ears, and it has to be closest to the sound the answer names.
+  listener can name the ones they missed. The tests hold each of them to the person that
+  the answer names, and every cue, as it reaches the ears, to be closest to itself.
 - Five more are pulses (round 144): one person who comes closer; four people, with an
   enemy among them or not; a crowd of two and of four; pulses beside the path beacon;
   and pulses with a sweep. `StageScript.cs` plays the real `Pulses` too, after the
@@ -61,9 +61,14 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   against the calm pace and a shorter calm pace against a longer one, are answered
   and gone. A test keeps a file's name, its question and its spoken labels from
   giving the ways away.
-- The files are the very scenes `AuditionTests` measures. The script runs those tests
-  and writes the files from the same renderings, so nothing reaches a listener that was
-  not first held to its numbers.
+- What a scene plays is held to numbers in every run of the tests, and nothing of it is
+  rendered for that: `AuditionTests` reads off it which sounds come, from where and when.
+  The mod's codes as they leave the library are measured on a few short sounds:
+  `RenderedCodesTests`.
+- The scenes are many minutes of sound, so they are rendered only where they are written,
+  by `AuditionFiles.cs`. There each one is held to what makes a file fit to be heard, in
+  every rendering: it sounds, and it stays below full scale. One that does not is refused
+  by its name, and the script fails.
 - The spoken labels come from a voice Windows brings (the first English "Microsoft"
   voice). They are laid into quiet slots of the scene and are no part of what the tests
   measure. A screen reader's own speech bridge is never chosen: it would speak through

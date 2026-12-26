@@ -11,5 +11,11 @@ namespace BannerlordAccess.Tests.Audio
     internal static class SharedCues
     {
         public static readonly CueBank Bank = new CueBank();
+
+        /// <summary>A cue's recipe as a place at this distance gets it: its pitch and its darkening corner there, by the coding.</summary>
+        public static CueSpec RecipeAt(string cue, double meters)
+        {
+            return Bank.Cue(cue).RecipeAt(Placement.Place(0f, 0f, (float)meters, Bank.Coding).Lowering);
+        }
     }
 }
