@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -63,7 +64,8 @@ namespace BannerlordAccess.Tests.Repository
         /// fails ends alone, and the script goes on: the look through a log that is not there would
         /// say that nothing private is in it. It is held by the text, because a case that runs
         /// through one of the tests' drivers does not show it: the driver sets the same for itself,
-        /// and a script that it calls has it from there.
+        /// and a script that it calls has it from there. Nor would such a case show a later line
+        /// that sets something else, so there is none.
         /// </summary>
         [Theory]
         [MemberData(nameof(StartedScripts))]
@@ -74,6 +76,9 @@ namespace BannerlordAccess.Tests.Repository
             string first = behind.Split('\n').Select(line => line.Trim()).First(line => line.Length > 0 && line[0] != '#');
 
             Assert.Equal("$ErrorActionPreference = 'Stop'", first.Replace('"', '\''));
+            Assert.True(
+                Regex.Matches(text, @"\$ErrorActionPreference\s*=", RegexOptions.IgnoreCase).Count == 1,
+                $"tools/{script} sets $ErrorActionPreference a second time. From there on it would go past an error that nobody caught.");
         }
 
         /// <summary>What the hook and its starter do is held by real pushes, in PrePushHookTests.</summary>
