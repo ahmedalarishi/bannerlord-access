@@ -91,7 +91,8 @@ namespace BannerlordAccess.Tests.Repository
         public void The_list_of_a_folder_names_each_file_with_what_it_says_it_is()
         {
             Write("code/Alpha.cs", "namespace X\n{\n    /// <summary>The first thing, for a test.</summary>\n    public class Alpha { }\n}\n");
-            Write("code/Beta.cs", "namespace X\n{\n    /// <summary>The second thing.</summary>\n    internal static class Beta { }\n}\n");
+            Write("code/Beta.cs", "namespace X\n{\n    /// <summary>What it hands on.</summary>\n    internal struct Handed { }\n\n"
+                + "    /// <summary>The second thing.</summary>\n    internal static class Beta { }\n}\n");
 
             (int exitCode, string output) = _python.Run(Root, "tools/dev/list-files.py", Path.Combine(_scratch, "code"));
 
@@ -128,6 +129,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("FIELD-TESTS.md: the line of A3 does not end with its rounds", output);
             Assert.DoesNotContain("Round 61", output);
             Assert.DoesNotContain("items, the oldest", output);
+            Assert.DoesNotContain("Traceback", output);
 
             (exitCode, output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", Path.Combine(_scratch, "elsewhere"));
 

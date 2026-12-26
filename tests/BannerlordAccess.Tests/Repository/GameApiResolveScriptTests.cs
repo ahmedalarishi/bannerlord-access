@@ -103,7 +103,10 @@ namespace BannerlordAccess.Tests.Repository
                 Ask("Game.Panels.ClanVM Fiefs.Gone Gone.Title"));
         }
 
-        /// <summary>The object behind a property may be of any type that derives from the one the property is declared with. What only a sibling of its type has is not there.</summary>
+        /// <summary>
+        /// The object behind a property may be of any type that derives from the one the property is
+        /// declared with, also by way of another. What only a sibling of its type has is not there.
+        /// </summary>
         [Fact]
         public void A_member_of_a_base_or_of_a_derived_type_counts_and_a_siblings_does_not()
         {
@@ -115,7 +118,9 @@ namespace BannerlordAccess.Tests.Repository
                     "   FiefVM.Walls: ok -> System.Int32",
                 },
                 Ask("Game.Panels.TownVM Name Keep", "Game.Panels.FiefVM Walls"));
-            Assert.StartsWith("   TownVM.RefreshValues: ok", Assert.Single(Ask("Game.Panels.TownVM RefreshValues")));
+            Assert.Equal(
+                new[] { "   TownVM.RefreshValues: ok -> Game.Panels.TownVM", "   ViewModel.Walls: ok -> System.Int32" },
+                Ask("Game.Panels.TownVM RefreshValues", "Game.Library.ViewModel Walls"));
         }
 
         [Fact]
