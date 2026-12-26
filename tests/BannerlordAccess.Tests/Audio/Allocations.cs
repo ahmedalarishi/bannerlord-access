@@ -16,10 +16,9 @@ namespace BannerlordAccess.Tests.Audio
     /// which is what runs these tests and the game; the tests are compiled against 4.7.2,
     /// so it is reached by name. A runtime without it fails the test: it does not skip it.
     ///
-    /// A check that fails says how it was measured, because it has failed without a known
-    /// cause: how often the runtime collected memory meanwhile, on which thread, with which
-    /// collector, and what measuring once more gives. That is a diagnosis: a second measuring
-    /// never lets the check pass.
+    /// A check that fails says how it was measured: how often the runtime collected memory
+    /// meanwhile, on which thread, with which collector, and what measuring once more gives.
+    /// That is a diagnosis: a second measuring never lets the check pass.
     /// </summary>
     internal static class Allocations
     {
@@ -72,9 +71,19 @@ namespace BannerlordAccess.Tests.Audio
             action();
         }
 
-        /// <summary>One run, counted. Nothing of this method's own takes memory between the two readings.</summary>
+        /// <summary>
+        /// One run, counted. Nothing of this method's own takes memory between the two readings.
+        ///
+        /// The runtime hands memory to a thread by the piece, of about eight thousand bytes, and the
+        /// counter leaves out what the thread still has at hand of its piece. A full collection that
+        /// runs beside the program takes that rest away when it ends, and from then on the counter
+        /// has it as taken. So a small collection goes first. It takes the rest away too, but the
+        /// counter is told, and then the thread has nothing at hand. Code that takes something has a
+        /// piece again, so for it the count can be too high by the rest of one. It is never too low.
+        /// </summary>
         private static long Measure(Action action, out Collected collected)
         {
+            GC.Collect(0);
             int generation0 = GC.CollectionCount(0);
             int generation1 = GC.CollectionCount(1);
             int generation2 = GC.CollectionCount(2);

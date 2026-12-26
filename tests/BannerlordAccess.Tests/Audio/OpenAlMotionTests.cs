@@ -148,7 +148,7 @@ namespace BannerlordAccess.Tests.Audio
                 int tick = device.CreateBuffer(CueSynth.Tick(milliseconds: 20), Rate);
                 int looping = device.Play(tone, new SoundPlacement(0f, 0f, 1f), loop: true);
 
-                // It failed once, and nothing told why (round 146). An error of the library takes memory for its line.
+                // An error of the library takes memory for its line, so a failure says what the device logged.
                 string TheDevicesLog() => "The device's log: " + string.Join(" ", log.Entries.Select(entry => entry.Message));
 
                 Allocations.TakesLessThan(256, "a thousand moves", () =>

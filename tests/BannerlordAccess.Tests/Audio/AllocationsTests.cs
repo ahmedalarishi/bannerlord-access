@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Xunit;
@@ -9,10 +11,9 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// The memory check itself (<see cref="Allocations"/>): what it lets pass, what it refuses,
-    /// and what a refusal says. The check has failed without a known cause, so a refusal tells
-    /// how it was measured: how often the runtime collected memory meanwhile, on which thread,
-    /// and what measuring once more gives. That second number is told and never believed: the
-    /// check fails all the same.
+    /// and what a refusal says. A refusal tells how it was measured: how often the runtime
+    /// collected memory meanwhile, on which thread, and what measuring once more gives. That
+    /// second number is told and never believed: the check fails all the same.
     /// </summary>
     public class AllocationsTests
     {
@@ -48,6 +49,51 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(2, runs);
             Assert.InRange(bytes, 2000, 2100);
         }
+
+        /// <summary>
+        /// The tests beside this one take memory all the time, so a full collection can have begun
+        /// before a check measures and end while it does. Here one begins in the run that is not
+        /// counted, and the counted run waits for its end. A large object is cleaned up by a full
+        /// collection only: once this one is gone, a full one has ended.
+        /// </summary>
+        [Fact]
+        public void What_a_full_collection_takes_away_when_it_ends_is_not_counted_as_taken()
+        {
+            object[] many = Enumerable.Range(0, 1000000).Select(number => (object)number).ToArray(); // to look through, so that it takes a while
+            WeakReference large = LargeAndLetGo();
+            bool begun = false;
+
+            long bytes = Allocations.During(() =>
+            {
+                if (!begun)
+                {
+                    begun = true;
+                    BeginAFullCollection();
+                    _kept = new byte[100]; // so the thread has a piece of memory at hand, and most of it left
+                    return;
+                }
+
+                int start = Environment.TickCount;
+                for (int waits = 1; large.IsAlive && Environment.TickCount - start < 30000; waits++)
+                {
+                    Thread.Sleep(1);
+                    if (waits % 50 == 0)
+                    {
+                        BeginAFullCollection(); // another one may have been under way, and one begins only after it
+                    }
+                }
+            });
+
+            GC.KeepAlive(many);
+            Assert.False(large.IsAlive, "No full collection ended, so nothing was tried here.");
+            Assert.Equal(0, bytes);
+        }
+
+        private static void BeginAFullCollection() => GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+
+        /// <summary>In a method of its own, so that nothing holds the object any more.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static WeakReference LargeAndLetGo() => new WeakReference(new byte[100000]);
 
         [Fact]
         public void The_limit_itself_is_too_much()
