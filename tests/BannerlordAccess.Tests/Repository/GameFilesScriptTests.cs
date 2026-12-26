@@ -25,19 +25,18 @@ namespace BannerlordAccess.Tests.Repository
         public GameFilesScriptTests(Looks looks) => _looks = looks;
 
         /// <summary>
-        /// One game's folder for each kind of change. The script takes a snapshot of every folder,
-        /// then each folder gets its change, and then the script holds every folder against its own
-        /// snapshot. One PowerShell process takes all the snapshots, and a second one makes all the
-        /// comparisons: starting a process costs more than a look does.
+        /// The script takes a snapshot of one game's folder. For each kind of change there is a copy
+        /// of that folder, with the same times and with that one change, and the script holds each
+        /// copy against the snapshot. One PowerShell process does it all, once for the class:
+        /// starting a process costs more than a look does.
         /// </summary>
         public sealed class Looks
         {
             private static readonly string Root = RepositoryTree.Root;
 
-            /// <summary>What happens to a game's folder between the snapshot and the comparison.</summary>
-            private static readonly (string Name, Action<string> Change)[] Cases =
+            /// <summary>What can happen to a game's folder between the snapshot and the comparison.</summary>
+            private static readonly (string Name, Action<string> Change)[] Changes =
             {
-                ("nothing", _ => { }),
                 ("a settings file is written anew", game =>
                 {
                     string settings = Write(game, "Configs", "BannerlordConfig.txt", "Language=English");
@@ -66,48 +65,58 @@ namespace BannerlordAccess.Tests.Repository
                 ("the game's folder is gone", game => Directory.Delete(game, recursive: true)),
             };
 
-            private readonly IReadOnlyDictionary<string, ScriptDriver.Start> _compared;
+            private readonly IReadOnlyDictionary<string, ScriptDriver.Start> _starts;
 
             public Looks()
             {
                 using var scratch = new ManyScriptsFolder("game-files");
-                string[] names = Cases.Select(one => one.Name).ToArray();
+                const string GamesFolder = "Mount and Blade II Bannerlord";
+                string game = Path.Combine(scratch.Path, "as it was", GamesFolder);
+                Write(game, "Game Saves", SaveName, "the first campaign");
+                Write(game, "Game Saves", Path.Combine("a folder below", "Second.sav"), "the second campaign");
+                Write(game, "Configs", "BannerlordConfig.txt", "Language=English");
+                Write(game, "Configs", "engine_config.txt", "fullscreen 1");
 
-                // Numbers, so that no path grows longer than Windows takes it.
-                string Game(string name) => Path.Combine(scratch.Path, Array.IndexOf(names, name).ToString(), "Mount and Blade II Bannerlord");
-                string SnapshotOf(string name) => scratch.File(Array.IndexOf(names, name).ToString(), "before.txt");
-                IEnumerable<string> Each(string mode) => names.Select(name => name + "|Root=" + Game(name) + "|" + mode + "=" + SnapshotOf(name));
-                IReadOnlyDictionary<string, ScriptDriver.Start> StartEach(IEnumerable<string> starts) => ScriptDriver.StartEach(
-                    scratch, Path.Combine(Root, "tools", "game-files.ps1"), starts, "The script that compares the game's files");
-                foreach (string name in names)
+                string snapshot = scratch.File("before.txt");
+                var starts = new List<string>
                 {
-                    Write(Game(name), "Game Saves", SaveName, "the first campaign");
-                    Write(Game(name), "Game Saves", "Second.sav", "the second campaign");
-                    Write(Game(name), "Configs", "BannerlordConfig.txt", "Language=English");
-                    Write(Game(name), "Configs", "engine_config.txt", "fullscreen 1");
+                    "a snapshot|Root=" + game + "|Snapshot=" + snapshot,
+                    "nothing|Root=" + game + "|Compare=" + snapshot,
+                    "neither|Root=" + game,
+                    "no snapshot was taken|Root=" + game + "|Compare=" + scratch.File("not there.txt"),
+                };
+                foreach ((string name, Action<string> change) in Changes)
+                {
+                    // Its number, so that no path grows longer than Windows takes it.
+                    string changed = Path.Combine(scratch.Path, starts.Count.ToString(), GamesFolder);
+                    Copy(game, changed);
+                    change(changed);
+                    starts.Add(name + "|Root=" + changed + "|Compare=" + snapshot);
                 }
 
-                Taken = StartEach(Each("Snapshot"));
-                Snapshot = File.ReadAllText(SnapshotOf("nothing"));
-                foreach ((string name, Action<string> change) in Cases)
-                {
-                    change(Game(name));
-                }
-
-                _compared = StartEach(Each("Compare").Concat(new[] { "neither|Root=" + Game("nothing") }));
+                _starts = ScriptDriver.StartEach(scratch, Path.Combine(Root, "tools", "game-files.ps1"), starts, "The script that compares the game's files");
+                Snapshot = File.ReadAllText(snapshot);
             }
 
-            /// <summary>How the script ended as it took each snapshot.</summary>
-            internal IReadOnlyDictionary<string, ScriptDriver.Start> Taken { get; }
-
-            /// <summary>What it wrote into a snapshot.</summary>
+            /// <summary>What the script wrote into the snapshot.</summary>
             internal string Snapshot { get; }
 
             /// <summary>All that the script said, at every start.</summary>
-            internal IEnumerable<string> AllSaid => Taken.Values.Concat(_compared.Values).SelectMany(answer => answer.Said);
+            internal IEnumerable<string> AllSaid => _starts.Values.SelectMany(start => start.Said);
 
-            /// <summary>How the comparison of a changed folder ended; "neither" is a start with no snapshot named at all.</summary>
-            internal ScriptDriver.Start this[string name] => _compared[name];
+            /// <summary>How the script ended: with a changed folder by the change's name, and with "nothing" for the folder that the snapshot was taken of.</summary>
+            internal ScriptDriver.Start this[string name] => _starts[name];
+
+            /// <summary>A copy of a file has the file's own time.</summary>
+            private static void Copy(string game, string to)
+            {
+                foreach (string file in Directory.GetFiles(game, "*", SearchOption.AllDirectories))
+                {
+                    string copy = Path.Combine(to, file.Substring(game.Length + 1));
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                    File.Copy(file, copy);
+                }
+            }
 
             private static string Write(string game, string folder, string name, string content)
             {
@@ -119,13 +128,12 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void Each_snapshot_is_taken_of_every_file_and_names_no_save()
+        public void A_snapshot_is_taken_of_every_file_and_names_no_save()
         {
-            Assert.All(_looks.Taken.Values, taken =>
-            {
-                Assert.Equal("0", taken.Exit);
-                Assert.Equal(new[] { "Snapshot of the game's files: 2 saves, 2 settings files." }, taken.Said);
-            });
+            ScriptDriver.Start taken = _looks["a snapshot"];
+
+            Assert.Equal("0", taken.Exit);
+            Assert.Equal(new[] { "Snapshot of the game's files: 2 saves, 2 settings files." }, taken.Said);
             Assert.Contains("settings|BannerlordConfig.txt|", _looks.Snapshot);
             AssertNamesNoSave(_looks.Snapshot);
         }
@@ -204,6 +212,15 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void Without_the_snapshot_that_is_named_nothing_is_compared_and_it_fails()
+        {
+            ScriptDriver.Start start = _looks["no snapshot was taken"];
+
+            Assert.Equal("1", start.Exit);
+            Assert.Equal(new[] { "The snapshot to compare with was not found. Nothing was compared." }, start.Said);
+        }
+
+        [Fact]
         public void No_start_of_the_script_prints_the_name_of_a_save()
         {
             Assert.All(_looks.AllSaid, AssertNamesNoSave);
@@ -230,6 +247,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.DoesNotContain("Planted", text);
             Assert.DoesNotContain("Pravend", text);
             Assert.DoesNotContain("Second", text);
+            Assert.DoesNotContain("a folder below", text);
         }
     }
 }
