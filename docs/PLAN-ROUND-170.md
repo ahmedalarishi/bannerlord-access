@@ -221,10 +221,10 @@ Before it, the owner's to judge:
 
 - What the history tells of a person or of a computer. Judged in round 172: `docs/DECISIONS.md` has what goes and what stays.
 - Other people's work: what the records say of other projects.
-- The findings that `tools/privacy-allow.txt` accepts, 19 by the scan's count. Each was accepted for a private repository, and is read again for a public one.
+- The findings that `tools/privacy-allow.txt` accepts, 17 by the scan's count since round 172. Each was accepted for a private repository, and is read again for a public one.
 - Whether another clone of the repository is in use.
 
-What goes out of the history goes by a rewrite: in a scratch copy with a backup, checked twice, as in round 99, when the history was far shorter. Every commit gets a new id by it, so the ids that the documents cite and the checksums of the frozen record are renewed with it. The present repository then takes the same history by a forced push, so that the working folder and both repositories share one history. The forced push needs the owner's word.
+What goes out of the history went by a rewrite in round 172: in a scratch copy with a backup, checked twice. Every commit got a new id by it, and the ids that the documents cite and the checksums of the frozen record were renewed with it. The present repository then took the same history by a forced push, on the owner's word. So the working folder and both repositories will share one history.
 
 The steps, each on the owner's word:
 

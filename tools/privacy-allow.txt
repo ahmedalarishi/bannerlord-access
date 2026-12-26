@@ -14,9 +14,6 @@
 
 # ---- False alarms -----------------------------------------------------------------------
 
-# The ignore file's comment joins two words with a slash; no folder is meant.
-cloud-folder    value:b310c4e294fa    a comment in .gitignore, two words joined by a slash
-
 # Invented folders in the setup program's tests; they exist on no machine.
 machine-folder  value:bd2197da85b8    an invented folder in a test's sample data
 machine-folder  value:13cacc941420    an invented folder in a test's sample data
@@ -48,11 +45,6 @@ machine-folder  value:21e6290406e6    an invented folder in a test's sample data
 ip-address      value:63e018b9678d    a speaker layout's name inside the sound library, not an address
 
 # ---- Other people's published files -------------------------------------------------------
-
-# The System Access client library (libs\tolk\x64\SAAPI64.dll) carries its maker's own
-# build folder. It is published that way. The library was carried until round 104, and
-# this entry stays for now.
-account-folder  value:8c28da180d99    the maker's build folder inside the System Access library, as published
 
 # Harmony as BUTR publishes it, unpacked by tools\package.ps1 next to the package.
 *               path:built:dist/harmony-unpacked/**    the Harmony package as its makers publish it

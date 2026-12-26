@@ -54,7 +54,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The setup program checks each download against the SHA-256 that GitHub publishes for it. A file that differs is not installed. A file GitHub sent no checksum for is installed, and the program says it could not be checked: the owner left this case to the assistant, who chose what another accessibility mod's installer does. [115]
 - The repository goes public later, by pushing the history into a newly created repository. [95, 106]
 - Before that, what in the history tells of a person or of a computer goes out of every version of every file and out of every commit's message. The owner judged a list by kinds, given in the session; it stands in no document. Two things stay: the name in `LICENSE` and on the commits, and the time that every commit carries. The old record stays and is reworded line by line. The library that left in round 104 leaves the old commits too. [172]
-- The present repository takes the cleaned history by one forced push. That is the last step before the move, after the owner has seen what changed, and only on their word. The new repository then gets a full copy, so that the work shows with its dates. [172]
+- The present repository took the cleaned history by one forced push, on the owner's word, after they had the list of every place that changes. The new repository gets a full copy of it, so that the work shows with its dates. [172]
 - Players get only published releases. A beta choice is in the backlog, for after the repository is public. [115]
 - Support for screen readers that Tolk does not know is decided before a release. [105]
 - Continuous integration: not now. It is on the list of things before the repository is public. [113]

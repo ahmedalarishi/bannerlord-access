@@ -168,14 +168,22 @@ Only on the owner's word. The order matters:
    specific line to the plan above the general one, and make the copy again.
 3. **Two backups of the unchanged repository**, beside it: the whole folder copied, and
    `git bundle create <file> --all` with `git bundle verify`.
-4. **In the repository**: `git fetch <copy> main`, check that `git diff --stat HEAD
+4. **One branch only.** Every other branch goes, here and on GitHub, and every linked
+   working folder with it (`git worktree list`): each would keep the old commits. What a
+   branch holds of its own is laid on the new history in a scratch clone, checked by itself,
+   and pushed again at the end.
+5. **In the repository**: `git fetch <copy> main`, check that `git diff --stat HEAD
    FETCH_HEAD` names only what the plan should touch, `git reset --hard FETCH_HEAD`, run
    the tests, then `git push --force-with-lease=main:<old head id> origin main`.
-5. **Remove the old objects here**: delete `.git\ORIG_HEAD` and `.git\FETCH_HEAD`,
+6. **Remove the old objects here**: delete `.git\ORIG_HEAD` and `.git\FETCH_HEAD`,
    `git reflog expire --expire=now --expire-unreachable=now --all`, `git gc --prune=now`.
    `git fsck --unreachable --no-reflogs` must list nothing.
-6. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
-7. **The privacy scan**, which now must find nothing at all.
+7. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
+8. **The privacy scan**, which now must find nothing at all. An entry of
+   `tools\privacy-allow.txt` whose finding went with the old words goes too.
+
+The steps from the fourth on are tried with stand-ins first: a bare folder for GitHub, and a
+clone of it for this folder. In round 172 that showed a fault before it met the real one.
 
 What the server keeps, and for how long: GitHub's documentation says that after a forced
 push the old commits can still be reached by their ids in its cached views until it
