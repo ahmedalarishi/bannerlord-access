@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -11,16 +12,23 @@ namespace BannerlordAccess.Tests.Repository
     /// The script that breaks a rule on purpose, tools/dev/break-on-purpose.py, run the way a
     /// person runs it. Whether a test protects its rule is decided by this script, so it is held
     /// to its own lines: what it refuses, and what it says of each break. The breaks are tried on
-    /// a small repository whose project is a stand-in: its build and its tests are a look at one
-    /// file, the rule.
+    /// a small repository that holds one file, the rule. In one run dotnet itself builds and tests a
+    /// project that only looks at that file. In all others a stand-in for dotnet looks at it.
     /// </summary>
-    public sealed class BreakOnPurposeScriptTests : IDisposable
+    public sealed class BreakOnPurposeScriptTests : IClassFixture<PythonDriver>, IDisposable
     {
         private const string Script = "tools/dev/break-on-purpose.py";
 
         private static readonly string Root = RepositoryTree.Root;
 
+        private readonly PythonDriver _python;
+
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("break-on-purpose");
+
+        public BreakOnPurposeScriptTests(PythonDriver python)
+        {
+            _python = python;
+        }
 
         public void Dispose()
         {
@@ -35,13 +43,25 @@ namespace BannerlordAccess.Tests.Repository
             return path;
         }
 
+        /// <summary>
+        /// A folder that the script takes for a clone, with one file. Git has made nothing in it. No
+        /// folder in it is empty: something may clear those out of the temp folder.
+        /// </summary>
+        private string LooksLikeAClone()
+        {
+            File.WriteAllText(_scratch.File("clone", ".git", "HEAD"), "ref: refs/heads/main\n");
+            string rule = _scratch.File("clone", "Rule.txt");
+            File.WriteAllText(rule, Rule);
+            return Path.GetDirectoryName(rule)!;
+        }
+
         [Fact]
         public void The_break_runner_refuses_the_repository_it_lives_in_and_a_folder_that_is_no_checkout()
         {
             string breaks = Breaks("MUTATIONS = []\n");
 
-            (int ownCode, string own) = DevToolsTests.Python(Root, Script, Root, breaks);
-            (int plainCode, string plain) = DevToolsTests.Python(Root, Script, _scratch.Path, breaks);
+            (int ownCode, string own) = _python.Run(Root, Script, Root, breaks);
+            (int plainCode, string plain) = _python.Run(Root, Script, _scratch.Path, breaks);
 
             Assert.NotEqual(0, ownCode);
             Assert.Contains("Refused: this is the repository the script lives in", own);
@@ -55,12 +75,9 @@ namespace BannerlordAccess.Tests.Repository
             // A theory over infinity is shown with its sign, and a run of many breaks once
             // ended on writing that name into a file (round 144). The break here is one
             // whose text is not in the file, so nothing is built: its name is written and the run goes on.
-            string clone = Path.Combine(_scratch.Path, "clone");
-            Directory.CreateDirectory(Path.Combine(clone, ".git"));
-            File.WriteAllText(Path.Combine(clone, "Rule.cs"), "the rule\n");
-            string breaks = Breaks("MUTATIONS = [(\"a pace of \\u221e\", \"Rule.cs\", \"a text that is not there\", \"\", \"NoTests\")]\n");
+            string breaks = Breaks("MUTATIONS = [(\"a pace of \\u221e\", \"Rule.txt\", \"a text that is not there\", \"\", \"NoTests\")]\n");
 
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, clone, breaks);
+            (int exitCode, string output) = _python.Run(Root, Script, LooksLikeAClone(), breaks);
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("NOT APPLIED", output);
@@ -76,68 +93,70 @@ namespace BannerlordAccess.Tests.Repository
             + "]\n";
 
         /// <summary>
-        /// What stands in place of the project's tests. It writes down where it runs, and waits until
-        /// as many runs as it expects have begun, which they only do side by side. Then it says of the
-        /// rule what a test run says: the test that failed, and the closing line. A run that finds
-        /// the rule broken takes a second longer, so it ends after a run that began with it. Where the
-        /// rule has lost its last word, the run ends as one does whose filter names no test.
+        /// What stands in dotnet's place, with dotnet's own words. It knows three lines. One builds a
+        /// folder where nothing was built before, one builds a folder that was built before, and one
+        /// runs the tests. A build fails where the rule says of itself that it does not compile, and
+        /// where it says that its folder has to be prepared by hand and that was not done. The error
+        /// is said twice, each time with the project's path behind it.
+        ///
+        /// The tests wait until as many runs as expected have begun, which they only do side by
+        /// side. Their name and their closing line name the folder that they ran in. A run that
+        /// finds the rule broken ends after every other folder has its own rule again, so after a
+        /// run that began with it. Where the rule has lost its last word, the run ends as one does
+        /// whose filter names no test.
         /// </summary>
-        private const string Probe =
-            "import os, sys, time, uuid\n"
-            + "root = os.path.abspath(os.path.join('..', '..'))\n"
-            + "rule = open(os.path.join(root, 'Rule.txt'), encoding='utf-8').read()\n"
-            + "seat = os.path.join(MEETING, uuid.uuid4().hex)\n"
-            + "with open(seat, 'w', encoding='utf-8') as place:\n"
-            + "    place.write(root)\n"
-            + "until = time.time() + 40\n"
-            + "while len(os.listdir(MEETING)) < RUNS and time.time() < until:\n"
-            + "    time.sleep(0.05)\n"
-            + "if len(os.listdir(MEETING)) < RUNS:\n"
-            + "    with open(seat, 'a', encoding='utf-8') as place:\n"
-            + "        place.write(' (alone)')\n"
-            + "if 'loud' not in rule:\n"
-            + "    print('No test matches the given testcase filter `' + sys.argv[1] + '` in the probe')\n"
-            + "    sys.exit(0)\n"
-            + "broken = 'the rule' not in rule\n"
-            + "if broken:\n"
-            + "    time.sleep(1)\n"
-            + "    print('  Failed Probe.Tests.The_rule_holds [1 ms]')\n"
-            + "print(('Failed!' if broken else 'Passed!') + '  - Failed: ' + ('1' if broken else '0') + ', the probe, for ' + sys.argv[1])\n";
+        private const string Dotnet = @"
+PROJECT = ['tests/BannerlordAccess.Tests', '-c', 'Debug']
+begun = []
 
-        private string Meeting => Path.Combine(_scratch.Path, "meeting");
+
+def rule_of(folder):
+    with open(os.path.join(folder, 'Rule.txt'), encoding='utf-8') as rule:
+        return rule.read()
+
+
+def dotnet(words, folder):
+    rule, name = rule_of(folder), os.path.basename(folder)
+    if words in (['build', *PROJECT, '-v', 'q'], ['build', *PROJECT, '--no-restore', '-v', 'q']):
+        error = ''
+        if '--no-restore' in words and not os.path.isfile(os.path.join(folder, 'built.txt')):
+            error = 'Assets file not found.'
+        elif 'does not compile' in rule:
+            error = 'The rule does not compile.'
+        elif 'prepared by hand' in rule and not os.path.isfile(os.path.join(folder, 'prepared.txt')):
+            error = 'This folder was never prepared.'
+        if error:
+            line = 'Rule.txt(1,1): error : %s [%s]\n' % (error, os.path.join(folder, 'Tests.csproj'))
+            return line + '\nBuild FAILED.\n\n' + line + '    0 Warning(s)\n    1 Error(s)\n'
+        open(os.path.join(folder, 'built.txt'), 'w').close()
+        return '\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n'
+    if words[:-1] != ['test', *PROJECT, '--no-build', '--filter']:
+        raise ValueError('Nothing is known here of dotnet ' + ' '.join(words))
+    begun.append(folder)
+    if not until(lambda: len(begun) >= RUNS):
+        return 'Failed!  - alone in ' + name
+    if 'loud' not in rule:
+        return 'No test matches the given testcase filter `%s` in Tests.dll\n' % words[-1]
+    if 'the rule' in rule:
+        return 'Passed!  - Failed: 0, in %s, for %s\n' % (name, words[-1])
+    until(lambda: all(rule_of(other) == RULE for other in begun if other != folder))
+    return '  Failed Tests.The_rule_holds_in_%s [1 ms]\nFailed!  - Failed: 1\n' % name
+";
+
+        /// <summary>The script, beside a stand-in that expects so many runs of the tests side by side.</summary>
+        private string ScriptFor(int runs) =>
+            StandInForDotnet.Copy(_scratch.Path, Script, "RUNS = " + runs + "\nRULE = '''" + Rule + "'''\n" + Dotnet);
 
         /// <summary>
-        /// The small repository that the breaks are tried on, for so many runs of its probe side by
-        /// side. Its build fails where the rule says of itself that it does not compile, and names
-        /// the rule's file as a compiler names a source file: the build then puts the project's
-        /// path behind the error. It may be handed one more step. It passes over a file named
-        /// prepared.txt, as a real one passes over what a build leaves behind.
+        /// The small repository that the breaks are tried on, built once. It passes over what a
+        /// build leaves behind, and over what somebody prepared by hand.
         /// </summary>
-        private SmallRepository Clone(int runs, string alsoInTheBuild = "")
+        private SmallRepository Clone(string rule = Rule)
         {
-            const string RuleFile = "'$(MSBuildProjectDirectory)/../../Rule.txt'";
-            Directory.CreateDirectory(Meeting);
             var clone = new SmallRepository(Path.Combine(_scratch.Path, "clone"));
-            clone.Commit(
-                "a rule, and a probe in place of its tests",
-                ("Rule.txt", Rule),
-                (".gitignore", "prepared.txt\n"),
-                ("tests/BannerlordAccess.Tests/probe.proj",
-                    "<Project>\n  <Target Name=\"Build\">\n"
-                    + "    <Error Condition=\"$([System.IO.File]::ReadAllText(" + RuleFile + ").Contains('does not compile'))\" File=\"Rule.txt\" Text=\"The rule does not compile.\" />\n"
-                    + alsoInTheBuild + "  </Target>\n  <Target Name=\"VSTest\">\n"
-                    + "    <Exec Command=\"python -I probe.py &quot;$(VSTestTestCaseFilter)&quot;\" />\n  </Target>\n</Project>\n"),
-                ("tests/BannerlordAccess.Tests/probe.py", $"MEETING = '{Meeting.Replace('\\', '/')}'\nRUNS = {runs}\n" + Probe));
+            clone.Commit("a rule", ("Rule.txt", rule), (".gitignore", "built.txt\nprepared.txt\n"));
+            clone.Write("built.txt", string.Empty);
             return clone;
-        }
-
-        /// <summary>The folder's name of each run of the probe, in the order of the names. A run that waited in vain for another says so behind its name.</summary>
-        private string[] Seats()
-        {
-            return Directory.GetFiles(Meeting)
-                .Select(seat => Path.GetFileName(File.ReadAllText(seat)))
-                .OrderBy(name => name, StringComparer.Ordinal)
-                .ToArray();
         }
 
         private static string[] Lines(string output)
@@ -145,17 +164,22 @@ namespace BannerlordAccess.Tests.Repository
             return output.Replace("\r\n", "\n").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
+        private static void AssertNoCopyIsLeft(SmallRepository clone)
+        {
+            Assert.False(Directory.Exists(clone.Folder + ".copy2"), "A copy of the clone was left behind.");
+        }
+
         private static void AssertNothingIsLeftBroken(SmallRepository clone)
         {
             Assert.Equal(Rule, File.ReadAllText(Path.Combine(clone.Folder, "Rule.txt")));
             Assert.Equal("", clone.Git.Run("status", "--porcelain").Trim());
-            Assert.False(Directory.Exists(clone.Folder + ".copy2"), "A copy of the clone was left behind.");
+            AssertNoCopyIsLeft(clone);
         }
 
         [Fact]
         public void Each_break_gets_a_line_that_says_what_the_tests_made_of_it()
         {
-            SmallRepository clone = Clone(runs: 1);
+            SmallRepository clone = Clone();
             string breaks = Breaks(
                 "MUTATIONS = [\n"
                 + "    ('the rule is gone', 'Rule.txt', 'the rule', 'no rule', 'Probe'),\n"
@@ -166,21 +190,43 @@ namespace BannerlordAccess.Tests.Repository
                 + "    ('a file that is not there', 'Nowhere.txt', 'the rule', '', 'Probe'),\n"
                 + "]\n");
 
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, clone.Folder, breaks);
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             string[] lines = Lines(output);
             Assert.True(lines.Length == 7, output);
             const string Times = @" +\(build \d+\.\d s, tests \d+\.\d s\) ";
-            Assert.Matches("^the rule is gone" + Times + "caught by 1: The_rule_holds$", lines[0]);
-            Assert.Matches("^a word that no test reads" + Times + "NOT CAUGHT: Passed!  - Failed: 0, the probe, for FullyQualifiedName~Probe$", lines[1]);
+            Assert.Matches("^the rule is gone" + Times + "caught by 1: The_rule_holds_in_clone$", lines[0]);
+            Assert.Matches("^a word that no test reads" + Times + "NOT CAUGHT: Passed!  - Failed: 0, in clone, for FullyQualifiedName~Probe$", lines[1]);
             Assert.Matches("^a filter that names no test" + Times + "NO TEST RAN: No test matches the given testcase filter `FullyQualifiedName~Nothing`$", lines[2]);
-            Assert.Matches(@"^a rule that does not compile +DID NOT BUILD: Rule\.txt : error : The rule does not compile\.$", lines[3]);
+            Assert.Matches(@"^a rule that does not compile +DID NOT BUILD: Rule\.txt\(1,1\): error : The rule does not compile\.$", lines[3]);
             Assert.Matches("^a text that is not there +NOT APPLIED: the text to change is there 0 times$", lines[4]);
             Assert.Matches("^a file that is not there +NOT APPLIED: there is no such file$", lines[5]);
             Assert.Equal("--- 6 mutations, 1 caught", lines[6]);
-            Assert.Equal(new[] { "clone", "clone", "clone" }, Seats());
             AssertNothingIsLeftBroken(clone);
+        }
+
+        /// <summary>
+        /// What the script asks of dotnet is what dotnet takes, and it finds its words in what dotnet
+        /// says. The project names no tools of the SDK: nothing is restored or compiled for it.
+        /// </summary>
+        [Fact]
+        public void A_break_is_built_and_its_tests_are_run_by_dotnet_itself()
+        {
+            string clone = LooksLikeAClone();
+            string project = Path.Combine(clone, "tests", "BannerlordAccess.Tests");
+            Directory.CreateDirectory(project);
+            File.WriteAllText(
+                Path.Combine(project, "Tests.proj"),
+                "<Project>\n  <Target Name=\"Build\" />\n  <Target Name=\"VSTest\">\n"
+                + "    <Message Importance=\"high\" Text=\"$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0]) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
+                + "  </Target>\n</Project>\n");
+            string breaks = Breaks("MUTATIONS = [('the rule is gone', 'Rule.txt', 'the rule', 'Failed Tests.The_rule_holds;', 'Probe')]\n");
+
+            (int exitCode, string output) = _python.Run(Root, Script, clone, breaks);
+
+            Assert.True(exitCode == 0, output);
+            Assert.Matches(@"^the rule is gone +\(build \d+\.\d s, tests \d+\.\d s\) caught by 1: The_rule_holds in FullyQualifiedName~Probe\r\n--- 1 mutations, 1 caught\r\n$", output);
         }
 
         /// <summary>
@@ -191,17 +237,17 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void With_two_at_once_the_breaks_run_side_by_side_in_the_clone_and_in_a_fresh_copy_of_it()
         {
-            SmallRepository clone = Clone(runs: 2);
+            SmallRepository clone = Clone();
 
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, "--at-once", "2", clone.Folder, Breaks(TwoBreaks));
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 2), "--at-once", "2", clone.Folder, Breaks(TwoBreaks));
 
             Assert.True(exitCode == 0, output);
             string[] lines = Lines(output);
             Assert.True(lines.Length == 3, output);
-            Assert.Matches("^the rule is gone .* caught by 1: The_rule_holds$", lines[0]);
-            Assert.Matches("^a word that no test reads .* NOT CAUGHT: Passed!", lines[1]);
+            Match caught = Regex.Match(lines[0], "^the rule is gone .* caught by 1: The_rule_holds_in_(.+)$");
+            Match passed = Regex.Match(lines[1], "^a word that no test reads .* NOT CAUGHT: Passed!  - Failed: 0, in (.+), for ");
+            Assert.Equal(new[] { "clone", "clone.copy2" }, new[] { caught.Groups[1].Value, passed.Groups[1].Value }.OrderBy(name => name, StringComparer.Ordinal));
             Assert.Equal("--- 2 mutations, 1 caught", lines[2]);
-            Assert.Equal(new[] { "clone", "clone.copy2" }, Seats());
             AssertNothingIsLeftBroken(clone);
         }
 
@@ -213,23 +259,24 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Side_by_side_is_refused_where_the_clone_holds_what_no_commit_has()
         {
-            SmallRepository clone = Clone(runs: 1);
+            SmallRepository clone = Clone();
             clone.Write("Note.txt", "written and not committed\n");
+            string script = ScriptFor(runs: 1);
             string breaks = Breaks(TwoBreaks);
 
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, "--at-once", "2", clone.Folder, breaks);
+            (int exitCode, string output) = _python.Run(Root, script, "--at-once", "2", clone.Folder, breaks);
 
             Assert.NotEqual(0, exitCode);
-            Assert.Contains("Refused: a copy is made from the clone's last commit", output);
+            Assert.StartsWith("Refused: a copy is made from the clone's last commit", output);
             Assert.Contains("Note.txt", output);
-            Assert.Empty(Seats());
-            Assert.False(Directory.Exists(clone.Folder + ".copy2"), "A copy of the clone was left behind.");
+            Assert.DoesNotContain("mutations", output);
+            AssertNoCopyIsLeft(clone);
 
-            (int oneCode, string one) = DevToolsTests.Python(Root, Script, "--at-once", "2", clone.Folder, breaks, "gone");
+            (int oneCode, string one) = _python.Run(Root, script, "--at-once", "2", clone.Folder, breaks, "gone");
 
             Assert.True(oneCode == 0, one);
+            Assert.Contains("caught by 1: The_rule_holds_in_clone", one);
             Assert.Contains("--- 1 mutations, 1 caught", one);
-            Assert.Equal(new[] { "clone" }, Seats());
         }
 
         /// <summary>
@@ -240,18 +287,15 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Nothing_is_run_where_a_fresh_copy_does_not_build()
         {
-            SmallRepository clone = Clone(
-                runs: 2,
-                alsoInTheBuild: "    <Error Condition=\"!Exists('$(MSBuildProjectDirectory)/../../prepared.txt')\" Text=\"This folder was never prepared.\" />\n");
+            SmallRepository clone = Clone(Rule + "prepared by hand\n");
             clone.Write("prepared.txt", "by hand\n");
 
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, "--at-once", "2", clone.Folder, Breaks(TwoBreaks));
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 2), "--at-once", "2", clone.Folder, Breaks(TwoBreaks));
 
             Assert.NotEqual(0, exitCode);
-            Assert.Matches(@"Nothing was run\. The copy clone\.copy2: it did not build: [^|]*error : This folder was never prepared\.\r?\n", output);
-            Assert.DoesNotContain("mutations", output);
-            Assert.Empty(Seats());
-            Assert.False(Directory.Exists(clone.Folder + ".copy2"), "A copy of the clone was left behind.");
+            Assert.Equal(
+                "Nothing was run. The copy clone.copy2: it did not build: Rule.txt(1,1): error : This folder was never prepared.", Assert.Single(Lines(output)));
+            AssertNoCopyIsLeft(clone);
         }
 
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the clone.</summary>
@@ -261,15 +305,13 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("--at-once", "two")]
         public void The_break_runner_refuses_a_switch_that_it_does_not_understand(string name, string number)
         {
-            SmallRepository clone = Clone(runs: 1);
-
-            (int exitCode, string output) = DevToolsTests.Python(Root, Script, name, number, clone.Folder, Breaks(TwoBreaks));
+            (int exitCode, string output) = _python.Run(Root, Script, name, number, LooksLikeAClone(), Breaks("MUTATIONS = []\n"));
 
             Assert.NotEqual(0, exitCode);
             Assert.Contains("error: ", output);
             Assert.Contains("--at-on", output);
             Assert.DoesNotContain("is not a git checkout", output);
-            Assert.Empty(Seats());
+            Assert.DoesNotContain("mutations", output);
         }
     }
 }

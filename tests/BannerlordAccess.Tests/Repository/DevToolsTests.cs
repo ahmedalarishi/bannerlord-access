@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -292,71 +293,38 @@ namespace BannerlordAccess.Tests.Repository
         private const string CheckEachCommit = "tools/dev/check-each-commit.py";
 
         /// <summary>
-        /// What stands in place of a project's tests in a small repository: a run of it waits until as
-        /// many runs as it expects have begun, which they only do side by side. Then it clears the empty
-        /// folders out of its repository, as a program on a developer's machine does with the temp
-        /// folder now and then (round 160), and asks git whether it is still one. One whose notes do
-        /// not say that it is quick takes a second longer than the others.
+        /// What stands in dotnet's place: a run of the tests of one commit, whose notes say how it
+        /// goes. It waits until as many runs as it expects have begun, which they only do side by side.
+        /// One that passes names the commit and the folder that it ran in.
+        ///
+        /// Before that it clears the empty folders out of its repository, as a program on a developer's
+        /// machine does with the temp folder now and then (round 160), and asks git which commit it
+        /// is on. One whose notes say that it ends last waits until the others' clones are gone.
         /// </summary>
-        private const string Probe =
-            "import os, subprocess, time\n"
-            + "def git(*words):\n"
-            + "    return subprocess.run(('git',) + words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)\n"
-            + "commit = git('rev-parse', '--short', 'HEAD').stdout.strip()\n"
-            + "with open(os.path.join(MEETING, commit), 'w') as seat:\n"
-            + "    seat.write(os.getcwd())\n"
-            + "until = time.time() + 40\n"
-            + "while len(os.listdir(MEETING)) < RUNS and time.time() < until:\n"
-            + "    time.sleep(0.05)\n"
-            + "together = len(os.listdir(MEETING)) >= RUNS\n"
-            + "for folder, _, _ in os.walk('.git', topdown=False):\n"
-            + "    if not os.listdir(folder):\n"
-            + "        os.rmdir(folder)\n"
-            + "stands = git('log', '-1').returncode == 0\n"
-            + "if 'quick' not in open('notes.txt').read():\n"
-            + "    time.sleep(1)\n"
-            + "if not together or not stands:\n"
-            + "    print('  Failed ' + ('No_repository' if together else 'Alone') + ' [1 ms]')\n"
-            + "print(('Passed!' if together and stands else 'Failed!') + '  - the run of ' + commit)\n";
+        private const string Dotnet = @"
+begun = []
 
-        /// <summary>A repository in the scratch folder, with a first commit that holds no project.</summary>
-        private SmallRepository WithoutAProject()
-        {
-            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
-            repository.Commit("a commit without tests", ("notes.txt", "no project here\n"));
-            return repository;
-        }
 
-        /// <summary>
-        /// A commit whose tests are the probe, for so many runs side by side. MSBuild runs it: a
-        /// project that names no tools of the SDK needs nothing restored, and its run is short.
-        /// </summary>
-        private string CommitTheProbe(SmallRepository repository, int runs)
-        {
-            string meeting = Path.Combine(_scratch, "meeting");
-            Directory.CreateDirectory(meeting);
-            return repository.Commit(
-                "the probe",
-                ("probe.proj", "<Project>\n  <Target Name=\"VSTest\">\n    <Exec Command=\"python -I probe.py\" />\n  </Target>\n</Project>\n"),
-                ("probe.py", $"MEETING = '{meeting.Replace('\\', '/')}'\nRUNS = {runs}\n" + Probe));
-        }
-
-        /// <summary>Where the run of a commit stood, as the probe wrote it down.</summary>
-        private string FolderOfTheRun(string commit) => File.ReadAllText(Path.Combine(_scratch, "meeting", commit));
-
-        [Fact]
-        public void The_check_of_each_commit_says_when_a_commit_did_not_pass_and_how_long_it_took()
-        {
-            SmallRepository repository = WithoutAProject();
-            string commit = repository.Git.Run("rev-parse", "--short", "HEAD").Trim();
-
-            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), commit, "no-such-commit");
-
-            Assert.Equal(1, exitCode);
-            Assert.Matches(commit + @" a commit without tests \| \d+ s \| NO TEST RUN", output);
-            Assert.Contains("no-such-commit | NO SUCH COMMIT", output);
-            Assert.Contains("2 of 2 commits did not pass", output);
-        }
+def dotnet(words, folder):
+    if words != ['test', '-c', 'Debug', '--nologo']:
+        raise ValueError('Nothing is known here of dotnet ' + ' '.join(words))
+    begun.append(folder)
+    if not until(lambda: len(begun) >= RUNS):
+        return 'Failed!  - alone\n'
+    with open(os.path.join(folder, 'notes.txt')) as notes:
+        how = notes.read()
+    if 'fails' in how:
+        return '  Failed A.Test [1 ms]\nFailed!  - one\n'
+    if 'no project' in how:
+        return 'MSBUILD : error MSB1003: Specify a project or solution file.\n'
+    for place, _, _ in os.walk(os.path.join(folder, '.git'), topdown=False):
+        if not os.listdir(place):
+            os.rmdir(place)
+    commit = start(['git', 'log', '-1', '--format=%h'], folder).stdout.strip()
+    if 'ends last' in how:
+        until(lambda: not any(os.path.exists(other) for other in begun if other != folder))
+    return 'Passed!  - %s in %s\n' % (commit, os.path.basename(folder))
+";
 
         /// <summary>
         /// Two at once where nothing else is asked for (round 164), each in a repository of its own: no
@@ -370,46 +338,57 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_check_of_each_commit_runs_two_side_by_side_each_in_a_repository_of_its_own()
         {
-            SmallRepository repository = WithoutAProject();
-            string first = CommitTheProbe(repository, runs: 2);
-            string second = repository.Commit("a note on the probe", ("notes.txt", "it is quick\n"));
+            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
+            string first = repository.Commit("the first", ("notes.txt", "it passes, and ends last\n"));
+            string second = repository.Commit("the second", ("notes.txt", "it passes\n"));
             repository.Git.Run("checkout", "-q", "--detach", first);
             repository.Git.Run("pack-refs", "--all");
+            string trees = Path.Combine(_scratch, "trees");
 
-            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, Path.Combine(_scratch, "trees"), "HEAD", "main");
+            (int exitCode, string output) = _python.Run(
+                repository.Folder, StandInForDotnet.Copy(_scratch, CheckEachCommit, "RUNS = 2\n" + Dotnet), trees, "HEAD", "main");
 
             Assert.True(exitCode == 0, output);
-            Assert.Matches("(?s)" + first + @" the probe \| \d+ s \| Passed!  - the run of " + first
-                + ".*" + second + @" a note on the probe \| \d+ s \| Passed!  - the run of " + second
-                + @".*2 commits passed, in \d+ s", output);
-            Assert.NotEqual(FolderOfTheRun(first), FolderOfTheRun(second));
-            Assert.Single(repository.Git.Run("worktree", "list").Trim().Split('\n'));
-            Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_scratch, "trees")));
+            Assert.Matches(
+                "^" + first + @" the first \| \d+ s \| Passed!  - " + first + @" in c1\r\n"
+                    + second + @" the second \| \d+ s \| Passed!  - " + second + @" in c2\r\n"
+                    + @"2 commits passed, in \d+ s\r\n$",
+                output);
+            Assert.False(Directory.Exists(Path.Combine(repository.Folder, ".git", "worktrees")), "The repository has a list of other checkouts.");
+            Assert.Empty(Directory.GetFileSystemEntries(trees));
         }
 
         [Fact]
-        public void The_check_of_each_commit_runs_as_many_at_once_as_it_is_told_and_names_the_tests_that_failed()
+        public void The_check_of_each_commit_runs_as_many_at_once_as_it_is_told_and_says_which_did_not_pass_and_why()
         {
-            SmallRepository repository = WithoutAProject();
-            string first = CommitTheProbe(repository, runs: 3);
-            string second = repository.Commit("the second", ("notes.txt", "it is quick, the second\n"));
-            string third = repository.Commit("the third", ("notes.txt", "it is quick, the third\n"));
+            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
+            string failing = repository.Commit("a failure", ("notes.txt", "it fails\n"));
+            string without = repository.Commit("a commit without tests", ("notes.txt", "no project here\n"));
+            string passing = repository.Commit("the third", ("notes.txt", "it passes\n"));
             string trees = Path.Combine(_scratch, "trees");
 
-            (int exitCode, string output) = _python.Run(repository.Folder, CheckEachCommit, "--at-once", "3", trees, first, second, third);
+            (int exitCode, string output) = _python.Run(
+                repository.Folder,
+                StandInForDotnet.Copy(_scratch, CheckEachCommit, "RUNS = 3\n" + Dotnet),
+                "--at-once", "3", trees, failing, without, "no-such-commit", passing);
 
-            Assert.True(exitCode == 0, output);
-            Assert.Contains("3 commits passed", output);
-
-            string failing = repository.Commit("a failure", ("probe.py", "print('  Failed A.Test [1 ms]')\nprint('Failed!  - one')\n"));
-            (int failedCode, string failed) = _python.Run(repository.Folder, CheckEachCommit, "--at-once", "1", trees, failing);
-
-            Assert.Equal(1, failedCode);
-            Assert.Matches(failing + @" a failure \| \d+ s \| Failed!  - one", failed);
-            Assert.Contains("        Failed A.Test [1 ms]", failed);
-            string log = Path.Combine(trees, failing + ".log");
-            Assert.Contains("the whole output: " + log, failed);
-            Assert.Contains("Failed A.Test", File.ReadAllText(log));
+            Assert.True(exitCode == 1, output);
+            string Log(string commit) => Path.Combine(trees, commit + ".log");
+            Assert.Equal(
+                new[]
+                {
+                    failing + " a failure | N s | Failed!  - one",
+                    "        Failed A.Test [1 ms]",
+                    "        the whole output: " + Log(failing),
+                    without + " a commit without tests | N s | NO TEST RUN: MSBUILD : error MSB1003: Specify a project or solution file.",
+                    "        the whole output: " + Log(without),
+                    "no-such-commit | NO SUCH COMMIT",
+                    passing + " the third | N s | Passed!  - " + passing + " in c4",
+                    "3 of 4 commits did not pass, in N s",
+                },
+                Regex.Replace(output, @"\b\d+ s\b", "N s").Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries));
+            Assert.Equal("  Failed A.Test [1 ms]\nFailed!  - one\n", File.ReadAllText(Log(failing)));
+            Assert.Equal(new[] { Log(failing), Log(without) }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
         }
 
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the scratch folder.</summary>
