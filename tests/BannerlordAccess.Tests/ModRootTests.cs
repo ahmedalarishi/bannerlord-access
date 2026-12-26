@@ -3027,36 +3027,6 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>
-        /// A start that asks for both checks, run until both are long over. One key of the game's,
-        /// the console's commands and a text field are there for the checks to read, and the
-        /// keyboard is with the mod's own layer while its options are open, as in the game.
-        /// </summary>
-        private void RunAStartWithBothChecks()
-        {
-            _variables[ModRoot.OptionsAtStartVariable] = "1";
-            _variables[ModRoot.ConsoleAtStartVariable] = "1";
-            _gameKeyOptions.Add("ActionCategory", GameKeyId.DropWeapon.Category, GameKeyId.DropWeapon.Number, GameKeyId.DropWeapon.Name, Key.G, "Drop Weapon");
-            _gameKeyOptions.GroupNames["ActionCategory"] = "Action";
-            _gameKeys.KeyTexts[Key.G] = "G";
-            _gameKeyOptions.Descriptions[GameKeyId.DropWeapon] = "Drops the weapon in your hands.";
-            _console.Commands = new[] { "campaign.show", "config.cheat_mode", "dotnet.show_version" };
-            _console.Answer = command => command == ConsoleCheck.ManagedCommand ? ".NET 6" : "Unknown command.";
-            _caret.Field = new CaretState("config.cheat_mode", 17);
-            _screens.KeyboardOwner = "MainMenu";
-            _modalHost.OnTaken = () => _screens.KeyboardOwner = "BannerlordAccessModal";
-            _modalHost.OnReleased = () => _screens.KeyboardOwner = "MainMenu";
-            _location.IsAtMainMenu = true;
-
-            BeforeTheConsolesKey();
-            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
-            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
-            for (int frame = 0; frame < 30; frame++)
-            {
-                NextFrame();
-            }
-        }
-
-        /// <summary>
         /// One start with both checks (round 169): the options' check first, the console's once the
         /// options are closed again and the keyboard is back, then the line that both are over.
         /// </summary>
@@ -3087,24 +3057,6 @@ namespace BannerlordAccess.Tests
                 "The checks of this start are over: Options, Console.",
             };
             Assert.True(expected.SequenceEqual(checks), "The lines of the checks:\n" + string.Join("\n", checks));
-        }
-
-        /// <summary>
-        /// What the root writes into the log is what the check start's script reads. The script
-        /// is run over the log of a start with both checks and passes it, so a word that changes
-        /// on one side alone fails here, and not in the next real start. The mod's last words are
-        /// put behind the root's lines: SubModule writes them, which needs the running game.
-        /// </summary>
-        [Fact]
-        public void The_check_starts_script_passes_what_the_root_writes_in_a_start_with_both_checks()
-        {
-            RunAStartWithBothChecks();
-
-            IEnumerable<string> log = _sink.Entries
-                .Select(entry => CheckStartScript.Line(entry.Level, entry.Message))
-                .Append(CheckStartScript.Line(LogLevel.Info, CheckStartScript.LastWords));
-            CheckStartScript.Reading reading = CheckStartScript.Read(new CheckStartScript.Case("the root's own", log, "Options", "Console"))["the root's own"];
-            Assert.True(reading.Exit == "0", "The check start's script does not pass what the root wrote: " + reading);
         }
 
         /// <summary>

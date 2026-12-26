@@ -135,7 +135,7 @@ namespace BannerlordAccess.Tests.Repository
                 using var aside = new ManyScriptsFolder("check-start-copy");
                 var logs = new List<CheckStartScript.Case>
                 {
-                    Log("both", whole, Both),
+                    Log("both", whole, Both).AsAPersonRunsIt(),
                     Log("both, and the log is set aside", whole, "Options", "Console", "CopyLogTo=" + aside.File("passed", "start.log")),
                     Log("no closing line, and the log is set aside", withoutItsEnd, "Options", "Console", "CopyLogTo=" + aside.File("failed", "start.log")),
                     Log("the options alone", Join(Head, TheOptions, Over("Options"), Tail), "Options"),
@@ -221,7 +221,7 @@ namespace BannerlordAccess.Tests.Repository
                         "twelve warnings",
                         Join(Head, TheOptions, Enumerable.Range(1, 12).Select(number => (LogLevel.Warning, "The options could not be written, for the " + number + ". time.")).ToArray(), Over("Options"), Tail),
                         "Options"),
-                    Log("something private", Join(Head, Info("A file: " + AFolderOfThisUser() + "\\file.txt"), Tail)),
+                    Log("something private", Join(Head, Info("A file: " + AFolderOfThisUser() + "\\file.txt"), Tail)).AsAPersonRunsIt(),
                     Log("no main menu", Join(Without(Head, MainMenu), Tail)),
                     Log("no main menu, and the checks were asked for", Join(Without(Head, MainMenu), Tail), Both),
                     Log(
@@ -235,6 +235,7 @@ namespace BannerlordAccess.Tests.Repository
                     Log("a tour", whole, "Tour"),
                     Log("a player's log folder", whole, "PlayersLogFolder=C:\\Folder"),
                     new CheckStartScript.Case("no file", null, Both),
+                    new CheckStartScript.Case("what the root wrote", ARoot.LogOfAStartWithBothChecks(), Both).AsAPersonRunsIt(),
                 };
                 logs.AddRange(JudgedBy.Keys.Select(line => Log("without " + line, Without(whole, line), Both)));
                 _readings = CheckStartScript.Read(logs.ToArray());
@@ -244,6 +245,20 @@ namespace BannerlordAccess.Tests.Repository
                     ["both, and the log is set aside"] = ReadIfThere(aside.File("passed", "start.log")),
                     ["no closing line, and the log is set aside"] = ReadIfThere(aside.File("failed", "start.log")),
                 };
+            }
+
+            /// <summary>The mod's root, for the log that it writes itself. The mod's last words are put behind its lines: SubModule writes them, which needs the running game.</summary>
+            private sealed class ARoot : ModRootHarness
+            {
+                internal static string[] LogOfAStartWithBothChecks()
+                {
+                    using var root = new ARoot();
+                    root.RunAStartWithBothChecks();
+                    return root._sink.Entries
+                        .Select(entry => CheckStartScript.Line(entry.Level, entry.Message))
+                        .Append(CheckStartScript.Line(LogLevel.Info, CheckStartScript.LastWords))
+                        .ToArray();
+                }
             }
 
             /// <summary>
@@ -398,6 +413,16 @@ namespace BannerlordAccess.Tests.Repository
                 "The filter in front of the game's keys: in place.",
                 "The game's keys: read.",
                 "The mod's last words: in the log.");
+        }
+
+        /// <summary>
+        /// The other logs here are written by hand. This one the root wrote: a word that changes on one
+        /// side alone fails here, and not in the next real start.
+        /// </summary>
+        [Fact]
+        public void What_the_root_writes_in_a_start_with_both_checks_passes()
+        {
+            Passes("what the root wrote", AllOver, OptionsPassed, ConsolePassed);
         }
 
         [Fact]

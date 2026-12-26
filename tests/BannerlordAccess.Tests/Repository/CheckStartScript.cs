@@ -17,6 +17,10 @@ namespace BannerlordAccess.Tests.Repository
     /// should the script ever reach for one of them while it only reads a log, the stand-in
     /// refuses, and no test touches the game on the computer it runs on. One PowerShell process
     /// reads all the logs of a call: starting one costs more than reading a log does.
+    ///
+    /// Two parts are half of what a reading costs: the script that looks for private things, and
+    /// PowerShell's own way to the screen. So both have a stand-in as well, except in the logs that
+    /// a test hands in to be read as a person's start reads its own.
     /// </summary>
     internal static class CheckStartScript
     {
@@ -50,6 +54,15 @@ namespace BannerlordAccess.Tests.Repository
             internal string[]? Lines { get; }
 
             internal string[] Arguments { get; }
+
+            /// <summary>Whether everything is the script's own in this reading: no stand-in looks for private things, and none writes.</summary>
+            internal bool IsAsAPersonRunsIt { get; private set; }
+
+            internal Case AsAPersonRunsIt()
+            {
+                IsAsAPersonRunsIt = true;
+                return this;
+            }
         }
 
         /// <summary>What the script said of one log, and how it ended: its exit code, or "thrown" where it refused before it read anything.</summary>
@@ -101,7 +114,7 @@ namespace BannerlordAccess.Tests.Repository
                     File.WriteAllLines(log, one.Lines, new UTF8Encoding(false));
                 }
 
-                list.Add(one.Name + "|" + log + "|" + string.Join(",", one.Arguments));
+                list.Add(one.Name + "|" + log + "|" + string.Join(",", one.Arguments) + "|" + (one.IsAsAPersonRunsIt ? "whole" : string.Empty));
             }
 
             var readings = new Dictionary<string, Reading>();
@@ -129,17 +142,28 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// Reads the cases' list and runs the script over each log, in this one process. The
         /// script ends with "exit", which ends only the script here, and leaves its code behind.
+        ///
+        /// PowerShell takes a function before a command of the same name, and an alias before a file,
+        /// also by the file's whole path. The two stand-ins are there for the one run alone.
         /// </summary>
         private const string Driver = @"$ErrorActionPreference = 'Stop'
+$whole = { & $env:BLA_SCRIPT -ReadLog $log @arguments }
+$besideStandIns = {
+    function Write-Host($Object) { ""$Object"" }
+    function Find-NothingPrivate { $global:LASTEXITCODE = 0 }
+    Set-Alias -Name (Join-Path (Split-Path -Parent $env:BLA_SCRIPT) 'log-privacy.ps1') -Value Find-NothingPrivate
+    & $env:BLA_SCRIPT -ReadLog $log @arguments
+}
 foreach ($line in [System.IO.File]::ReadAllLines($env:BLA_CASES)) {
-    $name, $log, $asked = $line -split '\|'
+    $name, $log, $asked, $how = $line -split '\|'
     $arguments = @{}
     foreach ($argument in @(""$asked"" -split ',' | Where-Object { $_ })) {
         $key, $value = $argument -split '=', 2
         $arguments[$key] = if ($null -eq $value) { $true } else { $value }
     }
     $code = 'thrown'
-    $said = try { & $env:BLA_SCRIPT -ReadLog $log @arguments *>&1 | ForEach-Object { ""$_"" }; $code = $LASTEXITCODE } catch { 'THROWN: ' + $_ }
+    $read = if ($how) { $whole } else { $besideStandIns }
+    $said = try { & $read *>&1 | ForEach-Object { ""$_"" }; $code = $LASTEXITCODE } catch { 'THROWN: ' + $_ }
     $said
     '== read: ' + $name + ' exit ' + $code
 }
