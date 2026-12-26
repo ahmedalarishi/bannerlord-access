@@ -106,12 +106,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
             private string Id(string name) => Git.Run("rev-parse", name).Trim();
 
-            private string Remote(string name)
-            {
-                string folder = Path.Combine(_scratch.Path, name);
-                Git.Run("init", "-q", "--bare", "-b", "main", folder);
-                return folder;
-            }
+            private string Remote(string name) => SmallRepository.Remote(Path.Combine(_scratch.Path, name));
         }
 
         /// <summary>A push as git tells it to the hook: a line says what is sent, where to, and what the remote has there.</summary>

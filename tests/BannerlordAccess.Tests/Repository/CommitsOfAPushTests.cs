@@ -137,12 +137,7 @@ namespace BannerlordAccess.Tests.Repository
 
             public void Dispose() => _scratch.Dispose();
 
-            private string Remote(string name)
-            {
-                string folder = Path.Combine(_scratch.Path, name);
-                _repository.Git.Run("init", "-q", "--bare", "-b", "main", folder);
-                return folder;
-            }
+            private string Remote(string name) => SmallRepository.Remote(Path.Combine(_scratch.Path, name));
 
             /// <summary>One more working folder of the repository, with the script in it: it asks for the folder that it lies in.</summary>
             private string WorkingFolder(string name, params string[] at)

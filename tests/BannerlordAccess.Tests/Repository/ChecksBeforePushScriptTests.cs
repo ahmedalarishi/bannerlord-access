@@ -99,8 +99,7 @@ namespace BannerlordAccess.Tests.Repository
                 _repository = new SmallRepository(Path.Combine(_scratch.Path, "repository"));
                 _repository.Write(Script, File.ReadAllText(RepositoryTree.FullPath(Root, Script)));
                 _repository.Commit("Round 6: what the remotes have", (Starter, StarterText), ("notes.txt", "one\n"));
-                _remote = new GitRepository(Path.Combine(_scratch.Path, "remote.git"));
-                _repository.Git.Run("init", "-q", "--bare", "-b", "main", _remote.Root);
+                _remote = new GitRepository(SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git")));
                 _repository.Git.Run("remote", "add", "origin", _remote.Root);
                 _repository.Git.Run("push", "-q", "-u", "origin", "main");
                 RemoteHad = _remote.Run("rev-parse", "main").Trim();

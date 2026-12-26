@@ -78,8 +78,7 @@ namespace BannerlordAccess.Tests.Repository
                 Directory.CreateDirectory(InGitFolder("hooks"));
                 File.Copy(RepositoryTree.FullPath(Folder, "tools/hooks/starter"), InGitFolder("hooks/pre-push"));
                 First = Id("HEAD");
-                Address = Path.Combine(_scratch.Path, "remote.git");
-                _repository.Git.Run("init", "-q", "--bare", "-b", "main", Address);
+                Address = SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git"));
                 _repository.Git.Run("remote", "add", "origin", Address);
                 _remote = new GitRepository(Address);
 
