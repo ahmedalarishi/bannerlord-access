@@ -64,8 +64,7 @@ namespace BannerlordAccess.Tests.Repository
         /// fails ends alone, and the script goes on: the look through a log that is not there would
         /// say that nothing private is in it. It is held by the text, because a case that runs
         /// through one of the tests' drivers does not show it: the driver sets the same for itself,
-        /// and a script that it calls has it from there. Nor would such a case show a later line
-        /// that sets something else, so there is none.
+        /// and a script that it calls has it from there.
         /// </summary>
         [Theory]
         [MemberData(nameof(StartedScripts))]
@@ -76,9 +75,26 @@ namespace BannerlordAccess.Tests.Repository
             string first = behind.Split('\n').Select(line => line.Trim()).First(line => line.Length > 0 && line[0] != '#');
 
             Assert.Equal("$ErrorActionPreference = 'Stop'", first.Replace('"', '\''));
+        }
+
+        /// <summary>
+        /// What that line says stays so to the script's end (round 171). A later one that sets
+        /// something else would let the script go past an error that nobody caught, and no case that
+        /// runs through a driver would show it. So the name stands once in a script, in whatever way
+        /// it is set. A file that is loaded with a dot runs in the script that loads it, and one such
+        /// line there would count for all that follows: it holds the name not at all.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(Scripts))]
+        public void No_later_line_lets_a_tool_script_go_past_an_error(string script)
+        {
+            string text = Text(script);
+
+            int named = Regex.Matches(text, "ErrorActionPreference", RegexOptions.IgnoreCase).Count;
+
             Assert.True(
-                Regex.Matches(text, @"\$ErrorActionPreference\s*=", RegexOptions.IgnoreCase).Count == 1,
-                $"tools/{script} sets $ErrorActionPreference a second time. From there on it would go past an error that nobody caught.");
+                named == (text.Contains(Parameters) ? 1 : 0),
+                $"tools/{script} names ErrorActionPreference {named} times. A script that is started names it once, in its first statement, and a file that is loaded with a dot not at all.");
         }
 
         /// <summary>What the hook and its starter do is held by real pushes, in PrePushHookTests.</summary>
