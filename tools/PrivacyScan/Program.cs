@@ -29,7 +29,7 @@ namespace BannerlordAccess.PrivacyScan
             Console.OutputEncoding = new UTF8Encoding(false);
             try
             {
-                return Run(args);
+                return Run(args, Console.Out);
             }
             catch (Exception problem) when (problem is GitException || problem is FormatException || problem is IOException)
             {
@@ -38,11 +38,12 @@ namespace BannerlordAccess.PrivacyScan
             }
         }
 
-        private static int Run(string[] args)
+        /// <summary>Does what the words of the command line ask for, and says it in the writer. What comes back is how the program ends.</summary>
+        public static int Run(string[] args, TextWriter said)
         {
             if (args.Length > 0 && args[0] == "scrub")
             {
-                return RunScrub(args);
+                return RunScrub(args, said);
             }
 
             string folder = Directory.GetCurrentDirectory();
@@ -88,7 +89,7 @@ namespace BannerlordAccess.PrivacyScan
                     case "--help":
                     case "-h":
                     case "/?":
-                        Console.WriteLine(Usage);
+                        said.WriteLine(Usage);
                         return 0;
                     default:
                         throw new FormatException("Unknown option " + argument + ". Use --help for the list.");
@@ -101,11 +102,27 @@ namespace BannerlordAccess.PrivacyScan
                 throw new GitException(folder + " is not inside a git repository.");
             }
 
-            var repository = new GitRepository(root);
             options.RepositoryRoot = root;
+            return Scan(options, new GitRepository(root), said, termsFile, allowFile, showValues, details, reportFile);
+        }
 
+        /// <summary>
+        /// Every scan goes through here, that of a scrub's copy too. The repository gives the private
+        /// terms and the accepted list: the one that is scanned, or the one that the copy was made of.
+        /// The report is written, and how the program ends is what the report says.
+        /// </summary>
+        private static int Scan(
+            ScanOptions options,
+            GitRepository repository,
+            TextWriter said,
+            string? termsFile = null,
+            string? allowFile = null,
+            bool showValues = false,
+            bool details = false,
+            string? reportFile = null)
+        {
             // The allow list travels with the repository; the private terms never do.
-            allowFile = allowFile ?? Path.Combine(root, AllowFilePath.Replace('/', Path.DirectorySeparatorChar));
+            allowFile = allowFile ?? Path.Combine(repository.Root, AllowFilePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(allowFile))
             {
                 options.Allow = AllowList.Parse(File.ReadAllText(allowFile));
@@ -123,20 +140,11 @@ namespace BannerlordAccess.PrivacyScan
                 + privateTerms.Count + " private term" + (privateTerms.Count == 1 ? "" : "s")
                 + (File.Exists(termsFile) ? " from the local terms file" : " (no local terms file at .git/info/" + TermsFileName + ")") + ".");
 
-            return EndWith(report, showValues, details, reportFile);
-        }
-
-        /// <summary>
-        /// The end of every scan, of the copy that a scrub makes too: its report is written, and how
-        /// the program ends is what the report says.
-        /// </summary>
-        private static int EndWith(ScanReport report, bool showValues = false, bool details = false, string? reportFile = null)
-        {
-            Console.Write(report.Render(showValues, details));
+            said.Write(report.Render(showValues, details));
             if (reportFile != null)
             {
                 File.WriteAllText(reportFile, report.Render(showValues, details: true), new UTF8Encoding(false));
-                Console.WriteLine("The full list is in " + reportFile + ".");
+                said.WriteLine("The full list is in " + reportFile + ".");
             }
 
             return report.ExitCode;
@@ -147,7 +155,7 @@ namespace BannerlordAccess.PrivacyScan
         /// of the repository in a new folder, proven against the original, then scanned.
         /// The original is only read.
         /// </summary>
-        private static int RunScrub(string[] args)
+        private static int RunScrub(string[] args, TextWriter said)
         {
             string folder = Directory.GetCurrentDirectory();
             string? into = null;
@@ -190,43 +198,35 @@ namespace BannerlordAccess.PrivacyScan
 
             ScrubPlan plan = ScrubPlan.Parse(File.ReadAllText(planFile));
             string target = Path.GetFullPath(into);
-            Console.WriteLine("Scrubbing a copy of branch " + branch + " into " + target + ".");
-            Console.WriteLine("The plan: " + plan.ReplacementCount + " texts to replace, " + plan.RemovedPaths.Count + " files to remove.");
+            said.WriteLine("Scrubbing a copy of branch " + branch + " into " + target + ".");
+            said.WriteLine("The plan: " + plan.ReplacementCount + " texts to replace, " + plan.RemovedPaths.Count + " files to remove.");
+            return EndOfScrub(ScrubCommand.Run(root, branch, target, plan), repository, said);
+        }
 
-            ScrubResult result = ScrubCommand.Run(root, branch, target, plan);
-            Console.WriteLine("Rewritten: " + result.Outcome.Commits + " commits; " + result.Outcome.ChangedFileVersions
+        /// <summary>
+        /// What a scrub did, and how the program ends after it: with 2 where the copy is not proven,
+        /// and else as a scan of the copy does. Whoever started it goes by that.
+        /// </summary>
+        public static int EndOfScrub(ScrubResult result, GitRepository original, TextWriter said)
+        {
+            said.WriteLine("Rewritten: " + result.Outcome.Commits + " commits; " + result.Outcome.ChangedFileVersions
                 + " file versions changed; " + result.Outcome.RemovedFileVersions + " file entries removed; "
                 + result.Outcome.ChangedMessages + " commit messages changed.");
             if (result.Problems.Count > 0)
             {
-                Console.WriteLine("NOT PROVEN. The copy differs from the original in ways the plan does not explain:");
+                said.WriteLine("NOT PROVEN. The copy differs from the original in ways the plan does not explain:");
                 foreach (string problem in result.Problems)
                 {
-                    Console.WriteLine("- " + problem);
+                    said.WriteLine("- " + problem);
                 }
 
                 return 2;
             }
 
-            Console.WriteLine("Proven: every commit of the copy is its original with the plan applied and nothing else,"
+            said.WriteLine("Proven: every commit of the copy is its original with the plan applied and nothing else,"
                 + " and none of the plan's texts is left anywhere in it.");
-            Console.WriteLine();
-
-            // What a scan of the copy still finds, with the same names and the same accepted list.
-            var options = new ScanOptions { RepositoryRoot = target };
-            string allowFile = Path.Combine(root, AllowFilePath.Replace('/', Path.DirectorySeparatorChar));
-            if (File.Exists(allowFile))
-            {
-                options.Allow = AllowList.Parse(File.ReadAllText(allowFile));
-                options.AllowListName = AllowFilePath;
-            }
-
-            string termsFile = Path.Combine(repository.GitFolder(), "info", TermsFileName);
-            IReadOnlyList<string> privateTerms = File.Exists(termsFile)
-                ? IdentityTerms.ParseTermsFile(File.ReadAllText(termsFile))
-                : new string[0];
-            options.Terms = IdentityTerms.FromMachine(privateTerms, PublicNames(repository));
-            return EndWith(new RepositoryScan(options).Run());
+            said.WriteLine();
+            return Scan(new ScanOptions { RepositoryRoot = result.Folder }, original, said);
         }
 
         /// <summary>What the repository shows by design: its owners' logins and the name commits are signed with.</summary>

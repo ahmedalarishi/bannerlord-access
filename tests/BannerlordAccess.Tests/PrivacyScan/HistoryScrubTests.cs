@@ -7,6 +7,7 @@ using BannerlordAccess.PrivacyScan;
 using BannerlordAccess.PrivacyScan.Core;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.PrivacyScan.Scrub;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -29,7 +30,9 @@ namespace BannerlordAccess.Tests.PrivacyScan
             _copy = copy;
         }
 
-        private static ScrubPlan Plan(bool withTheToken = true, string? alsoFind = null)
+        private static ScrubPlan Plan(bool withTheToken = true, string? alsoFind = null) => ScrubPlan.Parse(PlanText(withTheToken, alsoFind));
+
+        private static string PlanText(bool withTheToken = true, string? alsoFind = null)
         {
             var text = new StringBuilder();
             if (withTheToken)
@@ -44,23 +47,67 @@ namespace BannerlordAccess.Tests.PrivacyScan
                 text.Append("find: ").Append(alsoFind).Append("\nwith: <gone>\n");
             }
 
-            text.Append("remove: .env\n");
-            return ScrubPlan.Parse(text.ToString());
+            return text.Append("remove: .env\n").ToString();
         }
 
         [Fact]
         public void TheCopyIsTheOriginalWithThePlanApplied_AndIsProvenSo()
         {
-            ScrubResult result = _copy.Result;
-
-            Assert.Empty(result.Problems);
-            Assert.Equal(4, result.Outcome.Commits); // the four commits of main; the side branch is not in the copy
-            Assert.True(result.Outcome.ChangedFileVersions >= 1);
-            Assert.Equal(1, result.Outcome.ChangedMessages);
-            Assert.True(result.Outcome.RemovedFileVersions >= 1);
+            // The four commits of main; the side branch is not in the copy.
+            Assert.Contains("Rewritten: 4 commits; 1 file versions changed; 1 file entries removed; 1 commit messages changed.", _copy.Said);
+            Assert.Contains("Proven: every commit of the copy is its original with the plan applied and nothing else,", _copy.Said);
 
             // The original was only read.
             Assert.Equal(_copy.OriginalObjectsBefore, _scratch.Git.Run("rev-list", "--all", "--objects"));
+        }
+
+        /// <summary>
+        /// Whoever starts a scrub goes by how the program ends. A copy that is proven can still hold
+        /// something, and this one does. So it is the copy that is scanned last, for the private
+        /// terms of the original too: the copy has no list of its own.
+        /// </summary>
+        [Fact]
+        public void TheProgramEndsAsAScanOfTheCopyDoes()
+        {
+            Assert.Equal(1, _copy.Ended);
+            Assert.Contains("Privacy scan of \"" + Path.GetFileName(_copy.Folder) + "\"", _copy.Said);
+            Assert.Contains("This machine's own names: 1 finding.", _copy.Said);
+        }
+
+        [Fact]
+        public void WhereTheCopyIsNotProven_TheProgramSaysWhyAndEndsWithoutAScan()
+        {
+            var said = new StringWriter();
+            var result = new ScrubResult(new RewriteOutcome(), new List<string> { "a file more than there was" }, _copy.Folder);
+
+            Assert.Equal(2, Program.EndOfScrub(result, _scratch.Git, said));
+
+            Assert.Contains("NOT PROVEN.", said.ToString());
+            Assert.EndsWith("- a file more than there was" + Environment.NewLine, said.ToString());
+        }
+
+        /// <summary>The plan names what is private, so it lies in the git folder. Without one a copy would be made that nothing was taken out of.</summary>
+        [Fact]
+        public void WithoutAPlanInTheGitFolder_NoCopyIsMade()
+        {
+            string into = _copy.Folder + " two";
+
+            Assert.EndsWith(Path.Combine(".git", "info", Program.ScrubPlanFileName) + ".", Refusal("--into", into));
+            Assert.False(Directory.Exists(into));
+        }
+
+        /// <summary>A slip in the name of an option, passed over in silence, would let another plan or another branch be taken.</summary>
+        [Fact]
+        public void AnOptionThatItDoesNotKnow_OrNoPlaceForTheCopy_StopsTheScrub()
+        {
+            Assert.Equal("Unknown option --plna for scrub.", Refusal("--into", _copy.Folder + " two", "--plna", "plan.txt"));
+            Assert.Equal("scrub needs --into, the new folder for the copy.", Refusal());
+        }
+
+        private string Refusal(params string[] more)
+        {
+            string[] words = new[] { "scrub", "--repo", _scratch.Root, "--branch", "main" }.Concat(more).ToArray();
+            return Assert.Throws<FormatException>(() => Program.Run(words, TextWriter.Null)).Message;
         }
 
         [Fact]
@@ -147,36 +194,35 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Equal(tree, GitObjects.IdOf("tree", content!));
         }
 
-        /// <summary>One scrubbed copy for the whole class: making it is a clone and a dozen git commands.</summary>
+        /// <summary>
+        /// One scrubbed copy for the whole class, made as a person makes it, through the program:
+        /// that is a clone, a dozen git commands, and a scan of the copy.
+        /// </summary>
         public sealed class ScrubbedCopy : IDisposable
         {
+            private readonly ManyScriptsFolder _folder = new ManyScriptsFolder("privacy-scrub");
+
             public ScrubbedCopy(ScratchRepository scratch)
             {
-                Folder = Path.Combine(Path.GetTempPath(), "privacy-scrub-test-" + Guid.NewGuid().ToString("N"));
+                Folder = Path.Combine(_folder.Path, "copy");
                 OriginalObjectsBefore = scratch.Git.Run("rev-list", "--all", "--objects");
-                Result = ScrubCommand.Run(scratch.Root, "main", Folder, Plan());
+                string plan = _folder.File("plan.txt");
+                File.WriteAllText(plan, PlanText());
+                var said = new StringWriter();
+                Ended = Program.Run(new[] { "scrub", "--repo", scratch.Root, "--branch", "main", "--into", Folder, "--plan", plan }, said);
+                Said = said.ToString();
             }
 
             public string Folder { get; }
 
             public string OriginalObjectsBefore { get; }
 
-            public ScrubResult Result { get; }
+            /// <summary>What the program said of this scrub, and how it ended.</summary>
+            public string Said { get; }
 
-            public void Dispose()
-            {
-                if (!Directory.Exists(Folder))
-                {
-                    return;
-                }
+            public int Ended { get; }
 
-                foreach (string file in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
-                {
-                    File.SetAttributes(file, FileAttributes.Normal);
-                }
-
-                Directory.Delete(Folder, recursive: true);
-            }
+            public void Dispose() => _folder.Dispose();
         }
     }
 }

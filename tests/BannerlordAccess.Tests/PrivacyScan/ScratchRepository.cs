@@ -46,6 +46,9 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
         public string TaggerAddress { get; } = Sample.Mail("release", "mailbox.io");
 
+        /// <summary>The one word on the list of private terms, which lies where the program looks for it. It stands in a built file that was committed.</summary>
+        public string PrivateTerm { get; } = "Ottilie";
+
         public ScanReport Scanned => _scanned ?? (_scanned = Scan());
 
         public ScanReport Scan(AllowList? allow = null, bool history = true, bool built = true)
@@ -93,12 +96,13 @@ namespace BannerlordAccess.Tests.PrivacyScan
             new Random(11).NextBytes(noise);
             File.WriteAllBytes(
                 Path.Combine(_root, "tool.bin"),
-                noise.Concat(new byte[] { 0, 0, 0 }).Concat(Encoding.Unicode.GetBytes(Sample.Profile("Ottilie", "build"))).Concat(new byte[] { 0, 0 }).ToArray());
+                noise.Concat(new byte[] { 0, 0, 0 }).Concat(Encoding.Unicode.GetBytes(Sample.Profile(PrivateTerm, "build"))).Concat(new byte[] { 0, 0 }).ToArray());
             _repository.Commit("binary");
 
             Git.Run("tag", "-a", "v1", "-m", "release by " + TaggerAddress);
 
             _repository.Write("draft.txt", "session " + Sample.WebToken + "\n");
+            _repository.Write(".git/info/" + Program.TermsFileName, PrivateTerm + "\n");
 
             Directory.CreateDirectory(Path.Combine(_root, "out"));
             File.WriteAllBytes(
