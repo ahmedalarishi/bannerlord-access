@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace System.Runtime.CompilerServices
 {
@@ -29,6 +30,13 @@ namespace BannerlordAccess.Tests
     /// </summary>
     internal static class TestProgram
     {
+        /// <summary>
+        /// Each class that runs holds a thread of the pool, and a program that it starts needs two
+        /// more, which read what the program writes. As many classes run at once as there are
+        /// processors.
+        /// </summary>
+        internal static readonly int ThreadsAtHand = 3 * Environment.ProcessorCount;
+
         [ModuleInitializer]
         internal static void Begin()
         {
@@ -41,6 +49,10 @@ namespace BannerlordAccess.Tests
 
         private static void SetUp()
         {
+            // By itself the pool has one thread for each processor at hand and adds more slowly.
+            ThreadPool.GetMinThreads(out _, out int ports);
+            ThreadPool.SetMinThreads(ThreadsAtHand, ports);
+
             if (AppDomain.CurrentDomain.IsDefaultAppDomain())
             {
                 AppDomain.CurrentDomain.SetData(

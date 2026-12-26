@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Runtime;
+using System.Threading;
 using System.Xml.Linq;
 using Xunit;
 
@@ -59,6 +60,15 @@ namespace BannerlordAccess.Tests.Repository
         {
             Assert.True(AppDomain.CurrentDomain.IsDefaultAppDomain(), "The tests of this run have a domain of their own: " + AppDomain.CurrentDomain.FriendlyName);
             Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, typeof(TestRunTests).Assembly.GetName().Name + ".dll")), AppContext.BaseDirectory);
+        }
+
+        /// <summary>Without them a program that a test starts has ended long before anybody reads what it wrote.</summary>
+        [Fact]
+        public void This_run_has_threads_at_hand_for_what_the_started_programs_write()
+        {
+            ThreadPool.GetMinThreads(out int atHand, out _);
+
+            Assert.Equal(TestProgram.ThreadsAtHand, atHand);
         }
 
         /// <summary>The domain names the folder of the program that runs the tests, and so does the library that this program began with. Nothing of the tests lies there.</summary>
