@@ -282,7 +282,7 @@ One branch each. Checks by you: six.
 ### What only a run can settle
 
 - Whether the faster cleanup holds with three or four checks of a commit at once, in time and in memory.
-- Why the memory check failed those two times.
+- Why the memory check failed those two times. It was found in round 171.
 - Whether one start with both checks closes as cleanly as two.
 - Whether the comparison of speech gives the same result from run to run.
 

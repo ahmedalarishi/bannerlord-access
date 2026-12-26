@@ -1,6 +1,6 @@
 # The plan of round 170: checks on GitHub, and the move to a new repository
 
-Written 2026-12-25. Nothing of it is built into the project, and every step waits for the owner's word. One trial ran on GitHub's machines on that day, by that word. What GitHub does was read on GitHub's own pages on that day. It changes often, so a step reads its page again before it is taken.
+Written 2026-12-25. Its first step was built in round 171. Nothing else of it is built, and every step waits for the owner's word. One trial ran on GitHub's machines on that day, by that word. What GitHub does was read on GitHub's own pages on that day. It changes often, so a step reads its page again before it is taken.
 
 A critical reviewer on Fable 5.2 at its highest effort read the draft and found sixteen things. They are worked in. The owner then said what they have in mind: the development machine stays the main checker, and GitHub works alongside it on long stacks. That is this plan's main shape now, and the reviewer read it a second time: nine more things, worked in as well. After the trial it read the measured parts, and found six more, worked in too.
 
@@ -9,7 +9,7 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 - 2026-12-25, the owner's answers. What a public repository is for: not decided yet. The scan's class "worth a look" is to refuse a push too.
 - The owner's thought on the shape: the development machine mainly, and GitHub alongside when a check would take long. The section on shared checks is written from it.
 - The trial. The owner first let it wait for the move. With the plan in this shape they let it run at once, as long as the work goes on beside it. It ran on 2026-12-25, and its section has what it showed. Every time and sum for the private repository below is calculated from it.
-- The next round builds what needs no decision about GitHub: the hook's mend with the two scripts beside it, and that refusal.
+- Round 171 built what needs no decision about GitHub: the hook's mend with the two scripts beside it, and that refusal.
 - The newer .NET waits. The trial ran with the line in use here, 9.0, which GitHub's machines still carry.
 
 ## The point first
@@ -20,7 +20,7 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 - So sharing does not wait for a public repository: the private one carries it. What a public repository is for stays open, and is the owner's to decide on other grounds. In a public one the sharing costs nothing.
 - A second net, one run for each push, fits the private repository within the free minutes: about 580 a month by last month's pushes. It draws on the same minutes as the sharing.
 - The move to a public repository cannot be taken back. It has preconditions that are the owner's to judge, and traps that this plan names.
-- One thing needs no decision about GitHub and comes first: the hook learns where a push goes. The build moves to a .NET version that is still supported before GitHub's machines drop the present one.
+- One thing needed no decision about GitHub and came first, in round 171: the hook learned where a push goes. The build moves to a .NET version that is still supported before GitHub's machines drop the present one.
 
 ## Words used here
 
@@ -233,7 +233,7 @@ If the owner wants something taken out of the history, that is a rewrite: in a s
 The steps, each on the owner's word:
 
 1. A rehearsal. The push goes into a private repository made for it first. That shows what arrives: which branches, which tags, how large. It also tries to switch Actions off while the repository is empty. It is deleted whole afterwards, and never switched to public.
-2. The whole scan, over every version of every file and every commit, with the private list. First it has to find something that was planted on purpose. Then every class of its result is read, also the one that never refuses a push.
+2. The whole scan, over every version of every file and every commit, with the private list. First it has to find something that was planted on purpose. Then every class of its result is read. Since round 171 each of them refuses a push.
 3. A second look by a tool that is not the project's own, with a planted hit too. Which tool is the owner's choice, since it is a download.
 4. The name. The proposal is a new one. If the present name is wanted, the present repository is renamed first. Then the address in every other clone is changed or removed. Only then is the new one made.
 5. The new repository is made empty and public, never as a fork.
@@ -245,9 +245,9 @@ The steps, each on the owner's word:
 Two traps:
 
 - The name. After a rename GitHub leads the old address to the renamed repository, until a new repository takes the old name. From then on the old address is the new repository. The working folder has that address today. A push from an older copy of the folder could then put the old history into the public repository.
-- The hook. It scans the commits that no remote has. At the first push into a second remote that is no commit at all, since the first remote has them. The mend: the hook asks what the branch that is pushed to lacks, by the remote's own answer, which git hands to it, and never by what the working folder remembers. For a branch that the remote does not have yet, git hands it nothing to go by. Then the hook asks the remote what it holds. A scan of the whole history would also do, but it takes almost two minutes today, and with shared checks a new side branch is the usual case.
-- Two more places ask the old question and are mended with it: `tools/dev/checks-before-push.py` and `tools/compare-commits.ps1`. After a side branch is pushed, a remote holds every commit of the stack, and the first of the two would say that nothing is left to check.
-- The hook is a setting of this one folder: a push from another clone runs no scan.
+- The hook, mended in round 171. It scanned the commits that no remote has. At the first push into a second remote that is no commit at all, since the first remote has them. Now it goes by what the branch that is pushed to lacks, by the remote's own answer, which git hands to it, and never by what the working folder remembers. For a branch that the remote does not have yet, git hands it nothing to go by, and the scan asks the remote what it holds. So the first push into a new repository reads the whole history.
+- Two more places asked the old question and are mended with it: `tools/dev/checks-before-push.py` and `tools/compare-commits.ps1`. After a side branch is pushed, a remote holds every commit of the stack, and the first of the two said that nothing is left to check.
+- A new clone has no hook until one file is copied into its git folder, as `docs/BUILDING-PRIVACY.md` says. Until then a push from it runs no scan.
 
 After the move, by the answer to the first question:
 
@@ -276,9 +276,9 @@ It ran on 2026-12-25, by the owner's word.
 
 ## The order proposed
 
-1. What needs no decision about GitHub: the hook's mend with the two scripts beside it, and the scan's refusal on every class. By the owner's word this is the next round.
+1. What needs no decision about GitHub: the hook's mend with the two scripts beside it, and the scan's refusal on every class. Built in round 171.
 2. The trial: done in round 170. It found nothing to mend in the build and the tests. The sharing's own parts were not in it: a job that lists the commits, the checkout of an older commit, twenty jobs at once, stopping a run, and the script that reads the results.
-3. Shared checks in the private repository, on the owner's word. They need the hook's mend, a workflow file in the project, and a script that shares a stack out and reads the results. They run beside today's check first and decide nothing.
+3. Shared checks in the private repository, on the owner's word. They need a workflow file in the project, and a script that shares a stack out and reads the results. They run beside today's check first and decide nothing.
 4. A second net, where the owner wants one as well.
 5. The newer .NET on the development machine, before GitHub's machines drop the present one.
 6. The owner's judgements on the history. They can begin today, and they are the longest part.

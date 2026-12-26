@@ -196,6 +196,8 @@ Ranked by what matters most. Each says what it is, the evidence, the remedy, the
 4. Shared preparations and two long classes split: 2 to 6 seconds. A prototype with all four took 40 to 41 seconds.
 5. Hints for three rules of the privacy scan: about 2 seconds of one test.
 
+The first two were built in round 169, and the third in round 171, in a simpler way: `docs/history/0113-0199/round-0171-the-hook-learns-where-a-push-goes.md`. The cause of the memory check's failures was found there too. What the fourth and the fifth want is written, and `docs/BACKLOG.md` says what it waits for.
+
 The session measured the first two itself, in a scratch copy, twice each in turn: 97 and 97 seconds without them, 62 and 58 with them. All 8,473 tests ran each time. One failed in all four runs, a line of the round's own record that was too long, mended since. A probe showed that a test can tell which collector its run has: it read the workstation's collector without the setting and the server's with it.
 
 Not proposed, because it would check less: running only the repository's tests for a commit that changes documents alone. The evidence says it would be safe, and it is ruled out in `docs/DECIDED-AGAINST.md`. It is the owner's to reopen.
@@ -266,7 +268,7 @@ By the owner's word round 169 stopped at its checkpoint, and nothing of what fol
 12. An apostrophe in a line that begins with #, as in a region's name, blinds the reader of all three guards to what follows (the same file, lines 330 to 340). Run. The source has no line that begins with # today.
 13. The order inside `Narration` does not see a type that is named behind an alias of the folder's namespace, by its full name with the dot on the next line, or through an alias opened with `global using` (`tests/BannerlordAccess.Tests/Repository/NarrationInOrderTests.cs`, lines 183 and 184). Run for the first two.
 14. The guard for pure code passes over a field of a class of the game's in one of its four kept files. And where such a file gets a member without a body, it stops with an error that says nothing of the rule (`tests/BannerlordAccess.Tests/Repository/PureCodeNamesNothingOfTheGameTests.cs`, lines 112 to 128). Run.
-15. Three new tests of the break script read an empty folder in the temp folder a while after they made it, and a sweep of that folder could take it in between (`tests/BannerlordAccess.Tests/Repository/BreakOnPurposeScriptTests.cs`). Read.
+15. Three new tests of the break script read an empty folder in the temp folder a while after they made it, and a sweep of that folder could take it in between (`tests/BannerlordAccess.Tests/Repository/BreakOnPurposeScriptTests.cs`). Read. Since round 171 no folder of theirs is empty.
 
 ### Smaller, and where nothing was found
 
