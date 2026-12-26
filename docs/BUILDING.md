@@ -35,9 +35,11 @@ dotnet test
 ```
 
 The tests run offline in about a minute and need no game process. What keeps a run that
-short is set in `tests/BannerlordAccess.Tests/tests.runsettings`. They include two guards
-over the screen catalog: every registration validates itself, and every game member a
-registration names is checked against the game's reference assemblies.
+short is set in `tests/BannerlordAccess.Tests/tests.runsettings`. A guard,
+`ProgramsOfARunTests`, holds how many programs the tests and their scripts start, because each
+start costs time, and names what grew. Two more guard the screen catalog: every registration
+validates itself, and every game member a registration names is checked against the game's
+reference assemblies.
 
 The mod's translations are held once more to the game's own text engine, which no test
 loads: `tools\check-translations.ps1`. It needs the game, builds the mod, and prints what a

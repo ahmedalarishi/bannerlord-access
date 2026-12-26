@@ -24,7 +24,8 @@ namespace BannerlordAccess.Tests
     /// of their own there, as the settings file asks. So the folder that AppContext.BaseDirectory
     /// names would be the one of that program, which lies with the .NET SDK. Here it becomes the
     /// tests' own folder, where the sound library and the game's reference assemblies lie beside
-    /// them. Here too the tests and their scripts are told where git itself lies.
+    /// them. Here too the tests and their scripts are told where git itself lies, and the count of
+    /// the programs that they start begins.
     ///
     /// Two tests load this library in a PowerShell of their own, one of them with little beside it.
     /// Such a program stays as it is. That the set up was made in this run is held in TestRunTests.
@@ -50,6 +51,7 @@ namespace BannerlordAccess.Tests
 
         private static void SetUp()
         {
+            ProgramsOfARun.Begin();
             Environment.SetEnvironmentVariable("PATH", GitItself.InFrontOf(Environment.GetEnvironmentVariable("PATH") ?? string.Empty, File.Exists));
 
             // By itself the pool has one thread for each processor at hand and adds more slowly.

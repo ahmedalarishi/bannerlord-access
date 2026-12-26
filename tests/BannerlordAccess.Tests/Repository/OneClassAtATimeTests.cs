@@ -14,13 +14,13 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// What there is one of for the whole test run is used by one test class at a time (rounds
-    /// 116, 129, 149 and 164). The suite runs its classes side by side, and only classes of one
+    /// 116, 129, 149, 164 and 171). The suite runs its classes side by side, and only classes of one
     /// collection wait for each other. So every test file that uses such a thing names the
     /// collection made for it, and where it would disturb all the others too, that collection
     /// is kept out of the parallel run: the clock, which counts the wait for the processor as
-    /// well, the language the mod speaks in, and the keyboard its keys are named by. The patches'
-    /// way in is used by a few classes only. Two of them ran at once in round 149, and one closed
-    /// it under the other.
+    /// well, the language the mod speaks in, the keyboard its keys are named by, and the count of
+    /// the programs that the run has started. The patches' way in is used by a few classes only.
+    /// Two of them ran at once in round 149, and one closed it under the other.
     /// </summary>
     public class OneClassAtATimeTests
     {
@@ -63,6 +63,8 @@ namespace BannerlordAccess.Tests.Repository
             ["the patches' way in"] = new Shared(
                 @"\bPatchContext\.(Open|Close)\(", typeof(PatchContextCollection), runsAlone: false,
                 Tests + "Repository/OneWayInTests.cs"),
+            ["the count of the programs"] = new Shared(
+                @"\bProgramsOfARun\.UntilNow\(", typeof(CountedLastCollection), runsAlone: true),
         };
 
         private static readonly string Root = RepositoryTree.Root;
