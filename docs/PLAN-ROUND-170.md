@@ -42,9 +42,9 @@ Each has a proposal. The first two were asked on 2026-12-25, and "Where it stand
 2. A trial, in a private repository made for it and deleted whole afterwards. Answered: it ran on 2026-12-25.
 3. A second net in the private repository: one run for each push. By the trial's numbers it takes about 580 of the 1,200 free minutes, the same minutes that shared checks draw on. The proposal: after the sharing has earned its count, and then by what the minutes allow.
 4. The name of the public repository. With the present name, the private one is renamed first, and every copy's address is changed before the new one is made. With a new name, no old address can ever lead to the public one, and an address changes in three files. The proposal: a new name. No release carries the old one yet.
-5. The history's times, which is Q2 of `docs/OPEN-QUESTIONS.md`. What they show is said below, with the ways out.
-6. Q1 and Q3, and what the living documents say beyond the old record.
-7. One library in the history whose terms are not known. The proposal: it goes if the history is rewritten for another reason, and stays otherwise.
+5. The history's times. Answered in round 172: they stay.
+6. What the history tells of a person or of a computer, in the old record and in the living documents. Answered in round 172: it goes out of every version.
+7. One library in the history whose terms are not known. Answered in round 172: it goes with the same rewrite.
 8. Issues and pull requests in the public repository. The proposal: issues open, so that players can report. Pull requests closed at first.
 9. Two downloads: a second tool for the look at the history, and the newer .NET for the development machine.
 10. What shared checks may cost in the private repository: the free minutes alone, or a sum a month that GitHub's own stop holds. The proposal: the free minutes alone at first. By the trial's numbers they carry 240 to 300 jobs a month. The first phase, beside today's check, takes about 430 of the free minutes for 100 commits.
@@ -219,16 +219,12 @@ What the move shows, for good:
 
 Before it, the owner's to judge:
 
-- Q1 to Q3 of `docs/OPEN-QUESTIONS.md`: the wording of the old record, and the time of day that every commit carries.
-- What the living documents say beyond that. Q1 to Q3 ask about the old record alone. For all of these the session names the places to the owner, outside the repository.
-- This machine: what the documents say of it.
+- What the history tells of a person or of a computer. Judged in round 172: `docs/DECISIONS.md` has what goes and what stays.
 - Other people's work: what the records say of other projects.
-- One library that left the repository in round 104, because its terms are not known. Its versions are in the history.
 - The findings that `tools/privacy-allow.txt` accepts, 19 by the scan's count. Each was accepted for a private repository, and is read again for a public one.
-- The times. The ways out: keep them, or publish one commit and keep the history private. All but the first change every commit's id. By the reviewer's count the documents cite 562 ids, and the frozen record's checksums would be renewed.
 - Whether another clone of the repository is in use.
 
-If the owner wants something taken out of the history, that is a rewrite: in a scratch copy with a backup, checked twice, as in round 99, when the history was far shorter. The present repository then takes the same history by a forced push, so that the working folder and both repositories share one history. Each of these needs the owner's word.
+What goes out of the history goes by a rewrite: in a scratch copy with a backup, checked twice, as in round 99, when the history was far shorter. Every commit gets a new id by it, so the ids that the documents cite and the checksums of the frozen record are renewed with it. The present repository then takes the same history by a forced push, so that the working folder and both repositories share one history. The forced push needs the owner's word.
 
 The steps, each on the owner's word:
 

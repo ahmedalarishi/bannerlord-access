@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 172: what tells of a person or a computer goes out of the history](round-0172-what-tells-of-a-person-goes-out-of-the-history.md)
 - [Round 171: the hook learns where a push goes, and every class of the scan refuses a push](round-0171-the-hook-learns-where-a-push-goes.md)
 - [Round 170: checks on GitHub, and the move to a new repository, as research and a plan](round-0170-checks-on-github-and-a-new-repository.md)
 - [Round 169: a sweep of the code, the tests and the tools](round-0169-a-sweep-of-code-tests-and-tools.md)

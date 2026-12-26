@@ -90,8 +90,8 @@ reasons.
    what is judged before them, and two traps: the name and the hook. [106, 123, 170]
 6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
    reading with a bot check. [101]
-7. The owner's judgement on the wording of the old record: questions Q1 to Q3
-   in `docs/OPEN-QUESTIONS.md`. [99]
+7. The cleaned history in the present repository, by one forced push on the owner's word,
+   before the history is copied. `docs/DECISIONS.md` has what goes and what stays. [99, 172]
 8. Screen readers that Tolk does not know: decide whether the first release speaks to
    them directly. The facts are in `docs/BACKLOG.md`. [105]
 9. A version number that moves. The update check compares version numbers, and the

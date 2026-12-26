@@ -6,10 +6,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Privacy
 
-- **Q1.** The old record, now frozen under `docs/history/0001-0112`, is worded more loosely than the documents of today. What of it should be reworded before the repository is public? The scrub tool does that in every version; the frozen files' checksums are then renewed. [98, 99]
-- **Q2.** The time of day that every commit carries. Keep or remove? [99]
-- **Q3.** Quotation marks in the old record. Which of them stay? [113]
-- **Q137.** Checks on GitHub, and the move to a new repository. The plan of round 170, `docs/PLAN-ROUND-170.md`, puts eleven things to the owner under "What the owner is asked", each with its proposal. Two were asked in round 170: what a public repository is for is not decided yet, and the trial ran. The others are asked when their step is due: a second net, the public repository's name, the history's times, what the documents say, one library in the history, issues and pull requests, two downloads, what shared checks may cost, and from how long a check on GitHub joins in. [170]
+- **Q137.** Checks on GitHub, and the move to a new repository. The plan of round 170, `docs/PLAN-ROUND-170.md`, puts eleven things to the owner under "What the owner is asked", each with its proposal. Two were asked in round 170: what a public repository is for is not decided yet, and the trial ran. Three were answered in round 172, as `docs/DECISIONS.md` says. The others are asked when their step is due: a second net, the public repository's name, issues and pull requests, two downloads, what shared checks may cost, and from how long a check on GitHub joins in. [170, 172]
 
 ## Departures from what sighted players see
 
