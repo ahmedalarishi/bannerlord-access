@@ -1,0 +1,51 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+
+namespace System.Runtime.CompilerServices
+{
+    /// <summary>
+    /// The mark by which the compiler knows a method that runs before all other code of its
+    /// library. The framework that the tests are built for does not bring it.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    internal sealed class ModuleInitializerAttribute : Attribute
+    {
+    }
+}
+
+namespace BannerlordAccess.Tests
+{
+    /// <summary>
+    /// The program that runs the tests, set up before the first of them. The tests have no domain
+    /// of their own there, as the settings file asks. So the folder that AppContext.BaseDirectory
+    /// names would be the one of that program, which lies with the .NET SDK. Here it becomes the
+    /// tests' own folder, where the sound library and the game's reference assemblies lie beside
+    /// them.
+    ///
+    /// Two tests load this library in a PowerShell of their own, one of them with little beside it.
+    /// Such a program stays as it is. That the set up was made in this run is held in TestRunTests.
+    /// </summary>
+    internal static class TestProgram
+    {
+        [ModuleInitializer]
+        internal static void Begin()
+        {
+            // xUnit's library that runs tests is loaded wherever tests are run, and nowhere else.
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(library => library.GetName().Name.StartsWith("xunit.execution.", StringComparison.Ordinal)))
+            {
+                SetUp();
+            }
+        }
+
+        private static void SetUp()
+        {
+            if (AppDomain.CurrentDomain.IsDefaultAppDomain())
+            {
+                AppDomain.CurrentDomain.SetData(
+                    "APP_CONTEXT_BASE_DIRECTORY", Path.GetDirectoryName(typeof(TestProgram).Assembly.Location) + Path.DirectorySeparatorChar);
+            }
+        }
+    }
+}

@@ -65,6 +65,10 @@ namespace BannerlordAccess.Tests.Audio
                     || line.StartsWith("logged=", StringComparison.Ordinal)
                     || line.StartsWith("exception=", StringComparison.Ordinal));
 
+                // A program that only loads the tests' library is not set up as the one that runs them (TestProgram).
+                string programsFolder = Assert.Single(result, line => line.StartsWith("program's folder=", StringComparison.Ordinal));
+                Assert.NotEqual("program's folder=" + folder.Path + Path.DirectorySeparatorChar, programsFolder);
+
                 // The library's own account, written where it was told: in this folder.
                 string logPath = Path.Combine(folder.Path, LibrarySettings.LogFileName);
                 Assert.True(File.Exists(logPath), "The library wrote no log into the folder: its log file's name did not reach it whole.");

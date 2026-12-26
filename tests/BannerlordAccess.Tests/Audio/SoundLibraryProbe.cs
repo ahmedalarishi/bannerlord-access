@@ -28,7 +28,7 @@ namespace BannerlordAccess.Tests.Audio
         /// </summary>
         public static void Run(string folder, string resultFile)
         {
-            var lines = new List<string>();
+            var lines = new List<string> { "program's folder=" + AppContext.BaseDirectory };
             try
             {
                 var sink = new FakeLogSink();

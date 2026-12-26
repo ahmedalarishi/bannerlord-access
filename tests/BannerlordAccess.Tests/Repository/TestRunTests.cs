@@ -9,8 +9,8 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// How the tests are run is a file of the repository, <c>tests.runsettings</c> beside the
-    /// test project (round 169). It makes a whole run about a third shorter, and no other test
-    /// would notice if it stopped being taken up: only the time would come back. So the file
+    /// test project (rounds 169 and 171). It makes a whole run about a third shorter, and no other
+    /// test would notice if it stopped being taken up: only the time would come back. So the file
     /// is held, that the project names it, and that this very run has what it asks for.
     /// </summary>
     public sealed class TestRunTests
@@ -39,13 +39,37 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void The_settings_file_asks_for_the_collector_for_many_threads_and_for_theories_that_are_not_listed_beforehand()
+        public void The_settings_file_asks_for_all_that_keeps_a_run_short()
         {
             XElement settings = XDocument.Load(Path.Combine(Project, SettingsFile)).Root!;
 
             XElement variables = Assert.Single(settings.Elements("RunConfiguration").Elements("EnvironmentVariables"));
             Assert.Equal(new[] { Switch + "=" + ForManyThreads }, variables.Elements().Select(variable => variable.Name.LocalName + "=" + variable.Value));
-            Assert.Equal("false", Assert.Single(settings.Elements("xUnit").Elements("PreEnumerateTheories")).Value);
+            Assert.Equal(
+                new[] { "AppDomain=denied", "PreEnumerateTheories=false" },
+                Assert.Single(settings.Elements("xUnit")).Elements().Select(setting => setting.Name.LocalName + "=" + setting.Value));
+        }
+
+        /// <summary>
+        /// The run itself is asked here too. In the domain of the program that runs the tests, the
+        /// folder beside them is named by TestProgram.
+        /// </summary>
+        [Fact]
+        public void This_run_has_no_domain_of_its_own_and_finds_the_files_beside_the_tests()
+        {
+            Assert.True(AppDomain.CurrentDomain.IsDefaultAppDomain(), "The tests of this run have a domain of their own: " + AppDomain.CurrentDomain.FriendlyName);
+            Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, typeof(TestRunTests).Assembly.GetName().Name + ".dll")), AppContext.BaseDirectory);
+        }
+
+        /// <summary>The domain names the folder of the program that runs the tests, and so does the library that this program began with. Nothing of the tests lies there.</summary>
+        [Fact]
+        public void No_test_asks_the_domain_for_the_folder_beside_it()
+        {
+            string[] asked = { "CurrentDomain." + "BaseDirectory", "SetupInformation." + "ApplicationBase", "GetEntry" + "Assembly" };
+
+            Assert.DoesNotContain(
+                RepositoryTree.Files(Root, ".cs").Where(name => name.StartsWith("tests/", StringComparison.Ordinal)),
+                name => asked.Any(File.ReadAllText(RepositoryTree.FullPath(Root, name)).Contains));
         }
 
         /// <summary>

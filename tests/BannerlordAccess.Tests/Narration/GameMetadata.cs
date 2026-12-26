@@ -22,7 +22,7 @@ namespace BannerlordAccess.Tests.Narration
 
         public GameMetadata()
         {
-            string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "GameReferenceAssemblies");
+            string directory = Path.Combine(AppContext.BaseDirectory, "GameReferenceAssemblies");
             Assert.True(Directory.Exists(directory), $"Reference assemblies were not copied beside the tests: {directory}");
 
             // One path per simple assembly name: the game's set first, then the framework's

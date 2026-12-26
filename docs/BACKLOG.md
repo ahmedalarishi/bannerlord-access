@@ -170,7 +170,6 @@ Tests:
 - 22 members of the tests' stand-ins are read by nobody, and 5 of their setters are used by nobody. [169]
 - 21 types of the game besides the selector have more than one stand-in in the tests. [169]
 - Four tests hold exact pieces of the code that chooses a thing's sound and a character's list, in three files. A harmless rename fails them, and a value that is worked out right and then not used passes them. Better, when that code is next touched: the choice in a pure class, with a test. [169]
-- A third setting of the test run, tests without a domain of their own, would save about ten seconds more. It needs 64 test files changed, so that they ask their own assembly for their folder; a guard that no test asks the domain; and the cause of one memory check that failed in one of 12 runs with it. [169]
 - What tests only read, prepared once, and a long class split. Left of a longer list: the names of the game's members; and the three real runs of the check of each commit in classes of their own. [169]
 - Hints for three rules of the privacy scan that run their pattern on every line. Over the whole repository: 9.4 seconds where it takes 11.7, with the same hits. The scan before a push gains too. Each hint needs a test that a planted hit is still found. [169]
 - The listening files' tests in three classes, and fewer rendering threads there. Written down, not measured. [169]
