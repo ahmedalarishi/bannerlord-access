@@ -6,7 +6,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Privacy
 
-- **Q137.** Checks on GitHub, and the move to a new repository. The plan of round 170, `docs/PLAN-ROUND-170.md`, puts eleven things to the owner under "What the owner is asked", each with its proposal. Two were asked in round 170: what a public repository is for is not decided yet, and the trial ran. Three were answered in round 172, as `docs/DECISIONS.md` says. The others are asked when their step is due: a second net, the public repository's name, issues and pull requests, two downloads, what shared checks may cost, and from how long a check on GitHub joins in. [170, 172]
+- **Q137.** Checks on GitHub. The plan of round 170, `docs/PLAN-ROUND-170.md`, puts eleven things to the owner under "What the owner is asked", each with its proposal. Seven are answered. Four are asked when their step is due: a second net, the download of the newer .NET, what shared checks may cost, and from how long a check on GitHub joins in. [170, 172, 173]
 
 ## Departures from what sighted players see
 

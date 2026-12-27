@@ -11,6 +11,7 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 - The trial. The owner first let it wait for the move. With the plan in this shape they let it run at once, as long as the work goes on beside it. It ran on 2026-12-25, and its section has what it showed. Every time and sum for the private repository below is calculated from it.
 - Round 171 built what needs no decision about GitHub: the hook's mend with the two scripts beside it, and that refusal.
 - The newer .NET waits. The trial ran with the line in use here, 9.0, which GitHub's machines still carry.
+- 2026-12-26, round 173, the owner's answers on the public repository: a front page for players, with the work in the open underneath. It takes the present name, new work goes there at each round's end, and everybody can report problems and offer changes. `docs/DECISIONS.md` has it.
 
 ## The point first
 
@@ -38,15 +39,15 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 
 Each has a proposal. The first two were asked on 2026-12-25, and "Where it stands" has the answers. The others are asked when their step is due.
 
-1. What the public repository is for. As a shop window it moves only on the owner's word, for a release or once a week, after the whole scan and a reading. The private one stays the place of work, with today's checks. As the workshop it takes every stack within seconds, 134 times in the last month, and only there do shared checks cost nothing. The proposal: the shop window, because what is pushed to a public one cannot be taken back: copies and forks keep it. The trial put a price on the workshop's one advantage: 25 to 33 dollars in the busiest month.
+1. What the public repository is for. Answered in round 173: both of what was weighed, a front page for players and the work in the open underneath. New work goes there at each round's end, after one more reading.
 2. A trial, in a private repository made for it and deleted whole afterwards. Answered: it ran on 2026-12-25.
 3. A second net in the private repository: one run for each push. By the trial's numbers it takes about 580 of the 1,200 free minutes, the same minutes that shared checks draw on. The proposal: after the sharing has earned its count, and then by what the minutes allow.
-4. The name of the public repository. With the present name, the private one is renamed first, and every copy's address is changed before the new one is made. With a new name, no old address can ever lead to the public one, and an address changes in three files. The proposal: a new name. No release carries the old one yet.
+4. The name of the public repository. Answered in round 173: the present one. The private one is renamed first.
 5. The history's times. Answered in round 172: they stay.
 6. What the history tells of a person or of a computer, in the old record and in the living documents. Answered in round 172: it goes out of every version.
 7. One library in the history whose terms are not known. Answered in round 172: it goes with the same rewrite.
-8. Issues and pull requests in the public repository. The proposal: issues open, so that players can report. Pull requests closed at first.
-9. Two downloads: a second tool for the look at the history, and the newer .NET for the development machine.
+8. Issues and pull requests in the public repository. Answered in round 173: both are open.
+9. A download: the newer .NET for the development machine. The second look at the history was made without a new tool, in round 173.
 10. What shared checks may cost in the private repository: the free minutes alone, or a sum a month that GitHub's own stop holds. The proposal: the free minutes alone at first. By the trial's numbers they carry 240 to 300 jobs a month. The first phase, beside today's check, takes about 430 of the free minutes for 100 commits.
 11. From how long a check on GitHub joins in. At five commits it saves a minute at the most. From ten commits on, about twelve minutes of checking here, it would have taken about 15 of last month's 28 hours off, in 51 pushes. From twenty on, about 10 hours, in 22 pushes. The proposal: from ten commits on, and within the free minutes the longest stacks first.
 

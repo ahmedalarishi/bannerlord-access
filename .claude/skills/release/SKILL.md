@@ -26,5 +26,6 @@ The same section has a list, "Before a first public release". Every point of it 
 
 ## Never
 
-- Never switch the present private repository to public. The history is published by pushing it into a newly created repository: the build guide says why.
+- Never switch the private repository to public. The public one was made for that, and the build guide says why.
+- Never publish from the private repository: the command names the public one.
 - Never upload a file that the scan has not read.

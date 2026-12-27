@@ -30,7 +30,8 @@ powershell -ExecutionPolicy Bypass -File tools\package.ps1
 
 - `BannerlordAccess.Setup.exe`, under the same name in every release, so the address
   `https://github.com/ahmedalarishi/bannerlord-access/releases/latest/download/BannerlordAccess.Setup.exe`
-  always fetches the newest. The README's download link is that address.
+  always fetches the newest. The front page gets its download link back with the first
+  release: it is that address.
 - `BannerlordAccess-v<version>.zip`, the mod's package: `Modules\BannerlordAccess`, and
   `Modules\Bannerlord.Harmony` when the script could fetch BUTR's Harmony release (it needs
   7-Zip to unpack it; `-SkipHarmony` leaves it out). The setup program uses a bundled
@@ -65,8 +66,8 @@ commit that the two files were built from:
 gh release create v0.1.0 --repo ahmedalarishi/bannerlord-access dist\BannerlordAccess.Setup.exe dist\BannerlordAccess-v0.1.0.zip --title "Bannerlord Access 0.1.0"
 ```
 
-The setup program's update check and its install-by-download read the latest release of this
-repository, which works once the repository is public.
+The setup program's update check and its install-by-download read the latest release of the
+public repository. They find nothing until the first one is out.
 
 ## Before a first public release
 

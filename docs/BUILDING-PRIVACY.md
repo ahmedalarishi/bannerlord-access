@@ -1,6 +1,6 @@
 # Looking for private things before a push or a release
 
-A part of the build guide, `docs/BUILDING.md`: the scan for private things, the scan that git runs by itself before every push, and how something is taken out of the history.
+A part of the build guide, `docs/BUILDING.md`: the scan for private things, the scan that git runs by itself before every push, how a round goes public, and how something is taken out of the history.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
@@ -116,6 +116,35 @@ id and needs a forced push: that is the owner's call, never a routine step. A cr
 that was ever pushed is treated as known to others: it is revoked at its issuer first, and
 cleaned up second.
 
+## Making a round public
+
+The project lies in two repositories on GitHub. The private one, by the name `origin`, takes
+every checkpoint at once and is the backup. The public one, by the name `public`, takes `main`
+at a round's end. What was public once cannot be taken back: others keep copies. So the order
+is:
+
+1. **The round is finished**: its record is closed, every commit has passed by itself, and
+   the private repository has them all.
+2. **Read every new line**, of the messages too:
+   `git log -p --reverse public/main..main`. Every commit goes out, so a line that a later
+   commit took out again counts as well. Each line is held against "What must not be lost, and
+   what must not be written" in `.claude/rules/docs.md` and against "Private things" in
+   `CLAUDE.md`. The scan knows names, folders and keys. That a sentence tells of a person is
+   for a reader to see.
+3. **Where a line has no place there**, nothing goes out, and the owner is told first. A
+   commit that only the private repository has can still be made anew, on their word.
+4. **`git push public main:main`**, with the branch named on both sides. The hook reads what
+   the push sends.
+5. **`git ls-remote public`** then names `main` alone, at the commit that was read.
+
+In a clone that does not know the public one yet, `git remote add public <address>` names it.
+
+The rules that GitHub holds there, with nobody excepted: `main` takes no forced push and
+cannot be deleted, no other branch can be made, and a new tag has to begin with "v". So a push
+from an old copy of the folder brings nothing in by mistake. GitHub's own search for keys is
+on and refuses a push that holds one. Actions are off. Lifting any of it is the owner's
+decision.
+
 ## Taking something out of the history: a scrubbed copy
 
 ```powershell
@@ -148,6 +177,8 @@ over. Then it searches the whole copy for each text the plan looks for, and for 
 a commit that would fit two of the copy's commits, and runs the privacy scan over it.
 "Proven" means the copy is the original with the plan applied, and nothing else was lost or
 changed.
+
+What is public already is not reached by any of this: copies of it are out of reach.
 
 The copy has one branch, `main`, no remote, and new ids for every commit. Making it the
 real history (a forced push here, or a push to a fresh repository, which leaves no old
@@ -191,5 +222,5 @@ collects them, and it names no time. Weeks can pass, and the first four characte
 are enough to ask for a commit, which brings all the commits behind it.
 GitHub's list of a repository's pushes names the head that a forced push removed, and a switch to public
 opens the list to anyone, back to the first day. So commits that were only ever private are
-not safe from a switch. On the day the project goes public, push the history to a new
-repository instead, where the old commits never existed. Round 123's record has the sources.
+not safe from a switch. So the public repository was made new,
+in round 173, and the old commits never existed there. Round 123's record has the sources.

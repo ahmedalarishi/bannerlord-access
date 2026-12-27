@@ -41,7 +41,8 @@ Only the ones this round touched:
 1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. It checks two side by side; `--at-once 1` in front of the folder takes one after another. The script above finds out by itself which commits the push sends.
 2. Compare the commits with each other: `tools/compare-commits.ps1 -Round <N>`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
 3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
-4. Push.
+4. Push to the private repository.
+5. Make the round public. `docs/BUILDING-PRIVACY.md` has the steps, under "Making a round public". Every new line is read before it goes out.
 
 ## 6. The reply to the owner
 

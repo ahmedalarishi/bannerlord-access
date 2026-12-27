@@ -86,10 +86,10 @@ A round is one set of the owner's notes. It is cut into steps only when it is to
 3. Research, then ask what has to be asked, then build, tests first.
 4. Bring the documents the round touched up to date: the manual with every change a player meets, the field tests, the status. The skill `finish-round` has the list.
 5. One commit for each concern. Each message begins "Round N:" and ends with the co-author line that the session's own instructions give. The record is finished in the round's last commit.
-6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. A checkpoint is whenever a part of the round is whole, and at the latest the round's end: a push is also the backup against a lost disk. That is the owner's standing word; it needs no asking each time.
+6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. A checkpoint is whenever a part of the round is whole, and at the latest the round's end: a push is also the backup against a lost disk. That is the owner's standing word; it needs no asking each time. These pushes go to the private repository. At the round's end, once every new line was read again, `main` goes to the public one too: `docs/BUILDING-PRIVACY.md` has the steps, under "Making a round public". The owner's standing word covers that as well.
 7. Answer under the owner's own numbers: what was done, what was verified and how, what was not, and what awaits them in the game.
 
-A refactor is the exception: it goes through its own branch, `refactor/<topic>`, is deployed and checked in the game by the owner, and is merged after that. The branch is pushed as a backup once it has passed the three checks, by the owner's standing word; `main` stays as it is until their check.
+A refactor is the exception: it goes through its own branch, `refactor/<topic>`, is deployed and checked in the game by the owner, and is merged after that. The branch is pushed to the private repository as a backup once it has passed the three checks, by the owner's standing word; `main` stays as it is until their check.
 
 ## How to write
 
@@ -98,6 +98,7 @@ Write replies and documents so that a screen reader reads them well too: short s
 ## Private things
 
 - A private value is never written into a file, a commit message, a test or a record: no account name, no folder path of a computer, no mail or network address, no device name. Say what kind of thing it is and where it stands.
+- Whatever is committed becomes public at the round's end, and what is public cannot be taken back.
 - Two things are public by the owner's word: the repository's public name, and the owner's name in `LICENSE`. `tools/privacy-allow.txt` lists every finding that was accepted, with its reason.
 - Nothing about the owner as a person. A result from the game is written as what the mod did. No clock times of play sessions.
 - A privacy finding is told to the owner before anything is done about it.

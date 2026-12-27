@@ -6,14 +6,50 @@ conversations, trading, the clan and kingdom screens, and battles are spoken thr
 or another screen reader, and through Windows' own voice when no screen reader is running.
 Everything is driven from the keyboard.
 
-## Starting up
+**There is no version to download yet.** The mod is being built and played, and no date is
+set for its first version. To hear when it is out, choose Watch at the top of this page on
+GitHub, then Custom, then the releases. Until then the mod can be built from this repository:
+[Building and running from source](docs/BUILDING.md).
 
-**[Download the mod installer: click here](https://github.com/ahmedalarishi/bannerlord-access/releases/latest/download/BannerlordAccess.Setup.exe)**
+Where to go from here:
 
-The installer is one small program, `BannerlordAccess.Setup.exe`. Run it from wherever you
-saved it. It is a window of ordinary buttons that a screen reader reads: Tab moves between
-them, Enter presses one, and everything the program says is spoken and kept in a message box
-you can Tab to.
+- What the mod does: read on, or open [the player guide](PLAYING.md).
+- Something was not spoken, or was wrong: [Reporting a problem](#reporting-a-problem).
+- To look inside or to help: [For developers and contributors](#for-developers-and-contributors).
+
+## What the mod covers today
+
+- Menus, options, every dialog, typing with spoken echo, saving and loading.
+- Character creation, including the whole appearance screen with named colors.
+- The campaign map: travel to towns, villages, parties, hideouts and quest targets by
+  keyboard, a spoken look at the land under the camera, and the party's status.
+- Settlements: menus, a panel of the settlement's numbers and people, recruitment, trading
+  with prices, item details, equipping, and bartering.
+- People and scenes: walking guidance along the game's own paths, what the people around you
+  are doing, talking, sitting, doors, horses, tavern board games, tournaments.
+- Management: the party, clan, kingdom and character screens, the quest journal, and the
+  encyclopedia with typed search.
+- Battles: deployment, the order panel with a card for each formation, personal combat on
+  letters or the number pad, the scoreboard.
+- Sound on headphones: a path beacon that plays where your path leads, a sweep that plays
+  what is around you on a key, pulses that keep saying who is near you, and a hearing quiz
+  to check that directions can be told by ear.
+- The mod's own options screen, on Ctrl plus F11 anywhere in the game.
+
+## Playing
+
+[The player guide](PLAYING.md) is the manual: your first hour, how each screen reads,
+combat, the training field, a walkthrough of the tutorial, troubleshooting, and at its end
+every key by where you are in the game. It is written to be read with a screen reader, by
+headings. What is built and still waits for its first check in the game is a list of its
+own: [what awaits a test in the game](docs/FIELD-TESTS.md).
+
+## Starting up, once a version is out
+
+Its download link will stand here. The installer is one small program,
+`BannerlordAccess.Setup.exe`. Run it from wherever you saved it. It is a window of ordinary
+buttons that a screen reader reads: Tab moves between them, Enter presses one, and
+everything the program says is spoken and kept in a message box you can Tab to.
 
 1. Press "Install or repair the mod". The program finds your Steam copy of Bannerlord,
    downloads the mod and puts it in place. It also checks Harmony, a library the mod needs:
@@ -37,36 +73,18 @@ Good to know:
   tries again by itself, and says so.
 - "Check for updates" in the same window finds newer versions later and installs them on a
   Yes. "Use the normal launcher again" undoes the Steam change.
-- If the download link answers that nothing is there, no version has been published yet.
-  Until then the mod is built from this repository: see
-  [Building and running from source](docs/BUILDING.md).
 
-## Playing
+## Reporting a problem
 
-[The player guide](PLAYING.md) is the manual: your first hour, how each screen reads,
-combat, the training field, a walkthrough of the tutorial, troubleshooting, and at its end
-every key by where you are in the game. It is written to be read with a screen reader, by
-headings. What is built and still waits for its first check in the game is a list of its
-own: [what awaits a test in the game](docs/FIELD-TESTS.md).
+Open [an issue](https://github.com/ahmedalarishi/bannerlord-access/issues). What helps most:
 
-## What the mod covers today
+- where you were in the game, and which key you pressed;
+- what you heard, and what you expected to hear;
+- the mod's version: the line of its log that begins with "Build:".
 
-- Menus, options, every dialog, typing with spoken echo, saving and loading.
-- Character creation, including the whole appearance screen with named colors.
-- The campaign map: travel to towns, villages, parties, hideouts and quest targets by
-  keyboard, a spoken look at the land under the camera, and the party's status.
-- Settlements: menus, a panel of the settlement's numbers and people, recruitment, trading
-  with prices, item details, equipping, and bartering.
-- People and scenes: walking guidance along the game's own paths, what the people around you
-  are doing, talking, sitting, doors, horses, tavern board games, tournaments.
-- Management: the party, clan, kingdom and character screens, the quest journal, and the
-  encyclopedia with typed search.
-- Battles: deployment, the order panel with a card for each formation, personal combat on
-  letters or the number pad, the scoreboard.
-- Sound on headphones: a path beacon that plays where your path leads, a sweep that plays
-  what is around you on a key, pulses that keep saying who is near you, and a hearing quiz
-  to check that directions can be told by ear.
-- The mod's own options screen, on Ctrl plus F11 anywhere in the game.
+The log holds every line the mod spoke, and often shows the fault by itself. The player guide
+says under [Troubleshooting](PLAYING.md#troubleshooting) where it lies and what it holds.
+Everybody can read an issue, so look through the log before you attach it.
 
 ## For developers and contributors
 
@@ -117,8 +135,15 @@ how each kind of screen speaks, and one engine turns key presses into speech for
 A new screen is an entry in the catalog, not new machinery. Everything is read from the game
 at the moment it is spoken; nothing is cached.
 
-Contributions that need no programming are welcome too: testing with a screen reader and
+How the work goes: in numbered rounds. When a round is finished, its commits arrive here
+together, each with its own date, and the round's record with them.
+
+Contributions that need no programming are welcome: testing with a screen reader and
 reporting what was said, or describing what a sighted player sees where the mod says nothing.
+
+A change to the code can be offered as a pull request. It comes with a test that failed
+before the change, `dotnet test` passes, and what the player hears is what a sighted player
+sees, in the game's own words. The principles in [CLAUDE.md](CLAUDE.md) hold for it too.
 
 ## Credits
 
