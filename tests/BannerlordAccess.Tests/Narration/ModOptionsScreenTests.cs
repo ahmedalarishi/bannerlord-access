@@ -159,12 +159,12 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AsItOpensItReadsTheSettingsFileAgain_SoItsRowsSayWhatTheFileSaysNow()
         {
-            _file = "PathBeacon=true"; // written into the file by hand while the game runs
+            _file = "PathBeacon=false"; // written into the file by hand while the game runs
 
             Open();
             GoTo("Path beacon:");
 
-            Assert.Equal("Path beacon: on", LastSpoken.Split(',')[0]);
+            Assert.Equal("Path beacon: off", LastSpoken.Split(',')[0]);
         }
 
         [Fact]
@@ -460,7 +460,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Sound tab, 1 of 5, 1 of 22",
                     "Path beacon, heading, 2 of 22",
-                    "Path beacon: off, 3 of 22",
+                    "Path beacon: on, 3 of 22",
                     "On course sound: tick, 4 of 22",
                     "Off course sound: tick, 5 of 22",
                     "Behind sound: knock, 6 of 22",
@@ -471,7 +471,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Things in a sweep: ping, 11 of 22",
                     "Path beacon during a sweep: on, 12 of 22",
                     "Pulses, heading, 13 of 22",
-                    "Pulses: off, 14 of 22",
+                    "Pulses: on, 14 of 22",
                     "Hostile in pulses: on, 15 of 22",
                     "Friendly in pulses: on, 16 of 22",
                     "Neutral in pulses: on, 17 of 22",
@@ -494,9 +494,9 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "Scenes tab, 2 of 5, 1 of 6",
-                    "Start in first person: off, 2 of 6",
+                    "Start in first person: on, 2 of 6",
                     "Arrow turn, one press: 15 degrees, 3 of 6",
-                    "Arrow turn, held: 60 degrees a second, 4 of 6",
+                    "Arrow turn, held: 180 degrees a second, 4 of 6",
                     "Fleet key message in scenes: off, 5 of 6",
                     "Close, 6 of 6",
                 },
@@ -590,7 +590,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Tab);
             Assert.Equal(new[] { "Scenes tab, 2 of 5" }, SpokenSince(spoken));
             Press(Key.Down);
-            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken);
+            Assert.Equal("Start in first person: on, 2 of 6", LastSpoken);
 
             Press(Key.Tab, Key.LeftShift);
             Assert.Equal("Sound tab, 1 of 5", LastSpoken);
@@ -711,7 +711,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Empty(SpokenSince(spoken));
             Press(Key.Down);
-            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken); // and the cursor stayed where it was
+            Assert.Equal("Start in first person: on, 2 of 6", LastSpoken); // and the cursor stayed where it was
         }
 
         // ---- the options ---------------------------------------------------------------------------
@@ -739,12 +739,14 @@ namespace BannerlordAccess.Tests.Narration
             Open();
             GoTo("Path beacon:");
 
-            Press(Key.Right);
-            Assert.Equal("Path beacon: on.", LastSpoken);
-            Press(Key.Right);
-            Assert.Equal("Path beacon: on.", LastSpoken);
             Press(Key.Left);
             Assert.Equal("Path beacon: off.", LastSpoken);
+            Press(Key.Left);
+            Assert.Equal("Path beacon: off.", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Path beacon: on.", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Path beacon: on.", LastSpoken);
         }
 
         [Fact]
@@ -866,7 +868,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Period);
 
             Assert.StartsWith(ModOptions.StartInFirstPerson.Explanation, LastSpoken);
-            Assert.EndsWith("A change takes effect in the next scene. The default is off.", LastSpoken);
+            Assert.EndsWith("A change takes effect in the next scene. The default is on.", LastSpoken);
         }
 
         /// <summary>Round 153: an option whose explanation names a key names the player's; while it is the one it came with, the words are as before.</summary>
@@ -878,14 +880,14 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Period);
 
             Assert.Equal(
-                "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well. The default is off.",
+                "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well. The default is on.",
                 LastSpoken);
 
             _bindings.Choose(_bindings.Choices.With(SceneActions.ToggleBeacon.Slots[0], KeyChord.Ctrl(Key.F10)));
             Press(Key.Period);
 
             Assert.Equal(
-                "A sound that plays where the walking path to the tracked target leads. Ctrl plus F10 switches it in a scene as well. The default is off.",
+                "A sound that plays where the walking path to the tracked target leads. Ctrl plus F10 switches it in a scene as well. The default is on.",
                 LastSpoken);
         }
 
@@ -924,10 +926,10 @@ namespace BannerlordAccess.Tests.Narration
             screen.Toggle();
             GoTo("Path beacon:");
 
-            Assert.StartsWith("Path beacon: off", LastSpoken);
+            Assert.StartsWith("Path beacon: on", LastSpoken);
             Press(Key.Space);
 
-            Assert.Equal("Path beacon: on. It could not be saved and holds until the game closes.", LastSpoken);
+            Assert.Equal("Path beacon: off. It could not be saved and holds until the game closes.", LastSpoken);
         }
 
         [Fact]
@@ -935,11 +937,11 @@ namespace BannerlordAccess.Tests.Narration
         {
             // The beacon's own key switched it while the options were closed.
             Open();
-            _store.Set(ModOptions.PathBeacon, "true");
+            _store.Set(ModOptions.PathBeacon, "false");
 
             GoTo("Path beacon:");
 
-            Assert.StartsWith("Path beacon: on, ", LastSpoken);
+            Assert.StartsWith("Path beacon: off, ", LastSpoken);
         }
 
         [Fact]

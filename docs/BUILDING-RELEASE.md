@@ -109,3 +109,6 @@ reasons.
 14. Whether the front page says that the installer is given out in this repository alone, and
     whether a release's text names the SHA-256 of its two files, so that a player can hold a
     download against it. [173]
+15. The sound output that opens slowly, or not at all. The path beacon and pulses are on from
+    the start, so it meets every new player in their first scene. Q75 and Q138 of
+    `docs/OPEN-QUESTIONS.md`, and what was measured, in `docs/BACKLOG.md`. [174]

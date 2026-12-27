@@ -2,7 +2,7 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// When the mod switches to first person by itself (round 110; the option
-    /// StartInFirstPerson, off by default).
+    /// StartInFirstPerson, on from the start).
     ///
     /// The game keeps which view is on in a static flag that starts false at every
     /// launch (Mission.CameraIsFirstPerson, decompiled v1.5.7), and it has no option for

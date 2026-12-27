@@ -56,7 +56,7 @@ namespace BannerlordAccess.Hooks
         private Mission Mission => _mission();
 
         /// <summary>
-        /// The option to start in first person (round 110, off by default). The game has
+        /// The option to start in first person (round 110, on from the start). The game has
         /// no such option and begins every launch in third person; its view key switches
         /// until the game closes. The mod switches once, at the start of the session's
         /// first scene, at a moment the game's own key would act too: not during a

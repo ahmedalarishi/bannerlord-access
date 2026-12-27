@@ -14,8 +14,9 @@ namespace BannerlordAccess.Audio
     /// words in between, so speech cannot cover them; afterwards it says what was played.
     /// A device that cannot open is said aloud with its reason, and logged.
     ///
-    /// The library is not loaded until the first press: a player who never asks for sound
-    /// never has it in the game's process.
+    /// The check loads the library with its first press, where no cue has done so before: a
+    /// player who has every cue switched off and never presses the key never has it in the
+    /// game's process.
     ///
     /// Opening the device takes most of a second, so it runs away from the game's thread
     /// (<see cref="DeviceOpening"/>, round 102): the press returns at once, and the tick

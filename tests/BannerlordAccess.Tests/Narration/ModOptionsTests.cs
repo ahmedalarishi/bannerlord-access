@@ -160,10 +160,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             List<ModOption> switches = ModOptions.All.Where(option => option.IsSwitch).ToList();
 
-            // On the owner's word: the beacon during a sweep (round 122), the three kinds of
-            // people once pulses are on (round 143), the combat mode (round 148), and the
-            // console that speaks (round 149). Pulses themselves are off. And enemies who come
-            // into sight on the campaign map (round 158).
+            // On the owner's word: the path beacon, pulses and the start in first person (round
+            // 174), the beacon during a sweep (round 122), the three kinds of people once pulses
+            // are on (round 143), the console that speaks (round 149), and enemies who come into
+            // sight on the campaign map (round 158).
             string[] startOn = switches.Where(option => option.DefaultValue == "true").Select(option => option.Key).ToArray();
 
             Assert.NotEmpty(switches);
@@ -173,7 +173,13 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
                 Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
-            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "SpeakingConsole", "EnemiesInSight" }, startOn);
+            Assert.Equal(
+                new[]
+                {
+                    "PathBeacon", "PathBeaconDuringSweep", "Pulses", "PulsesHostile", "PulsesFriendly", "PulsesNeutral",
+                    "StartInFirstPerson", "SpeakingConsole", "EnemiesInSight",
+                },
+                startOn);
         }
 
         /// <summary>
@@ -233,7 +239,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void PulsesAreOneSwitch_Off_AndSwitchedOnThisScreenOnly()
+        public void PulsesAreOneSwitch_On_AndSwitchedOnThisScreenOnly()
         {
             ModOption option = ModOptions.Pulses;
 
@@ -241,7 +247,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Pulses", option.Label);
             Assert.Equal(ModOptions.Sound, option.Tab);
             Assert.True(option.IsSwitch);
-            Assert.Equal("false", option.DefaultValue);
+            Assert.Equal("true", option.DefaultValue);
             Assert.Null(option.TakesEffect); // heard at once in a scene
             Assert.Contains(option, ModOptions.All);
 
@@ -400,13 +406,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("# PathBeaconDuringSweep:", new ModSettings().Serialize());
         }
 
+        /// <summary>Fifteen degrees a press, and a half turn in a second while the key is held: the owner's word (round 174).</summary>
         [Fact]
-        public void TheArrowTurnOptionsAreDegrees_AndStartAsTheKeysAlwaysTurned()
+        public void TheArrowTurnOptionsAreDegrees_AndAHeldArrowStartsAtAHalfTurnASecond()
         {
-            Assert.Equal(ArrowTurn.DefaultStepDegrees, ModOptions.ArrowTurnStep.DefaultValue);
-            Assert.Equal(ArrowTurn.DefaultRateDegrees, ModOptions.ArrowTurnRate.DefaultValue);
+            Assert.Equal("15", ModOptions.ArrowTurnStep.DefaultValue);
+            Assert.Equal("180", ModOptions.ArrowTurnRate.DefaultValue);
             Assert.Equal("15 degrees", ModOptions.ArrowTurnStep.WordsFor("15"));
-            Assert.Equal("60 degrees a second", ModOptions.ArrowTurnRate.WordsFor("60"));
+            Assert.Equal("180 degrees a second", ModOptions.ArrowTurnRate.WordsFor("180"));
             Assert.All(new[] { ModOptions.ArrowTurnStep, ModOptions.ArrowTurnRate }, option =>
             {
                 Assert.False(option.IsSwitch);

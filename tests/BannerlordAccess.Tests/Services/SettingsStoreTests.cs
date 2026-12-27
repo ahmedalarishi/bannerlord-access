@@ -70,19 +70,24 @@ namespace BannerlordAccess.Tests.Services
             SettingsStore store = Create();
 
             Assert.All(ModOptions.All, option => Assert.Equal(option.DefaultValue, store.Get(option)));
-            Assert.False(store.IsOn(ModOptions.PathBeacon));
+            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.FleetRefusalInScenes));
         }
 
+        /// <summary>Each line says the other of the two that its option has without a line, so that only a line that was read passes.</summary>
         [Theory]
-        [InlineData("PathBeacon=true", "true")]
-        [InlineData("PathBeacon=on", "true")]
-        [InlineData("pathbeacon=YES", "true")]
+        [InlineData("SpeakFleetRefusalInScenes=true", "true")]
+        [InlineData("SpeakFleetRefusalInScenes=on", "true")]
+        [InlineData("speakfleetrefusalinscenes=YES", "true")]
         [InlineData("PathBeacon=0", "false")]
+        [InlineData("pathbeacon=Off", "false")]
         public void AStoredSwitchIsReadTolerantly(string line, string expected)
         {
+            ModOption option = ModOptions.All.Single(row => line.StartsWith(row.Key + "=", StringComparison.OrdinalIgnoreCase));
+            Assert.NotEqual(expected, option.DefaultValue);
             _file = line;
 
-            Assert.Equal(expected, Create().Get(ModOptions.PathBeacon));
+            Assert.Equal(expected, Create().Get(option));
         }
 
         [Fact]
@@ -101,7 +106,7 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Equal(ModOptions.BeaconBehindSound.DefaultValue, store.Get(ModOptions.BeaconBehindSound));
             Assert.Equal(ModOptions.BeaconBehindSound.DefaultValue, store.Get(ModOptions.BeaconBehindSound));
-            Assert.Equal("false", store.Get(ModOptions.PathBeacon));
+            Assert.Equal(ModOptions.PathBeacon.DefaultValue, store.Get(ModOptions.PathBeacon));
 
             Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("PathBeaconBehindSound") && entry.Message.Contains("Gong"));
             Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("PathBeacon=") && entry.Message.Contains("perhaps"));
@@ -125,12 +130,12 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void AChangeToTheValueItAlreadyHas_WritesNothingAndAnnouncesNothing()
         {
-            _file = "PathBeacon=true";
+            _file = "PathBeacon=false";
             SettingsStore store = Create();
             int announced = 0;
             store.Changed += _ => announced++;
 
-            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.PathBeacon, "true"));
+            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.PathBeacon, "false"));
 
             Assert.Empty(_saved);
             Assert.Equal(0, announced);
@@ -157,10 +162,10 @@ namespace BannerlordAccess.Tests.Services
 
             // The setup program switches achievements on while the game runs.
             _file = "EnableAchievements=true\nSomethingOfALaterVersion=7";
-            store.Set(ModOptions.PathBeacon, "true");
+            store.Set(ModOptions.PathBeacon, "false");
 
             Assert.Equal(
-                new[] { "EnableAchievements=true", "PathBeacon=true", "SomethingOfALaterVersion=7" },
+                new[] { "EnableAchievements=true", "PathBeacon=false", "SomethingOfALaterVersion=7" },
                 SettingLines(_file).OrderBy(line => line, StringComparer.Ordinal));
         }
 
@@ -172,10 +177,10 @@ namespace BannerlordAccess.Tests.Services
             store.Changed += option => changed.Add(option.Key);
             _saveFails = true;
 
-            SettingChange result = store.Set(ModOptions.StartInFirstPerson, "true");
+            SettingChange result = store.Set(ModOptions.StartInFirstPerson, "false");
 
             Assert.Equal(SettingChange.HeldForThisSession, result);
-            Assert.True(store.IsOn(ModOptions.StartInFirstPerson));
+            Assert.False(store.IsOn(ModOptions.StartInFirstPerson));
             Assert.Equal(new[] { ModOptions.StartInFirstPerson.Key }, changed);
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("StartInFirstPerson"));
         }
@@ -186,10 +191,10 @@ namespace BannerlordAccess.Tests.Services
             _file = "EnableAchievements=true";
             SettingsStore store = CreateWithAFileThatCanBeReadOnlyOnce();
 
-            Assert.Equal(SettingChange.HeldForThisSession, store.Set(ModOptions.PathBeacon, "true"));
+            Assert.Equal(SettingChange.HeldForThisSession, store.Set(ModOptions.PathBeacon, "false"));
 
             Assert.Empty(_saved); // what cannot be read is not replaced by what the mod happens to remember
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
         }
 
         // ---- the file is the truth: what another hand wrote into it is taken up ------------------
@@ -201,11 +206,11 @@ namespace BannerlordAccess.Tests.Services
             var changed = new List<string>();
             store.Changed += option => changed.Add(option.Key);
 
-            _file = "PathBeacon=true"; // edited by hand while the game runs
-            store.Set(ModOptions.StartInFirstPerson, "true");
+            _file = "PathBeacon=false"; // edited by hand while the game runs
+            store.Set(ModOptions.StartInFirstPerson, "false");
 
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
-            Assert.True(store.IsOn(ModOptions.StartInFirstPerson));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.StartInFirstPerson));
             Assert.Equal(new[] { ModOptions.PathBeacon.Key, ModOptions.StartInFirstPerson.Key }, changed);
         }
 
@@ -244,7 +249,7 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void RefreshedWithNothingChangedInTheFile_NothingIsTold()
         {
-            _file = "PathBeacon=true";
+            _file = "PathBeacon=false";
             SettingsStore store = Create();
             int told = 0;
             store.Changed += _ => told++;
@@ -252,20 +257,20 @@ namespace BannerlordAccess.Tests.Services
             store.Refresh();
 
             Assert.Equal(0, told);
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
         }
 
         [Fact]
         public void ARefreshThatCannotReadTheFile_KeepsWhatTheStoreHad_AndTheLogSaysSo()
         {
-            _file = "PathBeacon=true";
+            _file = "PathBeacon=false";
             SettingsStore store = CreateWithAFileThatCanBeReadOnlyOnce();
             int told = 0;
             store.Changed += _ => told++;
 
             store.Refresh();
 
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
             Assert.Equal(0, told);
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("could not be read"));
         }
@@ -277,13 +282,13 @@ namespace BannerlordAccess.Tests.Services
             // still says the old value, and reading it again must not take the change back.
             SettingsStore store = Create();
             _saveFails = true;
-            store.Set(ModOptions.PathBeacon, "true");
+            store.Set(ModOptions.PathBeacon, "false");
             var changed = new List<string>();
             store.Changed += option => changed.Add(option.Key);
 
             store.Refresh();
 
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
             Assert.Empty(changed);
         }
 
@@ -292,13 +297,13 @@ namespace BannerlordAccess.Tests.Services
         {
             SettingsStore store = Create();
             _saveFails = true;
-            store.Set(ModOptions.PathBeacon, "true");
+            store.Set(ModOptions.PathBeacon, "false");
 
             _saveFails = false;
-            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.StartInFirstPerson, "true"));
+            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.StartInFirstPerson, "false"));
 
             Assert.Equal(
-                new[] { "PathBeacon=true", "StartInFirstPerson=true" },
+                new[] { "PathBeacon=false", "StartInFirstPerson=false" },
                 SettingLines(_file).OrderBy(line => line, StringComparer.Ordinal));
         }
 
@@ -308,9 +313,9 @@ namespace BannerlordAccess.Tests.Services
             SettingsStore store = Create();
             store.Changed += _ => throw new InvalidOperationException("boom");
 
-            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.PathBeacon, "true"));
+            Assert.Equal(SettingChange.Saved, store.Set(ModOptions.PathBeacon, "false"));
 
-            Assert.True(store.IsOn(ModOptions.PathBeacon));
+            Assert.False(store.IsOn(ModOptions.PathBeacon));
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error);
         }
     }

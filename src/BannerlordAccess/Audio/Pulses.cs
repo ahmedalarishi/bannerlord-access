@@ -50,10 +50,10 @@ namespace BannerlordAccess.Audio
     /// every thing starts afresh after its own share of its period, so nothing sounds
     /// all at once.
     ///
-    /// Off by default, and switched on the options screen only: no key (the owner's
-    /// word, round 143). Switching it on opens the sound output, which loads the sound
-    /// library; its sounds are made then, away from the game's thread, and until they
-    /// are there it is silent.
+    /// On from the start (the owner's word, round 174), and switched on the options screen
+    /// only: no key (the owner's word, round 143). The first scene in which it is on opens
+    /// the sound output, which loads the sound library; its sounds are made then, away from
+    /// the game's thread, and until they are there it is silent.
     ///
     /// What it did and what its two reads of the scene cost goes into the log for each
     /// stretch in which it ran, with how long the stretch was. A stretch ends at a

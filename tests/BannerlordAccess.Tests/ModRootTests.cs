@@ -793,14 +793,30 @@ namespace BannerlordAccess.Tests
             Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith("Sound rendering:", StringComparison.Ordinal));
         }
 
+        /// <summary>With no line in the file the beacon starts on: the owner's word in round 174.</summary>
         [Fact]
-        public void The_beacons_switch_reaches_the_beacon()
+        public void The_beacon_is_on_from_the_start_and_its_switch_reaches_it()
         {
+            Assert.True(Root.PathBeacon.IsOn);
+            Assert.Contains("The path beacon is on (PathBeacon in settings.txt).", Logged(LogLevel.Info));
+            Assert.Equal(0, _device.OpenCalls);
+
+            Root.Settings.Set(ModOptions.PathBeacon, "false");
+
             Assert.False(Root.PathBeacon.IsOn);
 
             Root.Settings.Set(ModOptions.PathBeacon, "true");
 
             Assert.True(Root.PathBeacon.IsOn);
+        }
+
+        [Fact]
+        public void A_beacon_that_the_file_switches_off_starts_off_and_the_log_names_none_that_is_on()
+        {
+            _file.Set(ModSettings.PathBeaconKey, "false");
+
+            Assert.False(Root.PathBeacon.IsOn);
+            Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith("The path beacon is on", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -848,8 +864,10 @@ namespace BannerlordAccess.Tests
         }
 
         [Fact]
-        public void Pulses_are_off_until_their_switch_reaches_them()
+        public void Pulses_that_the_file_switches_off_start_off_and_follow_their_switch()
         {
+            _file.Set(ModSettings.PulsesKey, "false");
+
             Assert.False(Root.Pulses.IsOn);
             Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith("Pulses", StringComparison.Ordinal));
 
@@ -919,10 +937,16 @@ namespace BannerlordAccess.Tests
             Assert.DoesNotContain(Logged(LogLevel.Info), logged => logged.Contains("calm pace"));
         }
 
-        [Fact]
-        public void Pulses_that_are_on_in_the_file_start_on_and_the_log_says_so_and_nothing_is_opened_for_them()
+        /// <summary>With no line in the file pulses start on as well: the owner's word in round 174.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("true")]
+        public void Pulses_start_on_and_the_log_says_so_and_nothing_is_opened_for_them(string? stored)
         {
-            _file.Set(ModSettings.PulsesKey, "true");
+            if (stored != null)
+            {
+                _file.Set(ModSettings.PulsesKey, stored);
+            }
 
             Assert.True(Root.Pulses.IsOn);
             Assert.Contains("Pulses are on (Pulses in settings.txt).", Logged(LogLevel.Info));
@@ -973,6 +997,8 @@ namespace BannerlordAccess.Tests
         public void Asked_for_in_the_file_the_output_is_opened_at_the_main_menu_for_a_cue_that_is_on(string cue)
         {
             _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "false");
+            _file.Set(ModSettings.PathBeaconKey, "false");
             _file.Set(cue, "true");
 
             ArriveAtTheMainMenu();
@@ -1012,11 +1038,13 @@ namespace BannerlordAccess.Tests
             Assert.InRange(lines.IndexOf(OpenedAtTheMenu), 0, asked - 1);
         }
 
-        /// <summary>Nothing is loaded until the player switches a cue on: the file's wish alone opens nothing.</summary>
+        /// <summary>Nothing is loaded while no cue is on: the file's wish alone opens nothing.</summary>
         [Fact]
         public void Asked_for_in_the_file_nothing_is_opened_while_no_cue_is_on()
         {
             _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "false");
+            _file.Set(ModSettings.PathBeaconKey, "false");
 
             ArriveAtTheMainMenu();
 
@@ -2045,6 +2073,7 @@ namespace BannerlordAccess.Tests
         [Fact]
         public void The_path_beacon_names_the_key_the_player_chose_to_track()
         {
+            _file.Set(ModSettings.PathBeaconKey, "false");
             Root.Bindings.Choose(Root.Bindings.Choices.With(SceneActions.Track.Slots[0], KeyChord.Ctrl(Key.T)));
             Root.BeforeInitialScreen();
 

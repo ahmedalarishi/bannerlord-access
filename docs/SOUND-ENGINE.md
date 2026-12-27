@@ -11,7 +11,7 @@ The combat timing study, which step 5 rests on, is `docs/COMBAT-TIMING.md`.
 3. **Three renderings**, the player's choice: the library's ear data, the mod's own head model, plain stereo. The option takes hold at the next start. [102, 111]
 4. **Many things tracked, few sounding at once.** A director decides who is heard. [111]
 5. **Cue sounds are made by code**, matched in loudness by measurement. No sound files. [102]
-6. **Nothing is forced.** Every cue has its own switch, off by default. Nothing loads until one is switched on. Speech stays complete without them. [100]
+6. **Nothing is forced.** Every cue has its own switch. The path beacon and pulses start on, by the owner's word. The sound library is loaded in the first scene with a cue on, or by a key that asks for a sound, and never for a player who has them all off and presses none. Speech stays complete without them. [100, 174]
 
 ## One code for each thing a sound says
 

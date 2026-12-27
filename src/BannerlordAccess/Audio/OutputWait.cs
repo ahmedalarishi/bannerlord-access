@@ -5,7 +5,7 @@ namespace BannerlordAccess.Audio
     /// <summary>
     /// One sound system's wait for the sound output (round 125). The path beacon, the
     /// sweep and the hearing quiz each need the output before they sound, and each asks
-    /// for it where it is first needed, so that a player who never asks for sound never
+    /// for it where it is first needed, so that a player who has every cue switched off never
     /// has the sound library in the game's process. Until this round each of the three
     /// had the asking, and what it keeps of the answer, in code of its own. The options
     /// screen's sound preview asks too and keeps nothing of the answer: it has no wait.

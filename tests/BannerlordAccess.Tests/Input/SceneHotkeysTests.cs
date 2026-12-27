@@ -178,17 +178,17 @@ namespace BannerlordAccess.Tests.Input
             TickHeld(0.1f);
             TickHeld(0.1f);
 
-            Assert.Equal("Look(-0.2618, 0.0000, False), Look(-0.0524, 0.0000, False), Look(-0.1047, 0.0000, False)", Done);
+            Assert.Equal("Look(-0.2618, 0.0000, False), Look(-0.1571, 0.0000, False), Look(-0.3142, 0.0000, False)", Done);
         }
 
         [Fact]
         public void AnArrowHeldWithShift_KeepsTurningAtTheFineRate()
         {
-            // A third of the step and of the rate: 5 degrees, then 20 degrees a second.
+            // A third of the step and of the rate: 5 degrees, then 60 degrees a second.
             _input.Hold(Key.LeftShift, Key.Right);
             TickHeldForTenths(6);
 
-            Assert.Equal("Look(-0.0873, 0.0000, False), Look(-0.0175, 0.0000, False), Look(-0.0349, 0.0000, False)", Done);
+            Assert.Equal("Look(-0.0873, 0.0000, False), Look(-0.0524, 0.0000, False), Look(-0.1047, 0.0000, False)", Done);
         }
 
         [Fact]

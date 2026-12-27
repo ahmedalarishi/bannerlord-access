@@ -37,17 +37,17 @@ namespace BannerlordAccess.Services
         public const string LogAttackTimingKey = "LogAttackTiming";
 
         /// <summary>
-        /// "true" starts with the path beacon on (round 108): a sound where the next stretch of
-        /// the path to the chosen target leads. Left out, it is off, as every sound cue is. Its
-        /// key in a scene (Ctrl plus M) switches it, and the mod writes the choice here so that
-        /// it holds at the next start.
+        /// "false" starts with the path beacon off (round 108): a sound where the next stretch of
+        /// the path to the tracked target leads. Left out, it is on: the owner's word (round 174).
+        /// Its key in a scene (Ctrl plus M) switches it, and the mod writes the choice here so
+        /// that it holds at the next start.
         /// </summary>
         public const string PathBeaconKey = "PathBeacon";
 
         /// <summary>
-        /// "true" has the mod switch to first person in the first scene of a session
-        /// (round 110). The game starts every launch in third person and has no option
-        /// for it. Off unless the player switches it on.
+        /// "false" leaves the first scene of a session in third person, as the game starts every
+        /// launch; it has no option for it. Left out, the mod switches to first person there
+        /// (round 110): the owner's word (round 174).
         /// </summary>
         public const string StartInFirstPersonKey = "StartInFirstPerson";
 
@@ -108,9 +108,9 @@ namespace BannerlordAccess.Services
         public const string BeaconDuringSweepKey = "PathBeaconDuringSweep";
 
         /// <summary>
-        /// "true" has everyone near the player repeat their kind's sound by themselves in
-        /// a scene (round 144). Off unless the player switches it on, on the options
-        /// screen: it has no key.
+        /// "false" switches pulses off (round 144): everyone near the player repeats their
+        /// kind's sound by themselves in a scene. Left out, they are on: the owner's word (round
+        /// 174). The options screen has their one switch, and no key.
         /// </summary>
         public const string PulsesKey = "Pulses";
 
@@ -280,12 +280,12 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
-            builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
+            builder.AppendLine("# PathBeacon: false starts with the path beacon off. Otherwise it is on. Ctrl plus M in a scene switches it and writes this line.");
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: " + CueSoundNames + ", the sound the path beacon plays.");
             builder.AppendLine("# SweepHostileSound, SweepFriendlySound, SweepNeutralSound, SweepSound: " + CueSoundNames
                 + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
             builder.AppendLine("# PathBeaconDuringSweep: false has the path beacon rest while a sweep plays. Otherwise it goes on sounding.");
-            builder.AppendLine("# Pulses: true has everyone near you make their sound again and again in a scene. "
+            builder.AppendLine("# Pulses: false switches pulses off. Otherwise everyone near you makes their sound again and again in a scene. "
                 + "An enemy repeats faster the nearer they are; everyone and everything else keeps a calm pace.");
             builder.AppendLine("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings: which kinds sound while pulses are on. "
                 + "Left out, enemies, people on your side and people on no side do, and things do not.");
@@ -298,7 +298,8 @@ namespace BannerlordAccess.Services
                 + "Otherwise the mod's console comes up in its place.");
             builder.AppendLine("# EnemiesInSight, LordsInSight, CaravansInSight, VillagersInSight, OtherPartiesInSight: "
                 + "which parties the mod names as they come into sight on the campaign map. Left out, enemies are said and the others are not.");
-            builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
+            builder.AppendLine("# StartInFirstPerson: false leaves the first scene of a session in third person, as the game starts. "
+                + "Otherwise the mod switches to first person there.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");
             builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");
             foreach (KeyValuePair<string, string> entry in _values)

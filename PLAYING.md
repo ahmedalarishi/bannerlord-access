@@ -11,11 +11,17 @@ This guide says how to play with it. If you are new, read "Your first hour" and 
 3. **One setting first.** Set the game's block assist, as "Recommended game setting for combat" says. Fighting by ear is built around it.
 4. **Start a game.** Campaign starts the story, which begins on a training field. Sandbox starts without the story. While you create your character, Space chooses an option and reads what it gives you, Enter continues, and Escape goes back a step.
 5. **Your first scene.** The left and right bracket step through the things you can walk to, nearest first. M turns you onto the path to the chosen one; walk with W. Period repeats the directions. F acts on what is in front of you. "The training field" walks you through that first scene.
-6. **The campaign map.** The brackets step through destinations, G travels to the chosen one, and Space starts and stops time. F1 to F4 read the date, your party, where you are, and your character.
-7. **A town.** Its menu is a list like any other. Slash moves to the panel with the town's numbers and its people. Inside a town you walk as on the training field.
-8. **When you are lost.** Ctrl plus O reads the objective or hint that is showing. T opens the game's event log, where every message can be read again. "Troubleshooting" says what to do when the mod is silent.
+6. **The sounds around you.** Put on headphones. As soon as you can walk about you hear "First person view.": from now on you hear the scene from where your character stands. Everyone near you makes a small sound of their own, again and again:
+   - A soft coo is somebody on no side, such as the people of a town.
+   - A chime is somebody on your side.
+   - A low growl is an enemy. The nearer they are, the faster it comes.
+   - One more sound waits until you ask for it. Choose a target and press Equals: a quiet tick then plays where your path leads, and you walk toward it.
+   - If you hear "The sound output is still opening.", there is nothing to do. The sounds join in once it is open.
+7. **The campaign map.** The brackets step through destinations, G travels to the chosen one, and Space starts and stops time. F1 to F4 read the date, your party, where you are, and your character.
+8. **A town.** Its menu is a list like any other. Slash moves to the panel with the town's numbers and its people. Inside a town you walk as on the training field.
+9. **When you are lost.** Ctrl plus O reads the objective or hint that is showing. T opens the game's event log, where every message can be read again. "Troubleshooting" says what to do when the mod is silent.
 
-Sound cues are an extra, and they are off until you switch them on. "The mod's options" and the sections on sound say how.
+The sounds are an extra: speech tells you everything without them. If they are too much, Ctrl plus M in a scene switches the tick off, and the row "Pulses" in the mod's options, Ctrl plus F11, the others. The sections on sound say what else each of them tells you.
 
 ## Setup
 
@@ -92,7 +98,8 @@ main menu, on the campaign map, in a scene.
 The options, tab by tab:
 
 - **Sound, under Path beacon**
-  - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
+  - Path beacon: on at first. The same switch as Ctrl plus M in a scene. It sounds only
+    once you track a target.
   - On course sound, Off course sound, Behind sound: which of the mod's six cue
     sounds the path beacon plays for each: the ping, the knock, the tick, the coo, the
     chime or the growl. They start as tick, tick and knock.
@@ -104,7 +111,7 @@ The options, tab by tab:
   - Path beacon during a sweep: on at first, and the beacon goes on sounding while a
     sweep plays. Off, it rests meanwhile.
 - **Sound, under Pulses**
-  - Pulses: off at first. On, everyone near you in a scene makes their sound again and
+  - Pulses: on at first. Everyone near you in a scene makes their sound again and
     again, each from where they stand. Pulses have no key: this row is their switch.
     "Sound cues: pulses" says what you hear.
   - Hostile in pulses, Friendly in pulses, Neutral in pulses, Things in pulses: which
@@ -121,7 +128,7 @@ The options, tab by tab:
     change takes hold the next time the game starts. F11 then says which one is on:
     "binaural", "binaural with the mod's own head model" or "stereo".
 - **Scenes**
-  - Start in first person: off at first. The game starts every session in third
+  - Start in first person: on at first. The game starts every session in third
     person and has no option of its own for it. With this on, the mod switches to
     first person once, as the first scene of a session begins, and says "First person
     view." R still switches at any time. A scene that is there for one talk only, as
@@ -129,8 +136,8 @@ The options, tab by tab:
   - Arrow turn, one press: how far one press of Left or Right turns you in a scene,
     from 5 to 45 degrees. It starts at 15.
   - Arrow turn, held: how fast you turn while Left or Right is held, from 30 to 180
-    degrees a second. It starts at 60. With Shift held, both are a third of what you
-    chose.
+    degrees a second. It starts at 180, half a turn in a second. With Shift held, both
+    are a third of what you chose.
   - Fleet key message in scenes: off at first. On, the game's line about the fleet
     menu is spoken again when U is pressed in a scene.
 - **Speech**
@@ -629,7 +636,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 ### Finding the way
 
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again. **On horseback** M also turns your horse onto the path, the way a rider turns it: the mod holds the turn for you, as if you held A or D, until the horse faces where the path leads, and then says "Horse on course." At that moment your view is put along the path as well: in first person the game carries the view along with a turning horse, so it would otherwise end up somewhere else. The line you hear at the press ends with "Turning your horse.", unless the horse heads there already. The horse turns at its own pace, faster at a walk than at a gallop, and nothing is done to it that you could not do with the keys. Steering with A or D yourself ends the turn at once, without a word. A turn that cannot be finished within eight seconds (a wall, a crowd) is given up: "The horse has not finished the turn." Speed stays yours: W and S as always. Comma never turns the horse.
-- Ctrl plus M: the path beacon, a sound that plays where the path leads. It is off until you switch it on, and it has its own section: "Sound cues: the path beacon".
+- Ctrl plus M: switches the path beacon off and on. It is a sound that plays where the path to the tracked target leads, it is on at first, and it has its own section: "Sound cues: the path beacon".
 - Equals, the key just left of Backspace: track the chosen target. The tracked target is your destination: the path beacon leads to it and to nothing else, so you can go on browsing the list with the brackets without the beacon jumping about. You hear "Tracking Tavern, door." Equals on another target moves the tracking there; Equals on the tracked target stops it: "Tracking stopped." "Reached" is said for the tracked target also while the brackets are on something else. With nothing chosen it says "Choose a target with the brackets first."
 - Shift plus Equals: choose the tracked target again and read its line, as if the brackets had landed on it. M, Comma, Period and F act on the chosen target, so this is the way back to your destination after browsing. With nothing tracked it says "Nothing is tracked."; if the tracked person or thing has moved out of the range the lists cover, "The tracked target is out of range."
 - Slash: a sweep of what is around you, as sound. It plays one sound for each person and thing around you, from where it is, and then says what they were. Shift plus Slash: the same for enemies only. It has its own section: "Sound cues: the sweep".
@@ -654,7 +661,7 @@ Let go of W to hear it: NVDA stops speaking at every repeat of a key you hold. T
 
 ## Missions: looking around
 
-- Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly, 60 degrees a second to the sides.
+- Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly, 180 degrees a second to the sides.
 - Shift plus arrows: fine steps, 5 degrees horizontally and 1 vertically, for precise aiming.
 - How far one press of Left or Right turns you, and how fast you turn while one is held, are yours to choose on the mod's options screen (Ctrl plus F11): "Arrow turn, one press" from 5 to 45 degrees, and "Arrow turn, held" from 30 to 180 degrees a second. With Shift it is always a third of what you chose.
 - Ctrl plus any arrow: level the view and announce "View leveled."
@@ -681,7 +688,7 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - X switches the weapon in hand to its other mode, when it has one: a javelin or a throwing axe between throwing and striking, a long sword between one hand and two. The new mode is spoken with the game's own name for it, for example "Two Handed Sword mode." or "One Handed Polearm mode." A weapon with a single use answers "No other mode.", and empty hands "No weapon in hand."
 - A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, switch on "Fleet key message in scenes" on the mod's options screen (Ctrl plus F11). On the campaign map the line is always spoken.
 - Z toggles crouch and CapsLock toggles walking; both announce your stance.
-- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that, or switch on "Start in first person" on the mod's options screen (Ctrl plus F11), and the mod does it for you as the first scene of each session begins.
+- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place. So the mod switches to it for you as the first scene of each session begins. If you would rather start as the game does, switch off "Start in first person" on the mod's options screen (Ctrl plus F11).
 
 ## Missions: combat
 
@@ -753,7 +760,7 @@ Stay inside the area you train in: leaving it ends the training, and the game ta
 
 The trainers: the game calls all five of them Training Master, so the lists read each by its training: "Melee trainer", "Ranged trainer", "Mounted trainer", and in advanced melee the "Rookie trainer" and the "Veteran trainer", as the game's objectives call them. "Reached" and the walking guidance use the same words.
 
-They have a category of their own, Trainers, just before Points of interest, and stand in no other. The game counts some of them as your enemies, the Melee trainer all the time and the Rookie and the Veteran trainer as their training goes. A sweep plays those as enemies all the same, and Shift plus Slash counts them under Hostile.
+They have a category of their own, Trainers, just before Points of interest, and stand in no other. The game counts some of them as your enemies, the Melee trainer all the time and the Rookie and the Veteran trainer as their training goes. A sweep plays those as enemies all the same, and Shift plus Slash counts them under Hostile. So a growl on this field is a trainer. The Melee trainer growls whenever you are near, and does nothing to you until you train with them.
 
 For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press Comma to face it, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
 
@@ -2569,10 +2576,11 @@ it yet. The encyclopedia says more under Concepts, on the page Retirement.
 
 ## Sound cues: the sound check
 
-Sound cues are being built: short sounds placed around you that say where things are
-faster than speech can. The first one that plays in the game is the path beacon, in
-the next section; it is off until you switch it on. This section is the check that
-the sound part works on your machine at all.
+Sound cues are short sounds placed around you. They say where things are faster than
+speech can. Two of them are on from the start: the path beacon, which leads you to the
+target you track, and pulses, a small sound from everyone near you. The sections after
+this one have them. This section is the check that the sound part works on your machine
+at all.
 
 - **F11**, anywhere in the game: the mod opens your sound output and, about a second
   later, says "Sound check ready", with the way it renders: "binaural" is the form made
@@ -2583,34 +2591,37 @@ the sound part works on your machine at all.
   plays the pair again.
 - If it says "Sound cues are not available", the reason follows. An antivirus that
   holds the new sound library is the most likely one; the rest of the mod is not
-  affected.
+  affected. In a scene the path beacon and pulses then switch themselves off, and they
+  stay off until you switch them on again.
 
 Good to know:
 
 - The sound output opens in the background, so the game keeps running meanwhile. If it
   takes longer than three seconds, the mod says "The sound output is still opening."
+  The sounds begin as soon as it is open.
 - The mod's sounds have their own mixer. They do not depend on the game's volume
   sliders, and they fall silent when the game stops for a moment (a pause, a loading
   screen) and carry on when it runs again.
 - Use wired headphones. Bluetooth headphones add a delay that is too long for what the
   cues will be used for.
-- The sound library is OpenAL Soft. It is loaded only when you press F11, open the
-  hearing quiz, switch the path beacon or pulses on, start a sweep or choose a sound on
-  the options screen; a player who never asks for sound never has it in the game.
+- The sound library is OpenAL Soft. It is loaded when a sound is first needed: in the
+  first scene with the path beacon or pulses on, or when you press F11, open the hearing
+  quiz, start a sweep or choose a sound on the options screen. Switch the path beacon and
+  pulses off and use none of the others, and it is never loaded.
 - While the two ticks of the check play, the path beacon and pulses rest, so a tick
   you hear then is the check's.
 
 ## Sound cues: the path beacon
 
 The path beacon is a sound that plays where your path leads, so that walking to a
-target does not take a key press and a spoken line every few steps. It is off until
-you switch it on. Wear headphones.
+target does not take a key press and a spoken line every few steps. It is on from the
+start, and silent until you track a target. Wear headphones.
 
-- **Ctrl plus M** in a scene switches it: "Path beacon on." or "Path beacon off." The
+- **Ctrl plus M** in a scene switches it: "Path beacon off." or "Path beacon on." The
   mod remembers the choice for the next time you play, and the options screen (Ctrl
-  plus F11) has the same switch. The first time, the sound
-  output opens, which takes about a second. With nothing tracked it says "Path beacon
-  on. Choose a target and press Equals to track it."
+  plus F11) has the same switch. The first scene in which it is on opens the sound
+  output, which takes about a second. Switched on with nothing tracked it says "Path
+  beacon on. Choose a target and press Equals to track it."
 - **It leads to the target you track.** Choose a target with the brackets and press
   Equals, the key just left of Backspace: "Tracking Tavern, door." The beacon then
   sounds from the next bend of the walking path to it, the very point M would turn you
@@ -2705,12 +2716,13 @@ The sweep lets you hear what is around you in a few seconds. Wear headphones.
 
 With pulses on, you hear who is around you all the time, without pressing a key:
 everyone near you makes their sound again and again, each from where they stand. A
-sweep answers a key once; pulses go on while you walk and fight. They are off until
-you switch them on. Wear headphones.
+sweep answers a key once; pulses go on while you walk and fight. They are on from the
+start. Wear headphones.
 
-- **They are switched on the options screen** (Ctrl plus F11), on the Sound tab: the row
+- **You switch them on the options screen** (Ctrl plus F11), on the Sound tab: the row
   "Pulses". They have no key. The mod remembers the choice for the next time you play.
-  The first time in a session, the sound output opens, which takes about a second.
+  The first scene in which they are on opens the sound output, which takes about a
+  second.
 - **The sounds are the sweep's.** The **coo** is someone on no side, the **chime**
   someone on your side, the **growl** an enemy. If you chose other sounds for a sweep,
   pulses play those too.

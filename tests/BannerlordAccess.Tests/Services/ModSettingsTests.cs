@@ -1,5 +1,9 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -108,6 +112,37 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesKey));
             Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesThingsKey));
             Assert.Null(ModSettings.Parse(text).Get(ModSettings.PulsesHostileKey));
+        }
+
+        /// <summary>
+        /// A line of explanation that names one value of a switch names the one that changes
+        /// something: the other is what the mod does without a line. So a default that is turned
+        /// round turns its words round with it (round 174).
+        /// </summary>
+        [Fact]
+        public void TheFileExplainsASwitchByTheValueThatChangesSomething()
+        {
+            string[] lines = new ModSettings().Serialize().Split('\n');
+            var explained = new List<string>();
+            foreach (ModOption option in ModOptions.All.Where(option => option.IsSwitch))
+            {
+                // A switch that shares its line with others has "Left out, ..." there instead.
+                string start = "# " + option.Key + ": ";
+                string? line = lines.SingleOrDefault(candidate => candidate.StartsWith(start, StringComparison.Ordinal));
+                if (line != null)
+                {
+                    explained.Add(option.Key);
+                    Assert.StartsWith(start + (option.DefaultValue == "true" ? "false " : "true "), line);
+                }
+            }
+
+            Assert.Equal(
+                new[]
+                {
+                    "PathBeacon", "PathBeaconDuringSweep", "Pulses", "StartInFirstPerson", "SpeakFleetRefusalInScenes",
+                    "SpeakingConsole", "BoardGameRepeatsMoves", "LogAttackTiming",
+                },
+                explained);
         }
 
         [Fact]

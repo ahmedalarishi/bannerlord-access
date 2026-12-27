@@ -65,10 +65,10 @@ namespace BannerlordAccess.Audio
     /// decides when (a screen has the keys, a conversation, no target), and a paused game
     /// does not tick at all.
     ///
-    /// Off by default. Switching it on opens the sound output, which loads the sound
-    /// library: a player who never asks for sound never has it in the game's process.
-    /// Its sounds are made then too, away from the game's thread (it is half a
-    /// second of work); until they are there it is silent.
+    /// On from the start (the owner's word, round 174). The first scene in which it is on
+    /// opens the sound output, which loads the sound library: a player who switches every
+    /// cue off never has it in the game's process. Its sounds are made then too, away from
+    /// the game's thread (it is half a second of work); until they are there it is silent.
     ///
     /// It is standing guidance, the lowest rank on the mod's one stage (round 111): it
     /// rests while a sweep of what is around the player plays, and comes back by itself

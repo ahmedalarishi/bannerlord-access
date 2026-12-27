@@ -297,10 +297,10 @@ namespace BannerlordAccess
                 type => store.IsOn(ModOptions.InSight(type)), () => _travelNavigator.Choice, _log);
 
             // The sound check (round 100, step 1a of the sound engine). Nothing is
-            // loaded or opened here: the sound library enters the process at the first
-            // F11 press and not before. The start's timer is the watchdog's: the mixer
-            // has a thread of its own, so a game that stops ticking must have its device
-            // paused from outside the game's thread.
+            // loaded or opened here: the sound library enters the process with the first
+            // key that asks for a sound, or in the first scene with a cue on. The start's
+            // timer is the watchdog's: the mixer has a thread of its own, so a game that
+            // stops ticking must have its device paused from outside the game's thread.
             // How it renders is the option "Sound rendering", read here once: a device
             // renders one way for as long as it is open (round 111).
             string rendering = store.Get(ModOptions.SoundRendering);
@@ -337,7 +337,7 @@ namespace BannerlordAccess
                 quiz => coordinator.OnMovieReleased(quiz),
                 cues: cueSounds);
 
-            // The path beacon (round 108, step 2): off unless the player switched it on,
+            // The path beacon (round 108, step 2): on unless the player switched it off,
             // now or in an earlier session. Being on loads nothing here: the sound output
             // is opened in the first scene that needs it. Its switch and its three
             // sounds are settings; the store hands a change on to it (round 110).
@@ -365,7 +365,7 @@ namespace BannerlordAccess
                 soundDirector);
 
             // Pulses (round 144, the rest of step 3): everyone near the player repeats
-            // their kind's sound by themselves. Off unless the player switched them on,
+            // their kind's sound by themselves. On unless the player switched them off,
             // on the options screen; being on loads nothing here. Which kinds sound is
             // a switch for each, and a kind's sound is the one it has in a sweep.
             Pulses = new Audio.Pulses(
@@ -732,9 +732,9 @@ namespace BannerlordAccess
         /// menu's own load is over, and with speech ready, because a device that does not
         /// open is said aloud.
         ///
-        /// Nothing is opened while no cue is on: nothing is loaded until the player
-        /// switches a cue on. A cue asks once at a time, and one whose output did not
-        /// open is switched off, so this may ask on every frame.
+        /// Nothing is opened, and so nothing loaded, while no cue is on. A cue asks once at
+        /// a time, and one whose output did not open is switched off, so this may ask on
+        /// every frame.
         /// </summary>
         private void OpenSoundOutputAtTheMainMenu()
         {

@@ -9,13 +9,13 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// The mod's options (round 110, the user's go for an options screen of the mod's
     /// own). The list a player meets on that screen, in its order, each on its tab and,
-    /// where the tab is long, under a heading (round 146). A switch is off until
-    /// the player says otherwise: nothing the mod does by itself changes with an update.
-    /// A few start switched on, on the owner's word: the path beacon during a sweep
-    /// (round 122), the three kinds of people in pulses (round 143), which do nothing
-    /// while pulses themselves are off, the speaking console (round 149), and enemies who
-    /// come into sight on the campaign map (round 158). A row that is no switch starts as
-    /// the mod behaves without it.
+    /// where the tab is long, under a heading (round 146). A switch is off until the player
+    /// says otherwise, but for those the owner has start switched on: the path beacon, pulses
+    /// and the start in first person (round 174), the path beacon during a sweep (round 122),
+    /// the three kinds of people in pulses (round 143), the speaking console (round 149), and
+    /// enemies who come into sight on the campaign map (round 158). A default is the owner's
+    /// to change, never an update's. A row that is no switch starts as the mod behaves
+    /// without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made. Nor the
@@ -62,7 +62,7 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption PathBeacon = Switch(
             ModSettings.PathBeaconKey, Sound, "Path beacon",
             "A sound that plays where the walking path to the tracked target leads.",
-            heading: BeaconHeading,
+            startsOn: true, heading: BeaconHeading,
             keys: KeySentence.Of(SceneActions.ToggleBeacon, "{0} switches it in a scene as well."));
 
         public static readonly ModOption BeaconOnCourseSound = CueChoice(
@@ -119,12 +119,12 @@ namespace BannerlordAccess.Narration
             + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + " sound, and nobody farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
             + " meters. Pulses rest while a sweep plays, in a conversation and on a screen.",
-            heading: PulsesHeading);
+            startsOn: true, heading: PulsesHeading);
 
         /// <summary>
         /// Which kinds sound while pulses are on, in the order of the options screen: a
-        /// switch for each kind. They start as pulses themselves do, the people on and
-        /// things off.
+        /// switch for each kind. They start as <see cref="Audio.Pulses.StartsOnFor"/> has it,
+        /// the people on and things off.
         /// </summary>
         public static readonly IReadOnlyList<KeyValuePair<ModOption, SweepKind>> PulseKinds = new[]
         {
@@ -175,7 +175,7 @@ namespace BannerlordAccess.Narration
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
             "The game starts every session in third person, where it hears from the camera behind your character. "
             + "With this on, the mod switches to first person in the first scene of a session. {R} still switches at any time.",
-            InTheNextScene);
+            InTheNextScene, startsOn: true);
 
         public static readonly ModOption ArrowTurnStep = Choice(
             ModSettings.ArrowTurnStepKey, Scenes, "Arrow turn, one press",

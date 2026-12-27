@@ -54,6 +54,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The setup program checks each download against the SHA-256 that GitHub publishes for it. A file that differs is not installed. A file GitHub sent no checksum for is installed, and the program says it could not be checked: the owner left this case to the assistant, who chose what another accessibility mod's installer does. [115]
 - The project is public in a repository made for it: the whole history was pushed into a new, empty one. The private one, in which the work began, stays private and is never switched. [95, 106, 173]
 - The public repository follows the layout of the accessibility mod for Pathfinder: Wrath of the Righteous: a front page for players, and the real work in the open underneath, every commit with its own date. Its name is `bannerlord-access`. [173]
+- The public page stays a front page at GitHub, with the site's own list of files above its text. Whoever opens it jumps to the text by its heading. Not chosen: a small website that shows the text at once. [174]
 - New work goes public at each round's end, after one more reading of every new line for what tells of the owner or of their computer. The private repository takes every checkpoint at once. Not chosen: every checkpoint in public, as the other mod does it, and only on the owner's word each time. [173]
 - In the public repository everybody can report problems and offer changes. Nothing goes in without the owner. [173]
 - Before that, what in the history tells of a person or of a computer goes out of every version of every file and out of every commit's message. The owner judged a list by kinds, given in the session; it stands in no document. Two things stay: the name in `LICENSE` and on the commits, and times and dates, in the commits, the records and the tests. They show how the work went. The old record stays and is reworded line by line. The library that left in round 104 leaves the old commits too. [172, 173]
@@ -118,7 +119,9 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The sweep keeps its pace of five sounds a second. [121]
 - The beacon goes on while a sweep plays. An option has it rest instead, as it did before. [121, 122]
 - Enemies, friends and neutral people each have a sound of their own. The neutral one is very soft, since it is heard the most, and plain: someone on no side needs no high profile. [121, 122]
-- Pulses start switched off. Once switched on, all people sound: enemies, friends and neutral people. Each kind has its own switch on the options screen, and things start silent. [143]
+- The path beacon and pulses start switched on, for every player. Until round 174 both started off. [143, 174]
+- In pulses all people sound: enemies, friends and neutral people. Each kind has its own switch on the options screen, and things start silent. [143]
+- What the first sounds mean is told in the guide's first hour. The mod says nothing about them by itself. Not chosen: a spoken line in the first scene. [174]
 - Four pulse at once at the most. By the owner's ear, up to four people can each still be heard; the first number was six. [145]
 - People who are no enemies pulse at a calm pace, each by themselves: they need no pace that speeds up as they come near, and they are not to stand out. They take no turns: that was round 145's reading, and not what was meant. An enemy's pace still says how near it is. [145, 146]
 - The calm pace is one and a half seconds, by a session in the game; the first number was two. A row of the options screen offers one, one and a half and two. Things keep the calm pace too, and not the enemy's pace of how near they are, and they stay silent until their row is switched on. [146, 149]
@@ -147,6 +150,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 ## Settings
 
-- Start in first person: an option, off by default. [110]
-- Steam achievements: an opt-in switch, off by default, in the setup program and not on the in-game options screen. Cheat detection is untouched. [83]
+- Start in first person: an option, on by default. [110, 174]
+- A held arrow turns at 180 degrees a second until a player chooses another speed; with Shift, a third of it. [111, 174]
+- The attack timing log stays off for players. It is a measuring instrument for the work on warning sounds: the assistant's choice, told to the owner. [174]
+- Steam achievements: an opt-in switch, off by default, in the setup program and not on the in-game options screen. Cheat detection is untouched. Asked again in round 174, and it stays so. [83, 174]
 - A change on the options screen holds, is spoken and is saved at once, with no confirm step. [110]

@@ -21,7 +21,8 @@ namespace BannerlordAccess.Services
         /// <summary>The values as the options table stores them: whole degrees, as text.</summary>
         public const string DefaultStepDegrees = "15";
 
-        public const string DefaultRateDegrees = "60";
+        /// <summary>A half turn in a second: the owner's word (round 174).</summary>
+        public const string DefaultRateDegrees = "180";
 
         /// <summary>With Shift held: this share of the step and of the rate.</summary>
         public const float FineShare = 1f / 3f;
