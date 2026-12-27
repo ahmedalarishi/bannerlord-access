@@ -110,5 +110,6 @@ reasons.
     whether a release's text names the SHA-256 of its two files, so that a player can hold a
     download against it. [173]
 15. The sound output that opens slowly, or not at all. The path beacon and pulses are on from
-    the start, so it meets every new player in their first scene. Q75 and Q138 of
-    `docs/OPEN-QUESTIONS.md`, and what was measured, in `docs/BACKLOG.md`. [174]
+    the start, so it meets every new player in their first scene. Q75 of
+    `docs/OPEN-QUESTIONS.md` belongs to it, and in `docs/BACKLOG.md` stand what was measured
+    and a mend that is decided and not built. [174, 175]

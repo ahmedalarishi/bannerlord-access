@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 175: small things on the public page](round-0175-small-things-on-the-public-page.md)
 - [Round 174: new defaults, and a warmer player guide](round-0174-new-defaults-and-a-warmer-guide.md)
 - [Round 173: the public repository](round-0173-the-public-repository.md)
 - [Round 172: what tells of a person or a computer goes out of the history](round-0172-what-tells-of-a-person-goes-out-of-the-history.md)
