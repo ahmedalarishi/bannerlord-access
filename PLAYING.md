@@ -1,10 +1,14 @@
 # Bannerlord Access: Player Guide
 
-A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
+Welcome. Mount and Blade II: Bannerlord sets you down in Calradia, a land of kingdoms at war, and leaves the rest to you: fight, trade, forge, marry, serve a king or become one. This mod lets you play it by ear and from the keyboard. It says what a sighted player sees on the screen, in the game's own words, and where others look around, it tells you what is there and which way it lies. What you do about it is up to you.
 
-This guide says how to play with it. If you are new, read "Your first hour" and come back for the rest when you need it. Every section stands by itself, and the last one lists every key by where you are.
+The guide is long because the game is. You need not read it from end to end. Read "Your first hour", start playing, and come back when you meet something new. Every section stands by itself, so go by the headings, and the last one lists every key by where you are.
+
+The mod is for Windows, with the game from Steam. It speaks through your screen reader, and with a Windows voice when none is running.
 
 ## Your first hour
+
+Nine steps, and you are playing. You need not keep them all in your head: each is told in full further down.
 
 1. **Install and start.** The Setup section has the steps. When the game starts you hear "Bannerlord Access ready.", then "Main menu".
 2. **Menus.** Down and Up move, Enter activates, Escape goes back. Home reads the screen's own text, End jumps to the last row. Every screen in the game works this way; "Menus and screens" has the details.
@@ -27,10 +31,10 @@ The sounds are an extra: speech tells you everything without them. If they are t
 
 Requirements:
 
-- Mount and Blade II: Bannerlord v1.5.7 on Steam (the version the mod is built against since November 2026; this build no longer runs on v1.4.8 or earlier)
+- Mount and Blade II: Bannerlord v1.5.7 on Steam. The mod does not run on an older version of the game.
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
-- NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
-- Other screen readers: only NVDA has been tested. The speech library the mod uses (Tolk) also reaches JAWS and ZoomText, by its own documentation. A screen reader it has no line to, such as ZDSR, System Access or Narrator, is not spoken through: with one of those running, the mod speaks with a Windows voice instead.
+- A screen reader. NVDA is the only one the mod has been tested with. Tolk, the library that it speaks through, says that it also reaches JAWS and ZoomText.
+- ZDSR, System Access and Narrator are out of its reach. With one of those running, or with no screen reader at all, the mod speaks with a Windows voice by itself.
 
 Installing with the setup program (experimental):
 
@@ -48,13 +52,13 @@ Installing from this repository instead:
 1. Build and deploy: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1`
 2. Launch: `powershell -ExecutionPolicy Bypass -File tools\run-bannerlord.ps1`
 
-Both ways start the game directly with the mod enabled, completely bypassing the game's own launcher, which is not screen reader accessible.
+Both ways start the game with the mod switched on, straight past the game's own launcher, which a screen reader cannot read.
 
 At startup you should hear "Bannerlord Access ready." followed by "Main menu" once the menu appears. If you hear nothing, see Troubleshooting at the end. The game window is titled plainly "Mount and Blade II Bannerlord" while the mod runs; the game's own title adds a process number and file paths, which every player sees but which is a mouthful on every Alt plus Tab.
 
 ## Recommended game setting for combat
 
-Set the game's block assist before fighting anything:
+Do yourself a favor and set the game's block assist before you fight anything:
 
 1. From the main menu or the pause menu, open Options.
 2. Press Tab until you hear "Gameplay tab".
@@ -62,12 +66,13 @@ Set the game's block assist before fighting anything:
 4. Press Right until you hear "Auto (Only in SP), 3 of 3".
 5. Press Enter to save and close.
 
-With this set, holding the block key automatically blocks in the direction of the incoming attack. It is an official single player assist and the mod's block key is built around it.
+From then on, holding the block key blocks whichever way the attack comes from. The assist is the game's own, made for single player, and the mod's block key is built around it.
 
 ## The mod's options
 
-The mod has an options screen of its own. It opens wherever you are in the game: at the
-main menu, on the campaign map, in a scene.
+Which sounds you hear, how fast you turn, what is said without your asking: much of that is
+a matter of taste. So the mod has an options screen of its own, and it opens wherever you
+are in the game: at the main menu, on the campaign map, in a scene.
 
 - **Ctrl plus F11** opens it: "Bannerlord Access options. Sound tab, 1 of 5", then its
   keys. The same keys, or Escape, close it: "Options closed."
@@ -122,7 +127,7 @@ The options, tab by tab:
     seconds. Left and Right step through the three, and a change holds at once.
 - **Sound, under Output**
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
-    sound library's ear data" is the most lifelike, and what the mod started with.
+    sound library's ear data" is the most lifelike, and the one that is set at first.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
     a sound is only a little to one side. "Speakers, plain stereo" is for speakers. A
     change takes hold the next time the game starts. F11 then says which one is on:
@@ -173,9 +178,9 @@ Good to know:
 
 ## Choosing your own keys
 
-The Controls tab of the mod's options (Ctrl plus F11) has a row for each key of the
-mod's that you can change. This manual names every key as it is at first, and as a US
-keyboard has it: "Another keyboard" below.
+If a key lies badly under your hand, move it. The Controls tab of the mod's options (Ctrl
+plus F11) has a row for each key of the mod's that you can change. This guide names every
+key as it is at first, and as a US keyboard has it: "Another keyboard" below.
 
 - **The rows** stand under the place where their key works: Anywhere, In the smithy, On
   the campaign map, In a scene, and In the combat mode. H jumps from one to the next.
@@ -207,8 +212,8 @@ keyboard has it: "Another keyboard" below.
 - At a question, **Enter** gives the key, and **Escape** leaves everything as it was:
   "Cancelled. Next target: right bracket." Any other key says the question again.
   Escape while the mod waits for the key cancels as well. The screen stays open.
-- **A key you choose is the mod's alone** where its action works: the game no longer
-  hears it there. Elsewhere it is the game's as before.
+- **A key you choose is the mod's alone** where its action works: the game does not hear
+  it there. Everywhere else it stays the game's.
 
 ### Your keys back
 
@@ -267,22 +272,22 @@ keyboard has it: "Another keyboard" below.
 ### Another keyboard
 
 - **A key is a place on the keyboard**, for the mod as for the game. It does not move with
-  the layout. This manual names each place as a US keyboard has it.
+  the layout. This guide names each place as a US keyboard has it.
 - **The mod says each key as your keyboard has it**, by the layout that Windows has in
   use. On a German keyboard the left and the right bracket are "Ü" and "plus": "Next
   target: plus". On a French one M is "comma", and Comma is "semicolon".
 - **A letter** is said by its capital, and a sign by its name. **The digits** stay digits on
   a keyboard that writes them with Shift.
-- **The key above Tab** is Tilde in this manual. It is "circumflex" on a German keyboard,
+- **The key above Tab** is Tilde in this guide. It is "circumflex" on a German keyboard,
   "squared" on a French one, and "grave" on a British one.
-- **Where this manual's signs are:** right of 0 come Minus and Equals; right of P the left
+- **Where this guide's signs are:** right of 0 come Minus and Equals; right of P the left
   and the right bracket; right of L Semicolon and Apostrophe; and in the lowest row after
   N come M, Comma, Period and Slash.
 - **A hint that names keys which your keyboard has elsewhere** says each one: "Next target:
   plus. Previous target: Ü.", and not "Brackets cycle targets." A key that you cannot change
   is named so too: "minus searches" in the encyclopedia, and not "Slash searches".
 - **On a keyboard of another script**, such as a Russian or a Greek one, the keys keep this
-  manual's names. The Latin letters are printed there as well.
+  guide's names. The Latin letters are printed there as well.
 - **When you change the layout** in Windows while the game runs, the names follow at once.
 - **The game's own keys** are said as the game's options say them. For a sign that is often
   not the one on your key: a German "Ü" is a semicolon there.
@@ -303,6 +308,8 @@ keyboard has it: "Another keyboard" below.
 
 ## Menus and screens
 
+All menus and screens of the game work in much the same way, so what you learn on one helps you on every other. The arrows, Enter, Space and Escape take you through any of them. The other keys save you time.
+
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - Hold an arrow, and it goes on: after half a second, ten steps a second, until you let go or come to the end. Up and Down go through the rows. Left and Right go on where a row holds an amount, a slider, one of many looks or a list: the goods of a trade, the gold of a barter, a bet, a volume, a hair style, a kingdom's clans. When you let go, the row you came to is read once more, because NVDA breaks off what it says each time a held key repeats. A switch, a tab, a choice of a few, and whatever opens something take one step a press.
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered. Up that is held stops at the first item.
@@ -312,7 +319,7 @@ keyboard has it: "Another keyboard" below.
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
   Where the game gives no reason, you hear the button and that it is disabled, such as "Confirm, disabled" in a barter.
-- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, nor behind a row that is only there to be heard, and Space says so there: "No action here."
+- Space: does what the row is there for, wherever Enter belongs to the game (for example choosing a culture during character creation, or switching a choice in a dialog with checkboxes). Nothing is behind a heading, nor behind a row that is only there to be heard, and Space says so there: "No action here."
 - Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Moved one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Period: what more there is to a row, on the screens that show more of their rows. Mostly
@@ -327,7 +334,7 @@ keyboard has it: "Another keyboard" below.
   On a party in a settlement panel it does what a right click on the portrait
   does, and in the encounter panel what a click does: a lord's party opens its
   leader's page, and a caravan, a garrison, militia or villagers have none.
-  This is the sighted "click the name" affordance made into a key.
+  Sighted players click on the name for it.
   On the campaign map it opens the page of the destination you chose.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
   one exists. It locks a weapon on the smithy's Smelt tab, and adds hero troops or
@@ -343,7 +350,7 @@ keyboard has it: "Another keyboard" below.
   plus Space moves five, and Ctrl plus Space the whole stack. In the Manage Troops popup
   they count the same way.
 
-Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
+Sandbox on the main menu opens a screen of its own first: "Starting a Sandbox campaign" below has it.
 
 ### The game's options
 
@@ -366,12 +373,12 @@ Dialogs and popups read themselves out loud, including their buttons. A hint tel
 
 Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again. Escape opens the game's pause menu over the conversation, which speaks and takes the keys like anywhere else; closing it returns you to the conversation where you left it.
 
-Settlement and encounter menus open with the game's own title where the menu has one, then its description, then the keys, for example "Town Center. Galend is governed by Derthert. Up and down browse options, Space selects." The titled menus are Town Center, Keep, Dungeon, Backstreet (the tavern district), Arena, Village, Castle, a settlement's name outside its walls, and an army you are waiting in. Every other menu (an encounter, a siege, waiting, prisoners) has no title and starts straight with its description, for example "You have encountered a band of looters." The mod no longer says "Menu" in front. Moving to another menu reads the new one the same way; Home reads the title and description again. When you come back to a menu after something else was in charge (a screen you closed, or a walk through the tavern), it says its title, or its description when it has no title.
+Settlement and encounter menus open with the game's own title where the menu has one, then its description, then the keys, for example "Town Center. Galend is governed by Derthert. Up and down browse options, Space selects." The titled menus are Town Center, Keep, Dungeon, Backstreet (the tavern district), Arena, Village, Castle, a settlement's name outside its walls, and an army you are waiting in. Every other menu (an encounter, a siege, waiting, prisoners) has no title and starts straight with its description, for example "You have encountered a band of looters." Moving to another menu reads the new one the same way; Home reads the title and description again. When you come back to a menu after something else was in charge (a screen you closed, or a walk through the tavern), it says its title, or its description when it has no title.
 
 - Period on an option of such a menu reads what the mouse shows over it. On "Send troops." that is which troops fare better or worse in the fight at hand: "Forest Battle. Infantry gain minor bonus. Archers suffer medium penalty." After a siege it is what becomes of the town with each choice, before you make it. Where an option cannot be chosen, it is the game's reason, which the option says by itself too. With nothing to show you hear "No details."
 - Where the screen draws the picture of a quest beside an option, you hear it behind the option: "quest available" where somebody has work for you, "your quest here" where the way leads to the giver of a quest you have, or the option is a part of the quest, and "part of your quest" where it leads to someone or something your quest points at. So a smithy where an order for a quest waits says "Enter smithy, your quest here".
 
-Persuasion: when you try to persuade someone, each argument reads with the same four numbers sighted players see next to it, for example "I can pay you well, success 45%, critical success 5%, failure 40%, critical failure 10%". The hint line says "Persuasion in progress" while an attempt is running, and after an argument it adds the game's verdict on it ("Ineffective!" and the like). Ordinary answers carry no numbers, so nothing changes outside persuasion.
+Persuasion: when you try to persuade someone, each argument reads with the same four numbers sighted players see next to it, for example "I can pay you well, success 45%, critical success 5%, failure 40%, critical failure 10%". The hint line says "Persuasion in progress" while an attempt is running, and after an argument it adds the game's verdict on it ("Ineffective!" and the like). Ordinary answers carry no numbers.
 
 ### The mod's words in the game's other languages
 
@@ -412,8 +419,8 @@ game's own keys work directly: Enter loads it (or overwrites it when saving), De
 removes it, Escape closes the screen. Both load and delete ask their own spoken
 confirmation first.
 
-This screen debuts a general pattern: in grouped lists, Right goes deeper and Left
-comes back up.
+You will meet this again on other screens: in a list with groups, Right goes deeper and
+Left comes back up.
 
 ## The message log
 
@@ -460,8 +467,8 @@ they arrive, but the game then keeps no history to read back.
 
 The game shows quick news banners in the center of the screen: "You have met" a
 new character, quest outcomes, towns falling to factions, and similar campaign
-events. These are read automatically as they appear, at a priority that never
-interrupts what you are doing. When a banner shows a character's portrait, their name
+events. The mod reads them as they appear, and they never interrupt what you are
+doing. When a banner shows a character's portrait, their name
 leads: "Ellea: Let us ride to Pravend." Where the banner's text names them itself, the
 name is said once, as the text has it: "Your relation is increased by 3 to 6 with
 Ellea." Nothing needs pressing; the banners fade on their own.
@@ -477,17 +484,18 @@ map "Campaign map", a scene its navigation line.
 
 ## Feedback sounds
 
-Successful activations through the mod play the game's own button click, so a press is
-always audible even before speech confirms it. Actions the game handles natively (Enter
-to complete a trade, Delete on a save) already carry their own sounds, as do world
-effects like coins and equipping.
+When you activate something through the mod, you hear the game's own button click, even
+before speech tells you what came of it. What the game does itself, such as completing a
+trade with Enter or deleting a save, has its own sound already, and so have coins and
+putting on gear.
 
 ## Starting a Sandbox campaign
 
-Since game version 1.5.7, choosing Sandbox from the main menu opens the campaign start
-screen before character creation. It reads "Campaign start" and offers two ways to
-start: Default Start, the game's handcrafted starting state, and Advanced Starting
-Options, which lets you tailor the start (the game warns that balance may be affected).
+Sandbox is the campaign without the story. Before you create your character, the game asks
+how the campaign shall begin. You hear "Campaign start", and there are two ways: Default
+Start, as the game's makers have set it up, and Advanced Starting Options, where you shape
+the start yourself (the game warns that balance may be affected). For a first campaign the
+default is all you need.
 
 Neither start is chosen when the screen opens, so Enter does nothing at first. Browse
 with Up and Down, press Space on the start you want, then press Enter: the default
@@ -525,8 +533,8 @@ close it: the main menu then speaks.
 
 ## Character creation: your culture
 
-Character creation begins with your culture. Up and Down browse the cultures by their
-names. Space chooses one and reads what the screen then shows of it: what it is, what it is
+Character creation begins with your culture, the people you come from. Up and Down browse
+the cultures by their names. Space chooses one and reads what the screen then shows of it: what it is, what it is
 good at, and last what it is bad at, such as "20% less garrison troop wage. Being in army
 brings 25% more influence. Village hearths increase 20% less." You hear it all again when
 you come back to the chosen one. Enter goes on to your appearance. Before you have chosen,
@@ -534,7 +542,7 @@ it says what the page asks for.
 
 ## The appearance screen
 
-Press V on the campaign map, or reach the appearance stage of character creation. Both are the same screen with the same keys. It opens with its title, "Character Customization".
+Here you decide how your character looks. You come to this screen as a stage of character creation, and with V on the campaign map, and the keys are the same both times. It opens with its title, "Character Customization". If looks do not matter to you, press Enter and keep the ones you have.
 
 The first row is the category row: it reads where you are, for example "Body, 1 of 7", and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and Markings. Tab and Shift plus Tab switch categories from anywhere, and so do the game's own Q and E. The new category is said, and you stand on the category row: Down reads the category from its top.
 
@@ -552,9 +560,9 @@ How the rows work:
 
 - Gender: Left or Right toggles male and female.
 - Colors (skin, hair, tattoo): Left and Right move through the palette, and every color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown, blonde, gray, red, and so on. Works with any culture's palette. Palettes contain many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
-- Sliders: each reads its own name and value both ways, "Nose Width: 40 percent, medium". Left and Right adjust; changes apply immediately. Eye color is the one exception: the game implements it as a nameless color gradient with no swatches anywhere in its data, so it honestly reads as a percent position along that gradient.
+- Sliders: each reads its own name and value both ways, "Nose Width: 40 percent, medium". Left and Right adjust; changes apply immediately. Eye color is the one exception: the game has no single colors for it, only a smooth run from one to the next without any names. So you hear how far along it you are, in percent.
 - Pickers (Voice, Skin Type, Eyebrow Type, Teeth Type): "option 2 of 5" with Left and Right. On the Voice row, Space plays the current voice sample. The separate Voice Pitch slider is a true percentage.
-- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
+- Styles (hair, beard, tattoo): the game gives them no names, so all the mod can tell you is which one you are on, "Hair style: 3 of 12". Left and Right try the previous or next style.
 - Space does nothing on these rows, except on the Voice row, and says so: "Left and Right change it."
 
 At the end of every category come the screen's buttons, in its order: Randomize, Randomize All, Reset, Reset All, Undo, Redo, and Change Clothing. Space presses them. Randomize and Reset act on the category you are in, Randomize All and Reset All on every category, and the two resets ask first, with Yes and No. The screen shows Randomize All and Reset All only where every category is open: a barber opens Hair alone. Change Clothing dresses the figure, and takes the clothes off again. While the figure is dressed, it reads "Change Clothing, selected", as the button's look shows.
@@ -563,8 +571,8 @@ Enter confirms and closes (or continues to the next stage during character creat
 
 ## Character creation: the steps of your story
 
-After the appearance come the steps of your story, such as Family, Early Childhood and
-Adolescence. Each one says its name and its question, such as "Early Childhood. As a child
+After the appearance you tell who you were before the campaign, in steps such as Family,
+Early Childhood and Adolescence. Each one says its name and its question, such as "Early Childhood. As a child
 you were noted for...". Up and Down browse the answers, from the first one on. Space
 chooses an answer and reads what became of you, with the skills and attributes it raises.
 Enter goes on to the next step, and Escape goes back to the one before. Before you have
@@ -622,28 +630,28 @@ points: Leadership 1 increased." On the summary that is everything the pages gav
 
 ## Missions: moving through the 3D world
 
-Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.
+Missions are the parts of the game where you walk, ride and fight yourself: the training field, the streets of a town, a battlefield. This guide calls them scenes as well. You choose where to go from a list, and the mod gives you directions along a way that can really be walked: around walls, buildings and whatever else is in the way, on the same routes that the game's own characters use. The walking is yours.
 
 When a mission offers navigation targets you hear "Navigation available" with a key summary. A scene that is there for one talk only, as when you talk to somebody from the clan screen, goes straight to the talk. Where a walk through a scene begins with a talk, you hear the line when the talk is over. The keys:
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
 - "Reached" means you can act: for a person it is said where the game would talk to them on F (within its two meters, or with only the facing missing), and for a horse where the game would let you mount. For a place or an item it is said within two meters.
-- Shift plus right or left bracket: switch target category. Categories are Hostile (the people the game counts as your enemies right now, by name and nearest first: "Looter, slightly left, 12 degrees, 9 meters, 1 of 6", with "mounted" for a rider and "fleeing" for someone running away. It is the first category whenever anyone hostile is near, so the first bracket press of a fight lands on the nearest enemy. In an arena's practice round it holds the fighters. Before you join a round they are no enemies yet, and stand in Neutral. The test is the game's own, asked afresh each time: a townsman is hostile only once a fight has started), Quest markers (people and doors in this scene carrying a quest icon, see below), Trainers (in the tutorial's training field, see "The training field"), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on names them, "Chair, occupied by Townsman", your own seat says "occupied by you", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), Friendly (people on your side and nobody else: companions and clan members who came into a town with you, and in a battle your own troops and your allies'), and Neutral (everyone who is neither an enemy nor on your side: townsfolk, guards, merchants, and an arena's fighters while you only watch them. An arena's spectators are in no category, and neither in a sweep nor in pulses: they are a crowd in the stands, and the lists are for the people around you. Until November 2026 these two were one category, "Characters"; the game itself keeps three kinds of people apart, friendly, neutral and enemy, and the list now does too). Friendly and Neutral people are read by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Gudra the Shieldmaiden, following you" (a follower names whom they follow, and a guide reads "leading you to Headman"), "Sarkan, sitting", and for someone doing something at a spot what they are doing: "Ransom Broker, drinking", "Tavern Keeper, tending the bar" or "cooking", "Tavern Maid, serving", "Musician, playing the oud", "Townsman, applauding", "leaning on a wall", "sweeping", "talking with Townswoman" or "arguing with Townsman and Townswoman" for people doing something together (the others are named; you are "you"), "standing" for someone waiting at a spot (also while they shift from foot to foot), "sitting down" for someone taking a seat, and for seated people "sitting, reading", "sitting, drinking", "sitting on the floor", and the kind of seat when it is not a plain chair: "sitting on a log", "sitting on a sofa", "sitting on the ground". The words come from the animation the game itself is playing for that person and the things it puts in their hands. "busy" is left only for an activity the mod has no word for yet; someone just standing about in the open has no status. The last category is Mounts (horses and other mounts without a rider, by the game's name for the animal, such as "Sumpter Horse", so you can walk to one and mount it; the directions lead to the horse's side, the one place the game lets you mount from, see below). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
+- Shift plus right or left bracket: switch target category. Categories are Hostile (the people the game counts as your enemies right now, by name and nearest first: "Looter, slightly left, 12 degrees, 9 meters, 1 of 6", with "mounted" for a rider and "fleeing" for someone running away. It is the first category whenever anyone hostile is near, so the first bracket press of a fight lands on the nearest enemy. In an arena's practice round it holds the fighters. Before you join a round they are no enemies yet, and stand in Neutral. The test is the game's own, asked afresh each time: a townsman is hostile only once a fight has started), Quest markers (people and doors in this scene carrying a quest icon, see below), Trainers (in the tutorial's training field, see "The training field"), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on names them, "Chair, occupied by Townsman", your own seat says "occupied by you", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), Friendly (people on your side and nobody else: companions and clan members who came into a town with you, and in a battle your own troops and your allies'), and Neutral (everyone who is neither an enemy nor on your side: townsfolk, guards, merchants, and an arena's fighters while you only watch them. An arena's spectators are in no category, and neither in a sweep nor in pulses: they are a crowd in the stands, and the lists are for the people around you). Friendly and Neutral people are read by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Gudra the Shieldmaiden, following you" (a follower names whom they follow, and a guide reads "leading you to Headman"), "Sarkan, sitting", and for someone doing something at a spot what they are doing: "Ransom Broker, drinking", "Tavern Keeper, tending the bar" or "cooking", "Tavern Maid, serving", "Musician, playing the oud", "Townsman, applauding", "leaning on a wall", "sweeping", "talking with Townswoman" or "arguing with Townsman and Townswoman" for people doing something together (the others are named; you are "you"), "standing" for someone waiting at a spot (also while they shift from foot to foot), "sitting down" for someone taking a seat, and for seated people "sitting, reading", "sitting, drinking", "sitting on the floor", and the kind of seat when it is not a plain chair: "sitting on a log", "sitting on a sofa", "sitting on the ground". The words come from the animation the game itself is playing for that person and the things it puts in their hands. "busy" is left only for an activity the mod has no word for yet; someone just standing about in the open has no status. The last category is Mounts (horses and other mounts without a rider, by the game's name for the animal, such as "Sumpter Horse", so you can walk to one and mount it; the directions lead to the horse's side, the one place the game lets you mount from, see below). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, the first after Hostile, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - How far the lists reach: the people the game names when you hold Alt are in them wherever they are in the scene. They are lords, prisoners, companions and notables, the smith, the merchant, the barber, the tavern keeper, the ransom broker and the game host, and people a quest points out. Everyone else is listed within 75 meters. So the prisoners of a dungeon are in the list from its door, and the nearest come first.
 
 ### Finding the way
 
-- M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again. **On horseback** M also turns your horse onto the path, the way a rider turns it: the mod holds the turn for you, as if you held A or D, until the horse faces where the path leads, and then says "Horse on course." At that moment your view is put along the path as well: in first person the game carries the view along with a turning horse, so it would otherwise end up somewhere else. The line you hear at the press ends with "Turning your horse.", unless the horse heads there already. The horse turns at its own pace, faster at a walk than at a gallop, and nothing is done to it that you could not do with the keys. Steering with A or D yourself ends the turn at once, without a word. A turn that cannot be finished within eight seconds (a wall, a crowd) is given up: "The horse has not finished the turn." Speed stays yours: W and S as always. Comma never turns the horse.
+- M: turn onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again. **On horseback** M also turns your horse onto the path, the way a rider turns it: the mod holds the turn for you, as if you held A or D, until the horse faces where the path leads, and then says "Horse on course." At that moment your view is put along the path as well: in first person the game carries the view along with a turning horse, so it would otherwise end up somewhere else. The line you hear at the press ends with "Turning your horse.", unless the horse heads there already. The horse turns at its own pace, faster at a walk than at a gallop, and nothing is done to it that you could not do with the keys. Steering with A or D yourself ends the turn at once, without a word. A turn that cannot be finished within eight seconds (a wall, a crowd) is given up: "The horse has not finished the turn." Speed stays yours: W and S as always. Comma never turns the horse.
 - Ctrl plus M: switches the path beacon off and on. It is a sound that plays where the path to the tracked target leads, it is on at first, and it has its own section: "Sound cues: the path beacon".
 - Equals, the key just left of Backspace: track the chosen target. The tracked target is your destination: the path beacon leads to it and to nothing else, so you can go on browsing the list with the brackets without the beacon jumping about. You hear "Tracking Tavern, door." Equals on another target moves the tracking there; Equals on the tracked target stops it: "Tracking stopped." "Reached" is said for the tracked target also while the brackets are on something else. With nothing chosen it says "Choose a target with the brackets first."
 - Shift plus Equals: choose the tracked target again and read its line, as if the brackets had landed on it. M, Comma, Period and F act on the chosen target, so this is the way back to your destination after browsing. With nothing tracked it says "Nothing is tracked."; if the tracked person or thing has moved out of the range the lists cover, "The tracked target is out of range."
 - Slash: a sweep of what is around you, as sound. It plays one sound for each person and thing around you, from where it is, and then says what they were. Shift plus Slash: the same for enemies only. It has its own section: "Sound cues: the sweep".
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming. A person is faced at the chest, not at the ground under their feet, and the "aim N degrees up" or "down" of the line you hear while choosing is the aim to that same point. For talking this changes nothing: F acts on the person you chose wherever you look. Against an enemy it means that Comma puts your view on their body.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
-- On horseback every direction you hear counts from where your horse is heading, not from where you look: "Tavern, door, left, 40 degrees" means steer left. The path beacon counts from the horse too, so the words and the sound agree. Looking is a thing of its own on a horse: Comma turns your view to the target and leaves the horse as it heads, and "aim 3 degrees up" is about your view. (Until the end of November 2026 a rider's directions counted from the view, which could point anywhere after mounting.)
-- Arrival is announced automatically when you reach a target.
+- On horseback every direction you hear counts from where your horse is heading, not from where you look: "Tavern, door, left, 40 degrees" means steer left. The path beacon counts from the horse too, so the words and the sound agree. Looking is a thing of its own on a horse: Comma turns your view to the target and leaves the horse as it heads, and "aim 3 degrees up" is about your view.
+- When you reach a target, you hear it without asking.
 - N belongs to the game: it opens the encyclopedia in settlement scenes.
 
 Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters, and when a route bends they are true walking distances, not straight-line ones. Targets above or below you are called out.
@@ -673,9 +681,9 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 - When you look straight at an item, an interactable object, or a person, you hear the game's own prompt for it: what it is, then what F does, the two lines a sighted player sees over it. For example "Game Host, Talk", "Chair, Sit" (or "Get Up" while you sit in it), "Center, door" (a door's action is where it leads), "Bodkin Arrows, 23 of 30, Fill", "Hunting Bow, Equip, Hold F Select Item to Replace", "Horse, Mount" or "Horse, Riding Skill Not Adequate To Mount". F is the game's own interact key, so it is not repeated before each action; a held F still says "Hold F". A seat someone is in names them: "Chair, occupied by Townsman". While a screen is open (a conversation, the pause menu) the scene's prompts stay quiet.
 - The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. A person you could talk to but not from where you stand reads "Sarkan, busy" instead of "Talk"; an enemy or someone in battle gets no "busy". A thing the game offers no action on right now reads "not available", for example "Center, door, not available" while you sit. F on a refused person says why: "Tavern Keeper is too far to talk to, 2.4 meters." (the limit is two meters, so the tenth is spoken while it matters), "Sarkan is busy, sitting. Come around to face them." or "Tavern Keeper is busy, tending the bar. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. F on anything else that does nothing repeats its name with the game's own reason ("Bodkin Arrows, 23 of 30, Quiver is empty"), or "not available". When F is about to act, nothing extra is said.
-- F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up: it no longer sits you straight back down.
+- F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up.
 - Two things in that list that would read the same, such as two horses of one kind standing side by side, each say where they are, in the words of the bracket list: "Rouncey, Mount, left, 79 degrees, 1 meter, 1 of 2" and "Rouncey, Mount, right, 72 degrees, 2 meters, 2 of 2". F acts on the one you stopped on.
-- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors, each with what F does to it, from the game's own prompt: "Chair, Sit, 1 of 3", "Game Host, sitting, Talk, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. Someone sitting or working whom you are not facing is listed with what they do and the reason: "Tavern Keeper, tending the bar, busy, come around to face them"; once you face her she reads "Tavern Keeper, tending the bar, Talk", since "busy" in this list only ever means not now. F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit, your own seat leads the list with the game's own "Get Up" ("Board game seat, Get Up, 1 of 3"), followed by the people around you: F with the seat chosen stands you up whatever the camera looks at, F with a person chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it), and with nothing chosen F stands you up as before. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
+- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors, each with what F does to it, from the game's own prompt: "Chair, Sit, 1 of 3", "Game Host, sitting, Talk, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. Someone sitting or working whom you are not facing is listed with what they do and the reason: "Tavern Keeper, tending the bar, busy, come around to face them"; once you face her she reads "Tavern Keeper, tending the bar, Talk", since "busy" in this list only ever means not now. F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit, your own seat leads the list with the game's own "Get Up" ("Board game seat, Get Up, 1 of 3"), followed by the people around you: F with the seat chosen stands you up whatever the camera looks at, F with a person chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it), and with nothing chosen F stands you up too. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
 - Horses are in the same list. On foot, a horse without a rider that stands within the game's reach reads "Sumpter Horse, Mount", and F mounts it; "Mounted Sumpter Horse." confirms. That reach is short and has a catch: the game mounts only within 1.75 meters of the horse's middle, and a horse's head and chest stop you a little further away than that when you walk straight at it. So a horse is mounted from its side. The Mounts category leads you there: its directions, M's path and the next-turn lines end beside the horse (on its left when you come straight along it), and "Reached Sumpter Horse." is said only once the game would let you mount, so F right after it mounts. Comma turns you to the horse's body. A horse that is close and still out of reach is in the list with the reason, "Sumpter Horse, too far to mount, come to its side", and F says it in full with the distance: "Sumpter Horse is too far to mount, 1.8 meters. Come to its side." Step to its side and press F again; the same choice mounts. When your riding skill is too low for that horse, it reads the game's own reason instead, "Riding Skill Not Adequate To Mount", and F repeats it. To find a horse further away, use the Mounts category of the bracket list and walk to it. While you ride, the list offers your own horse: "Sumpter Horse, Dismount" once it stands still, and F gets you off; "Dismounted." confirms (you hear the same if you are thrown off). The game only lets a rider dismount from a horse that has stopped, so while it still moves the entry reads "stop to dismount" and F says "Stop to dismount." Sighted players also have to look down at the horse to get that prompt; choosing it in the list replaces the look.
 - F acts on your latest choice from either list. If you chose something with Apostrophe or Semicolon and then use the bracket list (a bracket key, M, Comma or Period), the bracket target takes over: the older choice is dropped, and once you stand within reach of the bracket target, F sits on it, talks to them, or goes through that door, whatever the camera looks at. While the target is still out of reach, F stays the game's normal key, so you can open a door on the way. A step in the Apostrophe list takes F back. Either way the choice is used once: after F has acted on it, F is the game's normal key again until you choose again.
 - A movement key pressed while you sit says "You are sitting. F stands you up." The game holds a seated character in place and gives no sign of it otherwise.
@@ -692,7 +700,7 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: combat
 
-Melee attacks in Bannerlord have four directions. The mod maps them to two equivalent key sets, use whichever hand position you prefer:
+Melee attacks in Bannerlord have four directions, and each has a key of its own. You have them all twice, under the letters and on the numpad, so use whichever lies better under your hand:
 
 - Swing left: J, or Numpad 7.
 - Swing right: L, or Numpad 9.
@@ -710,7 +718,7 @@ Tap an attack key for an immediate swing. Holding a key winds the attack up and 
 
 Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press Comma to face it directly, adjust with Shift plus Up for distance arc, hold an attack key, release. The Period key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
 
-Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so the key can feel idle when nothing is incoming; that is the game's behavior.
+Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only goes up against a real attack, so the key can feel dead while nothing is coming at you. That is how the game does it.
 
 ### The combat mode
 
@@ -734,7 +742,7 @@ Where the mod cannot keep a key from the game, for example after an update of th
 
 ## Keys to avoid in missions
 
-- T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
+- T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. You hear that it is open ("Event log", and "Event log closed." afterwards), and you can read it meanwhile: see The message log.
 - O, held, opens the game's wheel of taunts, which only the mouse can choose from. Ctrl plus O is the mod's alone: it reads the objectives and opens no wheel.
 - Backspace is the game's own "view orders" key: in a battle it opens and closes the order panel. That is why tracking sits on Equals, the key beside it.
 - In campaign missions the game keeps its panel keys live (B banner, C character,
@@ -747,9 +755,9 @@ Where the mod cannot keep a key from the game, for example after an update of th
 
 ## The training field (tutorial)
 
-The tutorial's training field has one important rule built into the game: while no training session is active, the field confiscates every weapon you hold, instantly. Do not try to arm yourself by picking up the display weapons.
+The story begins here, and it is a good place to get used to walking, aiming and blocking by ear. Take your time. Nobody can die on this field, you included, and a training fight that you lose can be started again.
 
-The correct flow for any training:
+One rule of the field can surprise you: while no training is running, it takes away every weapon you hold, at once. So leave the weapons that are on display where they are. Every training goes the same way:
 
 1. Cycle targets to the training you want, for example "Melee Training", and walk to it (or press M to face the path, then hold W).
 2. Inside the area, cycle targets again: the individual rack stations appear.
@@ -768,7 +776,9 @@ For melee defense objectives like "defend from the left": make sure the Auto blo
 
 ## Campaign map
 
-On the map, these status keys are always available:
+The map is where you spend most of a campaign: you travel, trade, gather soldiers, and look for trouble or keep out of its way. Space stops time whenever you want to think, so there is no hurry.
+
+These keys tell you how things stand, whenever you ask:
 
 - F1: date, time, and whether time runs, as the map bar shows it: "Paused", "Playing" or "Fast forward". Time also stands still, and F1 says "Paused", when your party has come to the spot you sent it to or has lost the party it chased. Your next order starts it again.
 - F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
@@ -782,16 +792,15 @@ On the map, these status keys are always available:
   speaks a hint once and stays quiet while the same hint comes back, until a different
   hint has been spoken. Ctrl plus O always reads the current one.
 
-The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there. In character creation F1 and F4 read the panel of your choices, and F2 and F3 rest.
+The game itself has nothing on F1 to F4 on the map or in character creation. In missions they are its keys for battle orders, and these status keys stay silent there. In character creation F1 and F4 read the panel of your choices, and F2 and F3 rest.
 
-A discovery worth knowing: on the campaign map, the arrow keys are the game's own
-direct party steering. Holding an arrow drives your party in that direction (relative to
-the camera) and time runs while you steer. It is a genuine way to move around, and it
-pairs well with the bracket keys' compass bearings. Steering and destination travel
-override each other: pressing G hands control back to a destination, and touching an
-arrow takes it back to manual driving.
+You can also steer your party yourself: on the campaign map the arrow keys do that, and
+they are the game's own. Hold an arrow and your party goes that way (as the camera looks),
+with time running while you steer. It goes well with the compass directions that the
+brackets give you. The two take over from each other: G sends your party to the chosen
+destination again, and an arrow gives you the reins back.
 
-Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
+When you arrive somewhere, the menu of that place opens and reads itself. It is a list like any other, and so is the menu of an encounter.
 
 ### Travel by keyboard
 
@@ -887,7 +896,7 @@ In a menu that waits you hear "Map. The brackets, M and Period read the map arou
 - The turn ends by itself when the menu closes or becomes another one, and when a screen, a talk, a question or the event log comes up. You then hear what is in front of you, and in the menu you stand on its text.
 - The game can put another menu in place by itself, for example when a raid is over, or when the army you march with reaches a town. If Ctrl plus M is the first key you press after that, it reads you the new menu. Press it again to turn to the map.
 - While you are held prisoner the key says "The map's keys work here already." In a scene Ctrl plus M is the path beacon's key.
-- Shift plus Tab, the key that earlier builds had for this, is the game's Tab again: it leaves the menu, also while you are on the map that you turned to. In a siege that you lead, the game then asks whether to leave it, and a second press answers with "Go on." and gives up the siege. In a siege that another lord leads, one press takes you out of it at once, and out of their army if you are in it.
+- Shift plus Tab is the same as Tab to the game: it leaves the menu, also while you are on the map that you turned to. In a siege that you lead, the game then asks whether to leave it, and a second press answers with "Go on." and gives up the siege. In a siege that another lord leads, one press takes you out of it at once, and out of their army if you are in it.
 - You can give the turn another key: on the Controls tab of the mod's options its row is "Turn to the map". If the game has that key too, as it has F5 for its quick save, the mod keeps your press from the game.
 - Where the mod cannot keep a key from the game, or the combat mode is switched off in settings.txt, there is no turn on such a key: the menu does not name it, and the press is the game's. Ctrl plus M works there all the same, since the game does nothing with M.
 
@@ -1149,8 +1158,8 @@ tells of that.
 
 ## The quest journal
 
-Press J on the campaign map to open your quests. Active quests read first, then old
-ones, each with its name, the time remaining where the screen shows one, and whether it
+Lost track of what you were doing? Press J on the campaign map to open your quests.
+Active quests read first, then old ones, each with its name, the time remaining where the screen shows one, and whether it
 is the main quest or tracked. An old quest says whether it succeeded or failed. Right
 opens the focused quest's log entries (the story so far, with dates), Left comes back.
 An entry with a task reads the task last, with its progress, as in "Poachers defeated
@@ -1165,13 +1174,13 @@ Before attacking, make sure your party has at least four members; F2 reads your 
 
 In a raid on a hideout the game shows at the top left what to do next. The mod says it as it comes: "Objective. Locate the Main Camp. Sneak your way through the sentries." Where a camp has to be cleared, it says how many have fallen each time one does: "3 of 12". Ctrl plus O reads the whole of it. The same goes for a prison break.
 
-At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
+At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Do not be afraid to lose here: the story rescues you, heals everyone, and lets you attack again once you are ready.
 
-After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
+After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is all about looks, so just press Enter to accept the default banner and continue. From there on the campaign is yours.
 
 ## Choosing who comes along: the Manage Troops popup
 
-Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
+Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game has picked your strongest troops already. You can go with them and press Enter straight away, or change the choice first.
 
 - Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift with them for five at a time, or Ctrl for the whole stack, or as many of it as the crew has room for: the game's own modifiers.
 - Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
@@ -1190,7 +1199,7 @@ number is what the thing is worth, and both sides say it by the screen's word: "
 50, count 2", and "Hog, Value: 50, you have 3".
 
 Sighted players see some prices in green or red, and the same cue reads here as words
-at the end of the row. It is a game mechanic tied to Trade perks, not a free feature:
+at the end of the row. You have to earn it, since it comes with perks of the Trade skill:
 with the Caravan Master or Market Dealer perk, a merchant's row adds "cheap here",
 "very cheap here", "expensive here" or "very expensive here" (this market against the
 average you have seen); with the Appraiser or Whole Seller perk, your own rows add
@@ -1301,9 +1310,8 @@ trading screen, read the same way.
 
 ## Meeting a party, and the panel of a settlement
 
-When you meet a party on the map, the conversation is the live surface: browse its
-answers with the arrows and choose with the number keys, exactly like any other
-conversation. The encounter's side panel, who is attacking and who is defending, is
+When you meet a party on the map, you talk first: browse the answers with the arrows and
+choose with the number keys, as in any other conversation. The encounter's side panel, who is attacking and who is defending, is
 one press of Slash away. After sending your troops to fight without you, the battle
 results read out, with what you earned, and end with "Press Enter to continue"; Enter
 dismisses them.
@@ -1326,9 +1334,9 @@ In settlement menus, a side panel holds the settlement's name, its numbers, its 
 and the parties there: press Slash to move between the menu and the settlement panel,
 then browse with the arrows. Space or Enter does what a row is there for. While this
 panel or the encounter's has the keys, Enter is the mod's alone: the game does not see
-it, so its event log no longer opens with it. T and Y still open the log, and so does
-Enter on the menu itself. Where the mod cannot keep a key from the game, or the combat
-mode is switched off in settings.txt, Enter acts for both as before.
+it, so its event log does not open. T and Y still open the log, and so does Enter on the
+menu itself. Where the mod cannot keep a key from the game, or the combat mode is switched
+off in settings.txt, Enter acts for both.
 A note on Tab there: Tab is the game's own shortcut for the option it marks as the way
 out, and the game shows the key beside that option. In a town it is Leave; in its keep,
 its backstreet and its arena it is Back to town center. The menu's hint names it, for
@@ -1768,7 +1776,7 @@ Puluc read as off the board until they are on top.
 
 ## Practice fights at an arena
 
-A town's arena menu has "Practice fight", and a round starts at once. The game sends 30 opponents in all, up to 6 at a time, and they fight each other too.
+An arena is a good place to learn to fight by ear. A town's arena menu has "Practice fight", and a round starts at once. The game sends 30 opponents in all, up to 6 at a time, and they fight each other too.
 
 While a round runs, the game keeps a panel of three lines on the screen. The mod says a count whenever it changes, in the game's words, without cutting off other speech:
 
@@ -1799,15 +1807,15 @@ Space on "Join" starts your match: the lobby goes quiet and you are in a normal
 arena fight with the usual combat keys, brackets to find opponents, and the blunt
 weapons the game hands you. When the round ends the lobby returns and announces the
 new round. Skip watches rounds you are not in resolve instantly; Leave exits the
-tournament (with a warning dialog if you still have matches to fight). Win it all
-and the winner announcement plus the prize are read.
+tournament (with a warning dialog if you still have matches to fight). Win it all,
+and you hear who won and what the prize is.
 
 ## Battle deployment
 
 Once you lead twenty or more healthy troops, a battle opens with a deployment
 screen: the order of battle. It announces itself as the game shows it and reads as
-one list, and every row ends with a short hint saying what its keys do right now,
-computed from the current selection. With fewer troops the game skips it and the
+one list, and every row ends with a short hint that says what its keys do at that
+moment. With fewer troops the game skips it and the
 battle begins at once; you hear nothing of it. The same holds when you help in the
 battle of a lord whose army you are not in, and when you sally out of a besieged
 place. In an army that someone else leads, the screen comes.
@@ -1862,12 +1870,12 @@ How shares work, in the game's own model:
   lacks a troop type; End then Enter is the quick way to it. Escape clears your
   hero selection.
 - While this screen is shown, Enter is the mod's alone: the game does not see it. So
-  the Enter that begins the battle no longer opens the game's event log as well. T and
+  the Enter that begins the battle does not open the game's event log as well. T and
   Y still open it. Where the mod cannot keep a key from the game, or the combat mode is
-  switched off in settings.txt, Enter acts for both as before.
-- While this screen is open, the battle-orders readout ("Commanding..." and "No
-  formation selected") stays quiet, because the screen rewrites the game's formation
-  selection every time you pick a hero. It resumes as soon as the battle begins.
+  switched off in settings.txt, Enter acts for both.
+- While this screen is open, you do not hear which formations you command
+  ("Commanding..." and "No formation selected"), because that changes every time you pick a
+  hero. You hear it again as soon as the battle begins.
 
 Where the troops stand is not read yet, and the mod cannot move them. The game places
 them itself, for example the infantry in front, the archers behind it and the riders at
@@ -1878,8 +1886,9 @@ you where that is. "Reset Deployment" puts them back.
 
 ## Battles: commanding your troops
 
-When a battle starts with troops under your command, the order system announces itself:
-"Battle orders", a line for each of your formations, then each order group with its key.
+Your soldiers wait for your word, and you give it with a few keys. When a battle starts with
+troops under your command, you hear "Battle orders", a line for each of your formations,
+then each order group with its key.
 Everything runs on the game's own keys; the mod says what a sighted player sees on the
 order panel. The keys below are the game's defaults: a key you moved, in the game's own
 options or on the mod's Controls tab, is named as you set it.
@@ -2087,8 +2096,9 @@ button's row as it is now: "Upgrade Troops, 2".
 
 ## The character sheet
 
-Press C on the campaign map. The screen announces the hero it is showing, then
-browses as one list:
+Press C on the campaign map to hear what you and your companions can do, and to spend the
+points you have earned. The screen announces the hero it is showing, then browses as one
+list:
 
 - The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
   your heroes (you, your companions, your family); the game's own Q and E keys switch
@@ -2125,15 +2135,15 @@ Escape cancels. The game's own reset of pending points has no key on the keyboar
 
 ## The clan screen
 
-Press L on the campaign map. The screen announces your clan's name, then everything
-browses as one list that mirrors the sighted layout's grouping, so you always know
-which part of the screen you are in:
+Press L on the campaign map for your own people and what is yours: family, companions,
+parties, fiefs and workshops. The screen announces your clan's name, and then everything is
+one list, in the groups that the screen shows, so you always know which part of it you are
+in:
 
 - First the identity rows: your leader, the clan tier, and your renown progress
   toward the next tier ("Renown: 85 of 150 for the next tier"), the same progress
   sighted players see as a bar under the clan banner.
-- The screen shows no money. The game took its finance part away in version 1.5.0,
-  and the mod mirrors the screen.
+- The screen shows no money, so you hear none here. F2 on the map reads your gold.
 - Then the four main headers, using the game's own labels: Members, Parties, Fiefs,
   and Income. Under each main header come its sections, each announcing its own
   sub-header with the game's live counts and limits, for example "Companions 0 / 3"
@@ -2146,8 +2156,7 @@ Each entry reads what the game's list shows for it: a family member or companion
 their name and what they are doing ("Gudra, In your party"), a party its size and
 whereabouts, a fief its governor where it has one and its profit
 ("Galend, Governor: Ira, +310"), a workshop or alley its location and income, a
-supporter group its influence. Since version 1.5.7 you are listed in the Family
-section yourself. At the end of the Parties part, a "Create New Party" row opens the
+supporter group its influence. You are listed in the Family section yourself. At the end of the Parties part, a "Create New Party" row opens the
 game's list of companions who could lead a new party.
 
 The screen works like the sighted one: the entry you are on is selected in the game,
@@ -2487,8 +2496,8 @@ says it again. The game's own reset has no key on the keyboard.
 
 ## The encyclopedia
 
-Press N on the campaign map (it also opens in settlement scenes). The encyclopedia
-works like pages:
+Who is this lord, and where is that village? Press N on the campaign map (it also opens in
+settlement scenes). The encyclopedia works like pages:
 
 - Every page has the row Search at the top of its list, where the game shows its
   search box in the bar at the top of the screen. Space or Enter on it opens the search,
@@ -2579,8 +2588,8 @@ it yet. The encyclopedia says more under Concepts, on the page Retirement.
 Sound cues are short sounds placed around you. They say where things are faster than
 speech can. Two of them are on from the start: the path beacon, which leads you to the
 target you track, and pulses, a small sound from everyone near you. The sections after
-this one have them. This section is the check that the sound part works on your machine
-at all.
+this one have them. This one comes first because it tells you whether the sounds work on
+your computer at all.
 
 - **F11**, anywhere in the game: the mod opens your sound output and, about a second
   later, says "Sound check ready", with the way it renders: "binaural" is the form made
@@ -2602,8 +2611,8 @@ Good to know:
 - The mod's sounds have their own mixer. They do not depend on the game's volume
   sliders, and they fall silent when the game stops for a moment (a pause, a loading
   screen) and carry on when it runs again.
-- Use wired headphones. Bluetooth headphones add a delay that is too long for what the
-  cues will be used for.
+- Use wired headphones. Bluetooth headphones add a delay, and in a fight it is too long: you
+  would hear where somebody was a moment ago.
 - The sound library is OpenAL Soft. It is loaded when a sound is first needed: in the
   first scene with the path beacon or pulses on, or when you press F11, open the hearing
   quiz, start a sweep or choose a sound on the options screen. Switch the path beacon and
@@ -2635,14 +2644,12 @@ start, and silent until you track a target. Wear headphones.
   - From your left or your right: the path leads off to that side, a little or a lot.
     Turn toward the tick until it comes from straight ahead. M does that turn for you.
   - The low knock is another sound: the path is behind you.
-  - In its first days the beacon had a third sound, a ping, for off course. It was too
-    different a sound for one beacon, and the tick itself now says it by its direction.
   - Which sound plays where is yours to change: "On course sound", "Off course sound"
     and "Behind sound" on the options screen.
 - **How fast it repeats says how far the next bend is**: about once a second when it
   is sixty meters away, six times a second when you are almost there. A nearer sound
   is also higher and louder. When you pass a bend, the sound jumps to the next one,
-  and "Next: ..." is spoken as before.
+  and you hear "Next: ..." as well.
 - **Turning is heard at once.** When you turn onto the path, a tick answers right
   away from straight ahead, out of its beat, and the same when you leave the path again.
   With the arrow keys: tap until the tick comes from straight ahead.
@@ -2653,11 +2660,11 @@ start, and silent until you track a target. Wear headphones.
   around to the front as the horse turns.
 - **It is silent** once you have reached the target, while a menu or a dialog is open,
   in conversations, while the game is paused, and while nothing is tracked.
-- Speech does not change: every spoken line is there with the beacon on, as before.
+- Speech does not change: every spoken line is there with the beacon on.
 - On course means within about ten degrees. Behind begins where the spoken directions
   begin to say "behind you".
-- The beacon does not depend on the game's volume sliders. A volume of its own will
-  come to the mod's options screen.
+- The beacon does not depend on the game's volume sliders. It has no volume of its own
+  yet.
 
 ## Sound cues: the sweep
 
@@ -2766,7 +2773,7 @@ start. Wear headphones.
   pulse.
 - **The path beacon goes on beside them.** Its tick is another sound than the three
   for people.
-- Speech does not change: every spoken line is there with pulses on, as before.
+- Speech does not change: every spoken line is there with pulses on.
 - On a horse, left and right count from where the horse heads, as every direction
   does.
 - If the sound output cannot open, pulses switch themselves off again, and the row on
@@ -2797,13 +2804,13 @@ headphones, and switch NumLock on.
   wrong direction.
 - **At the end** the quiz says how it went: how many were right, how many within one
   step of the truth, how often ahead and behind were mixed up, which direction was the
-  hardest and what it was mostly taken for. Two marks were fixed before any round was
-  played: nine in ten within one step, and ahead mixed up with behind at most one time
-  in ten. The quiz says whether they were met.
+  hardest and what it was mostly taken for. Good sounds have two marks to meet: nine in
+  ten within one step, and ahead mixed up with behind at most one time in ten. The quiz
+  says whether they were met.
 - Every answer is written into the mod's log with where the sound really was. That is
   how the sounds get tuned: nobody has to remember or report numbers.
-- Sounds in the quiz are five meters away and level with you. Height, distance, and the
-  two ways of rendering for headphones come in later forms of the quiz.
+- Sounds in the quiz are five meters away and level with you. It does not ask for height
+  and distance yet, and it does not compare the two ways of rendering for headphones.
 
 ## The game's console
 
@@ -2861,7 +2868,7 @@ Good to know:
 
 ## Troubleshooting
 
-Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh file per session. The session before it is kept beside it as `BannerlordAccess.prev.log`.
+When something goes wrong, the mod has written down what happened. All that it does goes into the file `BannerlordAccess.log`, a fresh one for each session. The session before it is kept beside it as `BannerlordAccess.prev.log`.
 
 Both are in your Documents folder, beside the game's saves and settings: in the folder `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`. To open Documents wherever it lies on your computer, press Windows plus R, type `shell:Personal`, and press Enter. Where the mod cannot use that folder, the log is inside the game folder instead, under `Modules\BannerlordAccess\Logs`.
 
@@ -2871,7 +2878,7 @@ It does hold every line the mod spoke, and with them the names in your game. It 
 
 A second file is not meant to be sent: `OpenALSoft.log`, the sound library's own log, inside the game folder under `Modules\BannerlordAccess\Logs`. It names your sound devices, and it holds a path that spells out the name of your Windows account.
 
-Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
+If you hear nothing at all at the main menu, the mod was most likely not loaded. Check that Harmony is installed, and that you started the game as Setup says: with Steam's Play button once the setup program has set it up, or with the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
 Speech that breaks off while you hold a key: Windows repeats a key that is held, and NVDA takes every repeat for a new press and stops speaking. So what the mod says by itself while you walk with W or block with H may end after its first sound. An objective, a hint, a piece of event news, a battle's result, an arena's count or the warning at the edge of an area is said once more when you let go of the key, if it still stands. Everything else that comes in such a moment, such as "Reached", "Loading." or a hit you take, is not.
 
@@ -2880,6 +2887,8 @@ NVDA has a setting that helps with all of it: the checkbox "Speech interrupt for
 If the game seems to hang at its start, before any speech: after it was closed by force or shut down unexpectedly, the game first asks "Game shut down unexpectedly on previous session. Would you like to enable safe mode?" and loads nothing until it has an answer. The question is a standard Windows dialog named "Safe Mode", with the buttons Yes and No. Bring it to the front with Alt plus Tab if it is not there. For a normal start, choose No: the arrow keys move between the two buttons, and Enter presses the one you are on.
 
 ## What is not done yet
+
+The mod is not finished. If you look for one of these and do not find it, it is not you:
 
 - The places of your siege engines as an assault begins. Choosing the engines, on the
   campaign map, can be done.
