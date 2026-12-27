@@ -14,9 +14,9 @@ Nine steps, and you are playing. Each is told in full further down.
 2. Menus. Down and Up move, Space chooses, Escape goes back, and Home reads the screen's own text. Every screen works this way.
 3. One setting first. Switch on the game's block assist: "One setting before you fight" has the steps.
 4. Start a game. New Campaign starts the story, which begins on a training field. Sandbox starts without the story. While you create your character, Space chooses, Enter continues, and Escape goes back a step.
-5. Your first scene. The left and right bracket step through the things you can walk to, nearest first. M turns you onto the path to the one you chose, and you hold W to walk. Period repeats the directions. F acts on what is in front of you. To leave, hold Tab.
+5. Your first scene. The left and right bracket step through the things you can walk to, nearest first, and Shift plus a bracket switches between categories. M turns you onto the path to the one you chose, and you use WASD to walk. Period repeats the directions. F acts on what is in front of you. To leave, hold Tab.
 6. The sounds around you. Put on headphones. Everyone near you makes a small sound, again and again: a soft coo is somebody on no side, a chime is somebody on your side, and a low growl is an enemy. Press Equals on a target, and a quiet tick plays where your path leads.
-7. The campaign map. The brackets step through destinations, G travels to the chosen one, and Space starts and stops time. F1 to F4 read the date, your party, where you are, and your character. F5 saves your game.
+7. The campaign map. The brackets step through destinations, and Shift plus a bracket switches between categories. G travels to the destination you chose, and Space starts and stops time. F1 to F4 read the date, your party, where you are, and your character. F5 saves your game.
 8. A town. Its menu is a list like any other: Space chooses. Slash moves to the panel with the town's numbers and its people.
 9. When you are lost. Ctrl plus O reads the objective or hint that is showing. T opens the game's event log, where every message can be read again.
 
