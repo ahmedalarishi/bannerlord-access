@@ -26,7 +26,6 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string[] ArrowWords = { "Up", "Down", "Left", "Right" };
 
         private static readonly Regex Quoted = new Regex(@"""[^""]*""");
-        private static readonly Regex GivenToTheGame = new Regex(@"\b[Tt]he game's\b");
         private static readonly Regex NumpadNamed = new Regex(@"\b[Nn]umpad\b");
         private static readonly Regex BothBrackets = new Regex(@"\b(?:[Rr]ight and left|[Ll]eft and right) brackets?\b");
         private static readonly Regex OneBracket = new Regex(@"\b([Rr]ight|[Ll]eft) brackets?\b");
@@ -186,11 +185,8 @@ namespace BannerlordAccess.Tests.Repository
                     before = found;
                 }
 
-                HashSet<int> games = GivenAway(unquoted, found);
-                List<NamedKey> ordered = found.OrderBy(key => key.At).ToList();
                 read.Add(new NamedChords(
-                    ordered.Where(key => !games.Contains(key.At)).Select(key => key.Spoken).Distinct().ToList(),
-                    ordered.Where(key => games.Contains(key.At)).Select(key => key.Spoken).Distinct().ToList(),
+                    found.OrderBy(key => key.At).Select(key => key.Spoken).Distinct().ToList(),
                     HeldAlone.Matches(text.ToString()).Cast<Match>().Select(match => match.Value).ToList()));
             }
 
@@ -228,21 +224,6 @@ namespace BannerlordAccess.Tests.Repository
             }
         }
 
-        /// <summary>
-        /// Where the keys stand that the sentence gives to the game: "the game's" gives it the
-        /// keys before it; where it stands before the sentence's colon, the keys between it and
-        /// the colon.
-        /// </summary>
-        private static HashSet<int> GivenAway(string sentence, IReadOnlyList<NamedKey> found)
-        {
-            int colon = sentence.IndexOf(':');
-            return new HashSet<int>(GivenToTheGame.Matches(sentence).Cast<Match>()
-                .SelectMany(given => found.Where(key => colon >= 0 && given.Index < colon
-                    ? key.At > given.Index && key.At < colon
-                    : key.At < given.Index))
-                .Select(key => key.At));
-        }
-
         private static KeyModifiers ModifiersIn(string words)
         {
             return (words.Contains(Ctrl) ? KeyModifiers.Ctrl : KeyModifiers.None) | (words.Contains(Shift) ? KeyModifiers.Shift : KeyModifiers.None);
@@ -265,12 +246,18 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// What is wrong between the manual's key reference and the catalog: a key of an action
-        /// that its place does not name, a key of the game's that its place does not give to the
-        /// game, a key named as the mod's that no action of that place has, a Ctrl or a Shift with
-        /// no key, and a place that only one of the two has.
+        /// that its place does not name, a key named there that no action of that place has and
+        /// the game has not either, a Ctrl or a Shift with no key, and a place that only one of
+        /// the two has.
         /// </summary>
         /// <param name="manual">The text of the manual.</param>
-        public static IReadOnlyList<string> ProblemsOf(string manual, IReadOnlyList<KeyPlace> places, IReadOnlyList<KeyAction> actions)
+        /// <param name="gamesAlone">
+        /// The words of the game's keys that the mod does not read and the reference names all
+        /// the same, by their place. One that is not named there, or that an action has, is a
+        /// problem as well.
+        /// </param>
+        public static IReadOnlyList<string> ProblemsOf(
+            string manual, IReadOnlyList<KeyPlace> places, IReadOnlyList<KeyAction> actions, IReadOnlyDictionary<KeyPlace, string[]> gamesAlone)
         {
             IReadOnlyList<KeyValuePair<string, string>> headings = PlacesIn(manual);
             if (headings.Count == 0)
@@ -279,57 +266,64 @@ namespace BannerlordAccess.Tests.Repository
             }
 
             var problems = new List<string>();
-            var mods = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-            var games = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            var named = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, string> heading in headings)
             {
-                if (mods.ContainsKey(heading.Key))
+                if (named.ContainsKey(heading.Key))
                 {
                     problems.Add($"{Manual} has the place \"{heading.Key}\" twice in its key reference.");
                     continue;
                 }
 
-                mods[heading.Key] = new HashSet<string>(StringComparer.Ordinal);
-                games[heading.Key] = new HashSet<string>(StringComparer.Ordinal);
+                named[heading.Key] = new HashSet<string>(StringComparer.Ordinal);
                 foreach (IReadOnlyList<string> item in ItemsIn(heading.Value))
                 {
-                    IReadOnlyList<NamedChords> named = ChordsNamedIn(item);
+                    IReadOnlyList<NamedChords> read = ChordsNamedIn(item);
                     for (int index = 0; index < item.Count; index++)
                     {
-                        mods[heading.Key].UnionWith(named[index].Mods);
-                        games[heading.Key].UnionWith(named[index].Games);
-                        problems.AddRange(named[index].Alone.Select(held => $"{Manual}'s key reference names {held} with no key under \"{heading.Key}\", in \"{item[index]}\" "
+                        named[heading.Key].UnionWith(read[index].Chords);
+                        problems.AddRange(read[index].Alone.Select(held => $"{Manual}'s key reference names {held} with no key under \"{heading.Key}\", in \"{item[index]}\" "
                             + $"Say the key it is held with, as in \"{held} plus G\"."));
                     }
                 }
             }
 
-            problems.AddRange(mods.Keys.Where(heading => places.All(place => place.Name != heading))
+            problems.AddRange(named.Keys.Where(heading => places.All(place => place.Name != heading))
                 .Select(heading => $"{Manual} has a place \"{heading}\" in its key reference, and no KeyPlace has that name."));
-            problems.AddRange(places.Where(place => !mods.ContainsKey(place.Name))
+            problems.AddRange(places.Where(place => !named.ContainsKey(place.Name))
                 .Select(place => $"{Manual} has no place \"{place.Name}\" in its key reference, and a KeyPlace has that name."));
 
             // A place the reference does not have is said once, above.
-            foreach (KeyAction action in actions.Where(action => mods.ContainsKey(action.Place.Name)))
+            foreach (KeyAction action in actions.Where(action => named.ContainsKey(action.Place.Name)))
             {
                 string place = action.Place.Name;
-                IEnumerable<string> words = action.Defaults.Select(WordOf).Distinct();
-                problems.AddRange(action.Owner == KeyOwner.Game
-                    ? words.Where(word => !games[place].Contains(word))
-                        .Select(word => $"{action.Id} is read of the game's, with {word}, and {Manual}'s key reference does not give {word} to the game under \"{place}\". "
-                            + "Name it there with the words \"the game's\".")
-                    : words.Where(word => !mods[place].Contains(word))
-                        .Select(word => $"{action.Id} has {word}, and {Manual}'s key reference does not name {word} under \"{place}\" as a key of the mod's. Name it there."));
+                problems.AddRange(action.Defaults.Select(WordOf).Distinct().Where(word => !named[place].Contains(word))
+                    .Select(word => $"{action.Id} has {word}, and {Manual}'s key reference does not name {word} under \"{place}\". Name it there."));
             }
 
-            foreach (KeyPlace place in places.Where(place => mods.ContainsKey(place.Name)))
+            foreach (KeyPlace place in places.Where(place => named.ContainsKey(place.Name)))
             {
-                var live = new HashSet<string>(
-                    actions.Where(action => place.LiesWithin(action.Place)).SelectMany(action => action.Defaults).Select(WordOf), StringComparer.Ordinal);
-                problems.AddRange(mods[place.Name].Where(word => !games[place.Name].Contains(word) && !live.Contains(word))
+                List<KeyAction> within = actions.Where(action => place.LiesWithin(action.Place)).ToList();
+                var live = new HashSet<string>(within.SelectMany(action => action.Defaults).Select(WordOf), StringComparer.Ordinal);
+                live.UnionWith(gamesAlone.Where(games => place.LiesWithin(games.Key)).SelectMany(games => games.Value));
+                problems.AddRange(named[place.Name].Where(word => !live.Contains(word))
                     .OrderBy(word => word, StringComparer.Ordinal)
-                    .Select(word => $"{Manual}'s key reference names {word} under \"{place.Name}\" as a key of the mod's, and no action of that place has it. "
-                        + "Take it out, or give it to the game with the words \"the game's\"."));
+                    .Select(word => $"{Manual}'s key reference names {word} under \"{place.Name}\", and no action of that place has it. "
+                        + "Take it out. A key of the game's that the mod does not read goes on the list of those."));
+
+                foreach (string word in gamesAlone.TryGetValue(place, out string[]? games) ? games : Array.Empty<string>())
+                {
+                    KeyAction? reader = within.FirstOrDefault(action => action.Defaults.Any(chord => WordOf(chord) == word));
+                    if (reader != null)
+                    {
+                        problems.Add($"The list of the game's keys has {word} under \"{place.Name}\", and {reader.Id} reads it. Take it off the list.");
+                    }
+                    else if (!named[place.Name].Contains(word))
+                    {
+                        problems.Add($"The list of the game's keys has {word} under \"{place.Name}\", and {Manual}'s key reference does not name it there. "
+                            + "Name it, or take it off the list.");
+                    }
+                }
             }
 
             return problems;
@@ -359,18 +353,14 @@ namespace BannerlordAccess.Tests.Repository
     /// <summary>What one sentence of the key reference names, in its own words and in their order; a chord named twice counts once.</summary>
     internal sealed class NamedChords
     {
-        public NamedChords(IReadOnlyList<string> mods, IReadOnlyList<string> games, IReadOnlyList<string> alone)
+        public NamedChords(IReadOnlyList<string> chords, IReadOnlyList<string> alone)
         {
-            Mods = mods;
-            Games = games;
+            Chords = chords;
             Alone = alone;
         }
 
-        /// <summary>The chords the sentence says are the mod's.</summary>
-        public IReadOnlyList<string> Mods { get; }
-
-        /// <summary>The chords it gives to the game.</summary>
-        public IReadOnlyList<string> Games { get; }
+        /// <summary>The keys the sentence names, each with what is held for it.</summary>
+        public IReadOnlyList<string> Chords { get; }
 
         /// <summary>A Ctrl or a Shift that it names with no key.</summary>
         public IReadOnlyList<string> Alone { get; }

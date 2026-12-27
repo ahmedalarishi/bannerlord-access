@@ -10,12 +10,12 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// The manual's key reference, "Every key, by where you are" at the end of PLAYING.md, is
-    /// held to the catalog of the mod's keys, both ways and key with modifier (round 146; it
-    /// was held to the key tables' files before, and to the key alone, since round 140). A key
+    /// held to the catalog of the mod's keys, both ways and key with modifier (round 146). A key
     /// of the catalog that its place in the reference does not name fails here, and so does a
-    /// key that the reference names as the mod's where no action of that place has it. Each
-    /// problem names the key and its place. A key of the game's that the mod reads has to be
-    /// given to the game there.
+    /// key that the reference names where no action of that place has it. Each problem names the
+    /// key and its place. Whose a key is, the mod's or the game's, the reference does not say:
+    /// a player has no use for it (round 176). The game's keys that the mod does not read and a
+    /// player looks up all the same stand in <see cref="GamesAlone"/>.
     ///
     /// How the reference is read (KeyReference):
     /// - Each heading right under it is a place: a KeyPlace, by its name. Its lines are items,
@@ -26,6 +26,7 @@ namespace BannerlordAccess.Tests.Repository
     ///   the last; "the digits" for all ten; "right bracket" and "left bracket", and "Right and
     ///   left bracket" for both; "the arrow keys", "an arrow" and "the arrows" for Up, Down,
     ///   Left and Right. A small "tab" or "left" is no key. The numpad's Enter is named Enter.
+    ///   A key that the mod has no word for, as Backslash, is not read and not looked for.
     /// - "Ctrl plus", "Shift plus" or both right before a key are held with it, and with that
     ///   one alone: "Tab and Shift plus Tab" names Tab twice. Before a word for several keys
     ///   they are held with each: "Ctrl plus an arrow".
@@ -36,9 +37,6 @@ namespace BannerlordAccess.Tests.Repository
     /// - In a sentence that names the numpad, a digit is the numpad's: "Numpad 5", and "On the
     ///   numpad: 7, 9".
     /// - What stands in quotation marks is what is said, and names no key.
-    /// - A key is the game's where its sentence says "the game's": the keys before those words,
-    ///   or, where they stand before the sentence's colon, the keys between them and the colon.
-    ///   A key of the game's needs no action in the catalog.
     ///
     /// A place may also name the keys of a place it lies within: the smithy is a screen.
     /// </summary>
@@ -48,12 +46,38 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly string Root = RepositoryTree.Root;
 
+        /// <summary>
+        /// The game's keys that the mod does not read and the reference names all the same, by
+        /// their place (docs/KEYS.md has where each was read). A key that the reference names,
+        /// and that stands neither here nor in the catalog, is one that nobody has.
+        /// </summary>
+        private static readonly IReadOnlyDictionary<KeyPlace, string[]> GamesAlone = new Dictionary<KeyPlace, string[]>
+        {
+            // The two together open the engine's own console.
+            [KeyPlace.Anywhere] = new[] { "Alt", "Tilde" },
+
+            // Everything at once: in a trade, on the party screen and as you recruit. Q and E also turn the smithy's tabs.
+            [KeyPlace.Screen] = new[] { "A", "D", "E", "Q" },
+
+            // The panels, the quick save, the steering of the party, and the event log.
+            [KeyPlace.Map] = new[] { "I", "C", "P", "L", "K", "J", "N", "B", "V", "F5", "Up", "Down", "Left", "Right", "T", "Y", "Enter" },
+
+            // The weapon in a slot, who gets a battle's orders and their panel, the scoreboard and the way out, and the event log.
+            [KeyPlace.Scene] = new[]
+            {
+                "Numpad 1", "Numpad 2", "Numpad 3", "Numpad 4", "0", "1", "2", "3", "4", "5", "6", "7", "8", "Backspace", "Tab", "T", "Y", "Enter",
+            },
+
+            // The game closes the box in which a command is typed.
+            [KeyPlace.Console] = new[] { "Escape" },
+        };
+
         // ---- the real manual and the real catalog ----
 
         [Fact]
-        public void The_key_reference_names_the_keys_of_the_catalog_and_no_other_key_of_the_mods()
+        public void The_key_reference_names_the_keys_of_the_catalog_and_none_that_nobody_has()
         {
-            Problems.AssertNone(KeyReference.ProblemsOf(File.ReadAllText(Path.Combine(Root, "PLAYING.md")), KeyPlace.All, KeyActions.All));
+            Problems.AssertNone(KeyReference.ProblemsOf(File.ReadAllText(Path.Combine(Root, "PLAYING.md")), KeyPlace.All, KeyActions.All, GamesAlone));
         }
 
         /// <summary>
@@ -67,7 +91,7 @@ namespace BannerlordAccess.Tests.Repository
             Key[] held = { Key.LeftControl, Key.RightControl, Key.LeftShift, Key.RightShift };
 
             Problems.AssertNone(Enum.GetValues(typeof(Key)).Cast<Key>().Except(held).Select(key => (Key: key, Word: KeyReference.WordOf(key)))
-                .Where(each => !Read(each.Word + ": a key of the mod's.").Mods.Contains(each.Word))
+                .Where(each => !Read(each.Word + ": a key.").Chords.Contains(each.Word))
                 .Select(each => $"Key.{each.Key} is named \"{each.Word}\" for the key reference, and a sentence that begins with that word is not read as naming it."));
         }
 
@@ -104,49 +128,44 @@ namespace BannerlordAccess.Tests.Repository
         private static NamedChords Read(params string[] item) => KeyReference.ChordsNamedIn(item).Last();
 
         [Theory]
-        [InlineData("Right and left bracket: the next and the previous destination.", "right bracket, left bracket", "")]
-        [InlineData("Left and Right: change a value.", "Left, Right", "")]
-        [InlineData("J, L, I and K: swing left, swing right, overhead, thrust.", "J, L, I, K", "")]
-        [InlineData("The arrow keys: turn and tilt your view.", "Up, Down, Left, Right", "")]
-        [InlineData("PageUp and PageDown: zoom.", "PageUp, PageDown", "")]
-        [InlineData("Apostrophe and Semicolon: the next thing nearby that F can act on.", "Apostrophe, Semicolon, F", "")]
-        [InlineData("Backspace, Equals, Minus and CapsLock: four keys.", "Backspace, Equals, Minus, CapsLock", "")]
-        [InlineData("1 to 9: choose that answer in a conversation.", "1, 2, 3, 4, 5, 6, 7, 8, 9", "")]
-        [InlineData("On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.", "Numpad 7, Numpad 9, Numpad 8, Numpad 5, Numpad 0", "")]
-        [InlineData("Numpad 8, 9 and 7: where the sound came from, as on a compass with 8 ahead.", "Numpad 8, Numpad 9, Numpad 7", "")]
-        [InlineData("Period: says \"Up 10 degrees.\" for a look up.", "Period", "")]
-        [InlineData("Space and 1, 2, 3: the game's time keys.", "", "Space, 1, 2, 3")]
-        [InlineData("F1 to F9 and the digits are the game's order keys.", "", "F1, F2, F3, F4, F5, F6, F7, F8, F9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9")]
-        [InlineData("G, Z and CapsLock: the game's own keys to drop, to crouch and to walk.", "", "G, Z, CapsLock")]
-        [InlineData("On a settlement's menu Tab is the game's own \"leave\".", "", "Tab")]
-        [InlineData("Escape: the game's own \"back\" or \"cancel\".", "", "Escape")]
-        [InlineData("F: the game's action key, on what Apostrophe chose.", "Apostrophe", "F")]
-        [InlineData("Tab, or the game's Q and E: the Smelt, Forge and Refine tabs.", "Tab", "Q, E")]
-        public void A_sentence_names_its_keys_in_the_words_of_the_reference(string sentence, string mods, string games)
+        [InlineData("Right and left bracket: the next and the previous destination.", "right bracket, left bracket")]
+        [InlineData("Left and Right: change a value.", "Left, Right")]
+        [InlineData("J, L, I and K: swing left, swing right, overhead, thrust.", "J, L, I, K")]
+        [InlineData("The arrow keys: turn and tilt your view.", "Up, Down, Left, Right")]
+        [InlineData("PageUp and PageDown: zoom.", "PageUp, PageDown")]
+        [InlineData("Apostrophe and Semicolon: the next thing nearby that F can act on.", "Apostrophe, Semicolon, F")]
+        [InlineData("Backspace, Equals, Minus and CapsLock: four keys.", "Backspace, Equals, Minus, CapsLock")]
+        [InlineData("1 to 9: choose that answer in a conversation.", "1, 2, 3, 4, 5, 6, 7, 8, 9")]
+        [InlineData("On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.", "Numpad 7, Numpad 9, Numpad 8, Numpad 5, Numpad 0")]
+        [InlineData("Numpad 8, 9 and 7: where the sound came from, as on a compass with 8 ahead.", "Numpad 8, Numpad 9, Numpad 7")]
+        [InlineData("Numpad 1 to 4: the weapon in that slot.", "Numpad 1, Numpad 2, Numpad 3, Numpad 4")]
+        [InlineData("Period: says \"Up 10 degrees.\" for a look up.", "Period")]
+        [InlineData("Space: stops and starts time.", "Space")]
+        [InlineData("F1 to F9 and the digits: the orders.", "F1, F2, F3, F4, F5, F6, F7, F8, F9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9")]
+        [InlineData("On a town's menu Tab leaves it.", "Tab")]
+        [InlineData("Tab, or Q and E: the Smelt, Forge and Refine tabs.", "Tab, Q, E")]
+        public void A_sentence_names_its_keys_in_the_words_of_the_reference(string sentence, string keys)
         {
             NamedChords named = Read(sentence);
 
-            Assert.Equal(mods, string.Join(", ", named.Mods));
-            Assert.Equal(games, string.Join(", ", named.Games));
+            Assert.Equal(keys, string.Join(", ", named.Chords));
             Assert.Empty(named.Alone);
         }
 
         [Theory]
-        [InlineData("Shift plus right bracket: the next category.", "Shift plus right bracket", "")]
-        [InlineData("Tab and Shift plus Tab: the next and the previous tab or category.", "Tab, Shift plus Tab", "")]
-        [InlineData("Ctrl plus Shift plus F11, at the main menu: the hearing quiz.", "Ctrl plus Shift plus F11", "")]
-        [InlineData("Shift plus Ctrl plus F11: the same.", "Ctrl plus Shift plus F11", "")]
-        [InlineData("Ctrl plus Space, or U: the row's second action.", "Ctrl plus Space, U", "")]
-        [InlineData("Ctrl plus an arrow: levels the view.", "Ctrl plus Up, Ctrl plus Down, Ctrl plus Left, Ctrl plus Right", "")]
-        [InlineData("Shift plus F1 to F3: three keys.", "Shift plus F1, Shift plus F2, Shift plus F3", "")]
-        [InlineData("Shift plus right and left bracket, and M: three keys.", "Shift plus right bracket, Shift plus left bracket, M", "")]
-        [InlineData("Tab and Shift plus Tab, or the game's Shift plus Q: the tabs.", "Tab, Shift plus Tab", "Shift plus Q")]
-        public void What_is_held_belongs_to_the_key_right_after_it(string sentence, string mods, string games)
+        [InlineData("Shift plus right bracket: the next category.", "Shift plus right bracket")]
+        [InlineData("Tab and Shift plus Tab: the next and the previous tab or category.", "Tab, Shift plus Tab")]
+        [InlineData("Ctrl plus Shift plus F11, at the main menu: the hearing quiz.", "Ctrl plus Shift plus F11")]
+        [InlineData("Shift plus Ctrl plus F11: the same.", "Ctrl plus Shift plus F11")]
+        [InlineData("Ctrl plus Space, or U: the row's second action.", "Ctrl plus Space, U")]
+        [InlineData("Ctrl plus an arrow: levels the view.", "Ctrl plus Up, Ctrl plus Down, Ctrl plus Left, Ctrl plus Right")]
+        [InlineData("Shift plus F1 to F3: three keys.", "Shift plus F1, Shift plus F2, Shift plus F3")]
+        [InlineData("Shift plus right and left bracket, and M: three keys.", "Shift plus right bracket, Shift plus left bracket, M")]
+        public void What_is_held_belongs_to_the_key_right_after_it(string sentence, string keys)
         {
             NamedChords named = Read(sentence);
 
-            Assert.Equal(mods, string.Join(", ", named.Mods));
-            Assert.Equal(games, string.Join(", ", named.Games));
+            Assert.Equal(keys, string.Join(", ", named.Chords));
             Assert.Empty(named.Alone);
         }
 
@@ -155,23 +174,19 @@ namespace BannerlordAccess.Tests.Repository
         {
             Assert.Equal(
                 new[] { "Shift plus Left", "Shift plus Right" },
-                Read("Home: the first.", "Left and Right: change a value.", "With Shift: a bigger step.").Mods);
+                Read("Home: the first.", "Left and Right: change a value.", "With Shift: a bigger step.").Chords);
 
             // The second of two means the same keys, and Shift is not held with it.
             Assert.Equal(
                 new[] { "Ctrl plus Left", "Ctrl plus Right" },
-                Read("Left and Right: change a value.", "With Shift: a bigger step.", "With Ctrl: the biggest.").Mods);
+                Read("Left and Right: change a value.", "With Shift: a bigger step.", "With Ctrl: the biggest.").Chords);
 
             Assert.Equal(
                 new[] { "Ctrl plus Shift plus M" },
-                Read("M: one thing.", "With Ctrl and Shift: another.").Mods);
+                Read("M: one thing.", "With Ctrl and Shift: another.").Chords);
 
             // Of a key that has something held already, both are.
-            Assert.Equal(new[] { "Ctrl plus Shift plus M" }, Read("Ctrl plus M: one thing.", "With Shift: another.").Mods);
-
-            NamedChords games = Read("W and S: the game's keys to walk.", "With Shift: the game's own run.");
-            Assert.Empty(games.Mods);
-            Assert.Equal(new[] { "Shift plus W", "Shift plus S" }, games.Games);
+            Assert.Equal(new[] { "Ctrl plus Shift plus M" }, Read("Ctrl plus M: one thing.", "With Shift: another.").Chords);
         }
 
         [Theory]
@@ -245,7 +260,7 @@ namespace BannerlordAccess.Tests.Repository
 
         // ---- the checks can fail ----
 
-        private const string SceneLines = "- M: the path. Comma: faces it. With Shift: the way back.\n- G: the game's own key to drop.";
+        private const string SceneLines = "- M: the path. Comma: faces it. With Shift: the way back.\n- G: drops the weapon.";
 
         /// <summary>A sample manual whose key reference has two places: Anywhere with F11, and a scene with the given lines.</summary>
         private static string ManualWith(string scene, string more = "")
@@ -258,7 +273,12 @@ namespace BannerlordAccess.Tests.Repository
             new KeyAction(place, id, "a sample", "A sample.", owner, KeyReads.WentDown, keys);
 
         /// <summary>The problems of a sample manual, held to the actions its lines name and to more of them, in the places given.</summary>
-        private static IReadOnlyList<string> ProblemsWith(string manual, IEnumerable<KeyAction> more, params KeyPlace[] places)
+        private static IReadOnlyList<string> ProblemsWith(string manual, IEnumerable<KeyAction> more, params KeyPlace[] places) =>
+            ProblemsWith(manual, more, new Dictionary<KeyPlace, string[]>(), places);
+
+        /// <summary>The same with a list of the game's keys that no action reads.</summary>
+        private static IReadOnlyList<string> ProblemsWith(
+            string manual, IEnumerable<KeyAction> more, IReadOnlyDictionary<KeyPlace, string[]> gamesAlone, params KeyPlace[] places)
         {
             var actions = new List<KeyAction>
             {
@@ -269,7 +289,7 @@ namespace BannerlordAccess.Tests.Repository
                 An(KeyPlace.Scene, "Drop", KeyOwner.Game, Key.G),
             };
             actions.AddRange(more);
-            return KeyReference.ProblemsOf(manual, new[] { KeyPlace.Anywhere, KeyPlace.Scene }.Concat(places).ToArray(), actions);
+            return KeyReference.ProblemsOf(manual, new[] { KeyPlace.Anywhere, KeyPlace.Scene }.Concat(places).ToArray(), actions, gamesAlone);
         }
 
         private static readonly KeyAction[] NoMore = Array.Empty<KeyAction>();
@@ -286,8 +306,8 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Equal(
                 new[]
                 {
-                    "Scene.Pick has B, and PLAYING.md's key reference does not name B under \"In a scene\" as a key of the mod's. Name it there.",
-                    "Scene.Far has Ctrl plus M, and PLAYING.md's key reference does not name Ctrl plus M under \"In a scene\" as a key of the mod's. Name it there.",
+                    "Scene.Pick has B, and PLAYING.md's key reference does not name B under \"In a scene\". Name it there.",
+                    "Scene.Far has Ctrl plus M, and PLAYING.md's key reference does not name Ctrl plus M under \"In a scene\". Name it there.",
                 },
                 ProblemsWith(ManualWith(SceneLines), new[]
                 {
@@ -313,46 +333,60 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void A_key_the_reference_names_as_the_mods_where_no_action_has_it_is_found_with_the_key_and_the_place()
+        public void A_key_the_reference_names_where_nobody_has_it_is_found_with_the_key_and_the_place()
         {
             Assert.Equal(
                 new[]
                 {
-                    "PLAYING.md's key reference names N under \"In a scene\" as a key of the mod's, and no action of that place has it. "
-                        + "Take it out, or give it to the game with the words \"the game's\".",
-                    "PLAYING.md's key reference names Shift plus M under \"In a scene\" as a key of the mod's, and no action of that place has it. "
-                        + "Take it out, or give it to the game with the words \"the game's\".",
+                    "PLAYING.md's key reference names N under \"In a scene\", and no action of that place has it. "
+                        + "Take it out. A key of the game's that the mod does not read goes on the list of those.",
+                    "PLAYING.md's key reference names Shift plus M under \"In a scene\", and no action of that place has it. "
+                        + "Take it out. A key of the game's that the mod does not read goes on the list of those.",
                 },
                 ProblemsWith(ManualWith(SceneLines + "\n- N: the next thing. Shift plus M: the last."), NoMore));
         }
 
         [Fact]
-        public void A_key_of_the_games_has_to_be_given_to_the_game_and_one_that_is_needs_no_action()
+        public void A_key_of_the_games_that_the_mod_reads_has_to_be_named_like_one_of_the_mods()
         {
-            Assert.Empty(ProblemsWith(ManualWith(SceneLines + "\n- T, Y or Enter: the game's event log."), NoMore));
+            KeyAction[] walk = { An(KeyPlace.Scene, "Walk", KeyOwner.Game, Key.W) };
 
-            string problem = Assert.Single(ProblemsWith(ManualWith(SceneLines + "\n- W: walks."), new[] { An(KeyPlace.Scene, "Walk", KeyOwner.Game, Key.W) }));
+            Assert.Empty(ProblemsWith(ManualWith(SceneLines + "\n- W: walks."), walk));
             Assert.Equal(
-                "Scene.Walk is read of the game's, with W, and PLAYING.md's key reference does not give W to the game under \"In a scene\". "
-                    + "Name it there with the words \"the game's\".",
-                problem);
+                "Scene.Walk has W, and PLAYING.md's key reference does not name W under \"In a scene\". Name it there.",
+                Assert.Single(ProblemsWith(ManualWith(SceneLines), walk)));
+        }
+
+        // ---- the list of the game's keys that the mod does not read ----
+
+        private static readonly IReadOnlyDictionary<KeyPlace, string[]> TheEventLog = new Dictionary<KeyPlace, string[]> { [KeyPlace.Scene] = new[] { "T", "Y" } };
+
+        [Fact]
+        public void A_key_on_the_list_of_the_games_may_be_named_in_its_place_and_in_no_other()
+        {
+            Assert.Empty(ProblemsWith(ManualWith(SceneLines + "\n- T or Y: the event log."), NoMore, TheEventLog));
+
+            string problem = Assert.Single(ProblemsWith(
+                ManualWith(SceneLines + "\n- T or Y: the event log.", "\n### On the campaign map\n\n- T: the event log.\n"), NoMore, TheEventLog, KeyPlace.Map));
+            Assert.StartsWith("PLAYING.md's key reference names T under \"On the campaign map\", and no action of that place has it.", problem);
         }
 
         [Fact]
-        public void A_key_of_the_mods_that_the_reference_gives_to_the_game_is_found()
+        public void A_key_on_that_list_which_the_reference_does_not_name_is_found()
         {
-            string problem = Assert.Single(ProblemsWith(ManualWith(SceneLines + "\n- R: the game's view."), new[] { An(KeyPlace.Scene, "View", KeyOwner.Mod, Key.R) }));
-
-            Assert.Equal("Scene.View has R, and PLAYING.md's key reference does not name R under \"In a scene\" as a key of the mod's. Name it there.", problem);
+            Assert.Equal(
+                "The list of the game's keys has Y under \"In a scene\", and PLAYING.md's key reference does not name it there. Name it, or take it off the list.",
+                Assert.Single(ProblemsWith(ManualWith(SceneLines + "\n- T: the event log."), NoMore, TheEventLog)));
         }
 
-        /// <summary>A key may be named where its place has it and once more as the game's: F acts on what the mod's keys chose.</summary>
+        /// <summary>Once the mod reads such a key it is the catalog's, and the list would let it be named after the mod has let it go.</summary>
         [Fact]
-        public void A_key_given_to_the_game_once_may_be_named_again_without_those_words()
+        public void A_key_on_that_list_which_an_action_reads_is_found_with_the_action()
         {
-            Assert.Empty(ProblemsWith(
-                ManualWith(SceneLines + "\n- N: the next thing that F can act on. F: the game's action key."),
-                new[] { An(KeyPlace.Scene, "Next", KeyOwner.Mod, Key.N), An(KeyPlace.Scene, "Act", KeyOwner.Game, Key.F) }));
+            Assert.Equal(
+                "The list of the game's keys has T under \"In a scene\", and Scene.Log reads it. Take it off the list.",
+                Assert.Single(ProblemsWith(
+                    ManualWith(SceneLines + "\n- T or Y: the event log."), new[] { An(KeyPlace.Scene, "Log", KeyOwner.Game, Key.T) }, TheEventLog)));
         }
 
         [Fact]
@@ -364,7 +398,7 @@ namespace BannerlordAccess.Tests.Repository
 
             string map = ManualWith(SceneLines, "\n### On any menu or screen\n\n- End: the last row.\n\n### On the campaign map\n\n- End: the last row.\n");
             string problem = Assert.Single(ProblemsWith(map, lastRow, KeyPlace.Screen, KeyPlace.Map));
-            Assert.StartsWith("PLAYING.md's key reference names End under \"On the campaign map\" as a key of the mod's, and no action of that place has it.", problem);
+            Assert.StartsWith("PLAYING.md's key reference names End under \"On the campaign map\", and no action of that place has it.", problem);
         }
 
         [Fact]

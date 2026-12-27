@@ -858,37 +858,37 @@ If you look for one of these and do not find it, it is not you:
 
 ## Every key, by where you are
 
-A short list to look things up in. Each key stands here as it is at first, by its name on a US keyboard. If you gave one another key, yours acts in its place.
+A short list to look things up in. Each key stands here as it is at first, by its name on a US keyboard. If you gave something another key, yours acts in its place.
 
 ### Anywhere
 
 - F11: the sound check.
 - Ctrl plus F11: the mod's options.
 - Ctrl plus Shift plus F11, at the main menu: the hearing quiz.
-- Alt plus Tilde: the game's own keys for its console. The mod's console comes up in its place.
-- Ctrl plus O: reads the objectives and hints that are showing, in a battle your formations, in an arena how the round stands, and outside the edge of a scene the way back.
+- Alt plus Tilde: the console.
+- Ctrl plus O: the objectives and hints that are showing. In a battle also your formations, in an arena how the round stands, and outside the edge of a scene the way back.
 
 ### On any menu or screen
 
 - Down and Up: the next and the previous row. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- Enter: activates the row. On some screens it is the game's own Done instead.
-- Space: activates or switches the row.
-- Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and U alone is the second action. At the barter table Ctrl plus Space offers a whole group.
+- Space: does what the row is there for.
+- Enter: the same in the main menu and on many other screens. Where there is something to confirm, it is Done for the whole screen.
+- Escape: back, or cancel.
 - Left and Right: change a value, or open and close a row. With Shift: a bigger step where a row holds an amount. With Ctrl: the biggest step there.
-- Tab and Shift plus Tab: the next and the previous tab. On a menu over the map, such as a town's, both are the game's own "leave".
+- Tab and Shift plus Tab: the next and the previous tab. In a menu over the map, such as a town's, both leave it.
 - H and Shift plus H: the next and the previous heading.
 - Period: more about the row. Ctrl plus Period: its page in the encyclopedia.
-- Slash: moves between a menu and the panel beside it, and on to the map's notices. In the encyclopedia it opens the search. At a board game it goes to the rules and back.
+- Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and U alone is the second action. At the barter table Ctrl plus Space offers a whole group.
+- Slash: from a menu to the panel beside it, and on to the map's notices. In the encyclopedia it opens the search. At a board game it goes to the rules and back.
 - F1: a screen's most important numbers in one line: in the smithy, on the party screen, in character creation, in a child's education, and on an offer of marriage.
-- 1 to 9: choose that answer in a conversation.
+- 1 to 9: that answer in a conversation.
+- A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: everything at once.
 - Backspace: on the Controls tab of the mod's options, gives the row its first key back.
-- Escape: the game's own "back" or "cancel".
-- A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: the game's own keys for everything at once.
 
 ### In the smithy
 
-- Tab and Shift plus Tab, or the game's Q and E: the Smelt, Forge and Refine tabs.
+- Tab and Shift plus Tab, or Q and E: the Smelt, Forge and Refine tabs.
 - Space or Enter: the row you are on.
 - Shift plus Enter: forges, smelts or refines at once, from any row.
 - Left and Right: the next piece, or its size. With Shift: the size to its end.
@@ -899,36 +899,35 @@ A short list to look things up in. Each key stands here as it is at first, by it
 - Right and left bracket: the next and the previous destination. With Shift: the next and the previous kind.
 - M: repeats the chosen destination. G: travels to it.
 - Period: more about the destination, or about the spot under the camera after you moved it. Ctrl plus Period: the destination's page in the encyclopedia.
-- W, A, S and D: the game's keys to move the camera. When you let go, the mod says what is under it.
-- Shift plus G: travels to the spot under the camera, or stops your party when the camera is on it.
+- The arrow keys: steer your party by hand.
+- Space: stops time and starts it. 1: stops it. 2: plays. 3: fast forward.
+- F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character. F5: a quick save.
+- I: inventory. C: character. P: party. L: clan. K: kingdom. J: quests. N: encyclopedia. B: banner. V: your looks.
+- W, A, S and D: move the camera. When you let go, you hear what is under it.
 - PageUp and PageDown: zoom. Home: the camera back to your party.
+- Shift plus G: travels to the spot under the camera, or stops your party when the camera is on it.
 - Slash: the list of notices, and in an army also the army's panel.
 - Ctrl plus M, in a menu: to the map's keys, and back to the menu.
-- The arrow keys: the game's own steering of your party.
-- Space and 1, 2, 3: the game's time keys.
-- F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character.
-- F5: the game's quick save.
-- T, Y or Enter: the game's event log.
+- T, Y or Enter: the event log.
 
 ### In a scene
 
 - Right and left bracket: the next and the previous target. With Shift: the next and the previous kind.
 - M: turns you onto the path to it, and your horse too. Comma: faces it directly. Period: repeats the directions.
-- Equals: tracks the chosen target for the path beacon. Shift plus Equals: chooses the tracked target again.
-- Ctrl plus M: the path beacon off and on. Slash: the sweep of what is around you. Shift plus Slash: the sweep of enemies only.
-- Apostrophe and Semicolon: the next and the previous thing within reach. F: the game's action key, on your latest choice.
+- W, A, S and D: walk. While you sit, a press says how to stand up.
 - The arrow keys: turn and tilt your view. With Shift: in smaller steps. Ctrl plus an arrow: levels the view.
-- W, A, S and D: the game's keys to walk. While you sit, a press says "You are sitting. F stands you up."
-- P: picks up the nearest item. B: the next weapon. Q: what you hold and what you carry.
-- X, or a short press of U: the game's keys for the weapon's other use.
-- R: the game's key for first or third person.
-- G, Backslash, Z and CapsLock: the game's own keys to drop a weapon, to put it away, to crouch and to walk.
-- Numpad 1, Numpad 2, Numpad 3 and Numpad 4: the game's own keys for the weapon in that slot.
+- Apostrophe and Semicolon: the next and the previous thing within reach. F: talks, sits, opens or mounts, on your latest choice.
+- Equals: tracks the chosen target for the path beacon. Shift plus Equals: chooses the tracked target again. Ctrl plus M: the path beacon off and on.
+- Slash: the sweep of what is around you. Shift plus Slash: the sweep of enemies only.
+- P: picks up the nearest item. Q: what you hold and what you carry.
+- B: the next weapon. Numpad 1 to 4: the weapon in that slot. Backslash: puts the weapon away. G: drops it.
+- X, or a short press of U: the weapon's other use.
+- R: first or third person. Z: crouch. CapsLock: walk instead of run.
 - J, L, I and K: swing left, swing right, overhead, thrust. H: block. They fight in the combat mode, which goes on and off by itself with a fight. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block, in the mode and outside it.
 - Ctrl plus Tilde: the combat mode on and off, by hand.
-- In a battle, Backspace: the game's order panel. F1 to F9 and the digits are the game's order keys.
-- Tab, held: the game's own way out of a scene. In a battle, Tab: the game's scoreboard. In an arena's practice round, Tab: the game's own question whether to give up.
-- T, Y or Enter: the game's event log.
+- F1 to F9, in a battle: the orders. 1 to 8: a formation. 0: all of them. Backspace: the order panel.
+- Tab, held: leaves the scene. In a battle it reads the scoreboard, and in a practice fight it asks whether you give up.
+- T, Y or Enter: the event log.
 
 ### In the hearing quiz
 
@@ -942,12 +941,12 @@ A short list to look things up in. Each key stands here as it is at first, by it
 - Tab and Shift plus Tab: the next and the previous command that fits what is typed.
 - Up and Down: the commands from before, and back to the line you are typing.
 - PageUp and PageDown: the answers, line by line.
-- Escape, or Alt plus Tilde: the game's own keys, and the console closes.
+- Escape, or Alt plus Tilde: closes the console.
 
 ### In a text box
 
-- Left and Right: the game's own, by a letter. Ctrl plus Left and Ctrl plus Right: the game's own, by a word.
+- Left and Right: move by a letter. Ctrl plus Left and Ctrl plus Right: by a word.
 - Home and End: to the start, or past the last letter.
-- Shift plus Left and Shift plus Right: the game's own, to select. Ctrl plus Shift plus Left and Ctrl plus Shift plus Right: the game's own, to select by a word.
+- Shift plus Left and Shift plus Right: select by a letter. Ctrl plus Shift plus Left and Ctrl plus Shift plus Right: select by a word.
 - Shift plus Home and Shift plus End: select to the start, or to the end.
-- Ctrl plus A: the game's own, to select the whole text.
+- Ctrl plus A: selects the whole text.
