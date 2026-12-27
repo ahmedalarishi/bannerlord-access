@@ -34,7 +34,7 @@ The part of `docs/FIELD-TESTS.md` for the items that wait for something a sittin
 - **X15.** A village being raided or looted: its settlement panel's first row says the state beside the name, as in "Ulbas (Looted)". [117]
 - **X16.** A crime rating with a town's faction: its settlement panel's last number reads "Criminal Rating" with its change. [117]
 - **X13.** A barter: put something on the table, then press R. Expect: it stays on the table. The keys' last words, and Escape calling a barter off on the map, are in round 154's log. [116]
-- **X28.** A barter, since round 137 cut its list into one small function a section: Space on an item of each side. Expect each line as the manual's section "Bartering: proposals and deals" has it. Every section, gold to and fro, and no warning are in round 154's log. [137, 138]
+- **X28.** A barter, since round 137 cut its list into one small function a section: Space on an item of each side. Expect what it did, such as "Offered Sumpter Horse." and "Took back 500 Denars.", with "They would accept." behind it once they would. Every section, gold to and fro, and no warning are in round 154's log. [137, 138]
 - **X33.** A barter with two things offered: Space twice on one of them. Expect "Nothing focused" at the second press, and the other still on the table. [147]
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
@@ -62,7 +62,7 @@ The part of `docs/FIELD-TESTS.md` for the items that wait for something a sittin
 
 ## In a smithy, with materials
 
-The first visit heard what reading alone can show: the three tabs, the pieces, an order, the smiths. What is left needs materials. Charcoal comes first: it is refined from hardwood, two for one, and smelting and forging both take it. The manual's section "The smithy" describes it all.
+The first visit heard what reading alone can show: the three tabs, the pieces, an order, the smiths. What is left needs materials. Charcoal comes first: it is refined from hardwood, two for one, and smelting and forging both take it. The manual's section "The smithy" has the steps and the keys.
 
 - **W1.** While a window is open, such as the finished weapon's, switch tabs with the game's own Q and E. Expect the new tab once, after the window is closed, as in "Smelt tab, 1 of 3. Select an item to smelt". Outside a window, every switch in round 141's log said one tab once. [122, 141]
 - **W2.** With the materials for the weapon, so that the Forge row is not disabled: Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]

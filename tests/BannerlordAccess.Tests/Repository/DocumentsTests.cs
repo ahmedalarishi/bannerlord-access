@@ -18,8 +18,7 @@ namespace BannerlordAccess.Tests.Repository
     {
         private static readonly string Root = RepositoryTree.Root;
 
-        // The manual is searched by its headings and never read whole. Its long lines are counted
-        // down by a test of their own.
+        // The manual is searched by its headings, and a test of its own holds what stands between two of them.
         private const string Manual = "PLAYING.md";
 
         private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-documents-" + Guid.NewGuid().ToString("N"));
@@ -59,7 +58,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void No_document_has_a_table_a_long_dash_or_a_line_too_long()
         {
-            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfForm(name, Text(name), limitLines: name != Manual)));
+            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfForm(name, Text(name))));
         }
 
         [Fact]
@@ -137,11 +136,12 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void The_line_limit_can_be_left_out_for_a_document_that_counts_its_long_lines_itself()
+        public void A_long_line_in_a_block_of_code_is_left_alone_and_one_after_it_is_found()
         {
-            string text = new string('a', DocumentRules.LineLimit + 50) + "\n";
+            string longLine = new string('a', DocumentRules.LineLimit + 1);
 
-            Assert.Empty(DocumentRules.ProblemsOfForm(Manual, text, limitLines: false));
+            string problem = Assert.Single(DocumentRules.ProblemsOfForm("docs/A.md", "```\n" + longLine + "\n```\n" + longLine + "\n"));
+            Assert.StartsWith("docs/A.md, line 4: 601 characters", problem);
         }
 
         // ---- the checks can fail: size ----

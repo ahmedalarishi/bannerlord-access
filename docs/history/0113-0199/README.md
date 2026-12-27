@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 176: a shorter guide, in a player's order](round-0176-a-shorter-guide-in-a-players-order.md)
 - [Round 175: small things on the public page](round-0175-small-things-on-the-public-page.md)
 - [Round 174: new defaults, and a warmer player guide](round-0174-new-defaults-and-a-warmer-guide.md)
 - [Round 173: the public repository](round-0173-the-public-repository.md)

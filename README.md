@@ -38,11 +38,12 @@ Where to go from here:
 
 ## Playing
 
-[The player guide](PLAYING.md) is the manual: your first hour, how each screen reads,
-combat, the training field, a walkthrough of the tutorial, troubleshooting, and at its end
-every key by where you are in the game. It is written to be read with a screen reader, by
-headings. What is built and still waits for its first check in the game is a list of its
-own: [what awaits a test in the game](docs/FIELD-TESTS.md).
+[The player guide](PLAYING.md) is the manual. It goes the way the game goes: your first
+hour, the menus, creating your character, then walking, fighting, the campaign map, towns,
+war and your people. Settings and help come after that, and at its end stands every key, by
+where you are in the game. It is written to be read with a screen reader, by headings.
+What is built and still waits for its first check in the game is a list of its own:
+[what awaits a test in the game](docs/FIELD-TESTS.md).
 
 ## Starting up, once a version is out
 

@@ -111,7 +111,7 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>Tables, long dashes and lines that are too long, outside fenced blocks of code.</summary>
-        public static IReadOnlyList<string> ProblemsOfForm(string name, string text, bool limitLines = true)
+        public static IReadOnlyList<string> ProblemsOfForm(string name, string text)
         {
             var problems = new List<string>();
             string[] lines = text.Replace("\r\n", "\n").Split('\n');
@@ -141,7 +141,7 @@ namespace BannerlordAccess.Tests.Repository
                         + "write a comma, a colon or a full stop.");
                 }
 
-                if (limitLines && line.Length > LineLimit)
+                if (line.Length > LineLimit)
                 {
                     problems.Add($"{name}, line {index + 1}: {line.Length} characters, more than {LineLimit}. "
                         + "A search returns whole lines and an edit has to match them: give each sentence or each item a line of its own.");
@@ -234,26 +234,6 @@ namespace BannerlordAccess.Tests.Repository
                 .Select(wanted => $"{name} does not name `{wanted}` under \"{heading}\". The code names it so: "
                     + "say it there by that name, or change the name in the code and in the document together.")
                 .ToList();
-        }
-
-        /// <summary>How many lines of a text are longer than the line limit, outside blocks of code.</summary>
-        public static int LongLines(string text)
-        {
-            int count = 0;
-            bool fenced = false;
-            foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
-            {
-                if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
-                {
-                    fenced = !fenced;
-                }
-                else if (!fenced && line.Length > LineLimit)
-                {
-                    count++;
-                }
-            }
-
-            return count;
         }
 
         /// <summary>The most characters a document may have, by how it is used; null where size is no measure.</summary>
