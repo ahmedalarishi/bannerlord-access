@@ -56,10 +56,13 @@ build maps every folder path it writes into a program or a debug file to `/_/`
 (`ContinuousIntegrationBuild` in `Directory.Build.props`), so a release carries nobody's
 account folder; this scan is the proof for the files about to be uploaded.
 
-Publishing is then one command, with the version from `_Module\SubModule.xml` as the tag:
+Publishing is then one command, with the version from `_Module\SubModule.xml` as the tag. It
+names the public repository, since the folder knows two and a release could land in the private
+one otherwise. The tag is made at the newest commit of `main` there, so that has to be the
+commit that the two files were built from:
 
 ```powershell
-gh release create v0.1.0 dist\BannerlordAccess.Setup.exe dist\BannerlordAccess-v0.1.0.zip --title "Bannerlord Access 0.1.0"
+gh release create v0.1.0 --repo ahmedalarishi/bannerlord-access dist\BannerlordAccess.Setup.exe dist\BannerlordAccess-v0.1.0.zip --title "Bannerlord Access 0.1.0"
 ```
 
 The setup program's update check and its install-by-download read the latest release of this
