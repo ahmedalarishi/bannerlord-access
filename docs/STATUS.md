@@ -4,7 +4,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Rounds 166 to 175 are finished.
+- Rounds 166 to 176 are finished.
 - New work goes public at each round's end, after one more reading of every new line (`docs/BUILDING-PRIVACY.md`).
 - By the owner's word the development machine stays the main checker, with GitHub beside it from five commits on. Not built.
 - Round 169's plan, `docs/PLAN-ROUND-169.md`: part one is built. Part two is seven cuts through the largest classes, each on the owner's word.
@@ -15,7 +15,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 - The translation: six families are on `main`, in all 12 languages (`docs/TRANSLATION-FAMILIES.md`). A native speaker reads them before a release carries them.
 - The sound plan, `docs/SOUND-ENGINE.md`: after pulses come what is in the way (step 4), once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against it and does not run on an older one.
-- 9321 tests passed at the end of round 175.
+- 9317 tests passed at the end of round 176.
 
 ## What can be tested now
 
