@@ -12,7 +12,7 @@ namespace BannerlordAccess
     /// The one place that builds the mod's parts (round 132, step 7 of docs/PLAN-2026-12.md),
     /// and runs them frame by frame. It needs no game: the start, <see cref="SubModule"/>, makes
     /// the game's side, each part of it behind a seam, and hands it in; the tests hand in
-    /// fakes. Before, one method of the start, 216 lines long, built everything.
+    /// fakes.
     /// </summary>
     internal sealed class ModRoot : IDisposable
     {

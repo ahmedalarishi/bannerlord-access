@@ -13,10 +13,10 @@ namespace BannerlordAccess.Audio
     /// player repeats its kind's sound by itself, from where it is, for as long as pulses
     /// are switched on. The nearer a thing, the higher and the louder its sound: the
     /// codes every cue has (<see cref="CueCoding"/>). An enemy also repeats faster the
-    /// nearer they are. People who are no enemies keep a calm pace since round 145, and
-    /// things since round 149, the same for all of them, and since round 146 each by
-    /// itself (<see cref="PulsePace"/>). A sweep answers a key once; pulses keep saying
-    /// who is where while the player walks and fights.
+    /// nearer they are. Everyone and everything else keeps a calm pace, the same for all of
+    /// them and each by itself (<see cref="PulsePace"/>, rounds 145, 146 and 149). A sweep
+    /// answers a key once; pulses keep saying who is where while the player walks and
+    /// fights.
     ///
     /// The kinds and their sounds are the sweep's (<see cref="SweepKind"/>), so a sound
     /// learned there means the same here. Each kind has a switch of its own

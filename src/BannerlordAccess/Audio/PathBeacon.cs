@@ -31,20 +31,19 @@ namespace BannerlordAccess.Audio
     /// <summary>
     /// The path beacon (round 108, step 2 of the sound engine): a sound where the next
     /// stretch of the path to the tracked target leads, so that walking there does not
-    /// take a key press and a spoken line every few steps. (The tracked target since
-    /// round 109: the one the player pressed the tracking key on. Until then it was
-    /// whatever the brackets were on, and browsing the list moved the beacon about.)
+    /// take a key press and a spoken line every few steps. The tracked target is the one the
+    /// player pressed the tracking key on (round 109), and not what the brackets are on:
+    /// browsing the list would move the beacon about.
     ///
     /// Two sounds say how the player stands to the path:
     ///  - the tick, quiet and small, wherever the path lies ahead or to a side: from
     ///    straight ahead when the player is on course, from the side the path lies on
     ///    when they are off it;
     ///  - behind, the knock: low and dull, and darker still by the coding.
-    /// Round 108 had a third, the ping, for off course. The user's verdict after the
-    /// first field test (round 109): too different a sound for one beacon, better used
-    /// elsewhere; the tick itself, taking the direction, is the trial. So on course and
-    /// off course differ by where the tick comes from, and by one more thing: crossing
-    /// the edge between them is answered by a tick out of its beat, on that frame.
+    /// Off course has no sound of its own, on the user's word (round 109): another sound
+    /// would be too different for one beacon. So on course and off course differ by where
+    /// the tick comes from, and by one more thing: crossing the edge between them is
+    /// answered by a tick out of its beat, on that frame.
     /// Each sound is placed and shaped by the codes every cue has (<see cref="CueCoding"/>): the
     /// nearer the turn, the faster it repeats, the higher and the louder; on the last
     /// stretch a target above or below glides up or down.
@@ -79,7 +78,7 @@ namespace BannerlordAccess.Audio
         /// <summary>The beacon's sounds until a player chooses others (<see cref="UseSounds"/>, round 110).</summary>
         public const string OnCourseCue = CueSounds.TickName;
 
-        /// <summary>The same sound as on course since round 109 (the ping until then): where it comes from says the rest.</summary>
+        /// <summary>The same sound as on course (round 109): where it comes from says the rest.</summary>
         public const string OffCourseCue = CueSounds.TickName;
 
         public const string BehindCue = CueSounds.TockName;

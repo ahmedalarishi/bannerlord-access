@@ -45,12 +45,11 @@ namespace BannerlordAccess.Audio
         internal static readonly TimeSpan UnattendedLead = TimeSpan.FromSeconds(3);
 
         /// <summary>
-        /// A game that has not ticked for this long has its device paused. A second since
-        /// round 107 (it was a quarter): the first quiz session's log showed the game's
-        /// tick halting for about a third of a second every half minute at the main menu,
-        /// and each halt paused the device, once in the middle of a quiz sound. The cues
-        /// are single short sounds; a hitch cannot make them sing on. A game that really
-        /// stopped is still silenced within the second.
+        /// A game that has not ticked for this long has its device paused. A second (round
+        /// 107): at the main menu the game's tick halts for about a third of a second every
+        /// half minute, and a shorter limit would pause the device at each halt, also in the
+        /// middle of a quiz sound. The cues are single short sounds; a hitch cannot make them
+        /// sing on. A game that really stopped is still silenced within the second.
         /// </summary>
         internal static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(1);
 

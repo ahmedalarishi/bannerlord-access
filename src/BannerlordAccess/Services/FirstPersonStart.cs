@@ -17,7 +17,7 @@ namespace BannerlordAccess.Services
     ///
     /// A scene that is there for one talk only is passed over (round 147): the game shows it in
     /// first person by itself and puts the old view back as the talk ends. Taken for the first
-    /// scene, it had used up the switch, and the tavern after it stayed in third person.
+    /// scene it would use up the switch, and the scene after it would stay in third person.
     ///
     /// One of these lives as long as the game runs; each scene tells it when it begins.
     /// </summary>

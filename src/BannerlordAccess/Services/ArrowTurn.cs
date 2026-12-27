@@ -6,9 +6,7 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// How far one press of Left or Right turns the player in a scene, and how fast they
     /// turn while the key is held (round 111, the user's ask; two rows of the options
-    /// screen). The numbers were constants of the mission behavior until then: fifteen
-    /// degrees a press and sixty degrees a second, with a third of each while Shift is
-    /// held for fine work. The third stays the rule for whatever is chosen.
+    /// screen). While Shift is held for fine work it is a third of each, whatever is chosen.
     ///
     /// One of these lives as long as the game runs. The options store hands it a change
     /// at once, and the mission behavior reads it at every press, so a change on the

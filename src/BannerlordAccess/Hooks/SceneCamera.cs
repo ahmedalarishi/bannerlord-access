@@ -13,8 +13,7 @@ namespace BannerlordAccess.Hooks
     /// The camera of a scene: the arrows' turn and tilt with the pitch they say, the level
     /// view, the facing that the navigator turns the player to, the answer to the game's
     /// view key, and the start in first person when the options ask for it. A part of the
-    /// scene's behavior, which hands it the keys and the frame; cut from it whole in round
-    /// 135.
+    /// scene's behavior, which hands it the keys and the frame.
     /// </summary>
     internal sealed class SceneCamera
     {

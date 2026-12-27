@@ -52,10 +52,10 @@ namespace BannerlordAccess.Services
         public const string StartInFirstPersonKey = "StartInFirstPerson";
 
         /// <summary>
-        /// "false" has the mod keep no key from the game: the combat mode's keys act for both
-        /// at once in every scene, as they did before there was a combat mode (round 148).
-        /// Left out, the mode is there and goes with the fight: the owner's word. Since round
-        /// 153 the line is its only switch: the options screen has no row for it.
+        /// "false" has the mod keep no key from the game: the combat mode's keys then act for
+        /// both at once in every scene. Left out, the mode is there and goes with the fight
+        /// (round 148): the owner's word. The line is its only switch: the options screen has
+        /// no row for it (round 153).
         /// </summary>
         public const string CombatModeKey = "CombatMode";
 
@@ -92,9 +92,9 @@ namespace BannerlordAccess.Services
         public const string BeaconBehindSoundKey = "PathBeaconBehindSound";
 
         /// <summary>
-        /// Which of the mod's cue sounds a sweep plays for each thing around the player
-        /// (round 111; Slash in a scene), and since round 121 for each person by the side
-        /// they are on. Left out, the sweep's own.
+        /// Which of the mod's cue sounds a sweep (Slash in a scene) plays: one for a thing
+        /// (round 111), and one for a person by the side they are on (round 121). Left out,
+        /// the sweep's own.
         /// </summary>
         public const string SweepSoundKey = "SweepSound";
 
@@ -161,10 +161,10 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// U on an animal in the inventory slaughters it, at the second press (round 165). Built and
-        /// left switched off since round 166, on the owner's word: the game makes everything final
-        /// that was moved on the screen before a slaughter, and how it should go is to be thought
-        /// through first. So this key too is not on the options screen and has no line among the
-        /// file's comments: only a hand edit switches it on.
+        /// switched off, on the owner's word (round 166): the game makes everything final that was
+        /// moved on the screen before a slaughter, and how it should go is to be thought through
+        /// first. So this key too is not on the options screen and has no line among the file's
+        /// comments: only a hand edit switches it on.
         /// </summary>
         public const string AnimalSlaughterKey = "AnimalSlaughter";
 
@@ -188,10 +188,10 @@ namespace BannerlordAccess.Services
         public bool CombatMode => ReadBool(CombatModeKey, true);
 
         /// <summary>
-        /// The board game as it spoke before round 94: the game's own "You move a pawn."
-        /// and "Your opponent moves a pawn." messages are read out, and the turn line
-        /// says the player's own move again. Off by default (the quieter form the user
-        /// approved); a line in settings.txt brings the old form back.
+        /// The board game says each move twice over (round 94): the game's own "You move a
+        /// pawn." and "Your opponent moves a pawn." are read out, and the turn line says the
+        /// player's own move again. Off by default: the quieter form is the one the user
+        /// approved.
         /// </summary>
         public bool BoardGameRepeatsMoves => ReadBool(BoardGameRepeatsMovesKey, false);
 
