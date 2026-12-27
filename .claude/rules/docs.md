@@ -48,13 +48,13 @@ A document that has outgrown its limit is split by purpose. A tracked item is ne
 - An item leaves the field tests only when the owner confirms it or a log shows it. Nothing is verified by silence.
 - An item's short name, such as "S4", stands for one item in all the documents together. A test holds it.
 - An open question leaves when it is answered, and its answer goes into the decisions.
-- The owner's notes go into the repository in the assistant's own words, one or two lines an item. Never pasted, never quoted word for word.
+- The owner's notes go into the repository in the assistant's own words, one or two lines an item. Never pasted or quoted.
 - Nothing about the owner as a person, about how they play, or about this machine. No clock times of play sessions.
 - A private value is never written. Say what kind of thing it is and where it stands.
 
 ## The manual
 
-Every change of a key or of what the player hears goes into `PLAYING.md` in the same round, with the feature. It says what the player does and hears, never how the code does it.
+Every change of a key or of what the player hears goes into `PLAYING.md` in the same round, with the feature. It talks to a player as a friend would: what to do and what you hear, never how the code does it or what an older build did.
 
 Where it names a file or a folder of the mod's, it uses the name the code gives it. `tests/BannerlordAccess.Tests/Repository/ManualTests.cs` holds Troubleshooting to the names of the logs and of the short names for the user's folders: a name that changes in the code changes there too.
 

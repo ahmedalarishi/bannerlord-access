@@ -251,7 +251,7 @@ It ran on 2026-12-25, by the owner's word.
 - It ran under the settings that this plan proposes. The token could read the code and nothing else. The one borrowed step was GitHub's own, fixed to an exact version, and the repository let no other step run.
 - Its cost: 31 of the 1,200 included minutes, counted from the jobs' own times with each job rounded up. What GitHub counted is to be read by the owner. On the clock the trial took nine minutes.
 - What it does not tell: the machine for public repositories, twenty jobs at once, and how often a job fails by chance.
-- What is left: the trial repository. Deleting it is the owner's click.
+- Nothing is left of it: the owner deleted the trial repository in round 174.
 
 ## The order proposed
 

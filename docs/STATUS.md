@@ -4,17 +4,18 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Rounds 166 to 173 are finished. Round 173 made the public repository. New work goes there at each round's end, after one more reading of every new line: `docs/history/0113-0199/round-0173-the-public-repository.md`.
-- By the owner's word the development machine stays the main checker, with GitHub beside it on long stacks: from five commits on, by a trial. The trial's private repository there waits for the owner to delete it.
+- Rounds 166 to 174 are finished. A new player now starts with the path beacon, pulses and first person on.
+- New work goes to the public repository at each round's end, after one more reading of every new line (`docs/BUILDING-PRIVACY.md`).
+- By the owner's word the development machine stays the main checker, with GitHub beside it on long stacks: from five commits on, by a trial. It is not built.
 - Round 169's plan, `docs/PLAN-ROUND-169.md`: part one is built. Part two is seven cuts through the largest classes, each on the owner's word.
 - Not verified in the game yet: 298 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
-- In the game's folder: the build of the branch `refactor/key-table`, made from e91b6985. It has rounds 153 to 172 and a faster table of the keys, and goes into `main` once a session has shown every key in order (A44). Verified on the development machine: its check start passed, with no warning. The attack timing log is switched on there until the timing work is done.
+- In the game's folder: the build of the branch `refactor/key-table`, made from 8b0f6ca9. It has rounds 153 to 174 and a faster table of the keys, and goes into `main` once a session has shown every key in order (A44). Verified on the development machine: its check start passed, with no warning. The attack timing log is switched on there until the timing work is done.
 - The sound output opened slowly a thirteenth time in round 158's log, in 8.5 seconds. The cause is not known. Opening at the main menu is built, and off by the owner's word until it is.
 - Puluc's pawns wait beside the track and enter after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.
 - The translation: six families are on `main`, in all 12 languages (`docs/TRANSLATION-FAMILIES.md`). A native speaker reads them before a release carries them.
 - The sound plan, `docs/SOUND-ENGINE.md`: after pulses come what is in the way (step 4), once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against it and does not run on an older one.
-- 9317 tests passed at the end of round 173.
+- 9321 tests passed at the end of round 174.
 
 ## What can be tested now
 
@@ -40,4 +41,4 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. I
 
 ## What awaits the owner's word
 
-`docs/OPEN-QUESTIONS.md`. None of it blocks the present work.
+`docs/OPEN-QUESTIONS.md`. The newest is Q138. None of it blocks the present work.
