@@ -32,7 +32,7 @@ The sounds are an extra: speech tells you everything without them. If they are t
 Requirements:
 
 - Mount and Blade II: Bannerlord v1.5.7 on Steam. The mod does not run on an older version of the game.
-- The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
+- The [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) mod from the Steam Workshop. The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - A screen reader. NVDA is the only one the mod has been tested with. Tolk, the library that it speaks through, says that it also reaches JAWS and ZoomText.
 - ZDSR, System Access and Narrator are out of its reach. With one of those running, or with no screen reader at all, the mod speaks with a Windows voice by itself.
 

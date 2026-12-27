@@ -53,7 +53,9 @@ everything the program says is spoken and kept in a message box you can Tab to.
 
 1. Press "Install or repair the mod". The program finds your Steam copy of Bannerlord,
    downloads the mod and puts it in place. It also checks Harmony, a library the mod needs:
-   it installs or updates it, or tells you the one step to take in the Steam Workshop.
+   it installs or updates it, or tells you the one step to take in the Steam Workshop. The
+   item to choose there is
+   [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109).
 2. Press "Make Steam's Play button start the game with the mod". Steam closes and opens again
    by itself, once, which takes about half a minute.
 3. Press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access.", then
@@ -151,8 +153,11 @@ sees, in the game's own words. The principles in [CLAUDE.md](CLAUDE.md) hold for
   other screen readers.
 - [OpenAL Soft](https://github.com/kcat/openal-soft) by Chris Robinson and its
   contributors mixes the sound cues and places them around the listener.
-- [Harmony](https://github.com/pardeike/Harmony) by Andreas Pardeike, in the Bannerlord
-  community's builds, lets the mod attach to the game.
+- [Harmony](https://github.com/pardeike/Harmony) by Andreas Pardeike lets the mod attach to
+  the game. The build to use is
+  [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) from the
+  Steam Workshop, which rebuilds the module by
+  [BUTR](https://github.com/BUTR/Bannerlord.Harmony) for newer versions of the game.
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) and
   [Terraria Access](https://github.com/ChipsAhoiMcCoy/TerrariaAccess) showed what a mod like
   this can be, and several of this project's rules come from them.
