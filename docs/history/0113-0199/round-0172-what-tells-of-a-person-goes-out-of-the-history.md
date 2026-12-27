@@ -42,7 +42,7 @@ All of it on the development machine.
 - Every distinct line of the copy, 177,259 of them, was searched for words from the list. What it still finds speaks of players, of programs in general, or is a rule of the scan.
 - Each new rule of the tool was broken on purpose: 20 breaks, all caught.
 - After the swap: GitHub has the cleaned history and no other branch from before it. Git lists no object here that no branch holds. The whole scan in the working folder finds nothing open.
-- No code of the mod was changed but for words in comments, so nothing of this round waits for the game.
+- Nothing that a player meets was changed, so nothing of this round waits for the game.
 
 ## Measurements
 

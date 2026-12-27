@@ -38,7 +38,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **A39.** The mod's options, the Speech tab. Expect "Enemies in sight: on" and four rows below it, off, from "Lords and armies in sight" to "Other parties in sight"; Period explains each. With enemies switched off, nothing more is said of them on the map. [158]
 - **A40.** On the Controls tab, the rows of the mod's keys. On a US keyboard they are as before, "Next target: right bracket"; on another one each key is said as that keyboard has it. To tell me: is a name wrong. Log, at the main menu: "The keys are said as the player's keyboard has them. Other than on a US one:", then "none" or the keys. [164]
 - **A41.** On the Controls tab, the game's keys: "Character Zoom Out: Numpad minus", where the minus was not heard. Enter on "Drop Weapon", then Up: "Up Arrow stays the key of Tilt up, in a scene.", with one word for the key. [164]
-- **A44.** The keys, once the build of the branch `refactor/key-table` is in the game's folder, with a faster table behind them: play a session as usual. Every key does what it did. On the Controls tab give one of the mod's actions another key, press that key where the action belongs, and set it back. To tell me: a key that did nothing, or that did two things. [171]
+- **A44.** The keys, with a faster table behind them, from the build of the branch `refactor/key-table`: play a session as usual. Every key does what it did. On the Controls tab give one of the mod's actions another key, press that key where the action belongs, and set it back. To tell me: a key that did nothing, or that did two things. [171]
 
 ## A town or village menu
 

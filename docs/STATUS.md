@@ -4,17 +4,17 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Rounds 166 to 172 are finished. Round 172 took out of the history what tells of a person or a computer, and every commit has a new id since: `docs/history/0113-0199/round-0172-what-tells-of-a-person-goes-out-of-the-history.md`.
+- Rounds 166 to 173 are finished. Round 173 made the public repository. New work goes there at each round's end, after one more reading of every new line: `docs/history/0113-0199/round-0173-the-public-repository.md`.
 - By the owner's word the development machine stays the main checker, with GitHub beside it on long stacks: from five commits on, by a trial. The trial's private repository there waits for the owner to delete it.
 - Round 169's plan, `docs/PLAN-ROUND-169.md`: part one is built. Part two is seven cuts through the largest classes, each on the owner's word.
 - Not verified in the game yet: 298 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
-- In the game's folder: the build made from 75c17f74, with rounds 153 to 169. Its log names that commit by the id from before round 172. Verified on the development machine: its check start passed, with no warning. The attack timing log is switched on there until the timing work is done. The branch `refactor/key-table`, a faster table of the keys, is to be built into it next (A44).
+- In the game's folder: the build of the branch `refactor/key-table`, made from e91b6985. It has rounds 153 to 172 and a faster table of the keys, and goes into `main` once a session has shown every key in order (A44). Verified on the development machine: its check start passed, with no warning. The attack timing log is switched on there until the timing work is done.
 - The sound output opened slowly a thirteenth time in round 158's log, in 8.5 seconds. The cause is not known. Opening at the main menu is built, and off by the owner's word until it is.
 - Puluc's pawns wait beside the track and enter after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.
 - The translation: six families are on `main`, in all 12 languages (`docs/TRANSLATION-FAMILIES.md`). A native speaker reads them before a release carries them.
 - The sound plan, `docs/SOUND-ENGINE.md`: after pulses come what is in the way (step 4), once more walks have stopped, and warnings in a fight (step 5). Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against it and does not run on an older one.
-- 9313 tests passed at the end of round 172.
+- 9317 tests passed at the end of round 173.
 
 ## What can be tested now
 
@@ -27,11 +27,11 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. I
 5. The kingdom screen: a row for each name (X81, X82), Period (X66, X68), Enter (X58), Support (X57), a war's strategy (X51, X69), the election over a conquered town (X52, X70).
 6. A siege that you command: the list of engines (X59 to X63), the camp (X46, X47, X61), the menu and the time (X45), the encounter panel (X48, X72), who comes into sight (X53), the assault (X65). In another lord's siege the same list (X64).
 7. The map: W, A, S and D (M44), F1 (M20), an army's row (M22), M where you stand (M43), a party you follow (M27), and the notices (M28, M30, M31, M45, M46, M48). When their notice comes: a child's education (M36, M37) and an offer of marriage (M38, M39). In an army, Slash and the army's panel (M40 to M42, M50, X71).
-8. The encyclopedia (P45, P63 to P65). Recruiting (T34, T35). In a scene, Slash (A17). In a new campaign, the training field's trainers (S25) and character creation (X42, X76 to X79). At the main menu, the keys (A28, A30 to A38, A40, A41).
+8. The encyclopedia (P45, P63 to P65). Recruiting (T34, T35). In a scene, Slash (A17). In a new campaign, the training field's trainers (S25) and character creation (X42, X76 to X79). At the main menu, the keys (A28, A30 to A38, A40, A41); anywhere, A44.
 
 ## Next
 
-1. The move to a new, public repository, when the owner says so: `docs/PLAN-ROUND-170.md` has its steps.
+1. The first version for players, when the owner says so: `docs/BUILDING-RELEASE.md` lists what has to be settled before it.
 2. On the owner's word: shared checks, round 168's four answers, and round 169's cuts. And six pieces for the tests' time (`docs/BACKLOG.md`).
 3. The troop deployment mode, `docs/DEPLOYMENT.md`, once the owner's design is there. The engines' places as an assault begins need no answer.
 4. Puluc's waiting pawns (B10). And the next log with a slow opening (Q75), or with the short music of round 158's note 7.

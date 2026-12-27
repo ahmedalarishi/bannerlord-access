@@ -137,14 +137,19 @@ is:
 4. **`git push public main:main`**, with the branch named on both sides. The hook reads what
    the push sends.
 5. **`git ls-remote public`** then names `main` alone, at the commit that was read.
+6. **Look for what others wrote there** since the last round:
+   `gh issue list --repo ahmedalarishi/bannerlord-access`, and `gh pr list` with the same
+   ending. GitHub tells of a new one only those who watch the repository. The owner is told of
+   each in the round's reply, and nothing is answered there without their word.
 
 In a clone that does not know the public one yet, `git remote add public <address>` names it.
 
 The rules that GitHub holds there, with nobody excepted: `main` takes no forced push and
-cannot be deleted, no other branch can be made, and a new tag has to begin with "v". So a push
-from an old copy of the folder can bring nothing in by mistake. GitHub's own search for keys is
-on and refuses a push that holds one. Actions are off. Lifting any of it is the owner's
-decision.
+cannot be deleted, no other branch can be made, and a new tag has to begin with "v". So a
+branch from an older clone cannot get in by mistake. No rule there holds a ref that is neither
+a branch nor a tag (tried in round 173), so a push names `main` as above and never says
+`--mirror`. GitHub's own search for keys is on and refuses a push that holds one. Actions are
+off. Lifting any of it is the owner's decision.
 
 ### A change that somebody offers
 

@@ -1,6 +1,6 @@
 # The plan of round 170: checks on GitHub, and the move to a new repository
 
-Written 2026-12-25. Its first step was built in round 171. Nothing else of it is built, and every step waits for the owner's word. One trial ran on GitHub's machines on that day, by that word. What GitHub does was read on GitHub's own pages on that day. It changes often, so a step reads its page again before it is taken.
+Written 2026-12-25. Its first step was built in round 171, and the move was made in round 173. Nothing else of it is built, and every step waits for the owner's word. One trial ran on GitHub's machines on that day, by that word. What GitHub does was read on GitHub's own pages on that day. It changes often, so a step reads its page again before it is taken.
 
 A critical reviewer on Fable 5.2 at its highest effort read the draft and found sixteen things. They are worked in. The owner then said what they have in mind: the development machine stays the main checker, and GitHub works alongside it on long stacks. That is this plan's main shape now, and the reviewer read it a second time: nine more things, worked in as well. After the trial it read the measured parts, and found six more, worked in too.
 
@@ -18,9 +18,9 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 - The shape, by the owner's word: the development machine stays the main checker. On a long stack GitHub works alongside it, so that the wait is shorter. Nothing moves to GitHub alone.
 - It is no shortcut. No check goes away. One commit alone takes about four minutes on GitHub's machine, measured in the trial, where the development machine gets through one in a little over a minute. But GitHub runs twenty at once. So sharing starts to pay at five commits, and pays well on long stacks.
 - What sharing would have brought last month, calculated from its pushes and the measured time: of 28 hours of checking, about 16 less, in the private repository. That takes the free minutes and 25 to 33 dollars more. Within the free minutes alone it is about 5 hours less, and fewer where something else draws on them. That month was by far the busiest.
-- So sharing does not wait for a public repository: the private one carries it. What a public repository is for stays open, and is the owner's to decide on other grounds. In a public one the sharing costs nothing.
+- So sharing does not wait for a public repository: the private one carries it. In a public one it costs nothing.
 - A second net, one run for each push, fits the private repository within the free minutes: about 580 a month by last month's pushes. It draws on the same minutes as the sharing.
-- The move to a public repository cannot be taken back. It has preconditions that are the owner's to judge, and traps that this plan names.
+- The move to a public repository cannot be taken back. It was made in round 173.
 - One thing needed no decision about GitHub and came first, in round 171: the hook learned where a push goes. The build moves to a .NET version that is still supported before GitHub's machines drop the present one.
 
 ## Words used here
@@ -196,7 +196,6 @@ In the repository's settings:
 
 The account:
 
-- The account's settings are looked at before the public repository exists.
 - A key for GitHub usually reaches every repository of an account.
 
 What stays visible whatever is set:
@@ -207,48 +206,33 @@ What stays visible whatever is set:
 
 ## The move to a new repository
 
-`docs/BUILDING-RELEASE.md` rules how: the history is pushed whole into a newly made, empty repository, every commit keeps its own dates, and the present repository stays private for good. This plan adds the order and what to look at. It changes one thing: the search for secrets is switched on before the push, where that list says after.
+Made in round 173, and its record has how it went: `docs/history/0113-0199/round-0173-the-public-repository.md`. The history was pushed whole into a new, empty repository, and every commit kept its own dates. The repository in which the work began stays private for good.
 
-What the move shows, for good:
+What it shows, for good:
 
-- Every commit, with its message and its time.
-- Every later push.
+- Every commit, with its message and its time. Every later push.
 - Every version of every file. A later rewrite does not take it back: copies and forks keep it.
-- In a public repository GitHub looks through every version for keys, and tells a key's maker when it finds one. The project's own scan finds no key.
+- GitHub looks through every version for keys, and tells a key's maker when it finds one. The project's own scan finds no key.
 
-Before it, the owner's to judge:
+How it was done, each step looked at before the next:
 
-- What the history tells of a person or of a computer. Judged in round 172: `docs/DECISIONS.md` has what goes and what stays.
-- Other people's work: what the records say of other projects.
-- The findings that `tools/privacy-allow.txt` accepts, 17 by the scan's count since round 172. Each was accepted for a private repository, and is read again for a public one.
-- Whether another clone of the repository is in use.
+1. A reviewer who had no part in cleaning the history read it, and five readers read every sentence that speaks of a person, a computer or a time. The owner judged what they found from a list, and it went out by a second rewrite, in the way of round 172.
+2. The whole scan, with every class of its result read.
+3. A second look for keys and addresses, by a search that shares nothing with the scan. It had to find planted ones first. No new tool was needed for it.
+4. The private repository was renamed, and every other clone was led away from the address. Only then the new one was made, under the name that had become free: empty, private at first, and never as a fork.
+5. Actions were switched off there, and `main` was pushed alone, with the branch named in full on both sides. It went out from the working folder, so the hook read the whole history once more.
+6. What had arrived was looked at. Only then the repository was made public.
+7. The search for keys and the rules on branches and tags were set right after that switch. In a private repository GitHub offers them with a paid plan alone.
+8. Tries that GitHub had to refuse, and did: another branch, a tag of another name, a forced push of `main`, and its deletion.
+9. A look from outside, signed out.
 
-What goes out of the history went by a rewrite in round 172: in a scratch copy with a backup, checked twice. Every commit got a new id by it, and the ids that the documents cite and the checksums of the frozen record were renewed with it. The present repository then took the same history by a forced push, on the owner's word. So the working folder and both repositories will share one history.
+What is to be minded from now on:
 
-The steps, each on the owner's word:
-
-1. A rehearsal. The push goes into a private repository made for it first. That shows what arrives: which branches, which tags, how large. It also tries to switch Actions off while the repository is empty. It is deleted whole afterwards, and never switched to public.
-2. The whole scan, over every version of every file and every commit, with the private list. First it has to find something that was planted on purpose. Then every class of its result is read. Since round 171 each of them refuses a push.
-3. A second look by a tool that is not the project's own, with a planted hit too. Which tool is the owner's choice, since it is a download.
-4. The name. The proposal is a new one. If the present name is wanted, the present repository is renamed first. Then the address in every other clone is changed or removed. Only then is the new one made.
-5. The new repository is made empty and public, never as a fork.
-6. Its settings, before anything is pushed: Actions off, the search for secrets on, the refusal of a push with a secret on, and the rule on `main`. Each is looked at afterwards, since some are on by themselves and some are not.
-7. The push, from a fresh clone that holds `main` alone, with the branch named on both sides. Such a clone has no hook, so step 2 is its scan. If GitHub refuses the push for a secret, nobody goes past that without the owner.
-8. A look from outside, signed out: the branches and tags that arrived, the commits, one commit's plain text, the list of pushes, and that no run exists.
-9. Only then are Actions switched on. Where shared checks came first, the history carries a workflow file by then, and a push would start it.
-
-Two traps:
-
-- The name. After a rename GitHub leads the old address to the renamed repository, until a new repository takes the old name. From then on the old address is the new repository. The working folder has that address today. A push from an older copy of the folder could then put the old history into the public repository.
-- The hook, mended in round 171. It scanned the commits that no remote has. At the first push into a second remote that is no commit at all, since the first remote has them. Now it goes by what the branch that is pushed to lacks, by the remote's own answer, which git hands to it, and never by what the working folder remembers. For a branch that the remote does not have yet, git hands it nothing to go by, and the scan asks the remote what it holds. So the first push into a new repository reads the whole history.
-- Two more places asked the old question and are mended with it: `tools/dev/checks-before-push.py` and `tools/compare-commits.ps1`. After a side branch is pushed, a remote holds every commit of the stack, and the first of the two said that nothing is left to check.
+- An old address leads to the public repository now. An older clone can push no branch there: a rule refuses each but `main`, and an old `main` shares no commit with the public one.
+- No rule holds a ref that is neither a branch nor a tag. So a push names `main` on both sides, and never says `--mirror`.
+- The hook goes by what the branch that is pushed to lacks, by the remote's own answer. So it reads the right commits for either repository.
 - A new clone has no hook until one file is copied into its git folder, as `docs/BUILDING-PRIVACY.md` says. Until then a push from it runs no scan.
-
-After the move, by the answer to the first question:
-
-- As a shop window. The private repository takes every checkpoint, as today, and the shared checks run there, within the free minutes or a sum that the owner sets. The public one moves on the owner's word, after the whole scan with every class refusing, and a reading. GitHub's run there confirms.
-- As the workshop. One repository, the public one. Every stack is public within seconds, and the shared checks cost nothing.
-- The draft proposed a middle way, the public one at every round's end. It does not hold: a round ends more than twice a day, so that buffer is a few hours, and nothing new looks at the commits in it.
+- Actions stay off there until shared checks or a second net are built, on the owner's word.
 
 ## The trial
 
@@ -267,7 +251,7 @@ It ran on 2026-12-25, by the owner's word.
 - It ran under the settings that this plan proposes. The token could read the code and nothing else. The one borrowed step was GitHub's own, fixed to an exact version, and the repository let no other step run.
 - Its cost: 31 of the 1,200 included minutes, counted from the jobs' own times with each job rounded up. What GitHub counted is to be read by the owner. On the clock the trial took nine minutes.
 - What it does not tell: the machine for public repositories, twenty jobs at once, and how often a job fails by chance.
-- What is left: the trial repository. Deleting it is the owner's click. The rehearsal of the move was not part of it, and gets a repository of its own when it is due.
+- What is left: the trial repository. Deleting it is the owner's click.
 
 ## The order proposed
 
@@ -276,15 +260,14 @@ It ran on 2026-12-25, by the owner's word.
 3. Shared checks in the private repository, on the owner's word. They need a workflow file in the project, and a script that shares a stack out and reads the results. They run beside today's check first and decide nothing.
 4. A second net, where the owner wants one as well.
 5. The newer .NET on the development machine, before GitHub's machines drop the present one.
-6. The owner's judgements on the history. They can begin today, and they are the longest part.
-7. The move, if the owner wants it, with its rehearsal first.
+6. The owner's judgements on the history: done in rounds 172 and 173.
+7. The move: done in round 173.
 
 ## What each step changes in the project's rules
 
 - `docs/DECISIONS.md` holds round 113's ruling: no checks on GitHub for now. Shared checks change it, on the owner's word, and so does a second net.
-- The owner's standing word for pushes was given for a private repository. A push to a public one needs their word, each time or as a new standing word.
+- The owner's standing word for pushes covers the public repository since round 173: at each round's end, after one more reading.
 - Shared checks keep the rule that each commit is built and tested by itself before `main` moves. What changes is who may do it, and the order: the scan and the comparison come before the side branch is pushed, and the check of each commit after it. A pass on GitHub is not "verified on the development machine", so `CLAUDE.md` would need a word for it.
-- The move changes where a checkpoint is pushed, and the build guide's part for a release.
 
 ## What is not known
 
@@ -294,7 +277,6 @@ It ran on 2026-12-25, by the owner's word.
 - Whether deleting the side branch starts a run. The first job has to end at once where nothing is to check.
 - How often a commit really fails in the check of each commit.
 - Whether the project builds with the newer .NET without a new warning.
-- Whether Actions can be switched off while a repository is still empty. No page of GitHub's says so. The trial wrote into its empty repository which steps may run, and that was taken. Switching off was not tried: the rehearsal tries it. It matters once the history carries a workflow file.
 - What GitHub counts as excessive use in a public repository.
 - What a signed-in stranger can open. The session did not look, and relies on GitHub's documents.
 

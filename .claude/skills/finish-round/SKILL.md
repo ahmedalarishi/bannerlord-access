@@ -42,11 +42,12 @@ Only the ones this round touched:
 2. Compare the commits with each other: `tools/compare-commits.ps1 -Round <N>`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
 3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
 4. Push to the private repository.
-5. Make the round public. `docs/BUILDING-PRIVACY.md` has the steps, under "Making a round public". Every new line is read before it goes out.
+5. Make the round public. `docs/BUILDING-PRIVACY.md` has the steps, under "Making a round public". Every new line is read before it goes out. Its last step looks for reports and changes that others wrote there.
 
 ## 6. The reply to the owner
 
 - Under their own numbers, in their order.
+- What others reported or offered in the public repository since the last round, or that there is nothing new.
 - For each: what was done, what was verified and how, and what could not be verified here.
 - Which field tests left the list, each with what it was and what cleared it: the owner's word or the log.
 - What now awaits them in the game, by the ids of the field-test list.

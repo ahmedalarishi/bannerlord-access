@@ -84,19 +84,13 @@ reasons.
 4. The privacy scan with `-Built` over each of the release's two files. The release's
    `Licenses\LICENSE.txt` carries the owner's name, as `LICENSE` does by their word:
    accept it for that built file in `tools\privacy-allow.txt`. [105]
-5. The history is published by pushing it, whole, into a newly created repository, never
-   by switching the present one to public: GitHub can still hand out the commits that a
-   forced push removed, and its list of pushes names where they end. The new repository is
-   made empty, never as a fork of the present one: forks share their commits. The present
-   one stays private. Every commit keeps its own dates, so the timeline since
-   July 2026 shows in the new repository. Then switch on GitHub's secret scanning with push
-   protection. The plan of round 170, `docs/PLAN-ROUND-170.md`, has the order of the steps,
-   what is judged before them, and two traps: the name and the hook. [106, 123, 170]
+5. Done: the public repository. It was made new and empty, and the whole history was pushed
+   into it. The private one is never switched: GitHub can still hand out the commits that a
+   forced push removed, and its list of pushes names where they end. How new work gets there
+   is in `docs/BUILDING-PRIVACY.md`, under "Making a round public". [106, 123, 170, 173]
 6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
    reading with a bot check. [101]
-7. The history was cleaned in round 172, in the present repository. What came since is read
-   by the same rules before the history is copied: `docs/DECISIONS.md` has what goes and
-   what stays. [99, 172]
+7. Done: what in the history told of a person or of a computer is out of it. [99, 172, 173]
 8. Screen readers that Tolk does not know: decide whether the first release speaks to
    them directly. The facts are in `docs/BACKLOG.md`. [105]
 9. A version number that moves. The update check compares version numbers, and the
@@ -110,3 +104,8 @@ reasons.
     ruled in `docs/DECISIONS.md`, and nothing of it is built. [113, 170]
 12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
     timing work is done. This is tidying, not a condition. [103]
+13. The front page says that no version is out yet. With the first one it gets its download
+    link, and that sentence goes. [173]
+14. Whether the front page says that the installer is given out in this repository alone, and
+    whether a release's text names the SHA-256 of its two files, so that a player can hold a
+    download against it. [173]
