@@ -122,9 +122,11 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The troop deployment mode: a mode of its own beside regular play and combat, by the owner's word of round 153, for the time before a battle in which the troops are placed. The game's keys and the mod's there would each have one owner, as in a fight. What the game has for it, the rows and the keys proposed, and the steps are in `docs/DEPLOYMENT.md`. [153, 162]
 - Siege deployment in the order of battle: which engine stands on which place as an assault begins. It belongs to that mode and is its next step, now that the engines are chosen on the campaign map. [88, 158, 162, 163]
 - On a battle's deployment screen Space presses the mod's row, and while it is held it also lifts the game's camera (its key 14, read by `MissionScreen` in the game's code, v1.5.7). For that mode to settle. [160]
-- The screens that pass unspoken: the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
+- Your own health in a fight, and how many arrows you have left: the battle display shows both, and nothing says them. They are `AgentHealth` and `AmmoCount` of the game's `MissionAgentStatusVM` (read from the game's code, v1.5.7). Whether a key reads them, or a line comes by itself at certain steps, is the owner's to choose. [69, 176]
+- The screens that pass unspoken: the kill feed, the leave prompt, the spectator controls after falling. [69]
 - The hint, the story's notice and the news still speak at each change event, and leave a burst of changes to the scheduler's window for repeats. Whether they should wait for the frame, as the objectives, the scoreboard and the battle orders do, is not looked into. "Loading." must not wait: a load can hold the frame. [129, 149]
 - The scoreboard is read in totals: for each side who remains, who died and who is wounded. The board also counts who fled and who can be upgraded, and has the same numbers for every party and every troop. [149]
+- A battle left early: the scoreboard has a button for it, "Retreat!", or "End Battle" after a fall, and only the mouse presses it before the end. After a fall the game's F runs the rest of the battle faster. The mod says neither (read from the game's code, v1.5.7). [176]
 - Formation filters on the deployment screen; formations as navigation targets. [67]
 - If F12 shows the line of Charge heard twice: leave the game's own line of an order unspoken where the mod says it, for Move, Charge and Engage. [134]
 

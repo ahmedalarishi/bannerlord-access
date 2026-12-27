@@ -39,7 +39,7 @@ A fact stands in one of them, and the others point to it. A procedure that a per
 
 ## Sizes
 
-A document's size follows from its use, and a test holds the limits: 5,000 characters and 45 lines for the status, 20,000 characters for the others the owner reads (the field-test files, open questions), 40,000 for the rest, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
+A document's size follows from its use, and a test holds the limits: 5,000 characters and 45 lines for the status, 20,000 characters for the others the owner reads (the field-test files, open questions), 40,000 for the rest, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has one for each section, 3,000.
 
 A document that has outgrown its limit is split by purpose. A tracked item is never trimmed to make room.
 
@@ -54,8 +54,8 @@ A document that has outgrown its limit is split by purpose. A tracked item is ne
 
 ## The manual
 
-Every change of a key or of what the player hears goes into `PLAYING.md` in the same round, with the feature. It talks to a player as a friend would: what to do and what you hear, never how the code does it or what an older build did.
+`PLAYING.md` is for players. With a feature go in: its keys, a step that is unlike other screens, a warning of what cannot be undone. What the mod says by itself at that moment stays out, and so does how it works. It talks as a friend would, tells a thing once, and goes the way the game goes: menus, the character, the gameplay, then settings, help and keys.
 
-Where it names a file or a folder of the mod's, it uses the name the code gives it. `tests/BannerlordAccess.Tests/Repository/ManualTests.cs` holds Troubleshooting to the names of the logs and of the short names for the user's folders: a name that changes in the code changes there too.
+It names a file or a folder of the mod's as the code does. `tests/BannerlordAccess.Tests/Repository/ManualTests.cs` holds that for Troubleshooting.
 
 Check word of this file: ledger.

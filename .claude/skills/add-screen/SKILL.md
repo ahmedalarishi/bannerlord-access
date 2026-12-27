@@ -25,5 +25,5 @@ The steps are in `docs/CODE-MAP.md`, under "How to add a screen". That is their 
 ## Afterwards
 
 - Raise the count in `KnownScreensCatalogTests`, and name the screen in the comment above its family file's class.
-- `PLAYING.md` gets the screen's keys and what the player hears.
+- `PLAYING.md` gets what is different on this screen: its own keys, its steps, and what cannot be undone.
 - `docs/FIELD-TESTS.md` gets an item for it, under the place where the screen is reached.

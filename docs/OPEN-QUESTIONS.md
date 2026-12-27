@@ -46,7 +46,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q135.** U on a worn thing says "Unequipped" also where the game leaves it on, as it does with a companion's equipment in a warehouse (read from the game's code, v1.5.7; not checked in the game). The proposal: where the thing stayed, the mod says that it was not unequipped, as putting on says "was not equipped" since round 165. [169]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
-- **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 - **Q86.** In a siege the look said "Imperial Legionary" 35 times, one soldier after another. The proposal: a look with the same words as the last look's, within 1.5 seconds, stays quiet. The owner's word: decided from play. [154, 155]
 
 ## The troop deployment mode

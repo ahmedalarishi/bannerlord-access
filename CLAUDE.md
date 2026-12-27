@@ -50,7 +50,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 - A fact about the game itself is "read from the game's code", with the game's version.
 - A check of your own is called "verified on the development machine", in those words, and never plain "verified".
 - Nothing is verified by silence. What the owner's notes do not mention has not been tested. It stays on `docs/FIELD-TESTS.md`.
-- What the manual describes and that list does not name has been confirmed in the game.
+- What a player meets and that list does not name has been confirmed in the game.
 - A report from the game is usually right. Where it and the code disagree, look for the fault in the code first. A report written from memory is held against the log: when the session ran, and so which build it was.
 - A number is counted, never estimated, and a number in a log is read with what it was measured on.
 
@@ -84,7 +84,7 @@ A round is one set of the owner's notes. It is cut into steps only when it is to
 1. Open the round's record first: the next number after the newest record under `docs/history`. `.claude/rules/history.md` says how it is named and what it holds. The notes go into it in your own words, one or two lines an item, never pasted and never quoted. While the round runs, its "Progress" section says where the work stands. Where it and the commits disagree, the commits are right: `git log --grep="^Round N:"`.
 2. For a report from the game: copy the logs aside before anything starts the game, and read them before answering.
 3. Research, then ask what has to be asked, then build, tests first.
-4. Bring the documents the round touched up to date: the manual with every change a player meets, the field tests, the status. The skill `finish-round` has the list.
+4. Bring the documents the round touched up to date: the manual with what a player has to know, the field tests, the status. The skill `finish-round` has the list.
 5. One commit for each concern. Each message begins "Round N:" and ends with the co-author line that the session's own instructions give. The record is finished in the round's last commit.
 6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. A checkpoint is whenever a part of the round is whole, and at the latest the round's end: a push is also the backup against a lost disk. That is the owner's standing word; it needs no asking each time. These pushes go to the private repository. At the round's end, once every new line was read again, `main` goes to the public one too: `docs/BUILDING-PRIVACY.md` has the steps, under "Making a round public". The owner's standing word covers that as well.
 7. Answer under the owner's own numbers: what was done, what was verified and how, what was not, and what awaits them in the game.
