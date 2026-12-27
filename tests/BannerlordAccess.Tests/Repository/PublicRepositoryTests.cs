@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -6,14 +7,18 @@ using Xunit;
 namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
-    /// The public repository's address stands in the setup program, which looks there for the
-    /// newest release, on the front page and in the guide to a release (round 173). They have to
-    /// name one place: a release that is published anywhere else reaches no player.
+    /// What the public repository promises a reader (round 173). Its address stands in the setup
+    /// program, which looks there for the newest release, on the front page and in the guide to
+    /// a release. They have to name one place: a release that is published anywhere else reaches
+    /// no player. And whose ideas the mod uses is said on the front page.
     /// </summary>
     public class PublicRepositoryTests
     {
         private static readonly Regex Asked = new Regex(@"DefaultFeedUrl = ""https://api\.github\.com/repos/([^/""]+/[^/""]+)/releases/latest"";");
         private static readonly Regex Named = new Regex(@"github\.com/([^/\s)]+/bannerlord-access)\b(?!-)");
+
+        // The accessibility mods that this project has read. Another one joins the list when it is read.
+        private static readonly string[] OtherMods = { "Civ V Access", "Terraria Access", "darkvision-wotr", "grimdark" };
 
         [Theory]
         [InlineData("README.md")]
@@ -32,6 +37,18 @@ namespace BannerlordAccess.Tests.Repository
             string command = Assert.Single(Text("docs/BUILDING-RELEASE.md").Split('\n'), line => line.StartsWith("gh release create "));
 
             Assert.Contains(" --repo " + TheSetupProgramAsks() + " ", command);
+        }
+
+        [Fact]
+        public void A_mod_whose_idea_the_code_names_is_credited_on_the_front_page()
+        {
+            // THIRD-PARTY-NOTICES.md sends whoever asks about ideas to README.md.
+            string source = string.Join("\n", RepositoryTree.ModSourceFiles(RepositoryTree.Root).Select(Text));
+            string[] named = OtherMods.Where(mod => source.Contains(mod)).ToArray();
+            string credits = Text("README.md").Split(new[] { "\n## Credits\n" }, StringSplitOptions.None).Last();
+
+            Assert.NotEmpty(named);
+            Assert.All(named, mod => Assert.Contains(mod, credits));
         }
 
         private static string TheSetupProgramAsks()

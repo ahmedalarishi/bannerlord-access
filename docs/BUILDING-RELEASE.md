@@ -71,7 +71,7 @@ public repository. They find nothing until the first one is out.
 
 ## Before a first public release
 
-Nothing is published yet, and nothing is without the owner's word. This is the list of
+No version is published yet, and none is without the owner's word. This is the list of
 what has to be settled first. The number in brackets is the round whose record has the
 reasons.
 

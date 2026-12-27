@@ -130,7 +130,8 @@ is:
    commit took out again counts as well. Each line is held against "What must not be lost, and
    what must not be written" in `.claude/rules/docs.md` and against "Private things" in
    `CLAUDE.md`. The scan knows names, folders and keys. That a sentence tells of a person is
-   for a reader to see.
+   for a reader to see: ask of each one what a stranger could conclude from it, also together
+   with what stands elsewhere. Times and dates are fine.
 3. **Where a line has no place there**, nothing goes out, and the owner is told first. A
    commit that only the private repository has can still be made anew, on their word.
 4. **`git push public main:main`**, with the branch named on both sides. The hook reads what
@@ -141,9 +142,33 @@ In a clone that does not know the public one yet, `git remote add public <addres
 
 The rules that GitHub holds there, with nobody excepted: `main` takes no forced push and
 cannot be deleted, no other branch can be made, and a new tag has to begin with "v". So a push
-from an old copy of the folder brings nothing in by mistake. GitHub's own search for keys is
+from an old copy of the folder can bring nothing in by mistake. GitHub's own search for keys is
 on and refuses a push that holds one. Actions are off. Lifting any of it is the owner's
 decision.
+
+### A change that somebody offers
+
+Everybody can open an issue or a pull request in the public repository. Nothing goes in without
+the owner.
+
+1. **Read it as a difference**: `gh pr diff <number> --repo ahmedalarishi/bannerlord-access`.
+   A change can bring code that runs by itself: a project file, a script, a test, a hook, a
+   file under `.claude`. So nobody checks it out, builds it or tests it before the owner has
+   read it.
+2. **On the owner's word it goes into the private repository**, as a commit of a round. The
+   message names its author in a line "Co-authored-by:", with the no-reply address that GitHub
+   gives them. There it passes the same checks as every other commit.
+3. **It becomes public with that round.** The pull request is then closed with a line that
+   names the commit. GitHub's merge button is never used: it makes a commit that the private
+   repository lacks, and the next round could not be pushed.
+
+### When something is found that is public already
+
+1. **Tell the owner at once.** The first step to propose is to switch the public repository to
+   private, in its settings on GitHub. Copies that others made stay with them.
+2. **Never mend it by a forced push.** A commit that was removed can still be fetched by its
+   id, and the rules there refuse it anyway.
+3. **The way back** is a rewrite in a scratch copy, then a new repository in place of the old.
 
 ## Taking something out of the history: a scrubbed copy
 
@@ -221,6 +246,6 @@ push the old commits can still be reached by their ids in its cached views until
 collects them, and it names no time. Weeks can pass, and the first four characters of an id
 are enough to ask for a commit, which brings all the commits behind it.
 GitHub's list of a repository's pushes names the head that a forced push removed, and a switch to public
-opens the list to anyone, back to the first day. So commits that were only ever private are
-not safe from a switch. So the public repository was made new,
-in round 173, and the old commits never existed there. Round 123's record has the sources.
+opens the list to anyone, back to the first day. Commits that were only ever private are
+not safe from a switch. That is why the public repository was made new, in round 173: the old
+commits never existed there. Round 123's record has the sources.

@@ -199,8 +199,6 @@ The account:
 - The account's settings are looked at before the public repository exists.
 - A key for GitHub usually reaches every repository of an account.
 
-
-
 What stays visible whatever is set:
 
 - The list of runs, with the time and the account that pushed, to everybody.
@@ -321,7 +319,5 @@ It ran on 2026-12-25, by the owner's word.
 - The address in a commit: https://docs.github.com/en/account-and-profile/how-tos/email-preferences/blocking-command-line-pushes-that-expose-your-personal-email-address
 - Renaming a repository: https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository
 - What cannot be taken back: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
-- Commits by hour and weekday: https://docs.github.com/en/rest/metrics/statistics
-
 - What git hands to the hook: https://git-scm.com/docs/githooks
 - How long a .NET version is supported: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core

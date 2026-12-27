@@ -156,6 +156,11 @@ sees, in the game's own words. The principles in [CLAUDE.md](CLAUDE.md) hold for
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) and
   [Terraria Access](https://github.com/ChipsAhoiMcCoy/TerrariaAccess) showed what a mod like
   this can be, and several of this project's rules come from them.
+- [darkvision-wotr](https://github.com/bradjrenshaw/darkvision-wotr), the accessibility mod for
+  Pathfinder: Wrath of the Righteous: its players tuned a head model by ear, and one of the
+  ways in which this mod places a sound on headphones is built after it.
+- [grimdark](https://github.com/ahicks92/grimdark), a screen reader mod for Grim Dawn: from it
+  comes the idea that a sound falls silent by itself when the game stops.
 - Mount and Blade II: Bannerlord is made by TaleWorlds Entertainment. This project is not
   affiliated with them.
 
