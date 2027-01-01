@@ -205,6 +205,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-10, Design.BladeSize);
         }
 
+        /// <summary>Each kind of piece has a slider of its own. Its name in the game is put together from the kind, and only the fake holds it to the game.</summary>
+        [Fact]
+        public void EveryKindOfPiece_HasItsOwnSize()
+        {
+            Design.PieceLists.Clear();
+            foreach (string kind in new[] { "Blade", "Guard", "Handle", "Pommel" })
+            {
+                Design.AddPieces(kind, "Plain");
+            }
+
+            Design.BladeSize = 1;
+            Design.GuardSize = 2;
+            Design.HandleSize = -3;
+            Design.PommelSize = 4;
+
+            Assert.Equal(
+                new[] { "Blade size: 101 percent", "Guard size: 102 percent", "Handle size: 97 percent", "Pommel size: 104 percent" },
+                Spoken(Source()).Where(row => row.Contains(" size: ")));
+            Assert.Equal("98 percent.", Adjust(Source(), "Handle size", 1));
+            Assert.Equal(-2, Design.HandleSize);
+        }
+
         /// <summary>
         /// Round 149: held, Left and Right go on along a size. A piece is read card by card, and the tier chooses among six.
         /// </summary>
