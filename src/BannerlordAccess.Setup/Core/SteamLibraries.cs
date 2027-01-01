@@ -4,7 +4,7 @@ using System.IO;
 namespace BannerlordAccess.Setup.Core
 {
     /// <summary>
-    /// Reads Steam's steamapps\libraryfolders.vdf: every library's path and the app
+    /// Reads Steam's steamapps\libraryfolders.vdf, which has every library's path and the app
     /// ids installed in it. Bannerlord is app 261550; its folder is
     /// {library}\steamapps\common\Mount &amp; Blade II Bannerlord.
     /// </summary>
@@ -13,26 +13,6 @@ namespace BannerlordAccess.Setup.Core
         public const string BannerlordAppId = "261550";
 
         public const string BannerlordFolderName = "Mount & Blade II Bannerlord";
-
-        public static IReadOnlyList<string> LibraryPaths(string vdfText)
-        {
-            var paths = new List<string>();
-            List<VdfScanner.Token> tokens = VdfScanner.Tokenize(vdfText);
-            if (!VdfScanner.TryFindBlock(tokens, new[] { "libraryfolders" }, out int open, out int close))
-            {
-                return paths;
-            }
-
-            foreach ((int libraryOpen, int libraryClose) in ChildBlocks(tokens, open, close))
-            {
-                if (VdfScanner.TryFindChildValue(tokens, libraryOpen, libraryClose, "path", out _, out int valueIndex))
-                {
-                    paths.Add(tokens[valueIndex].Text);
-                }
-            }
-
-            return paths;
-        }
 
         /// <summary>The library whose apps block lists the app, or null.</summary>
         public static string? FindLibraryForApp(string vdfText, string appId)

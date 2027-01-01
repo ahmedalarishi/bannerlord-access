@@ -30,15 +30,12 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void AClockBelowTheNoteIsNotBlocked_AndResetForgets()
+        public void AClockBelowTheNoteIsNotBlocked()
         {
             var grace = new StandUpGrace();
             grace.Note(10f);
-            Assert.False(grace.Blocks(3f));
 
-            grace.Note(20f);
-            grace.Reset();
-            Assert.False(grace.Blocks(20f));
+            Assert.False(grace.Blocks(3f));
         }
     }
 }

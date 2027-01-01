@@ -12,14 +12,7 @@ namespace BannerlordAccess.Tests.Setup
     {
         private const string Sample = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"C:\\\\Program Files (x86)\\\\Steam\"\n\t\t\"label\"\t\t\"\"\n\t\t\"apps\"\n\t\t{\n\t\t\t\"228980\"\t\t\"236997391\"\n\t\t}\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"E:\\\\Games\"\n\t\t\"apps\"\n\t\t{\n\t\t\t\"261550\"\t\t\"63974167062\"\n\t\t\t\"1234\"\t\t\"1\"\n\t\t}\n\t}\n}\n";
 
-        [Fact]
-        public void ListsEveryLibraryPathWithEscapesResolved()
-        {
-            Assert.Equal(
-                new[] { @"C:\Program Files (x86)\Steam", @"E:\Games" },
-                SteamLibraries.LibraryPaths(Sample));
-        }
-
+        /// <summary>Its path comes with Steam's doubled backslashes read as one.</summary>
         [Fact]
         public void FindsTheLibraryThatHoldsTheApp()
         {

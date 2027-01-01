@@ -18,7 +18,5 @@ namespace BannerlordAccess.Services
 
         public bool Blocks(float now) =>
             _releasedAt.HasValue && now >= _releasedAt.Value && now - _releasedAt.Value < Seconds;
-
-        public void Reset() => _releasedAt = null;
     }
 }
