@@ -125,10 +125,10 @@ Write replies and documents so that a screen reader reads them well too: short s
 A skill is the file `.claude/skills/<name>/SKILL.md`.
 
 - **A report from the game**: the skill `field-report`, then `docs/FIELD-TESTS.md`.
-- **Proposing what to build next**: `docs/BACKLOG.md`, `docs/OPEN-QUESTIONS.md`, the plan of round 169, `docs/PLAN-ROUND-169.md`, whose state lines say where each step stands, and the plan of December 2026, which is done, `docs/PLAN-2026-12.md`.
+- **Proposing what to build next**: the plan of round 179 for a new way through the screens, `docs/PLAN-ROUND-179.md`, which goes first; `docs/BACKLOG.md`, `docs/OPEN-QUESTIONS.md`, the plan of round 169, `docs/PLAN-ROUND-169.md`, whose state lines say where each step stands, and the plan of December 2026, which is done, `docs/PLAN-2026-12.md`.
 - **A key, a wording or a default**: `docs/DECISIONS.md` first, so nothing settled is proposed again. For a screen `docs/DECISIONS-SCREENS.md`, for a key `docs/DECISIONS-KEYS.md` and `docs/KEYS.md`.
 - **Finding where something is in the code**: `docs/CODE-MAP.md`; for a key `docs/CODE-MAP-KEYS.md`, for a scene or a sound `docs/CODE-MAP-SCENES.md`.
-- **A screen**: `.claude/rules/screens.md` and the skill `add-screen`.
+- **A screen**: `.claude/rules/screens.md` and the skill `add-screen`. **The engine that the screens get**: `docs/SCREEN-ENGINE.md`.
 - **Sound**: `docs/SOUND-ENGINE.md`, `.claude/rules/sound.md`, and for sound files the skill `listening-test`.
 - **Code that needs the running game**: `.claude/rules/game-facing.md`, and the skill `game-research` before relying on anything the game does.
 - **Keys**: `docs/INPUT-SYSTEM.md`, `.claude/rules/input.md`. **Tests**: `.claude/rules/tests.md`. **Scripts**: `.claude/rules/tools.md`. **Comments**: `.claude/rules/comments.md`.

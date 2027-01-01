@@ -114,6 +114,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 ## Design
 
+- The screens get Darkvision's way in full, with its engine, by the plan `docs/PLAN-ROUND-179.md`. Where Darkvision has a screen or a key like ours, its behavior is taken as it is. Every earlier ruling on keys, order and wording of the screens gives way there. Each holds until the build that changes it. [179]
 - The screen's own text is a position above the first item. Home goes to it, End to the last item. [30]
 - Left and Right open and close a group inside a list. [2026-08-11]
 - The speech service's "say the last line again" goes: no key ever reached it. A key that repeats the last line would be a new idea, to be put to the owner. [169]

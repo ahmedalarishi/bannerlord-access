@@ -160,7 +160,7 @@ How every cut goes:
 
 ### Step 6. The frame holds when one part fails
 
-State: waits for the owner's word.
+State: taken into build 1 of `docs/PLAN-ROUND-179.md`, which the owner approved.
 
 Branch: `refactor/frame-parts`. Checks by you: one.
 
@@ -172,7 +172,7 @@ Branch: `refactor/frame-parts`. Checks by you: one.
 
 ### Step 7. A question changes nothing
 
-State: waits for the owner's word.
+State: taken into build 1 of `docs/PLAN-ROUND-179.md`, which the owner approved.
 
 Branch: `refactor/purge`. Checks by you: one.
 
@@ -215,7 +215,7 @@ Branch: `refactor/root`. Checks by you: one.
 
 ### Step 10. Who has the keys
 
-State: waits for the owner's word, and comes after steps 6 and 7.
+State: its stage one is taken into build 1 of `docs/PLAN-ROUND-179.md`. The rest waits for the owner's word, and comes after steps 6 and 7.
 
 Stage one on `main`, stage two on `refactor/whose-key`. Checks by you: one. The highest risk of all. It comes after steps 6 and 7.
 
@@ -241,7 +241,7 @@ No check in the game. It needs the game's files.
 
 ### Step 12. The row helpers, then the long builders
 
-State: waits for the owner's word. Guard 3 of step 5 found two more things for it to move: `KnownScreens.NoGame`, which is no row helper, and `ScreenRows.Gone`, which the engine's held arrow uses.
+State: the clan is taken into build 1 of `docs/PLAN-ROUND-179.md`, and the character page into its build 3. The rest waits for the owner's word. Guard 3 of step 5 found two more things for it to move: `KnownScreens.NoGame`, which is no row helper, and `ScreenRows.Gone`, which the engine's held arrow uses.
 
 One branch each. Checks by you: six.
 

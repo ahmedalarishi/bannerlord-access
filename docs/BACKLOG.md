@@ -10,6 +10,8 @@ The number in brackets is the round whose record has the details.
 
 ## The plan in progress
 
+`docs/PLAN-ROUND-179.md` goes first: Darkvision's way through the screens, in five builds, each played by the owner before it goes into `main`. [179]
+
 `docs/PLAN-ROUND-169.md` has twelve steps with their state, from the review of round 169. Part one, five steps, is built and needed no check in the game: the status, the tests, the order of speech, one check start, guards. Part two, seven steps, cuts the largest classes, and each step waits for the owner's word.
 
 `docs/PLAN-2026-12.md`, the plan before it, is done since round 144. It had eight steps: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.

@@ -30,7 +30,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## Defaults and additions that were not asked for
 
-- **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
 
 ## Sound
 
@@ -42,7 +41,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## Screens and scenes
 
-- **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. What finds the links in a text is there since round 165, `src/BannerlordAccess/Services/TextLinks.cs`. [98, 165]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q135.** U on a worn thing says "Unequipped" also where the game leaves it on, as it does with a companion's equipment in a warehouse (read from the game's code, v1.5.7; not checked in the game). The proposal: where the thing stayed, the mod says that it was not unequipped, as putting on says "was not equipped" since round 165. [169]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]

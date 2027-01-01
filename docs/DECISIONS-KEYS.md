@@ -4,6 +4,8 @@ The part of `docs/DECISIONS.md` for keys: the owner's rulings and the proposals 
 
 ## In general
 
+- The plan of round 179, `docs/PLAN-ROUND-179.md`, gives every key on a screen the meaning it has in Darkvision, from its build 1 on. The rulings here on keys of a screen hold until then. Those on the keys of the map, a scene and a fight stay. Enter then acts as it goes down, and a page of details follows the links of a text: that answers Q13 and Q20. [179]
+- Also by that plan: on a screen the mod keeps every key from the game, Escape and Ctrl too where it needs them. Until now these were never taken. Ctrl plus Shift plus A will give the keyboard back. [179]
 - Actions pressed all the time get free keys without a modifier. Rare status keys may use combinations. [2026-07-17]
 - The mod is stable enough now to take over one of the game's own keys where that fits. Each case is still put to the owner. [122]
 - An input system is built in stages: every key of the mod's gets a name in one catalog; then keys a player can change, the game's own keys, keeping a key from the game, modes, and other keyboards. `docs/INPUT-SYSTEM.md` is the plan. Each later stage starts on the owner's word. [146]

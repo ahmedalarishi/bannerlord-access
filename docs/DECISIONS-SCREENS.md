@@ -2,7 +2,7 @@
 
 The part of `docs/DECISIONS.md` for the screens, menus and popups of the game: what each of them reads, in which words, and what its rows do. The same rules hold: one line each, with the round that holds the reasons, and what is here is settled.
 
-What holds on every screen alike stays in `docs/DECISIONS.md`. The keys are in `docs/DECISIONS-KEYS.md`.
+What holds on every screen alike stays in `docs/DECISIONS.md`. The keys are in `docs/DECISIONS-KEYS.md`. The plan of round 179, `docs/PLAN-ROUND-179.md`, lays the screens out anew, after Darkvision's. A ruling here on order or wording holds until the build that changes its screen; what a row says of the game stays.
 
 ## A menu, a settlement and its panel
 
