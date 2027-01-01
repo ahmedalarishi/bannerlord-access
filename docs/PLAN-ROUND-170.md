@@ -12,6 +12,8 @@ A critical reviewer on Fable 5.2 at its highest effort read the draft and found 
 - Round 171 built what needs no decision about GitHub: the hook's mend with the two scripts beside it, and that refusal.
 - The newer .NET waits. The trial ran with the line in use here, 9.0, which GitHub's machines still carry.
 - 2026-12-26, round 173, the owner's answers on the public repository: a front page for players, with the work in the open underneath. It takes the present name, new work goes there at each round's end, and everybody can report problems and offer changes. `docs/DECISIONS.md` has it.
+- 2027-01-01, round 178, weighed again by the owner's word, and not built. The tests are faster now: here a commit takes a little under a minute, and two side by side take one and a half. A job on GitHub takes 166 to 285 seconds, by the trial. So sharing gains a whole minute only from eight commits on in one push, and half of eleven minutes at fifteen.
+- Eight of the twelve rounds before that one had four commits or fewer. Round 178 had 71 commits in six pushes, and over 70 minutes of checking. By the model, sharing would have taken 27 minutes off. To be looked at again when pushes of ten and more commits come often.
 
 ## The point first
 
