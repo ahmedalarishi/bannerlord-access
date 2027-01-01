@@ -22,8 +22,8 @@ namespace BannerlordAccess.Tests.Narration
     {
         private static readonly string Root = RepositoryTree.Root;
 
-        /// <summary>Every name in the game, read once for the tests here.</summary>
-        private static readonly Lazy<HashSet<string>> Known = new Lazy<HashSet<string>>(() => ReflectedNames.KnownTo(GameMetadata.Files));
+        /// <summary>Every name in the game, read once for the tests that ask for it.</summary>
+        internal static readonly Lazy<HashSet<string>> Known = new Lazy<HashSet<string>>(() => ReflectedNames.KnownTo(GameMetadata.Files));
 
         // ---- the real code ----
 
