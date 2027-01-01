@@ -128,20 +128,27 @@ namespace BannerlordAccess.Tests.Repository
         /// so that the tests can run it; and since the two share the last place, the order alone
         /// would let the root reach there too.
         /// </summary>
-        internal static IEnumerable<string> GamesSideIn(string root, IReadOnlyDictionary<string, HashSet<string>> types) =>
-            UsesIn(root, types).Where(use => use.Folder == "Adapters" || use.Folder == "Hooks").Select(use => $"{use.Type} of {use.Folder}")
-                .Concat(Regex.Matches(root, @"\bSubModule\b").Cast<Match>().Select(start => start.Value).Distinct())
-                .Select(used => $"ModRoot uses {used}, which needs the running game. Have SubModule hand in what is needed of it, behind a seam.");
+        internal static IEnumerable<string> GamesSideIn(string name, string code, IReadOnlyDictionary<string, HashSet<string>> types) =>
+            UsesIn(code, types).Where(use => use.Folder == "Adapters" || use.Folder == "Hooks").Select(use => $"{use.Type} of {use.Folder}")
+                .Concat(Regex.Matches(code, @"\bSubModule\b").Cast<Match>().Select(start => start.Value).Distinct())
+                .Select(used => $"{name} uses {used}, which needs the running game. Have SubModule hand in what is needed of it, behind a seam.");
+
+        /// <summary>The files beside the start, in the folder that has the last place in the order: ModRoot, and whatever else comes to lie there.</summary>
+        internal static IEnumerable<string> BesideTheStart(IEnumerable<string> files) =>
+            files.Where(name => name.StartsWith(Source, StringComparison.Ordinal) && name.IndexOf('/', Source.Length) < 0 && !RepositoryTree.NeedsTheGame(name));
 
         [Fact]
         public void The_root_uses_nothing_of_the_code_that_needs_the_running_game()
         {
             string CodeIn(string name) => CodeOf(RepositoryTree.Text(name));
-            IReadOnlyDictionary<string, HashSet<string>> types = TypesByNamespace(RepositoryTree.ModSourceFiles(Root).Where(RepositoryTree.NeedsTheGame).Select(CodeIn));
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
+            IReadOnlyDictionary<string, HashSet<string>> types = TypesByNamespace(files.Where(RepositoryTree.NeedsTheGame).Select(CodeIn));
+            List<string> beside = BesideTheStart(files).ToList();
 
             Assert.Contains("BannerlordAccess.Abstractions.Adapters", types.Keys);
             Assert.Contains("BannerlordAccess.Hooks", types.Keys);
-            Problems.AssertNone(GamesSideIn(CodeIn(Source + "ModRoot.cs"), types));
+            Assert.Contains(Source + "ModRoot.cs", beside);
+            Problems.AssertNone(beside.SelectMany(name => GamesSideIn(name, CodeIn(name), types)));
         }
 
         /// <summary>The folder a namespace of the mod's stands for: the adapters apart from the seams, all of Hooks as one, the mod's own namespace as the start.</summary>
@@ -453,7 +460,15 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("", "private BannerlordAccess.SubModule? _start;", "ModRoot uses SubModule, ")]
         public void The_root_is_kept_from_the_code_that_needs_the_running_game(string usings, string body, string problem)
         {
-            Assert.StartsWith(problem, Assert.Single(GamesSideIn(CodeOf(InFile(usings, "BannerlordAccess", body)), Planted)));
+            Assert.StartsWith(problem, Assert.Single(GamesSideIn("ModRoot", CodeOf(InFile(usings, "BannerlordAccess", body)), Planted)));
+        }
+
+        [Fact]
+        public void A_second_file_in_the_roots_folder_is_held_to_the_same()
+        {
+            string[] files = { "ModRoot.cs", "SubModule.cs", "ModRoot.Keys.cs", "Hooks/Planted.cs", "Services/Planted.cs" };
+
+            Assert.Equal(new[] { Source + "ModRoot.cs", Source + "ModRoot.Keys.cs" }, BesideTheStart(files.Select(file => Source + file)));
         }
 
         // ---- and only that ----
@@ -461,7 +476,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_root_may_use_every_other_folder()
         {
-            Assert.Empty(GamesSideIn(CodeOf(InFile("using BannerlordAccess.Narration;", "BannerlordAccess", "private ScreenDescriptor _screen; private Audio.PathBeacon _beacon;")), Planted));
+            Assert.Empty(GamesSideIn("ModRoot", CodeOf(InFile("using BannerlordAccess.Narration;", "BannerlordAccess", "private ScreenDescriptor _screen; private Audio.PathBeacon _beacon;")), Planted));
         }
 
         [Theory]
