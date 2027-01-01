@@ -114,6 +114,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A scene in which you sneak shows what the mod does not say. In a prison break and in the hideout you enter unseen: over each enemy how alarmed they are, and while one is alarmed "Mission will fail in:" with the seconds left to deal with them. In disguise, and when you follow somebody: how much you stand out, "You are suspicious" at its most, and "You are about to lose the target." Read from the game's code, v1.5.7 (`MissionAgentAlarmStateVM`, `MissionStealthFailCounterVM`, `MainAgentDetectionVM`, `MissionLosingTargetVM`). [159]
 - The training field's panel shows more than the mod says: the steps of the training, each with what is done, and a timer. Read from the game's code, v1.5.7: `ObjectiveItems` with `ObjectiveText`, `IsActive`, `IsCompleted` and steps of their own, and `TimerText`. Each step could be a line of the panel's declaration (`ScreenDescriptor.OverlayLines`). [149]
 - Real words for the animations the log still names as unworded. [94]
+- A quest marker on a workshop: the log gets an error at each reading, though the place is then read rightly. The mod asks a workshop for a position, which only an area has. And a quest marker on a point to use in a hideout's stealth area would be missing from the list of places: its place stands behind a field that the mod does not read, `_usePoint`. Read from the game's libraries, v1.5.7, and not seen in the game. [178]
 - Whether the game gives a person's number in a scene to someone new once that person is gone. The mod finds a person again by that number alone: for tracking, for the brackets and for pulses. If a number comes back within one scene, a tracked person who left could become someone else without a word. Not read from the game's code yet. For pulses the harm would be a quarter of a second at the most. [144]
 
 ## Battles
@@ -168,29 +169,24 @@ The checklist is in `docs/BUILDING-RELEASE.md`, under "Before a first public rel
 
 Tests:
 
-- Five tests repeat what another one holds: a row past the end, in the party roster's list and in the recruitment's; the practice panel's first step; the scheduler's first announcement; the achievements' switch. And the row for leaning on a wall stands twice in the words for what a character does. [169]
-- What the mod's own screens share is tested once for each of five screens: that something else may refuse to let one open, and that Slash and Escape close it. It belongs to the tests of their base. [169]
-- 22 members of the tests' stand-ins are read by nobody, and 5 of their setters are used by nobody. [169]
 - 21 types of the game besides the selector have more than one stand-in in the tests. [169]
 - Four tests hold exact pieces of the code that chooses a thing's sound and a character's list, in three files. A harmless rename fails them, and a value that is worked out right and then not used passes them. Better, when that code is next touched: the choice in a pure class, with a test. [169]
-- Three test names say other than their test asserts, all among the tests of single keys. [169]
-- The reads by name outside `Narration`, in the adapters and the hooks, stand mostly in no exact test: 35 of the 40 that a helper held against the game by hand. All 40 are in the game, v1.5.7. A table of type and member that a test walks would fit there, since those adapters have no stand-ins. [169]
 - The guard for the code that works without the game is a pattern. A check by the runtime over all of that code would be a proof: every type is made ready to run, and none may ask for a library of the game's. Tried once: 1,077 types and 6,521 methods in 3.3 seconds. [169]
 - `tools/log-privacy.ps1` asks Windows in three ways for the folders of the person at the computer. Where the folder for documents lies inside the person's own folder, no test notices when it stops asking for the first. [171]
-- Six more pieces for the time of the tests are written, on the development machine, and wait for their trials: each still needs its rules broken on purpose and its gain measured. The privacy scan looks for the hints of its rules over a whole text and not in each line. The check of what the sound library costs times nothing that cannot change its answer. The cue sounds are made once for all tests that measure them. The game's opened libraries, the tables of the keys and the texts of the repository are read once in a run. [171]
 - `tools/compare-commits.ps1` knows a file by the lines that name it in a change. So a binary file, a pure rename and an empty file that two commits change are not listed, and a name with a space is printed with a tab behind it. None of this has happened in this repository. [169]
-- `tools/dev/game-api-diff/resolve.py` tells a path that leads through a type like the game's selector of something as missing, though it is there. [169]
+- `tools/dev/stage-by-hunk.py`, which makes commits, is the one script of the folder without a test. [178]
 
 Code:
 
+- A row that is gone by the time it is asked is passed over at 17 places of `PanelRow.ToSource`, once for each thing that a list asks of a row. One function there would do, with 72 lines fewer. Tried in a scratch clone: it builds, and all tests of the narration and the input pass. It is a change of the source, so it goes through a branch of its own. [178]
 - A sound that moves, stops or loops stands on the sound device's seam, and nothing in the mod calls it. Whether the warnings in a fight need a sound that moves is asked when step 5 of the sound plan is designed. If not, the three leave the seam and its stand-in, and stay on the device for the listening files. [169]
-- 15 small members that nobody uses, or tests alone, among them the speech controller's `IsReady`, the quiz score's `Replays`, the registry's `overwrite`, and a log field that is written and never read. Two more stand on seams, and nobody asks through them. [169]
+- 16 small members that nobody uses, or tests alone, among them the speech controller's `IsReady`, the quiz score's `Replays`, the registry's `overwrite`, and a log field that is written and never read. One more stands on a seam, `IsHeld` of the modal host, and only tests ask for it. [169]
 - The five settings of the tabbed options' description keep their first value everywhere. They can be constants. [169]
 - The clan screen's table of labels has one row since the money rows left, and a column that is always true. [169]
 - The order panel's name stands as a text at one place of `src/BannerlordAccess/Hooks/SceneOrders.cs`, where the same file elsewhere uses the catalog's name for it. [169]
 - The sound device borrows the speech library's class to load a library, against that class's own comment. [169]
+- Four public names of the game stand as text where `nameof` would let the compiler hold them: two in `src/BannerlordAccess/Hooks/HarmonyPatches/GauntletLayerMoviePatches.cs` and two in `src/BannerlordAccess/Hooks/ClickRecord.cs`. [178]
 - Five summaries stand above another member than the one they describe, all in the source. [169]
-- 15 comments tell what was overtaken since: a settings file that falls back to its defaults, a slaughter still to be thought through, the game's keys waiting for a later round, and field-test names that are on no list any more. They go with the rule for comments of the plan's step 5. [169]
 - F11 gets no answer while the sound output is opening for another part of the mod. The pins of step 3 found it, and no test holds it. The mend is a spoken line, which the owner hears first. [169]
 - A line is cut off by another of the same frame in six places, which the pins of step 3 hold as the code has them: the map's first line by a time key's answer; the name of the screen that is back by a status key's answer; in the hearing quiz, "Left, then right." and a direction's name by a key's answer; and a screen's name by "Options closed." or by the notices' closing line, where Escape falls into the frame in which that screen comes. Each needs a key in the very frame of the other line. [169]
 - A menu over the map is asked nine times a frame whether it shows a row. The pins of step 3 found it. [169]
@@ -200,7 +196,6 @@ Code:
 
 The check start and the developer scripts:
 
-- The second critical reading found fifteen things in the newest scripts and guards, and none is mended. `docs/CODE-REVIEW-ROUND-169.md` has them in its section 7, the worst first, each with what a mend needs. The first five are faults of the script for the three checks and of the break script, and come before either is leaned on without reading its output. [169]
 - Six ways a check start can fail are held by no test: no new session begins in the log; the game ends before the main menu, or the time runs out; the question about safe mode; a game that runs already; the wait for a tour's end; and a sound device's name found through the sound library's own log. And nobody reads how the game's own process ended. [169]
 - A check start does not look whether Steam runs. Without Steam the game stood still before it loaded a module, and the script ended it by force after its wait. A refusal before the start would spare that. Whether a start by hand also stands still without Steam is not known. [169]
 - A check start closes the first program that bears the game's name. It refuses to begin while one runs, so that program is its own, unless a second game is started while the check runs. Holding the process that the start saw come up would close that gap. Not built: no test without the game can hold it. [169]

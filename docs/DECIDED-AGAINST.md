@@ -11,6 +11,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - What three other accessibility mods do with their log, read from their code: two write into their game's own log, wherever that game keeps it, and one keeps a file of its own in the local app data folder. None has a thread for it, and none chose Documents. The owner did: there a player can walk to the log, and every program sees the same file. [124, 126]
 - No reflection cache. A read costs about half a microsecond and an idle frame makes less than one. The cost of a key press on a long list is the row list being rebuilt, not the lookup. [113]
 - No test groups that skip tests. The suite is made fast instead. [113]
+- No more test classes at once than the machine has processors. One and a half times as many took 41.5 seconds a run against 42.3, and two runs of one state differ by more than that. Twice as many took 44.2. [178]
+- The tests of the privacy scan and those of the history's cleaning keep one small repository together, and so run one behind the other. They are often the last to end. With one each a run took 40.7 seconds against 41.0, four runs each, which two runs of one state differ by as well. [178]
 - No file inventory kept by hand. Each source file says what it is in the comment above the type it is named after, and `tools/dev/list-files.py` lists a folder from those comments. [113]
 - No coverage target. Coverage is a map of where tests have never been. [113]
 - No copy of the game's talk rule in the mod. The game's own prompt and verdict are asked. [92]
