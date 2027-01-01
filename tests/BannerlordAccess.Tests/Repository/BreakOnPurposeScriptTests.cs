@@ -179,7 +179,8 @@ namespace BannerlordAccess.Tests.Repository
         /// side. Their name and their closing line name the folder that they ran in. A run that
         /// finds the rule broken ends after every other folder has its own rule again, so after a
         /// run that began with it. Where the rule has lost its last word, the run ends as one does
-        /// whose filter names no test.
+        /// whose filter names no test. Three more words make it break off, end well after a test that
+        /// failed, and pass with a line that only begins as that of a failed test does.
         ///
         /// Where the rule is cut off, an interrupt comes in the middle of its tests, as Ctrl+C sends
         /// one: to the script's first thread, whatever that one waits for. The tests end once the
@@ -227,6 +228,12 @@ def dotnet(words, folder):
         interrupted.append(until(lambda: os.fstat(1).st_size > said))
     if 'loud' not in rule:
         return 'No test matches the given testcase filter `%s` in Tests.dll\n' % words[-1]
+    if 'breaks off' in rule:
+        return 'Test Run Aborted.\nPassed!  - until then\n'
+    if 'ends well' in rule:
+        return '  Failed Tests.The_rule_holds [1 ms]\nFailed!  - Failed: 1\n', 0
+    if 'says much' in rule:
+        return '  Failed to find a file, and made it.\nPassed!  - Failed: 0\n'
     if 'the rule' in rule:
         return 'Passed!  - Failed: 0, in %s, for %s\n' % (name, words[-1])
     until(lambda: all(rule_of(other) == RULE for other in begun if other != folder))
@@ -278,13 +285,16 @@ def dotnet(words, folder):
                 + "    ('a rule that does not compile', 'Rule.txt', 'the rule', 'a rule that does not compile', 'Probe'),\n"
                 + "    ('a text that is not there', 'Rule.txt', 'no such text', '', 'Probe'),\n"
                 + "    ('a file that is not there', 'Nowhere.txt', 'the rule', '', 'Probe'),\n"
+                + "    ('a run that is not whole', 'Rule.txt', 'the rule', 'a rule that breaks off', 'Probe'),\n"
+                + "    ('an end that is not the tests own', 'Rule.txt', 'the rule', 'a rule that ends well', 'Probe'),\n"
+                + "    ('a line like that of a failed test', 'Rule.txt', 'the rule', 'a rule that says much', 'Probe'),\n"
                 + "]\n");
 
             (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             string[] lines = Lines(output);
-            Assert.True(lines.Length == 7, output);
+            Assert.True(lines.Length == 10, output);
             const string Times = @" +\(build \d+\.\d s, tests \d+\.\d s\) ";
             Assert.Matches("^the rule is gone" + Times + "caught by 1: The_rule_holds_in_clone$", lines[0]);
             Assert.Matches("^a word that no test reads" + Times + "NOT CAUGHT: Passed!  - Failed: 0, in clone, for FullyQualifiedName~Probe$", lines[1]);
@@ -292,7 +302,10 @@ def dotnet(words, folder):
             Assert.Matches(@"^a rule that does not compile +DID NOT BUILD: Rule\.txt\(1,1\): error : The rule does not compile\.$", lines[3]);
             Assert.Matches("^a text that is not there +NOT APPLIED: the text to change is there 0 times$", lines[4]);
             Assert.Matches("^a file that is not there +NOT APPLIED: there is no such file$", lines[5]);
-            Assert.Equal("--- 6 mutations, 1 caught", lines[6]);
+            Assert.Matches("^a run that is not whole" + Times + "NOT CLEAR: dotnet ended with 1, and the tests' result is: Passed!  - until then$", lines[6]);
+            Assert.Matches("^an end that is not the tests own" + Times + "NOT CLEAR: dotnet ended with 0, and the tests' result is: Failed!  - Failed: 1$", lines[7]);
+            Assert.Matches("^a line like that of a failed test" + Times + "NOT CAUGHT: Passed!  - Failed: 0$", lines[8]);
+            Assert.Equal("--- 9 mutations, 1 caught", lines[9]);
             AssertNothingIsLeftBroken(clone);
         }
 
@@ -309,6 +322,7 @@ def dotnet(words, folder):
                 ("tests/BannerlordAccess.Tests/Tests.proj",
                     "<Project>\n  <Target Name=\"Build\" />\n  <Target Name=\"VSTest\">\n"
                     + "    <Message Importance=\"high\" Text=\"$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0]) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
+                    + "    <Error Text=\"Failed!  - Failed: 1\" />\n"
                     + "  </Target>\n</Project>\n"));
             string breaks = Breaks("MUTATIONS = [('the rule is gone', 'Rule.txt', 'the rule', 'Failed Tests.The_rule_holds;', 'Probe')]\n");
 

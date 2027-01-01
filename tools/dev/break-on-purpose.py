@@ -21,7 +21,9 @@ with paths relative to the clone. With words given, only the breaks whose name h
 one of them are run. Where a file does not really lie in the clone, no break is run at all.
 
 A break has to compile, and it has to change what the code does. Build the clone
-once before the first run.
+once before the first run. A break is caught where the tests' result says "Failed!" and
+dotnet ends with an error. Where the two do not say the same, as after a run that broke
+off, the line tells both, and the break does not count as caught.
 
 Ctrl+C ends the run: no further break is begun, and those that run put their files back
 and get no line. Wait for that. A window that is closed before leaves a break in the clone.
@@ -131,8 +133,11 @@ def broken(folder, mutation):
         test = run(["dotnet", "test", PROJECT, "-c", "Debug", "--no-build", "--filter", "FullyQualifiedName~" + tests], folder)
         lines = [line.strip() for line in test.stdout.splitlines()]
         summary = [line for line in lines if "Failed!" in line or "Passed!" in line]
-        failed = [line for line in lines if line.startswith("Failed ")]
-        if failed:
+        one_failed = any("Failed!" in line for line in summary)
+        if summary and one_failed != (test.returncode != 0):
+            verdict = "NOT CLEAR: dotnet ended with %d, and the tests' result is: %s" % (test.returncode, summary[-1][:70])
+        elif one_failed:
+            failed = [line for line in lines if line.startswith("Failed ")]
             verdict = ("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])
         elif summary:
             verdict = "NOT CAUGHT: " + summary[-1][:70]
