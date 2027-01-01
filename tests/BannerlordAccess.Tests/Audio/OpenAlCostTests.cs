@@ -42,11 +42,12 @@ namespace BannerlordAccess.Tests.Audio
                 double share = ShareOfACore(layout, voices, bound);
                 _output.WriteLine($"{voices} voices, {layout}: {share:P1} of one processor core ({share * 10:F2} ms for each 10 ms of sound)");
 
-                // Measured in round 102 on the development machine: a sounding voice takes
-                // about 0.4 percent of a core with the library's ear data, about 0.25 with
-                // the mod's own (its filters are half as long), and next to nothing in
-                // plain stereo. The bound is two and a half times the largest figure, so a
-                // busy machine does not fail the suite and a real change of cost does.
+                // Measured in round 178 on the development machine, the best block of many with
+                // the fewer voices: a voice takes 0.29 percent of a core with the library's ear
+                // data, 0.19 with the mod's own (its filters are half as long), and next to
+                // nothing in plain stereo. With the bound at about three and a half times the
+                // largest figure, a busy machine does not fail the suite, and a voice that costs
+                // four times as much does.
                 Assert.True(share < bound, $"{voices} voices in {layout} take {share:P0} of a core");
             }
         }
@@ -61,7 +62,7 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData(100, 100)]
         [InlineData(150, 150)]
         [InlineData(151, 150)]
-        public void No_block_is_timed_that_cannot_change_the_answer(int firstWithin, int timed)
+        public void The_timing_ends_at_a_block_within_the_bound_and_after_ten_at_the_least(int firstWithin, int timed)
         {
             int blocks = 0;
 

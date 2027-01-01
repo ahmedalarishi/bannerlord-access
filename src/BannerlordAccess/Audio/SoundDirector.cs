@@ -38,8 +38,8 @@ namespace BannerlordAccess.Audio
     ///  6. Where the player has chosen to hear guidance together with what they asked
     ///     for (the path beacon during a sweep, round 121), the higher one says so as
     ///     it takes the stage: its hold leaves that one rank on. Whatever else is below
-    ///     it rests, and a warning still goes before both. Until round 144 such a
-    ///     system took no hold at all; pulses have to know that it plays.
+    ///     it rests, and a warning still goes before both. It takes the stage all the
+    ///     same, since pulses have to know that it plays.
     ///  7. A budget of voices (round 144, with pulses, the first system that plays more
     ///     than one sound at a time). Such a system asks for a voice for each sound, for
     ///     as long as the sound lasts. It is refused while <see cref="MostVoices"/>
@@ -82,7 +82,7 @@ namespace BannerlordAccess.Audio
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
-        /// <summary>The highest rank with a live hold, or none: for the log and the tests.</summary>
+        /// <summary>The highest rank with a live hold, or none: for the tests.</summary>
         public SoundRank? Holder
         {
             get
@@ -125,7 +125,7 @@ namespace BannerlordAccess.Audio
             _leavesOn[(int)rank] = null;
         }
 
-        /// <summary>How many voices sound now, of every rank: for the log and the tests.</summary>
+        /// <summary>How many voices sound now, of every rank: for the tests.</summary>
         public int VoicesSounding
         {
             get

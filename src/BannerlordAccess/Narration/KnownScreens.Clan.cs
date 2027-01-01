@@ -97,11 +97,9 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>
-        /// Summary rows read from the host VM, mirroring the sighted screen's top strip:
-        /// the identity rows (leader, tier, renown) stand alone. Most *Text properties are LOCALIZED
-        /// LABELS ("Total Income" — verified v1.4.8) paired with int values;
-        /// str_clan_tier is the exception, a SELF-CONTAINED "Clan Tier: {TIER} " string
-        /// (field round: pairing it doubled the number as "Clan Tier: 0 : 0").
+        /// The clan's tier, the first row of the list. What the game names CurrentRenownText is no
+        /// label for a number: it is its text str_clan_tier, "Clan Tier: {TIER} ", with the number in
+        /// it. So it is read by itself, and the number stands behind the fallback alone.
         /// </summary>
         private static readonly
             (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[]
@@ -293,10 +291,9 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            // Round 89, from the field log: Space on the player's own party said nothing
-            // (the game shows no Change Leader button for the main party —
-            // ClanPartyItemWithPartyVM, decompile-verified v1.5.7). Rows without a button
-            // say so; a button the game disables speaks the game's own reason.
+            // A row without a button says so on Space (round 89): the player's own party has none,
+            // since the game shows no Change Leader for it (ClanPartyItemWithPartyVM, read from the
+            // game's code, v1.5.7). A button that the game disables speaks the game's own reason.
             string? PrimaryRefusal(object item, int sectionIndex)
             {
                 var section = ClanSections[sectionIndex];
@@ -389,8 +386,8 @@ namespace BannerlordAccess.Narration
 
                         // Every section announces its sub-header — EMPTY ONES INCLUDED —
                         // using the game's own string with its live counts and limits
-                        // ("Companions 0/3"). Hiding the zeros hid what the categories
-                        // even were (field round 36).
+                        // ("Companions 0/3"). With the zeros hidden nobody would learn what
+                        // the categories are (round 36).
                         string headerText = ClanText(viewModel, section.HeaderPath, log) ?? section.Label;
                         bool headerCarriesCount = false;
                         foreach (char character in headerText)
@@ -434,9 +431,9 @@ namespace BannerlordAccess.Narration
                     : new List<PanelRow>();
             }
 
-            // One-time diagnostic per screen-open: the raw count of every clan list, so a
-            // missing entry (the main party after the 1.4.8 update) is attributable to
-            // game state versus our reads from the session log alone.
+            // Written once each time the screen opens: how many entries the game has in every list
+            // of the clan. So the log tells an entry that is not there from one that the mod failed
+            // to read.
             var counts = new List<string>();
             foreach (var section in ClanSections)
             {
@@ -501,9 +498,9 @@ namespace BannerlordAccess.Narration
                 return string.IsNullOrWhiteSpace(title) ? Services.RowWords.UnnamedChoice() : title!.Trim();
             }
 
-            // Everything after the card's name (round 92, the user's ask: a greyed-out
-            // card said "disabled" only at the end of its long line). The list reads the
-            // disabled reason between the name and these details.
+            // Everything after the card's name. The list reads the disabled reason between the
+            // name and these details, so a greyed-out card says so early in its long line
+            // (round 92, the user's ask).
             string? DetailsAt(int index)
             {
                 object? card = CardAt(index);
@@ -608,9 +605,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM",
                 new ScreenDescriptor("Clan")
                 {
-                    // Name only: CurrentRenownText/CurrentGoldText are bare LABELS
-                    // ("Clan Tier", "Current Gold" — the deceased-label lesson); the
-                    // numbers read as summary rows at the top of the list instead.
+                    // The name alone: the tier and the renown are rows at the top of the list.
                     AnnounceProperties = new[] { "Name" },
                     AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
                         + "Right opens the focused entry's details and buttons, Left comes back. "

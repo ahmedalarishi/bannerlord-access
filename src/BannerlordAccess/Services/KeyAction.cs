@@ -47,8 +47,9 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// Whether a player can change its keys (round 153): an action of the mod's, in a place
-        /// whose keys can change, that its entry does not declare fixed. The game's own keys
-        /// wait for a later round.
+        /// whose keys can change, that its entry does not declare fixed. Not so for a key of the
+        /// game's: that one is changed as the game's own options do it, beside the mod's keys on
+        /// the options screen too (<see cref="GameKeyChoiceRules"/>).
         /// </summary>
         internal bool CanChange { get; }
 

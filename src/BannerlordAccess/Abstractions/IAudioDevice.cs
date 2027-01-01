@@ -146,7 +146,7 @@ namespace BannerlordAccess.Abstractions
 
         void Resume();
 
-        /// <summary>Stores a mono sound. The number that comes back names it for <see cref="PlayOnce"/>.</summary>
+        /// <summary>Stores a mono sound. The number that comes back names it for <see cref="Play"/>.</summary>
         int CreateBuffer(short[] monoSamples, int sampleRate);
 
         /// <summary>

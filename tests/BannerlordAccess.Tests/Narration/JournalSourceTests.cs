@@ -11,9 +11,8 @@ namespace BannerlordAccess.Tests.Narration
     /// The quest journal and the saved games screen (round 116, step 4 of the plan): every row
     /// each one speaks at both of its levels, and what Space, Left and Right do. The fakes stand
     /// for the game's own view models of v1.5.7, with the game's own kinds of text in them, and
-    /// the contract test holds them to the game. Both screens have been in the field since the
-    /// early rounds. Since round 117 they follow the screen where round 116 found them apart:
-    /// the owner's answers to Q24 to Q27, in docs/DECISIONS.md.
+    /// the contract test holds them to the game. Both follow their screens in what the owner was
+    /// asked in Q24 to Q27: docs/DECISIONS-SCREENS.md.
     /// </summary>
     public class JournalSourceTests : ScreenBuilderTests
     {

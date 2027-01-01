@@ -8,9 +8,9 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// The mod's few settings, kept as a plain key=value text file in the module folder
     /// (Modules\BannerlordAccess\settings.txt) so the setup program can write it and a
-    /// player can read or edit it by hand. Unknown keys are kept and rewritten; a
-    /// missing or unreadable file means the defaults. No game references, shared with
-    /// the setup program as source.
+    /// player can read or edit it by hand. Unknown keys are kept and rewritten. No file means
+    /// the defaults; one that is there and cannot be read is a failure (<see cref="Load"/>).
+    /// No game references, shared with the setup program as source.
     /// </summary>
     internal sealed class ModSettings
     {
@@ -162,8 +162,8 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// U on an animal in the inventory slaughters it, at the second press (round 165). Built and
         /// switched off, on the owner's word (round 166): the game makes everything final that was
-        /// moved on the screen before a slaughter, and how it should go is to be thought through
-        /// first. So this key too is not on the options screen and has no line among the file's
+        /// moved on the screen before a slaughter. How it is to go instead is decided (round 168) and
+        /// not built. So this key too is not on the options screen and has no line among the file's
         /// comments: only a hand edit switches it on.
         /// </summary>
         public const string AnimalSlaughterKey = "AnimalSlaughter";

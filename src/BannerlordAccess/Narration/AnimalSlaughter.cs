@@ -10,9 +10,10 @@ namespace BannerlordAccess.Narration
     /// what the game warns of over the button, and the next one on the same row does it. A horse
     /// is none of this class's animals, though the game would slaughter one too: U puts it on.
     ///
-    /// Switched off since round 166, on the owner's word (<see cref="ModSettings.AnimalSlaughterKey"/>):
-    /// what the last sentence below says of a slaughter is not how it should go for a player, and
-    /// what should be done about it is an open question.
+    /// Switched off, on the owner's word (<see cref="ModSettings.AnimalSlaughterKey"/>): what the
+    /// last sentence below says of a slaughter is not how it should go for a player. It is decided
+    /// how it should (round 168), and not built: U only marks an animal, Enter slaughters it with
+    /// everything else that Enter confirms, and Escape forgets the mark.
     ///
     /// Whether it can be done the game works out as the mouse comes over a row, and a press of the
     /// button asks no more than that (SPItemVM.UpdateCanBeSlaughtered and

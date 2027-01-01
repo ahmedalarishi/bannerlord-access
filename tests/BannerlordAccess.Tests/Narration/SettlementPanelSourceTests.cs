@@ -16,9 +16,8 @@ namespace BannerlordAccess.Tests.Narration
     /// its name and its numbers with their change, the breakdown Right reads, the people with
     /// their quests, and what Space does on a row. The fakes stand for the game's
     /// own view models of v1.5.7, with the game's own kinds of text in them, and the contract test
-    /// holds them to the game. The panel has been in the field since the early rounds. Where a
-    /// pinned line differs from what the screen shows, the line names the open question that
-    /// holds it.
+    /// holds them to the game. Where a pinned line differs from what the screen shows, the line
+    /// names the open question that holds it.
     /// </summary>
     public class SettlementPanelSourceTests : ScreenBuilderTests
     {

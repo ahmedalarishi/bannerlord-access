@@ -11,8 +11,8 @@ namespace BannerlordAccess.Tests.Narration
     /// The character sheet (round 116, step 4 of the plan): every row it speaks, in order, the
     /// skill details behind Right, and what Space and Left and Right do. The fakes stand for
     /// the game's own view models of v1.5.7 and carry their names; the contract test holds them
-    /// to the game. The sheet has been in the field since round 43; the two of its lines that
-    /// waited longest for a check are confirmed by round 141's log and say so where they are pinned.
+    /// to the game. Two of its lines are confirmed by round 141's log and say so where they are
+    /// pinned.
     /// </summary>
     [Collection(SpokenLanguageCollection.Name)]
     public class CharacterSheetSourceTests : ScreenBuilderTests
