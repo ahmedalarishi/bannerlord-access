@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -295,8 +296,16 @@ namespace BannerlordAccess.Tests.Repository
             return types.ContainsKey(prefix) ? prefix : null;
         }
 
-        /// <summary>A file's code without its comments and without the text of its strings and characters; the code in an interpolated string's braces stays.</summary>
-        internal static string CodeOf(string text)
+        private static readonly ConditionalWeakTable<string, string> Codes = new ConditionalWeakTable<string, string>();
+
+        /// <summary>
+        /// A file's code without its comments and without the text of its strings and characters; the
+        /// code in an interpolated string's braces stays. Five guards ask for the code of the same
+        /// files, so it is kept for as long as the text itself is (RepositoryTree.Text).
+        /// </summary>
+        internal static string CodeOf(string text) => Codes.GetValue(text, WorkedOut);
+
+        private static string WorkedOut(string text)
         {
             var code = new StringBuilder(text.Length);
             int index = 0;
