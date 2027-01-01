@@ -10,7 +10,9 @@ Usage:
 <clone> is a scratch clone of the repository. This script
 changes source files in it and puts each back afterwards. It refuses to run on the
 repository it lives in: a round that is cut off in the middle of a run must not leave
-a broken rule in the real source.
+a broken rule in the real source. In a clone such a run does leave one, and after it a
+break that no test reads looks caught. So the clone's files have to be as its last commit
+has them. A file that git does not know yet is no broken rule, and does not count.
 
 The breaks file is Python and sets MUTATIONS: a list of
   (name, path, old text, new text, test class or name filter)
@@ -27,8 +29,8 @@ With --at-once 2 or more, so many breaks run side by side: one in the clone, and
 other in a fresh copy of it. The script makes the copies beside the clone, as
 <clone>.copy2 and so on, builds each once, and removes them when the run is over. Where
 something has such a name already, it stays, and no break is run. A copy
-is made from the clone's last commit, so the clone's files have to be as that commit has
-them. The lines come in the order of the breaks file, however the runs end.
+is made from the clone's last commit, so here a file that git does not know yet counts as
+well. The lines come in the order of the breaks file, however the runs end.
 """
 import argparse
 import concurrent.futures
@@ -74,6 +76,16 @@ def refuse_what_lies_elsewhere(mutations, folders):
         if not all(real(os.path.join(folder, path)).startswith(os.path.join(real(folder), "")) for folder in folders)]
     if elsewhere:
         raise SystemExit("Refused: a break is planted in the clone alone. Name its file by the way there from the clone's folder.\n" + "\n".join(elsewhere))
+
+
+def refuse_what_no_commit_has(clone, copies):
+    """Ends the script where git says that the clone's files are not as its last commit has them."""
+    only_known = [] if copies else ["--untracked-files=no"]
+    said = run(["git", "status", "--porcelain"] + only_known, clone).stdout.rstrip().splitlines()
+    if said:
+        raise SystemExit(
+            "Refused: the clone's files have to be as its last commit has them. A run that was cut off can have left its break in one, "
+            "and a copy is made from that commit. Commit them in the clone, or put them back. Git says:\n" + "\n".join(said[:5]))
 
 
 def why_no_build(output):
@@ -128,11 +140,6 @@ def broken(folder, mutation):
 
 def make_copies(clone, folders):
     """Makes each folder a fresh copy of the clone's last commit and builds it once, all side by side."""
-    changed = run(["git", "status", "--porcelain"], clone).stdout.rstrip().splitlines()
-    if changed:
-        raise SystemExit(
-            "Refused: a copy is made from the clone's last commit, and %d of the clone's files are not as that commit has them. "
-            "Commit them in the clone first, or leave --at-once out.\n%s" % (len(changed), "\n".join(changed[:5])))
     commit = run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
 
     def make(folder):
@@ -186,6 +193,7 @@ def main():
     copies = ["%s.copy%d" % (clone, number) for number in range(2, min(arguments.at_once, len(mutations)) + 1)]
     refuse_what_lies_elsewhere(mutations, [clone] + copies)
     refuse_what_is_there(copies)
+    refuse_what_no_commit_has(clone, copies)
     free = queue.Queue()
 
     def one(mutation):

@@ -82,7 +82,7 @@ namespace BannerlordAccess.Tests.Repository
             // whose text is not in the file, so nothing is built: its name is written and the run goes on.
             string breaks = Breaks("MUTATIONS = [(\"a pace of \\u221e\", \"Rule.txt\", \"a text that is not there\", \"\", \"NoTests\")]\n");
 
-            (int exitCode, string output) = _python.Run(Root, Script, LooksLikeAClone(), breaks);
+            (int exitCode, string output) = _python.Run(Root, Script, Clone().Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("NOT APPLIED", output);
@@ -158,6 +158,8 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         private const string Rule = "the rule\na word that no test reads\nloud\n";
+
+        private const string NotAsCommitted = "Refused: the clone's files have to be as its last commit has them.";
 
         private const string TwoBreaks =
             "MUTATIONS = [\n"
@@ -298,17 +300,16 @@ def dotnet(words, folder):
         [Fact]
         public void A_break_is_built_and_its_tests_are_run_by_dotnet_itself()
         {
-            string clone = LooksLikeAClone();
-            string project = Path.Combine(clone, "tests", "BannerlordAccess.Tests");
-            Directory.CreateDirectory(project);
-            File.WriteAllText(
-                Path.Combine(project, "Tests.proj"),
-                "<Project>\n  <Target Name=\"Build\" />\n  <Target Name=\"VSTest\">\n"
-                + "    <Message Importance=\"high\" Text=\"$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0]) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
-                + "  </Target>\n</Project>\n");
+            SmallRepository clone = Clone();
+            clone.Commit(
+                "a project",
+                ("tests/BannerlordAccess.Tests/Tests.proj",
+                    "<Project>\n  <Target Name=\"Build\" />\n  <Target Name=\"VSTest\">\n"
+                    + "    <Message Importance=\"high\" Text=\"$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0]) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
+                    + "  </Target>\n</Project>\n"));
             string breaks = Breaks("MUTATIONS = [('the rule is gone', 'Rule.txt', 'the rule', 'Failed Tests.The_rule_holds;', 'Probe')]\n");
 
-            (int exitCode, string output) = _python.Run(Root, Script, clone, breaks);
+            (int exitCode, string output) = _python.Run(Root, Script, clone.Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             Assert.Matches(@"^the rule is gone +\(build \d+\.\d s, tests \d+\.\d s\) caught by 1: The_rule_holds in FullyQualifiedName~Probe\r\n--- 1 mutations, 1 caught\r\n$", output);
@@ -337,9 +338,26 @@ def dotnet(words, folder):
         }
 
         /// <summary>
+        /// A run that was cut off leaves its break in the source. The tests fail at that one from then
+        /// on, so every break after it would look caught, also this one, which no test reads.
+        /// </summary>
+        [Fact]
+        public void Where_a_run_that_was_cut_off_left_its_break_in_the_clone_no_other_is_run()
+        {
+            SmallRepository clone = Clone();
+            clone.Write("Rule.txt", Rule.Replace("the rule", "no rule"));
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, Breaks(TwoBreaks), "no test reads");
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith(NotAsCommitted, output);
+            Assert.Equal(" M Rule.txt", Lines(output).Last());
+        }
+
+        /// <summary>
         /// A copy is made from the clone's last commit, so it cannot take along a file that no commit
         /// holds: the run is refused before anything is made. Where one break alone is run, no copy
-        /// is needed, and the clone may be as it is.
+        /// is needed, and a file that git does not know yet hinders nothing.
         /// </summary>
         [Fact]
         public void Side_by_side_is_refused_where_the_clone_holds_what_no_commit_has()
@@ -352,7 +370,7 @@ def dotnet(words, folder):
             (int exitCode, string output) = _python.Run(Root, script, "--at-once", "2", clone.Folder, breaks);
 
             Assert.NotEqual(0, exitCode);
-            Assert.StartsWith("Refused: a copy is made from the clone's last commit", output);
+            Assert.StartsWith(NotAsCommitted, output);
             Assert.Contains("Note.txt", output);
             Assert.DoesNotContain("mutations", output);
             AssertNoCopyIsLeft(clone);
