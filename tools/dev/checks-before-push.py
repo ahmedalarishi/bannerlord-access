@@ -11,9 +11,11 @@ Usage:
 
 The scratch folder lies outside the repository: the first check makes its clones there.
 --at-once is handed on to the first check. With --round the second check compares all
-commits of that round, also those that the remote has already. A commit of another round is
-then left out of it, and the closing list says how many of the push's are. Where all of
-them are of another round, no check runs.
+commits of that round, also those that the remote has already. It looks for them in the
+history of what is checked out here, and for a push of another branch those can be other
+commits than the push sends. A commit of another round is then left out of it, and the
+closing list says how many of the push's are. Where all of them are of another round, no
+check runs.
 
 The push is the one that "git push" makes from here, or the one of "git push origin main"
 with "--to origin main". Git itself says where it goes and what the remote's branch has,
