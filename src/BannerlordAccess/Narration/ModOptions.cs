@@ -18,7 +18,8 @@ namespace BannerlordAccess.Narration
     /// without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
-    /// warning attached, and the setup program asks about it before it is made. Nor the
+    /// warning attached, and the setup program asks about it before it is made. Nor the start
+    /// with the expansion War Sails, which only the setup program's own start reads. Nor the
     /// combat mode, by the owner's word of round 153: it comes on where you fight, its key
     /// switches it by hand, and the filter under it is switched off, for a game update
     /// that breaks it, by a line of settings.txt alone (<see cref="ModSettings.CombatMode"/>).

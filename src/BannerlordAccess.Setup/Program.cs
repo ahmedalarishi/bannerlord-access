@@ -94,8 +94,16 @@ namespace BannerlordAccess.Setup
                     }
 
                     return actions.SetAchievements(args[1] == "on") ? 0 : 1;
+                case "warsails":
+                    if (args.Length < 2 || (args[1] != "on" && args[1] != "off"))
+                    {
+                        Console.WriteLine("Use: warsails on, or warsails off. Currently " + (actions.StartsWithWarSails() ? "on" : "off") + ".");
+                        return 1;
+                    }
+
+                    return actions.SetStartWithWarSails(args[1] == "on") ? 0 : 1;
                 default:
-                    Console.WriteLine("Unknown option: " + verb + ". Use install, check, update, status, achievements, or play.");
+                    Console.WriteLine("Unknown option: " + verb + ". Use install, check, update, status, achievements, warsails, or play.");
                     return 1;
             }
         }

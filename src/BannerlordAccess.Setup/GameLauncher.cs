@@ -34,7 +34,7 @@ namespace BannerlordAccess.Setup
                 SetupLog.Append(programDirectory, "Harmony sync failed: " + exception);
             }
 
-            var order = game.PresentLoadOrder();
+            var order = game.PresentLoadOrder(AsksForWarSails(game, programDirectory));
             if (!order.Contains(LaunchCommand.ModId))
             {
                 Speech.Speak("Bannerlord Access is not installed in this game folder. Run the setup program to install it.");
@@ -48,7 +48,9 @@ namespace BannerlordAccess.Setup
             }
 
             string arguments = LaunchCommand.SingleplayerFlag + " " + LaunchCommand.ModulesArgument(order);
-            Speech.Speak("Starting Bannerlord with Bannerlord Access.");
+            Speech.Speak(order.Contains(LaunchCommand.WarSailsId)
+                ? "Starting Bannerlord with War Sails and Bannerlord Access."
+                : "Starting Bannerlord with Bannerlord Access.");
             SetupLog.Append(programDirectory, "Starting: " + game.GameExe + " " + arguments);
             try
             {
@@ -74,6 +76,20 @@ namespace BannerlordAccess.Setup
                 SetupLog.Append(programDirectory, "Start failed: " + exception);
                 Speech.Speak("Bannerlord could not be started: " + exception.Message);
                 return 5;
+            }
+        }
+
+        /// <summary>Whether the player's settings ask for the expansion. Settings that cannot be read ask for nothing, and the log says so.</summary>
+        private static bool AsksForWarSails(GameInstall game, string programDirectory)
+        {
+            try
+            {
+                return game.LoadSettings().StartWithWarSails;
+            }
+            catch (Exception exception)
+            {
+                SetupLog.Append(programDirectory, "The mod's settings file could not be read, so War Sails is left out: " + exception);
+                return false;
             }
         }
     }

@@ -143,6 +143,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 ## Before a release
 
+- The start with War Sails: the setup program's box was built from the game's code and never tried. It needs a computer with that expansion: whether the game starts with it, where the expansion stands in the order of modules, and what the mod says at sea. [179]
 - Where no Harmony is found, the setup program and the start through Steam say "Subscribe to Harmony on the Steam Workshop". The Workshop has more than one. The one to name is "Harmony Updated". [175]
 - A beta choice in the setup program: the newest build of the main branch in place of the last release. Weighed in round 115: worth doing once the repository is public, since a private repository's files need a sign-in, and once there are testers. [115]
   - First form: pre-releases published on the owner's word, and a checkbox that takes them.

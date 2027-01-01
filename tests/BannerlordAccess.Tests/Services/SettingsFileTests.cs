@@ -28,6 +28,7 @@ namespace BannerlordAccess.Tests.Services
         private static readonly IReadOnlyDictionary<string, bool> OfTheFileAlone = new Dictionary<string, bool>
         {
             [ModSettings.EnableAchievementsKey] = false,
+            [ModSettings.StartWithWarSailsKey] = false,
             [ModSettings.CombatModeKey] = true,
             [ModSettings.SoundOutputAtMainMenuKey] = false,
             [ModSettings.AnimalSlaughterKey] = false,
@@ -130,6 +131,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.All(away, setting => Assert.Equal(setting.Value, read.Get(setting.Key)));
             Assert.All(ModOptions.All, option => Assert.Equal(away.Single(setting => setting.Key == option.Key).Value, store.Get(option)));
             Assert.True(read.EnableAchievements);
+            Assert.True(read.StartWithWarSails);
             Assert.False(read.CombatMode);
             Assert.True(read.SoundOutputAtMainMenu);
             Assert.True(read.AnimalSlaughter);

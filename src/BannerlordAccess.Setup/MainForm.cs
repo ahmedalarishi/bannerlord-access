@@ -92,6 +92,27 @@ namespace BannerlordAccess.Setup
                 Margin = new Padding(0, 0, 0, 10),
             });
 
+            _warSails = new CheckBox
+            {
+                Text = "Start with War Sails",
+                AutoSize = true,
+                Visible = false,
+                Margin = new Padding(0, 8, 0, 4),
+                AccessibleDescription = AboutWarSails,
+            };
+            _warSails.CheckedChanged += OnWarSailsToggled;
+            layout.Controls.Add(_warSails);
+
+            _aboutWarSails = new Label
+            {
+                Text = AboutWarSails,
+                AutoSize = true,
+                Visible = false,
+                MaximumSize = new Size(600, 0),
+                Margin = new Padding(0, 0, 0, 10),
+            };
+            layout.Controls.Add(_aboutWarSails);
+
             var exit = new Button { Text = "Exit", AutoSize = true, Margin = new Padding(0, 0, 0, 10), MinimumSize = new Size(600, 32) };
             exit.Click += (_, __) => Close();
             layout.Controls.Add(exit);
@@ -111,9 +132,18 @@ namespace BannerlordAccess.Setup
 
             Load += (_, __) =>
             {
-                _settingCheckbox = true;
-                _achievements.Checked = _actions.AchievementsEnabled();
-                _settingCheckbox = false;
+                SetBox(_achievements, _actions.AchievementsEnabled());
+                if (_actions.IsWarSailsInstalled())
+                {
+                    SetBox(_warSails, _actions.StartsWithWarSails());
+                    _warSails.Visible = true;
+                    _aboutWarSails.Visible = true;
+                    ClientSize = new Size(
+                        ClientSize.Width,
+                        ClientSize.Height + _warSails.PreferredSize.Height + _warSails.Margin.Vertical
+                            + _aboutWarSails.PreferredSize.Height + _aboutWarSails.Margin.Vertical);
+                }
+
                 _buttons[0].Focus();
                 Say("Bannerlord Access setup. Tab moves between the buttons, Enter presses one.");
                 if (Speech.Unavailable != null)
@@ -125,8 +155,35 @@ namespace BannerlordAccess.Setup
             };
         }
 
+        /// <summary>Read by a screen reader with the box, and written under it.</summary>
+        private const string AboutWarSails =
+            "The mod was never tried with this expansion, so its ships and ports may stay silent. "
+            + "A campaign keeps the choice it was started with: one begun without War Sails does not load with it, and the other way round. "
+            + "Changes take effect the next time the game starts.";
+
         private readonly CheckBox _achievements;
+
+        /// <summary>The box of the paid expansion and the words under it: shown only where it is installed.</summary>
+        private readonly CheckBox _warSails;
+        private readonly Label _aboutWarSails;
+
         private bool _settingCheckbox;
+
+        /// <summary>Puts a box to what the settings say. That is no choice of the player's, so nothing is written.</summary>
+        private void SetBox(CheckBox box, bool value)
+        {
+            _settingCheckbox = true;
+            box.Checked = value;
+            _settingCheckbox = false;
+        }
+
+        private void OnWarSailsToggled(object? sender, EventArgs e)
+        {
+            if (!_settingCheckbox && !_actions.SetStartWithWarSails(_warSails.Checked))
+            {
+                SetBox(_warSails, !_warSails.Checked);
+            }
+        }
 
         private void OnAchievementsToggled(object? sender, EventArgs e)
         {
@@ -138,17 +195,13 @@ namespace BannerlordAccess.Setup
             bool wanted = _achievements.Checked;
             if (wanted && !Ask("Enable Steam achievements while the mod is loaded? This skips the game's unofficial-modules check only; cheats still disable achievements. It is not an official feature and is your own decision."))
             {
-                _settingCheckbox = true;
-                _achievements.Checked = false;
-                _settingCheckbox = false;
+                SetBox(_achievements, false);
                 return;
             }
 
             if (!_actions.SetAchievements(wanted))
             {
-                _settingCheckbox = true;
-                _achievements.Checked = !wanted;
-                _settingCheckbox = false;
+                SetBox(_achievements, !wanted);
             }
         }
 

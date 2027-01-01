@@ -15,6 +15,29 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class ModSettingsTests
     {
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("# nothing here", false)]
+        [InlineData("StartWithWarSails=maybe", false)]
+        [InlineData("StartWithWarSails=false", false)]
+        [InlineData("startwithwarsails = yes", true)]
+        [InlineData("StartWithWarSails=true", true)]
+        public void The_start_with_WarSails_is_off_until_the_file_says_otherwise(string? line, bool expected)
+        {
+            Assert.Equal(expected, ModSettings.Parse(line).StartWithWarSails);
+        }
+
+        [Fact]
+        public void The_start_with_WarSails_is_written_and_read_back()
+        {
+            var written = new ModSettings { StartWithWarSails = true };
+
+            Assert.True(ModSettings.Parse(written.Serialize()).StartWithWarSails);
+
+            written.StartWithWarSails = false;
+            Assert.False(ModSettings.Parse(written.Serialize()).StartWithWarSails);
+        }
+
         [Fact]
         public void TheDefaultIsAchievementsOff()
         {

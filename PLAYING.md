@@ -46,6 +46,7 @@ The other buttons:
 - "Check for updates" looks for a newer version, and asks before it installs one.
 - "Use the normal launcher again" takes the change in Steam back.
 - "Enable Steam achievements" is off at first. The game switches achievements off when a mod like this one is loaded. With the box checked they work as without mods, from the next start of the game on. Cheats still end them. This is no official feature, so it is your own decision.
+- "Start with War Sails" is there only if you have that expansion, and it is off at first. The mod was never tried with it, so its ships and ports may stay silent. A campaign keeps the choice it was started with: one begun without War Sails does not load with it, and the other way round.
 
 No internet where you play? The same release has the mod as a zip file. Unpack it, put BannerlordAccess.Setup.exe beside the unpacked Modules folder, and run it. "Install or repair the mod" then installs from there.
 

@@ -13,6 +13,7 @@ BannerlordAccess.Setup.exe install
 BannerlordAccess.Setup.exe check
 BannerlordAccess.Setup.exe update
 BannerlordAccess.Setup.exe achievements on
+BannerlordAccess.Setup.exe warsails on
 ```
 
 `install` uses an unpacked mod package beside the program when there is one; otherwise it

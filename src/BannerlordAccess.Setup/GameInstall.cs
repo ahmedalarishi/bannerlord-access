@@ -99,7 +99,7 @@ namespace BannerlordAccess.Setup
             return File.Exists(Path.Combine(ModulesDirectory, id, "SubModule.xml"));
         }
 
-        public IReadOnlyList<string> PresentLoadOrder() => LaunchCommand.LoadOrder(IsModulePresent);
+        public IReadOnlyList<string> PresentLoadOrder(bool withWarSails) => LaunchCommand.LoadOrder(IsModulePresent, withWarSails);
 
         public static bool IsGameRunning() => Process.GetProcessesByName("Bannerlord").Length > 0;
 

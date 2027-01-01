@@ -160,4 +160,5 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A held arrow turns at 180 degrees a second until a player chooses another speed; with Shift, a third of it. [111, 174]
 - The attack timing log stays off for players. It is a measuring instrument for the work on warning sounds: the assistant's choice, told to the owner. [174]
 - Steam achievements: an opt-in switch, off by default, in the setup program and not on the in-game options screen. Cheat detection is untouched. Asked again in round 174, and it stays so. [83, 174]
+- The expansion War Sails: a box in the setup program, "Start with War Sails", shown only where it is installed and off at first, with a line that the mod was never tried with it. The owner's choice. The assistant's within it: it also says that a campaign loads only with the choice it was started with, and the start says "with War Sails" then. [179]
 - A change on the options screen holds, is spoken and is saved at once, with no confirm step. [110]

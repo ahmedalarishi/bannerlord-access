@@ -18,6 +18,8 @@ namespace BannerlordAccess.Services
 
         public const string EnableAchievementsKey = "EnableAchievements";
 
+        public const string StartWithWarSailsKey = "StartWithWarSails";
+
         public const string BoardGameRepeatsMovesKey = "BoardGameRepeatsMoves";
 
         /// <summary>
@@ -181,6 +183,17 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
+        /// The setup program starts the game with the paid expansion War Sails, where it is
+        /// installed. Off by default: the mod was never tried with it, and a campaign loads only
+        /// with the choice it was started with.
+        /// </summary>
+        public bool StartWithWarSails
+        {
+            get => ReadBool(StartWithWarSailsKey, false);
+            set => _values[StartWithWarSailsKey] = value ? "true" : "false";
+        }
+
+        /// <summary>
         /// The filter that keeps the combat mode's keys from the game (round 148): on unless
         /// the line switches it off, for a game update that breaks it. Read when the game
         /// starts.
@@ -277,6 +290,7 @@ namespace BannerlordAccess.Services
             var builder = new StringBuilder();
             builder.AppendLine("# Bannerlord Access settings. One setting per line, key=value.");
             builder.AppendLine("# EnableAchievements: true skips the game's unofficial-modules achievement check; cheats still disable achievements.");
+            builder.AppendLine("# StartWithWarSails: true starts the game with the paid expansion War Sails where it is installed, when Steam's Play button starts it with the mod.");
             builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");

@@ -175,6 +175,13 @@ namespace BannerlordAccess.Setup
                 ? "Bannerlord Access is not installed in " + game.GameDirectory + "."
                 : "Bannerlord Access " + version + " is installed in " + game.GameDirectory + ".");
             _ui.Say(game.IsModulePresent(LaunchCommand.HarmonyId) ? "Harmony is installed." : "Harmony is missing.");
+            if (game.IsModulePresent(LaunchCommand.WarSailsId))
+            {
+                _ui.Say(StartsWithWarSails()
+                    ? "War Sails is installed, and the mod starts the game with it."
+                    : "War Sails is installed, and the mod starts the game without it.");
+            }
+
             _ui.Say(IsSteamSetUp(game)
                 ? "Steam's Play button starts the game with the mod."
                 : "Steam's Play button still opens the normal launcher.");
@@ -239,13 +246,49 @@ namespace BannerlordAccess.Setup
             }
         }
 
-        /// <summary>The mod's achievement switch as written in its settings file; false when not installed or not readable.</summary>
-        public bool AchievementsEnabled()
+        /// <summary>The mod's achievement switch as written in its settings file.</summary>
+        public bool AchievementsEnabled() => IsOn(settings => settings.EnableAchievements);
+
+        /// <summary>Writes the achievement switch; it takes effect the next time the game starts.</summary>
+        public bool SetAchievements(bool enabled) => Write(
+            settings => settings.EnableAchievements = enabled,
+            enabled
+                ? "Steam achievements enabled. The mod will skip the game's unofficial-modules check the next time the game starts. Cheats still disable achievements."
+                : "Steam achievements left to the game's own rules, which turn them off while the mod is loaded.");
+
+        /// <summary>Whether the paid expansion lies in the game's folder: the window shows its box only then.</summary>
+        public bool IsWarSailsInstalled()
+        {
+            GameInstall? game = GameInstall.FromProgramLocation(_programDirectory) ?? GameInstall.FromSteam();
+            return game != null && game.IsModulePresent(LaunchCommand.WarSailsId);
+        }
+
+        /// <summary>Whether the mod starts the game with the expansion, as written in the mod's settings file.</summary>
+        public bool StartsWithWarSails() => IsOn(settings => settings.StartWithWarSails);
+
+        /// <summary>Writes whether the mod starts the game with the expansion; it takes effect the next time the game starts.</summary>
+        public bool SetStartWithWarSails(bool wanted)
+        {
+            if (wanted && !IsWarSailsInstalled())
+            {
+                _ui.Say("War Sails is not installed.");
+                return false;
+            }
+
+            return Write(
+                settings => settings.StartWithWarSails = wanted,
+                wanted
+                    ? "The mod starts the game with War Sails from now on. It was never tried with it. A campaign begun without War Sails does not load until you turn this off again."
+                    : "The mod starts the game without War Sails from now on. A campaign begun with War Sails does not load until you turn this on again.");
+        }
+
+        /// <summary>A switch of the mod's settings file; false when the mod is not installed or the file cannot be read.</summary>
+        private bool IsOn(Func<Services.ModSettings, bool> read)
         {
             GameInstall? game = GameInstall.FromProgramLocation(_programDirectory) ?? GameInstall.FromSteam();
             try
             {
-                return game != null && game.IsModInstalled && game.LoadSettings().EnableAchievements;
+                return game != null && game.IsModInstalled && read(game.LoadSettings());
             }
             catch (Exception exception)
             {
@@ -254,8 +297,8 @@ namespace BannerlordAccess.Setup
             }
         }
 
-        /// <summary>Writes the achievement switch; it takes effect the next time the game starts.</summary>
-        public bool SetAchievements(bool enabled)
+        /// <summary>Changes the mod's settings file and says what that means. False when nothing was written.</summary>
+        private bool Write(Action<Services.ModSettings> change, string said)
         {
             GameInstall? game = FindGame();
             if (game == null)
@@ -272,11 +315,9 @@ namespace BannerlordAccess.Setup
             try
             {
                 Services.ModSettings settings = game.LoadSettings();
-                settings.EnableAchievements = enabled;
+                change(settings);
                 game.SaveSettings(settings);
-                _ui.Say(enabled
-                    ? "Steam achievements enabled. The mod will skip the game's unofficial-modules check the next time the game starts. Cheats still disable achievements."
-                    : "Steam achievements left to the game's own rules, which turn them off while the mod is loaded.");
+                _ui.Say(said);
                 return true;
             }
             catch (Exception exception)
