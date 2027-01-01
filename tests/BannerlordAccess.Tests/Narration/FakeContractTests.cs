@@ -165,6 +165,30 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>A part of a fake with the same field, for everybody to see.</summary>
+        private abstract class PlantedOpenPart
+        {
+            public bool _closedHandled = true;
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.ArmyMenuOverlayVM")]
+        private sealed class PlantedPanelOnAnOpenPart : PlantedOpenPart
+        {
+        }
+
+        /// <summary>A part that hides it, as the game's does.</summary>
+        private abstract class PlantedHidingPart
+        {
+#pragma warning disable CS0169 // only the name counts here
+            private readonly bool _closedHandled;
+#pragma warning restore CS0169
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.ArmyMenuOverlayVM")]
+        private sealed class PlantedPanelOnAHidingPart : PlantedHidingPart
+        {
+        }
+
         /// <summary>
         /// Every name is the game's. There the first leads to a persuasion, the second to answers, and the
         /// third to one answer and not to a list.
@@ -311,15 +335,24 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// A read by name finds what the thing's own type has, and what its base types let it see. A private
-        /// field of a base type is not among that, so a fake that has it on itself would answer where the game does not.
+        /// field of a base type is not among that, so a fake that has it on itself, or that has a part which
+        /// lets it be seen, would answer where the game does not.
         /// </summary>
-        [Fact]
-        public void A_name_that_the_game_keeps_private_on_a_base_type_is_named()
+        [Theory]
+        [InlineData(typeof(PlantedPanel))]
+        [InlineData(typeof(PlantedPanelOnAnOpenPart))]
+        public void A_name_that_the_game_keeps_private_on_a_base_type_is_named(Type fake)
         {
-            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedPanel), FindGameType));
+            string problem = Assert.Single(FakeContract.ProblemsOf(fake, FindGameType));
 
             Assert.Contains("_closedHandled", problem);
             Assert.Contains("GameMenuOverlay", problem);
+        }
+
+        [Fact]
+        public void A_part_of_a_fake_may_hide_what_the_games_base_type_hides()
+        {
+            Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedPanelOnAHidingPart), FindGameType));
         }
 
         [Fact]

@@ -28,8 +28,8 @@ namespace BannerlordAccess.Tests.Narration
     /// its number (round 169). A member that gives another marked fake, or a list of one, has to give
     /// that one's game type in the game as well: the next name of a joined name is read from there
     /// (round 169). What the game keeps private on a base type does not count as a member of the type:
-    /// a read by name does not see it there (round 169). A part of the fake may have it, as a fake
-    /// that is built like the game's type hides it the same way.
+    /// a read by name does not see it there (round 169). A part of the fake may have it where it is
+    /// private too, as a fake that is built like the game's type hides it the same way.
     /// </summary>
     internal static class FakeContract
     {
@@ -79,9 +79,9 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have. Mark it OnlyInTheFake where it is the fake's own.");
                 }
-                else if (member.DeclaringType == fake && ofTheGame.DeclaringType != gameType && IsPrivate(ofTheGame))
+                else if ((member.DeclaringType == fake || !IsPrivate(member)) && ofTheGame.DeclaringType != gameType && IsPrivate(ofTheGame))
                 {
-                    problems.Add($"{fake.Name} has {member.Name} on itself, and the game keeps it private on {ofTheGame.DeclaringType!.Name}, a base of {gameTypeName}.");
+                    problems.Add($"{fake.Name} lets a read see {member.Name}, and the game keeps it private on {ofTheGame.DeclaringType!.Name}, a base of {gameTypeName}.");
                 }
                 else if (!wantsMethod && LeadsElsewhere(member, ofTheGame, findGameType) is { } elsewhere)
                 {
