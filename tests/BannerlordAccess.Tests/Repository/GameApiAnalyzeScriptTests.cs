@@ -135,6 +135,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("Row(\"HasWalls?Fiefs.Walls=Fief.Name\");")]
         [InlineData("Row(condition + \"?Fiefs.Walls.\" + member);")]
         [InlineData("Row(label + \"=Walls?\" + path);")]
+        [InlineData("Row(owner + \".Walls.Name\");")]
+        [InlineData("Row(\"Walls=\" + label);")]
         public void A_name_counts_in_every_kind_of_text(string source)
         {
             Write("old/Game.Panels.txt", Fief + "Walls : System.Int32 {public get;}", Type("Game.Panels.FiefVM"));
