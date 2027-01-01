@@ -434,7 +434,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void Activate_InvokesItemAction_AndAnnouncesActivation()
+        public void Activate_InvokesItemAction()
         {
             RegisterFakeMenu();
             var vm = MenuWithOptions("Campaign", "Exit");

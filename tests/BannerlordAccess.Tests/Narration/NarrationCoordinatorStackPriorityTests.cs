@@ -101,7 +101,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void EqualPriorities_KeepPlainAttachOrder()
+        public void AConversationLoadingOverAMenu_TakesTheTop()
         {
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("GameMenu", new FakeEncounterMenu());
@@ -110,6 +110,19 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.MoveNext();
 
             Assert.Equal("Hand over your goods. 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>The menu yields to a higher priority only. Over a screen of its own it takes the top, as every screen does.</summary>
+        [Fact]
+        public void EqualPriorities_KeepPlainAttachOrder()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("EscapeMenu", new FakePauseMenu());
+            coordinator.OnMovieLoaded("GameMenu", new FakeEncounterMenu());
+
+            coordinator.MoveNext();
+
+            Assert.Equal("Attack! 1 of 1", _reader.Announced.Last().Text);
         }
 
         // Round 61: the weaponsmith's trade screen loading over a scene conversation.

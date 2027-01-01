@@ -169,11 +169,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, source.Count());
         }
 
-        [Fact]
-        public void TextAt_NullOrEmptyText_FallsBackToUnnamed()
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void TextAt_NullOrEmptyText_FallsBackToUnnamed(string? text)
         {
             var vm = new FakeMenuViewModel();
-            vm.MenuOptions.Add(new FakeMenuOption(string.Empty));
+            vm.MenuOptions.Add(new FakeMenuOption(text!));
             var source = ViewModelListSourceFactory.TryCreate(vm, MenuDescriptor(), Log)!;
             Assert.Equal("Unnamed", source.TextAt(0));
         }
