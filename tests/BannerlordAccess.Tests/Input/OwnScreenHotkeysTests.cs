@@ -126,6 +126,31 @@ namespace BannerlordAccess.Tests.Input
         }
 
         /// <summary>
+        /// Each key that closes it does so as it comes up, and not before: the screen's own, the one
+        /// that goes on from it, and the back key. Until then the game would have the keyboard back
+        /// with the key still down.
+        /// </summary>
+        [Theory]
+        [InlineData(Key.N)]
+        [InlineData(Key.Slash)]
+        [InlineData(Key.Escape)]
+        public void EachKeyThatClosesIt_DoesSoAsItComesUp(Key key)
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(MapActions.Notices.Slots[0], Key.N));
+            OwnScreenHotkeys hotkeys = Create(bindings);
+            Press(hotkeys, Key.N);
+
+            _input.Press(key);
+            hotkeys.Tick();
+            Assert.True(_screen.IsOpen);
+
+            _input.Press();
+            hotkeys.Tick();
+            Assert.False(_screen.IsOpen);
+        }
+
+        /// <summary>
         /// A key of the map's opens its screen on the campaign map, and where the player turned to
         /// the map from a menu that waits (round 158). Not under a screen that covers the map, nor
         /// beside a wait that lets some of its keys through.
