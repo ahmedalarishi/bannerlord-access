@@ -63,17 +63,6 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void ShiftPlusF11_NoLongerOpensTheQuiz()
-        {
-            // Round 120: the owner moved the quiz from Shift plus F11, its key since round 111.
-            _input.Hold(Key.LeftShift);
-            Tap(Key.F11);
-
-            Assert.False(_quiz.IsOpen);
-            Assert.Empty(_speech.Announced);
-        }
-
-        [Fact]
         public void WhileOpen_TheNumpadGoesToTheQuiz()
         {
             Open();
@@ -84,16 +73,6 @@ namespace BannerlordAccess.Tests.Input
 
             Tap(Key.Numpad0);
             Assert.StartsWith("Zero is for a sound you cannot place.", _speech.Announced.Last().Text);
-        }
-
-        [Fact]
-        public void WhileClosed_TheNumpadIsNobodysBusinessHere()
-        {
-            Tap(Key.Numpad6);
-            Tap(Key.Numpad0);
-
-            Assert.Empty(_device.Played);
-            Assert.Empty(_speech.Announced);
         }
 
         /// <summary>
@@ -111,6 +90,7 @@ namespace BannerlordAccess.Tests.Input
             Assert.Contains(Key.Numpad8, _input.AskedFor);
         }
 
+        /// <summary>Every other key does nothing at all: it says nothing, and it plays nothing.</summary>
         [Fact]
         public void EveryKeyWhileClosed_OnlyF11WithCtrlAndShiftOpensTheQuiz()
         {
@@ -122,7 +102,8 @@ namespace BannerlordAccess.Tests.Input
                     var quiz = new HearingQuizHotkeysTests();
                     quiz._input.Hold(held);
                     quiz.Tap(key);
-                    return quiz._quiz.IsOpen ? "opens the quiz" : string.Empty;
+                    string did = string.Join(" | ", quiz._speech.Announced.Select(line => line.Text).Concat(quiz._device.Played.Select(sound => "a sound")));
+                    return quiz._quiz.IsOpen ? "opens the quiz" : did;
                 });
         }
 
