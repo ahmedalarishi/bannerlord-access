@@ -72,7 +72,7 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>As many blanks, on as many lines: everything behind it keeps its place.</summary>
-        private static string Blank(string piece) => Regex.Replace(piece, @"[^\n]", " ");
+        private static string Blank(string piece) => new string(piece.Select(letter => letter == '\n' ? letter : ' ').ToArray());
 
         /// <summary>From the brace or the parenthesis at a place up to the one that closes it.</summary>
         private static int LengthOfWhatOpens(string bare, int begin, char opens, char closes)
