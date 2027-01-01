@@ -20,6 +20,9 @@ one of them are run. Where a file does not really lie in the clone, no break is 
 A break has to compile, and it has to change what the code does. Build the clone
 once before the first run.
 
+Ctrl+C ends the run: no further break is begun, and those that run put their files back
+and get no line. Wait for that. A window that is closed before leaves a break in the clone.
+
 With --at-once 2 or more, so many breaks run side by side: one in the clone, and each
 other in a fresh copy of it. The script makes the copies beside the clone, as
 <clone>.copy2 and so on, builds each once, and removes them when the run is over. Where
@@ -146,6 +149,23 @@ def make_copies(clone, folders):
             raise SystemExit("Nothing was run. The copy %s: %s" % (os.path.basename(folder), trouble))
 
 
+def in_order(side_by_side, most, work, items):
+    """What came of each item, in the items' order. So many are worked on at once.
+
+    An interrupt reaches the thread that this runs in, and this thread alone begins the work on an item: so none is
+    begun after it. On Windows nobody hears an interrupt in a wait without an end, and so each wait here is a short one.
+    """
+    begun = []
+    for number in range(len(items)):
+        while len(begun) <= number or not begun[number].done():
+            running = [one for one in begun if not one.done()]
+            if len(running) < most and len(begun) < len(items):
+                begun.append(side_by_side.submit(work, items[len(begun)]))
+            else:
+                concurrent.futures.wait(running, timeout=0.2, return_when=concurrent.futures.FIRST_COMPLETED)
+        yield begun[number].result()
+
+
 def main():
     arguments = read_arguments()
     clone = os.path.abspath(arguments.clone)
@@ -175,18 +195,22 @@ def main():
         finally:
             free.put(folder)
 
-    caught = 0
+    told = caught = 0
     try:
         if copies:
             make_copies(clone, copies)
         for folder in [clone] + copies:
             free.put(folder)
         with concurrent.futures.ThreadPoolExecutor(1 + len(copies)) as side_by_side:
-            verdicts = [side_by_side.submit(one, mutation) for mutation in mutations]
-            for mutation, verdict in zip(mutations, verdicts):
-                said = verdict.result()
-                caught += " caught by " in said
-                print("%-62s %s" % (mutation[0], said), flush=True)
+            try:
+                for mutation, said in zip(mutations, in_order(side_by_side, 1 + len(copies), one, mutations)):
+                    told += 1
+                    caught += " caught by " in said
+                    print("%-62s %s" % (mutation[0], said), flush=True)
+            except KeyboardInterrupt:
+                print("--- interrupted: %d of %d mutations have a line, %d caught. No other is begun. Wait until each file is put back." % (
+                    told, len(mutations), caught), flush=True)
+                raise SystemExit(1)
     finally:
         for folder in copies:
             shutil.rmtree(folder, ignore_errors=True)

@@ -177,10 +177,16 @@ namespace BannerlordAccess.Tests.Repository
         /// finds the rule broken ends after every other folder has its own rule again, so after a
         /// run that began with it. Where the rule has lost its last word, the run ends as one does
         /// whose filter names no test.
+        ///
+        /// Where the rule is cut off, an interrupt comes in the middle of its tests, as Ctrl+C sends
+        /// one: to the script's first thread, whatever that one waits for. The tests end once the
+        /// script has said something to it. Whatever is started after that is told.
         /// </summary>
-        private const string Dotnet = @"
+        private const string Dotnet = @"import _thread
+
 PROJECT = ['tests/BannerlordAccess.Tests', '-c', 'Debug']
 begun = []
+interrupted = []
 
 
 def rule_of(folder):
@@ -189,6 +195,8 @@ def rule_of(folder):
 
 
 def dotnet(words, folder):
+    if interrupted:
+        print('dotnet was started after the interrupt:', words[0])
     rule, name = rule_of(folder), os.path.basename(folder)
     if words in (['build', *PROJECT, '-v', 'q'], ['build', *PROJECT, '--no-restore', '-v', 'q']):
         error = ''
@@ -208,6 +216,10 @@ def dotnet(words, folder):
     begun.append(folder)
     if not until(lambda: len(begun) >= RUNS):
         return 'Failed!  - alone in ' + name
+    if 'is cut off' in rule:
+        said = os.fstat(1).st_size
+        _thread.interrupt_main()
+        interrupted.append(until(lambda: os.fstat(1).st_size > said))
     if 'loud' not in rule:
         return 'No test matches the given testcase filter `%s` in Tests.dll\n' % words[-1]
     if 'the rule' in rule:
@@ -369,6 +381,32 @@ def dotnet(words, folder):
             Assert.Equal(
                 "Nothing was run. The copy clone.copy2: it did not build: Rule.txt(1,1): error : This folder was never prepared.", Assert.Single(Lines(output)));
             AssertNoCopyIsLeft(clone);
+        }
+
+        /// <summary>
+        /// An interrupt ends the run, and says at once that it does: a window that is closed while a
+        /// break is planted leaves it in the clone. The break that runs gets no line. The interrupt
+        /// reaches dotnet as well, and what dotnet says then is no answer of the tests.
+        /// </summary>
+        [Fact]
+        public void At_an_interrupt_no_further_break_is_begun_and_the_one_that_runs_puts_its_file_back()
+        {
+            SmallRepository clone = Clone();
+            string breaks = Breaks(
+                "MUTATIONS = [\n"
+                + "    ('a word that no test reads', 'Rule.txt', 'a word that', 'another word that', 'Probe'),\n"
+                + "    ('one that is cut off', 'Rule.txt', 'the rule', 'the rule is cut off', 'Probe'),\n"
+                + "    ('one that waits', 'Rule.txt', 'the rule', 'no rule', 'Probe'),\n"
+                + "]\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, breaks);
+
+            Assert.Equal(1, exitCode);
+            string[] lines = Lines(output);
+            Assert.True(lines.Length == 2, output);
+            Assert.StartsWith("a word that no test reads ", lines[0]);
+            Assert.Equal("--- interrupted: 1 of 3 mutations have a line, 0 caught. No other is begun. Wait until each file is put back.", lines[1]);
+            AssertNothingIsLeftBroken(clone);
         }
 
         /// <summary>A run takes away the copies that it made itself. What has such a name before it is somebody's own, whatever else the run is refused for.</summary>
