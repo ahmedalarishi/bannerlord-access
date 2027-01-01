@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -25,6 +26,8 @@ namespace BannerlordAccess.Tests.Repository
 
         private readonly ManyScriptsFolder _scratch = new ManyScriptsFolder("break-on-purpose");
 
+        private readonly List<string> _links = new List<string>();
+
         public BreakOnPurposeScriptTests(PythonDriver python)
         {
             _python = python;
@@ -32,6 +35,8 @@ namespace BannerlordAccess.Tests.Repository
 
         public void Dispose()
         {
+            // Each link by itself: where .NET removes a folder with all that is in it, it takes a link for a drive and fails at it.
+            _links.ForEach(Directory.Delete);
             _scratch.Dispose();
         }
 
@@ -82,6 +87,74 @@ namespace BannerlordAccess.Tests.Repository
             Assert.True(exitCode == 0, output);
             Assert.Contains("NOT APPLIED", output);
             Assert.Contains("--- 1 mutations, 0 caught", output);
+        }
+
+        /// <summary>Gives a folder a second name, by a link of Windows' own. Python makes it, in the process that runs the scripts.</summary>
+        private void Link(string name, string folder)
+        {
+            string script = _scratch.File("link.py");
+            File.WriteAllText(script, "import _winapi, sys\n_winapi.CreateJunction(*sys.argv[1:])\n");
+
+            Assert.Equal((0, string.Empty), _python.Run(_scratch.Path, script, folder, name));
+            _links.Add(name);
+        }
+
+        [Fact]
+        public void The_repository_that_the_script_lives_in_is_refused_by_any_name()
+        {
+            string home = Path.Combine(_scratch.Path, "home");
+            string script = StandInForDotnet.Copy(home, Script, string.Empty);
+            File.WriteAllText(_scratch.File("home", ".git", "HEAD"), "ref: refs/heads/main\n");
+            string another = Path.Combine(_scratch.Path, "another name");
+            Link(another, home);
+
+            (int exitCode, string output) = _python.Run(Root, script, another, Breaks("MUTATIONS = []\n"));
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith("Refused: this is the repository the script lives in", output);
+        }
+
+        /// <summary>
+        /// A break is written into a real file, so the script goes by where that file really lies. Two
+        /// dots, a whole path and a link lead out of the clone, and a folder whose name only begins like
+        /// the clone's is another one. The last break is no such one: its path
+        /// goes out and in again, in other letters, and it ends in the clone.
+        /// </summary>
+        [Fact]
+        public void Where_a_break_leads_out_of_the_clone_nothing_is_written_and_each_such_break_is_named()
+        {
+            string clone = LooksLikeAClone();
+            string outside = _scratch.File("outside", "Rule.txt");
+            File.WriteAllText(outside, Rule);
+            DateTime written = File.GetLastWriteTimeUtc(outside);
+            Link(Path.Combine(clone, "link"), Path.GetDirectoryName(outside)!);
+            string breaks = Breaks(
+                "MUTATIONS = [(name, path, 'the rule', 'no rule', 'Probe') for name, path in (\n"
+                + "    ('two dots', '../outside/Rule.txt'),\n"
+                + "    ('a whole path', r'" + outside + "'),\n"
+                + "    ('a link', 'link/Rule.txt'),\n"
+                + "    ('a neighbour', '../clone.copy2/Rule.txt'),\n"
+                + "    ('a long way', '../CLONE/rule.TXT'))]\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone, breaks);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith("Refused: a break is planted in the clone alone.", output);
+            Assert.Equal(new[] { "  two dots", "  a whole path", "  a link", "  a neighbour" }, Lines(output).Skip(1).Select(line => line.Split(':')[0]));
+            Assert.Equal(written, File.GetLastWriteTimeUtc(outside));
+        }
+
+        /// <summary>A whole path leads every copy to the clone's own file, where another break may stand at that time.</summary>
+        [Fact]
+        public void Side_by_side_a_whole_path_into_the_clone_is_refused_as_well()
+        {
+            string clone = LooksLikeAClone();
+            string breaks = Breaks("MUTATIONS = [(name, r'" + Path.Combine(clone, "Rule.txt") + "', 'the rule', 'no rule', 'Probe') for name in ('one', 'another')]\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), "--at-once", "2", clone, breaks);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.Equal(new[] { "  one", "  another" }, Lines(output).Skip(1).Select(line => line.Split(':')[0]));
         }
 
         private const string Rule = "the rule\na word that no test reads\nloud\n";

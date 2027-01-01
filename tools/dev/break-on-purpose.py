@@ -15,7 +15,7 @@ a broken rule in the real source.
 The breaks file is Python and sets MUTATIONS: a list of
   (name, path, old text, new text, test class or name filter)
 with paths relative to the clone. With words given, only the breaks whose name holds
-one of them are run.
+one of them are run. Where a file does not really lie in the clone, no break is run at all.
 
 A break has to compile, and it has to change what the code does. Build the clone
 once before the first run.
@@ -56,6 +56,20 @@ def read_arguments():
     if arguments.at_once < 1:
         parser.error("argument --at-once: a number from 1 on")
     return arguments
+
+
+def real(path):
+    """Where a path leads in the end, through two dots and through links, in one case of the letters."""
+    return os.path.normcase(os.path.realpath(path))
+
+
+def refuse_what_lies_elsewhere(mutations, folders):
+    """Ends the script before anything is written where a break's file does not lie in each folder that it may be planted in."""
+    elsewhere = [
+        "  %s: %s" % (name, path) for name, path, *_ in mutations
+        if not all(real(os.path.join(folder, path)).startswith(os.path.join(real(folder), "")) for folder in folders)]
+    if elsewhere:
+        raise SystemExit("Refused: a break is planted in the clone alone. Name its file by the way there from the clone's folder.\n" + "\n".join(elsewhere))
 
 
 def why_no_build(output):
@@ -135,7 +149,7 @@ def main():
     arguments = read_arguments()
     clone = os.path.abspath(arguments.clone)
     own = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    if os.path.normcase(clone) == os.path.normcase(own):
+    if real(clone) == real(own):
         raise SystemExit("Refused: this is the repository the script lives in. Point it at a scratch clone.")
     if not os.path.isdir(os.path.join(clone, ".git")) and not os.path.isfile(os.path.join(clone, ".git")):
         raise SystemExit("Refused: %s is not a git checkout." % clone)
@@ -149,6 +163,7 @@ def main():
         mutation for mutation in runpy.run_path(arguments.breaks)["MUTATIONS"]
         if not arguments.words or any(word in mutation[0] for word in arguments.words)]
     copies = ["%s.copy%d" % (clone, number) for number in range(2, min(arguments.at_once, len(mutations)) + 1)]
+    refuse_what_lies_elsewhere(mutations, [clone] + copies)
     free = queue.Queue()
 
     def one(mutation):
