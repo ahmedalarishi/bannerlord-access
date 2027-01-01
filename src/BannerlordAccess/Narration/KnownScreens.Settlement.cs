@@ -72,12 +72,14 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// One number of a panel beside a menu, or beside the map. Right reads its hover tooltip,
         /// the same breakdown sighted players get on the picture (parity rule: they see it, the mod reads it),
-        /// and so does Period (round 164).
+        /// and so does Period (round 164). What holds its tooltip is its identity: parties and people
+        /// stand on the same panel, and the rows move as they come and go.
         /// </summary>
         /// <param name="inWords">What puts the breakdown's cells into words, where the game writes them in signs (TooltipReader.ComposeRows).</param>
+        /// <param name="identity">Who the row is, where it has no tooltip.</param>
         internal static PanelRow NumberRow(
             object viewModel, string? hintProperty, Services.LogService log, Func<string> text, RowMarks marks = RowMarks.None,
-            Func<string, string, string>? inWords = null)
+            Func<string, string, string>? inWords = null, object? identity = null)
         {
             string? Breakdown() => hintProperty == null
                 ? null
@@ -88,7 +90,8 @@ namespace BannerlordAccess.Narration
                 adjust: direction => direction <= 0 ? null : Breakdown() ?? ListNavigator.NoDetails,
                 refusal: () => NoActionHere,
                 item: ScreenRows.Details(Breakdown),
-                marks: marks);
+                marks: marks,
+                identity: identity ?? hintProperty);
         }
 
         /// <summary>
@@ -217,13 +220,13 @@ namespace BannerlordAccess.Narration
 
             void AddSide(List<PanelRow> rows, string side, string name)
             {
-                void Add(string? hintProperty, Func<string> text, RowMarks marks = RowMarks.None) =>
-                    rows.Add(NumberRow(viewModel, hintProperty, log, text, marks));
+                void Add(string? hintProperty, Func<string> text, RowMarks marks = RowMarks.None, object? identity = null) =>
+                    rows.Add(NumberRow(viewModel, hintProperty, log, text, marks, identity: identity));
 
                 Add(side + "TroopNumHint", () => Services.LabelValue.Join(name, Val(side + "PartyCountLbl")), RowMarks.Heading);
                 if (Power(side) != null)
                 {
-                    Add(null, () => Power(side) ?? string.Empty);
+                    Add(null, () => Power(side) ?? string.Empty, identity: side + "BattlePower");
                 }
 
                 if (Shows("IsNaval") && Ships(side).Length > 0)
@@ -247,7 +250,8 @@ namespace BannerlordAccess.Narration
                     rows.Add(new PanelRow(
                         text: () => PartyText(item, log, PicturesOn(item, log)),
                         item: () => item,
-                        refusal: () => NoActionHere));
+                        refusal: () => NoActionHere,
+                        identity: item));
                 }
             }
 
@@ -322,7 +326,8 @@ namespace BannerlordAccess.Narration
                 {
                     rows.Add(new PanelRow(
                         text: () => SettlementName(Val("SettlementNameLbl")),
-                        refusal: () => NoActionHere));
+                        refusal: () => NoActionHere,
+                        identity: "SettlementNameLbl"));
                 }
 
                 AddStat(rows, "Walls level", "WallsLbl", null, "WallsHint");
@@ -360,7 +365,7 @@ namespace BannerlordAccess.Narration
                 List<object> parties = ReflectionAccess.ReadList(viewModel, "PartyList", log);
                 if (parties.Count > 0)
                 {
-                    rows.Add(PanelRow.Heading(() => "Parties", () => NoActionHere));
+                    rows.Add(PanelRow.Heading(() => "Parties", () => NoActionHere, identity: "PartyList"));
                     foreach (object party in parties)
                     {
                         object item = party;

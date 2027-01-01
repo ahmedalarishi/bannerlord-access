@@ -218,6 +218,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Troops in Army: 811, 3 of 6", LastSpoken);
         }
 
+        /// <summary>
+        /// The game takes a party that left the army out of the panel's list as it happens
+        /// (ArmyMenuOverlayVM.UpdateLists, read from the game's code, v1.5.7). The cursor stays on its
+        /// party, and nobody is passed by (round 179).
+        /// </summary>
+        [Fact]
+        public void APartyThatLeavesWhileThePanelIsRead_LeavesTheCursorOnItsRow()
+        {
+            var gudra = new FakePortrait(_game, "Gudra's Party", FakeArmyOverlay.OnTheMarch) { PartySizeLbl = "40" };
+            _game.PartyList.Insert(1, gudra);
+            _game.PartyList.Add(new FakePortrait(_game, "Bryna's Party", FakeArmyOverlay.OnTheMarch) { PartySizeLbl = "31" });
+            OpenAt(6);
+            Assert.Equal("Ira's Party, 120, 6 of 8", LastSpoken);
+
+            _game.PartyList.Remove(gudra);
+
+            Assert.Equal(new[] { "Aldric's Party, on the way, 64, 2 ships, part of your quest: Escort the Caravan, 6 of 7" }, SaidBy(Key.Down));
+        }
+
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            _game.LedByThePlayer();
+            Press(Key.Slash);
+
+            AssertEveryRowHasAnIdentityOfItsOwn(ArmyPanelScreen.CreateDescriptor(new FakeGameTooltips()).CustomListSource!(_screen, Log)!);
+        }
+
         // ---- a party's popup ----
 
         [Fact]

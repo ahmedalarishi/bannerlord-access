@@ -693,6 +693,36 @@ namespace BannerlordAccess.Tests.Narration
                 Spoken(source).Take(11).ToArray());
         }
 
+        /// <summary>
+        /// The game goes through both lists when somebody enters or leaves, also while the player waits
+        /// and time runs: it keeps the portrait of everybody who is still there and sorts them
+        /// (SettlementMenuOverlayVM.InitLists, read from the game's code, v1.5.7). The cursor stays on
+        /// whoever it was on, so that no row is said twice and none is passed by (round 179).
+        /// </summary>
+        [Theory]
+        [InlineData("Gunter", "Bryna, 12 of 15")]
+        [InlineData("Caravan of Ector", "Derthert's Party, 84, 15 of 15")]
+        public void Who_comes_while_the_panel_is_read_leaves_the_cursor_on_its_row(string on, string next)
+        {
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
+            ListNavigator navigator = CursorOn(source, on);
+
+            panel.CharacterList.Insert(0, new FakePortrait(panel, "Aldric", string.Empty) { Character = new FakeCharacterOfAHero("The hero Aldric") });
+
+            Assert.Equal(next, navigator.MoveNext());
+        }
+
+        [Fact]
+        public void Every_row_of_the_panel_has_an_identity_of_its_own()
+        {
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
+            panel.ShipyardLbl = "3";
+            panel.IsShipyardEnabled = true;
+            panel.IsCrimeEnabled = true;
+
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+        }
+
         [Fact]
         public void The_numbers_are_read_again_on_every_call()
         {

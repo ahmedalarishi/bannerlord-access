@@ -54,12 +54,19 @@ namespace BannerlordAccess.Narration
         /// <param name="panelRows">The panel's own rows, a portrait's made by <see cref="RowOf"/>.</param>
         internal ListSource InThePlaceOf(Func<List<PanelRow>> panelRows) => _popup.ToSource(panelRows, PopupRows, LandingRow, ItemOf);
 
-        /// <summary>A portrait's row on the panel. Space on it opens the popup, and Ctrl plus Period the page of the person, or of the party's leader.</summary>
+        /// <summary>
+        /// A portrait's row on the panel. Space on it opens the popup, and Ctrl plus Period the page
+        /// of the person, or of the party's leader. The portrait is the row's identity: the game keeps
+        /// the one of everybody who is still there when others come or go, also while time runs
+        /// (SettlementMenuOverlayVM.InitLists and ArmyMenuOverlayVM.UpdateLists, read from the game's
+        /// code, v1.5.7). So every other row of such a panel has an identity too.
+        /// </summary>
         internal PanelRow RowOf(object portrait, Func<string> text, RowMarks marks = RowMarks.None) => new PanelRow(
             text: text,
             item: () => _later == null ? portrait : new PartyWhosePageWaits(portrait, _later, _log),
             activateForResult: () => Open(portrait),
-            marks: marks);
+            marks: marks,
+            identity: portrait);
 
         /// <summary>
         /// A party as Ctrl plus Period finds it on a panel that closes before the game opens

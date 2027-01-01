@@ -137,7 +137,8 @@ namespace BannerlordAccess.Narration
                     () => Words.Say(ArmyPanelWords.Management),
                     activate: () => CloseAndThen(() => ReflectionAccess.InvokeParameterlessMethod(panel, "ExecuteOpenArmyManagement", _log)),
                     disabled: () => !Is("CanManageArmy"),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(panel, "ManageArmyHint.HintText", _log)));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(panel, "ManageArmyHint.HintText", _log),
+                    identity: "ManageArmyHint"));
             }
 
             return rows;

@@ -346,6 +346,33 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>A key that nobody is told of is no key.</summary>
+        /// <summary>
+        /// A party that joins one side during a siege makes that side's list longer, and the other side
+        /// stands below it (EncounterMenuOverlayVM.UpdateLists, read from the game's code, v1.5.7). The
+        /// cursor stays on its party (round 179).
+        /// </summary>
+        [Fact]
+        public void APartyThatJoinsWhileThePanelIsRead_LeavesTheCursorOnItsRow()
+        {
+            FakeEncounter siege = Siege();
+            ListNavigator navigator = CursorOn(Panel(siege), "Garrison of Vostrum");
+
+            siege.AttackerPartyList.Add(Party("Ira's Party", "95"));
+
+            Assert.Equal("Militia of Vostrum, 300, 14 of 14", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            FakeEncounter siege = Siege();
+            siege.IsNaval = true;
+            siege.AttackerShipCount = 3;
+            siege.DefenderShipCount = 1;
+
+            AssertEveryRowHasAnIdentityOfItsOwn(Panel(siege));
+        }
+
         [Fact]
         public void TheHint_NamesRightAndTheWayBack()
         {
