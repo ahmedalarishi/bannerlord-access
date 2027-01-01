@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -98,7 +97,7 @@ namespace BannerlordAccess.Tests.Repository
         public void Every_catch_writes_what_failed_or_is_listed_with_where_the_failure_goes()
         {
             Dictionary<string, List<int>> quiet = RepositoryTree.ModSourceFiles(Root)
-                .ToDictionary(name => name, name => QuietCatchesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))));
+                .ToDictionary(name => name, name => QuietCatchesIn(RepositoryTree.Text(name)));
 
             Problems.AssertNone(quiet.Keys.Union(HandedOn.Keys).Select(name =>
             {

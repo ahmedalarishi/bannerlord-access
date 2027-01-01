@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -63,7 +62,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             List<string> files = RepositoryTree.ModSourceFiles(Root);
 
-            Problems.AssertNone(files.SelectMany(name => OwnMemoriesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name)))
+            Problems.AssertNone(files.SelectMany(name => OwnMemoriesIn(RepositoryTree.Text(name))
                 .Select(field => $"{name}: {field} keeps a memory of its own. Write the line through LogOnce: the log's DebugOnce, InfoOnce, WarnOnce or ErrorOnce for the session, or a LogOnce of the class's own for a shorter time.")));
         }
 

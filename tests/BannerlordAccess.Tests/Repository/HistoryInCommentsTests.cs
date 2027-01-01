@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -321,7 +320,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             List<string> files = RepositoryTree.Files(Root, ".cs").Where(name => name.StartsWith("src/", StringComparison.Ordinal)).ToList();
             Assert.True(files.Count >= 400, $"Only {files.Count} source files were found.");
-            return files.ToDictionary(name => name, name => HistoryInComments.FindsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))));
+            return files.ToDictionary(name => name, name => HistoryInComments.FindsIn(RepositoryTree.Text(name)));
         }
 
         /// <summary>One file with this code; none at all where there is no code.</summary>

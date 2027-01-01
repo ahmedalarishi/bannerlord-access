@@ -79,7 +79,7 @@ namespace BannerlordAccess.Tests.Repository
 
             Assert.DoesNotContain(
                 RepositoryTree.Files(Root, ".cs").Where(name => name.StartsWith("tests/", StringComparison.Ordinal)),
-                name => asked.Any(File.ReadAllText(RepositoryTree.FullPath(Root, name)).Contains));
+                name => asked.Any(RepositoryTree.Text(name).Contains));
         }
 
         /// <summary>

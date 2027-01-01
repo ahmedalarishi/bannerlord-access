@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -85,7 +84,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains(Engine + ".cs", engine);
             Assert.True(engine.Count > 1, "The engine is more than one file.");
 
-            List<string> found = WrittenIn(engine.Select(name => (name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))), HeardByNobody);
+            List<string> found = WrittenIn(engine.Select(name => (name, RepositoryTree.Text(name))), HeardByNobody);
             Assert.True(
                 found.Count == 0,
                 "A file of the engine writes a text that a player could hear. A sentence of the engine's own belongs in EngineWords, "

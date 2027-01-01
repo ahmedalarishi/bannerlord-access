@@ -36,11 +36,6 @@ namespace BannerlordAccess.Tests.Repository
             return DocumentRules.Documents(Root);
         }
 
-        private static string Text(string name)
-        {
-            return File.ReadAllText(RepositoryTree.FullPath(Root, name));
-        }
-
         // ---- the real documents ----
 
         [Fact]
@@ -58,19 +53,19 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void No_document_has_a_table_a_long_dash_or_a_line_too_long()
         {
-            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfForm(name, Text(name))));
+            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfForm(name, RepositoryTree.Text(name))));
         }
 
         [Fact]
         public void No_document_has_outgrown_its_use()
         {
-            Problems.AssertNone(Documents().Select(name => DocumentRules.ProblemOfSize(name, Text(name).Length)));
+            Problems.AssertNone(Documents().Select(name => DocumentRules.ProblemOfSize(name, RepositoryTree.Text(name).Length)));
         }
 
         [Fact]
         public void Every_file_a_document_names_is_there()
         {
-            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfLinks(Root, name, Text(name))));
+            Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfLinks(Root, name, RepositoryTree.Text(name))));
         }
 
         /// <summary>
@@ -80,7 +75,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void An_items_short_name_stands_for_one_item_in_all_the_documents()
         {
-            Problems.AssertNone(DocumentRules.ProblemsOfShortNames(Documents().Select(name => new KeyValuePair<string, string>(name, Text(name)))));
+            Problems.AssertNone(DocumentRules.ProblemsOfShortNames(Documents().Select(name => new KeyValuePair<string, string>(name, RepositoryTree.Text(name)))));
         }
 
         // ---- the checks can fail: form ----

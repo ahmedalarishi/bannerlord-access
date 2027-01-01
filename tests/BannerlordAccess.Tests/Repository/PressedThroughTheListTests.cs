@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using BannerlordAccess.Narration;
 using Xunit;
@@ -30,7 +29,7 @@ namespace BannerlordAccess.Tests.Repository
                 .ToList();
             Assert.Contains("tests/BannerlordAccess.Tests/Narration/AppearanceSourceTests.cs", tests);
 
-            List<string> pastTheList = tests.Where(file => PressesPastTheList(File.ReadAllText(RepositoryTree.FullPath(Root, file)))).ToList();
+            List<string> pastTheList = tests.Where(file => PressesPastTheList(RepositoryTree.Text(file))).ToList();
             Assert.Empty(pastTheList);
         }
 

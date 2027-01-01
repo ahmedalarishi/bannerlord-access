@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -18,16 +17,11 @@ namespace BannerlordAccess.Tests.Repository
     {
         private static readonly string Root = RepositoryTree.Root;
 
-        private static string Text(string name)
-        {
-            return File.ReadAllText(RepositoryTree.FullPath(Root, name));
-        }
-
         private static IReadOnlyList<KeyValuePair<string, string>> FieldTestFiles()
         {
             return DocumentRules.Documents(Root)
                 .Where(name => name.StartsWith(DocumentRules.FieldTests, StringComparison.Ordinal))
-                .Select(name => new KeyValuePair<string, string>(name, Text(name)))
+                .Select(name => new KeyValuePair<string, string>(name, RepositoryTree.Text(name)))
                 .ToList();
         }
 
@@ -53,29 +47,29 @@ namespace BannerlordAccess.Tests.Repository
         public void The_status_counts_what_the_field_test_files_hold()
         {
             // A moved folder cannot pass as "nothing is open": the status's number would be wrong then.
-            Problems.AssertNone(StatusRules.ProblemsOfTheCount(Text(DocumentRules.Status), StatusRules.Items(FieldTestFiles())));
+            Problems.AssertNone(StatusRules.ProblemsOfTheCount(RepositoryTree.Text(DocumentRules.Status), StatusRules.Items(FieldTestFiles())));
         }
 
         [Fact]
         public void Every_short_name_in_the_status_is_an_open_item_or_an_open_question()
         {
             List<string> open = StatusRules.Items(FieldTestFiles()).Select(item => item.Name)
-                .Concat(StatusRules.Questions(Text(DocumentRules.OpenQuestions)))
+                .Concat(StatusRules.Questions(RepositoryTree.Text(DocumentRules.OpenQuestions)))
                 .ToList();
 
-            Problems.AssertNone(StatusRules.ProblemsOfNames(Text(DocumentRules.Status), open));
+            Problems.AssertNone(StatusRules.ProblemsOfNames(RepositoryTree.Text(DocumentRules.Status), open));
         }
 
         [Fact]
         public void The_status_holds_no_list_by_round()
         {
-            Problems.AssertNone(StatusRules.ProblemsOfListsByRound(Text(DocumentRules.Status)));
+            Problems.AssertNone(StatusRules.ProblemsOfListsByRound(RepositoryTree.Text(DocumentRules.Status)));
         }
 
         [Fact]
         public void The_status_stays_within_its_lines()
         {
-            Problems.AssertNone(new[] { StatusRules.ProblemOfLines(Text(DocumentRules.Status)) });
+            Problems.AssertNone(new[] { StatusRules.ProblemOfLines(RepositoryTree.Text(DocumentRules.Status)) });
         }
 
         // ---- the checks can fail: an item and its rounds ----

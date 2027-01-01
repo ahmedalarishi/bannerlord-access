@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -36,7 +35,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.True(files.Count >= 20, $"Only {files.Count} game-facing files were found.");
 
             List<string> found = files
-                .SelectMany(name => GameFacingText.SentencesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(text => $"{name}: {text}"))
+                .SelectMany(name => GameFacingText.SentencesIn(RepositoryTree.Text(name)).Select(text => $"{name}: {text}"))
                 .ToList();
 
             Assert.True(
@@ -55,7 +54,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             Assert.DoesNotContain(
                 RepositoryTree.ModSourceFiles(Root),
-                name => !GameFacingText.EveryBracketCloses(File.ReadAllText(RepositoryTree.FullPath(Root, name))));
+                name => !GameFacingText.EveryBracketCloses(RepositoryTree.Text(name)));
 
             Assert.False(GameFacingText.EveryBracketCloses("Say(\"Board.\";"));
         }

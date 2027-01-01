@@ -98,7 +98,7 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("Directory.Build.props", files);
             Assert.Contains(RepositoryTree.ModSource + "BannerlordAccess.csproj", files);
 
-            Problems.AssertNone(ProblemsIn(files.Select(name => (name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))), Kept));
+            Problems.AssertNone(ProblemsIn(files.Select(name => (name, RepositoryTree.Text(name))), Kept));
         }
 
         // ---- what is kept runs without the game ----
@@ -131,7 +131,7 @@ namespace BannerlordAccess.Tests.Repository
             var problems = new List<string>();
             foreach (string file in Kept.Keys.Select(entry => entry.Substring(0, entry.IndexOf(' '))).Distinct())
             {
-                List<string> types = FoldersInOrderTests.TypesDeclaredIn(FoldersInOrderTests.CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, file)))).ToList();
+                List<string> types = FoldersInOrderTests.TypesDeclaredIn(FoldersInOrderTests.CodeOf(RepositoryTree.Text(file))).ToList();
                 Assert.Contains(Path.GetFileNameWithoutExtension(file), types);
 
                 string space = file.Substring("src/".Length, file.LastIndexOf('/') + 1 - "src/".Length).Replace('/', '.');

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -30,7 +29,7 @@ namespace BannerlordAccess.Tests.Repository
         public void No_place_names_what_lies_about_without_its_quality()
         {
             Problems.AssertNone(RepositoryTree.ModSourceFiles(Root)
-                .SelectMany(name => PlainReadsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name)))
+                .SelectMany(name => PlainReadsIn(RepositoryTree.Text(name))
                     .Select(line => $"{name}: {line} leaves the quality out. SpawnedItemName.Of has the name of the game's own prompt.")));
         }
 

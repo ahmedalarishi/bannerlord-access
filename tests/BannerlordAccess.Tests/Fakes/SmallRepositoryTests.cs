@@ -135,7 +135,7 @@ namespace BannerlordAccess.Tests.Fakes
 
             Assert.DoesNotContain(
                 RepositoryTree.Files(root, ".cs").Where(name => name.StartsWith("tests/", StringComparison.Ordinal)),
-                name => words.Any(File.ReadAllText(RepositoryTree.FullPath(root, name)).Contains));
+                name => words.Any(RepositoryTree.Text(name).Contains));
         }
     }
 }

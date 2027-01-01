@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -57,7 +56,7 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.ModSourceFiles(Root);
             Assert.Contains(Start, files);
 
-            Problems.AssertNone(files.SelectMany(name => ProblemsIn(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
+            Problems.AssertNone(files.SelectMany(name => ProblemsIn(name, RepositoryTree.Text(name))));
         }
 
         // ---- the pattern finds one ----

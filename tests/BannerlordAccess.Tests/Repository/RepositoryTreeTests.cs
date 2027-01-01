@@ -59,7 +59,7 @@ namespace BannerlordAccess.Tests.Repository
                 },
                 RepositoryTree.Files(Root, ".cs")
                     .Where(name => name.StartsWith("tests/", StringComparison.Ordinal))
-                    .Where(name => File.ReadAllText(RepositoryTree.FullPath(Root, name)).Contains(question))
+                    .Where(name => RepositoryTree.Text(name).Contains(question))
                     .OrderBy(name => name, StringComparer.Ordinal));
         }
 
@@ -190,6 +190,17 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("src/BannerlordAccess/SubModule.cs", files);
             Assert.Contains("tests/BannerlordAccess.Tests/Repository/RepositoryTree.cs", files);
             Assert.DoesNotContain(files, name => ("/" + name).Contains("/bin/") || ("/" + name).Contains("/obj/") || ("/" + name).Contains("/.git/"));
+        }
+
+        /// <summary>Many guards look at the repository's files, and a good part of them at the mod's whole source.</summary>
+        [Fact]
+        public void The_repository_is_walked_once_in_a_run_and_a_file_of_it_is_read_once()
+        {
+            const string own = "tests/BannerlordAccess.Tests/Repository/RepositoryTreeTests.cs";
+
+            Assert.Equal(File.ReadAllText(Path.Combine(Root, own)), RepositoryTree.Text(own));
+            Assert.Same(RepositoryTree.Text(own), RepositoryTree.Text(own));
+            Assert.Same(RepositoryTree.Files(Root), RepositoryTree.Files(Root));
         }
     }
 }

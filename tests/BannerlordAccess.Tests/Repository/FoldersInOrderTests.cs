@@ -61,7 +61,7 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.ModSourceFiles(Root);
 
             Dictionary<string, string> code = files.ToDictionary(
-                name => name, name => CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, name))));
+                name => name, name => CodeOf(RepositoryTree.Text(name)));
             IReadOnlyDictionary<string, HashSet<string>> types = TypesByNamespace(code.Values);
 
             var problems = new List<string>();
@@ -135,7 +135,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_root_uses_nothing_of_the_code_that_needs_the_running_game()
         {
-            string CodeIn(string name) => CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, name)));
+            string CodeIn(string name) => CodeOf(RepositoryTree.Text(name));
             IReadOnlyDictionary<string, HashSet<string>> types = TypesByNamespace(RepositoryTree.ModSourceFiles(Root).Where(RepositoryTree.NeedsTheGame).Select(CodeIn));
 
             Assert.Contains("BannerlordAccess.Abstractions.Adapters", types.Keys);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -107,7 +106,7 @@ namespace BannerlordAccess.Tests.Repository
             Shared shared = ThereIsOneOf[name];
             List<(string Name, string Text)> tests = RepositoryTree.Files(Root, ".cs")
                 .Where(file => file.StartsWith("tests/", StringComparison.Ordinal) && file != Tests + "Repository/OneClassAtATimeTests.cs")
-                .Select(file => (file, File.ReadAllText(RepositoryTree.FullPath(Root, file))))
+                .Select(file => (file, RepositoryTree.Text(file)))
                 .ToList();
 
             // A renamed call must not pass as "nothing uses it".

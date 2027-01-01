@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -28,7 +27,7 @@ namespace BannerlordAccess.Tests.Repository
             // A moved folder must not pass as "every file is fine".
             Assert.True(files.Count >= 200, $"Only {files.Count} source files were found.");
 
-            Problems.AssertNone(files.Select(name => DocumentRules.ProblemOfOpening(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
+            Problems.AssertNone(files.Select(name => DocumentRules.ProblemOfOpening(name, RepositoryTree.Text(name))));
         }
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -43,7 +42,7 @@ namespace BannerlordAccess.Tests.Repository
         public void Only_the_clock_reads_the_time_of_day_and_the_places_listed_with_a_reason()
         {
             List<string> files = RepositoryTree.ModSourceFiles(Root);
-            var reads = files.ToDictionary(name => name, name => TimeReadsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).ToList());
+            var reads = files.ToDictionary(name => name, name => TimeReadsIn(RepositoryTree.Text(name)).ToList());
 
             Problems.AssertNone(reads.Where(file => file.Value.Count > 0 && !Readers.ContainsKey(file.Key))
                 .SelectMany(file => file.Value.Select(line => $"{file.Key}: {line} reads the time of day. Take the clock that is handed over, so a test can set it."))
@@ -55,7 +54,7 @@ namespace BannerlordAccess.Tests.Repository
         public void The_mod_makes_one_system_clock()
         {
             List<string> makers = RepositoryTree.ModSourceFiles(Root)
-                .SelectMany(name => Enumerable.Repeat(name, ClocksMadeIn(File.ReadAllText(RepositoryTree.FullPath(Root, name)))))
+                .SelectMany(name => Enumerable.Repeat(name, ClocksMadeIn(RepositoryTree.Text(name))))
                 .ToList();
 
             Assert.True(makers.Count == 1, $"The mod makes {makers.Count} system clocks, in: {string.Join(", ", makers)}. The start makes one and hands it over.");

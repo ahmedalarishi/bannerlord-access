@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,8 +30,23 @@ namespace BannerlordAccess.Tests.Repository
         // Each is a folder that git ignores here; a test holds the list against the ignore file.
         private static readonly string[] PassedOver = { "bin", "obj", "artifacts", "dist", ".vs", ".vscode", ".idea", "TestResults", "packages", GitFolder };
 
-        /// <summary>Every file under the root, in order, outside the folders that hold nothing of the project.</summary>
-        public static IReadOnlyList<string> Files(string root)
+        private static readonly Lazy<IReadOnlyList<string>> Walked = new Lazy<IReadOnlyList<string>>(() => Walk(Root));
+
+        private static readonly ConcurrentDictionary<string, Lazy<string>> Read = new ConcurrentDictionary<string, Lazy<string>>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The text of a file of the repository, named from its root. It is read once in a run, for
+        /// all the guards that look at it: many of them go through the mod's whole source.
+        /// </summary>
+        public static string Text(string name) => Read.GetOrAdd(name, named => new Lazy<string>(() => File.ReadAllText(FullPath(Root, named)))).Value;
+
+        /// <summary>
+        /// Every file under the root, in order, outside the folders that hold nothing of the project.
+        /// The repository itself is walked once in a run.
+        /// </summary>
+        public static IReadOnlyList<string> Files(string root) => root == Root ? Walked.Value : Walk(root);
+
+        private static IReadOnlyList<string> Walk(string root)
         {
             string trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var found = new List<string>();

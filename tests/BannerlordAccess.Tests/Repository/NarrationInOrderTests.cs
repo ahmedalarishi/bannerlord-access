@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -125,7 +124,7 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Lazy<IReadOnlyDictionary<string, string>> InTheFolder = new Lazy<IReadOnlyDictionary<string, string>>(() =>
             RepositoryTree.ModSourceFiles(Root)
                 .Where(name => name.StartsWith(Folder, StringComparison.Ordinal))
-                .ToDictionary(name => name.Substring(Folder.Length), name => FoldersInOrderTests.CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
+                .ToDictionary(name => name.Substring(Folder.Length), name => FoldersInOrderTests.CodeOf(RepositoryTree.Text(name))));
 
         // ---- the real files ----
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -154,7 +153,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             List<(string Name, string Text)> sources = RepositoryTree.Files(Root, ".cs")
                 .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
-                .Select(name => (name, File.ReadAllText(RepositoryTree.FullPath(Root, name))))
+                .Select(name => (name, RepositoryTree.Text(name)))
                 .ToList();
 
             // Every home itself has to be among the files looked at.

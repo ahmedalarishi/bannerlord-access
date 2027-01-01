@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 using Xunit;
@@ -18,9 +17,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The most characters between two headings of the manual, which is some 580 of its words.</summary>
         private const int SectionLimit = 3000;
 
-        private static readonly string Root = RepositoryTree.Root;
-
-        private static string Manual() => File.ReadAllText(Path.Combine(Root, "PLAYING.md"));
+        private static string Manual() => RepositoryTree.Text("PLAYING.md");
 
         // ---- the real manual ----
 

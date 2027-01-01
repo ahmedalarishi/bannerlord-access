@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BannerlordAccess.Abstractions;
@@ -97,7 +96,7 @@ namespace BannerlordAccess.Tests.Repository
             foreach (string name in RepositoryTree.ModSourceFiles(Root))
             {
                 string file = name.Substring(RepositoryTree.ModSource.Length);
-                foreach (string problem in ProblemsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))))
+                foreach (string problem in ProblemsIn(RepositoryTree.Text(name)))
                 {
                     string? part = Kept.Where(kept => kept.File == file && problem.Contains(kept.Part)).Select(kept => kept.Part).FirstOrDefault();
                     if (part == null)

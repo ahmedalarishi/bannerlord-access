@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -63,12 +62,12 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.Files(Root, ".cs").ToList();
             var parts = new HashSet<string>(files
                 .Where(name => PartFolders.Any(folder => name.StartsWith(folder, StringComparison.Ordinal)))
-                .SelectMany(name => Declared.Matches(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Cast<Match>())
+                .SelectMany(name => Declared.Matches(RepositoryTree.Text(name)).Cast<Match>())
                 .Select(match => match.Groups[1].Value));
             Assert.True(parts.Count >= 200, $"Only {parts.Count} types of the mod's parts were found.");
             Assert.Contains(Start, files);
 
-            List<string> made = MadeIn(File.ReadAllText(RepositoryTree.FullPath(Root, Start))).Distinct().ToList();
+            List<string> made = MadeIn(RepositoryTree.Text(Start)).Distinct().ToList();
 
             Problems.AssertNone(made.Where(type => parts.Contains(type) && !MadeByTheStart.ContainsKey(type))
                 .Select(type => $"{Start} makes {type}, a part of the mod's own. The root makes the parts; the start hands it the game's side.")
@@ -86,11 +85,11 @@ namespace BannerlordAccess.Tests.Repository
         {
             List<string> files = RepositoryTree.ModSourceFiles(Root).ToList();
             ILookup<string, string> madeBy = files
-                .SelectMany(name => MadeIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(type => (type, name)))
+                .SelectMany(name => MadeIn(RepositoryTree.Text(name)).Select(type => (type, name)))
                 .ToLookup(made => made.type, made => made.name);
             List<(string Type, string File)> adapters = files
                 .Where(name => name.StartsWith(AdapterFolder, StringComparison.Ordinal))
-                .SelectMany(name => Adapter.Matches(File.ReadAllText(RepositoryTree.FullPath(Root, name)).Replace("\r\n", "\n")).Cast<Match>()
+                .SelectMany(name => Adapter.Matches(RepositoryTree.Text(name).Replace("\r\n", "\n")).Cast<Match>()
                     .Select(match => (match.Groups[1].Value, name)))
                 .ToList();
             Assert.True(adapters.Count >= 30, $"Only {adapters.Count} adapters were found.");

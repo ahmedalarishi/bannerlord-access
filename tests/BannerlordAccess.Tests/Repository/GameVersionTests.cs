@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -14,8 +13,6 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class GameVersionTests
     {
-        private static readonly string Root = RepositoryTree.Root;
-
         private static readonly string[] Documents = { "README.md", "PLAYING.md", "docs/STATUS.md", "docs/BUILDING.md" };
 
         private const string Pinned = "1.5.7.125802";
@@ -25,11 +22,11 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Every_document_that_names_the_games_version_names_the_one_the_build_is_pinned_to()
         {
-            string pinned = DocumentRules.PinnedGameVersion(File.ReadAllText(RepositoryTree.FullPath(Root, "Directory.Build.props")))
+            string pinned = DocumentRules.PinnedGameVersion(RepositoryTree.Text("Directory.Build.props"))
                 ?? throw new InvalidOperationException("Directory.Build.props pins no game version.");
 
             Problems.AssertNone(Documents.SelectMany(name =>
-                DocumentRules.ProblemsOfGameVersion(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)), pinned)));
+                DocumentRules.ProblemsOfGameVersion(name, RepositoryTree.Text(name), pinned)));
         }
 
         // ---- the check can fail ----

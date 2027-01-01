@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
@@ -77,7 +76,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_key_reference_names_the_keys_of_the_catalog_and_none_that_nobody_has()
         {
-            Problems.AssertNone(KeyReference.ProblemsOf(File.ReadAllText(Path.Combine(Root, "PLAYING.md")), KeyPlace.All, KeyActions.All, GamesAlone));
+            Problems.AssertNone(KeyReference.ProblemsOf(RepositoryTree.Text("PLAYING.md"), KeyPlace.All, KeyActions.All, GamesAlone));
         }
 
         /// <summary>
@@ -111,7 +110,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             string[] smithys = { NarrationFolder + "KnownScreens.Smithy.cs", NarrationFolder + "SmithyResult.cs", NarrationFolder + "SmithyScreen.cs" };
             Dictionary<string, string> sources = RepositoryTree.ModSourceFiles(Root)
-                .ToDictionary(name => name, name => File.ReadAllText(RepositoryTree.FullPath(Root, name)), StringComparer.Ordinal);
+                .ToDictionary(name => name, name => RepositoryTree.Text(name), StringComparer.Ordinal);
 
             Assert.Equal(
                 new[]

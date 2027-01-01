@@ -142,7 +142,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             IReadOnlyList<FieldTestItem> items = StatusRules.Items(DocumentRules.Documents(Root)
                 .Where(name => name.StartsWith(DocumentRules.FieldTests, StringComparison.Ordinal))
-                .Select(name => new KeyValuePair<string, string>(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
+                .Select(name => new KeyValuePair<string, string>(name, RepositoryTree.Text(name))));
 
             (int exitCode, string output) = _python.Run(Root, "tools/dev/field-tests-by-round.py", RepositoryTree.FullPath(Root, "docs"));
 

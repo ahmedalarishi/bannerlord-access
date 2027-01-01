@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BannerlordAccess.Abstractions;
@@ -73,7 +72,7 @@ namespace BannerlordAccess.Tests.Repository
             var problems = new List<string>();
             foreach (string name in files)
             {
-                List<string> reads = ReadsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).ToList();
+                List<string> reads = ReadsIn(RepositoryTree.Text(name)).ToList();
                 if (reads.Count == 0)
                 {
                     continue;
@@ -120,7 +119,7 @@ namespace BannerlordAccess.Tests.Repository
             KeyNamed.Matches(FoldersInOrderTests.CodeOf(code)).Cast<Match>().Select(match => match.Value).Distinct().ToList();
 
         private static Dictionary<string, string> Sources() => RepositoryTree.ModSourceFiles(Root)
-            .ToDictionary(name => name, name => File.ReadAllText(RepositoryTree.FullPath(Root, name)), StringComparer.Ordinal);
+            .ToDictionary(name => name, name => RepositoryTree.Text(name), StringComparer.Ordinal);
 
         [Fact]
         public void A_key_is_named_in_the_catalog_and_hardly_anywhere_else()

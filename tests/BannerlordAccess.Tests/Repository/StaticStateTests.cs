@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -70,7 +69,7 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.ModSourceFiles(Root);
 
             List<string> found = files
-                .SelectMany(name => SettableIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(member => $"{name}: {member}"))
+                .SelectMany(name => SettableIn(RepositoryTree.Text(name)).Select(member => $"{name}: {member}"))
                 .ToList();
 
             Problems.AssertNone(found.Where(place => !Kept.ContainsKey(place))
