@@ -118,8 +118,8 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Real words for the animations the log still names as unworded. [94]
 - A chosen thing that has left the scene: the brackets go on to the nearest one without a word. The map says first that the chosen one is out of sight. [179]
 - Going back with nothing chosen yet: the brackets begin with the nearest, and the list of the things in reach with its last. [179]
-- What the game names over a scene while Alt is held, and no list of the mod's has: an alley with an owner, a workshop by its sign, and an area in which something goes on. Each of their markers carries its place. Read from the game's code, v1.5.7 (`MissionCommonAreaMarkerTargetVM`, `MissionWorkshopNameMarkerTargetVM`, `MissionBasicAreaIndicatorMarkerTargetVM`). [179]
-- That your troops can be called in a hideout: once the last sentry around a campfire is gone, a sighted player hears a sound and sees the ground glow there. No text says it, and the mod says nothing by itself. [179]
+- What the game names over a scene while Alt is held, and no list of the mod's has: an alley with an owner, a workshop by its sign, and an area in which something goes on. Each of their markers carries its place. Read from the game's code, v1.5.7 (`MissionCommonAreaMarkerTargetVM`, `MissionWorkshopNameMarkerTargetVM`, `MissionBasicAreaIndicatorMarkerTargetVM`). The owner left it for later. [179]
+- That your troops can be called in a hideout: once the last sentry around a campfire is gone, a sighted player hears a sound and sees the ground glow there. No text says it, and the mod says nothing by itself. The owner left it for later. [179]
 - Whether the game gives a person's number in a scene to someone new once that person is gone. The mod finds a person again by that number alone: for tracking, for the brackets and for pulses. If a number comes back within one scene, a tracked person who left could become someone else without a word. Not read from the game's code yet. For pulses the harm would be a quarter of a second at the most. [144]
 
 ## Battles
