@@ -95,8 +95,8 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// The browsing line of a thing within reach (round 87): "Game Host, sitting, Talk",
-        /// each part said once; its name alone when nothing else is known. Put together here
-        /// since round 132, so that the seam's data type uses nothing of the folders after it.
+        /// each part said once; its name alone when nothing else is known. Put together here, so
+        /// that the seam's data type uses nothing of the folders after it.
         /// </summary>
         public static string BrowsingLine(NearbyInteractable nearby) =>
             JoinParts(new[] { nearby.Name, nearby.Status, nearby.Action }) ?? nearby.Name;

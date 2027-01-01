@@ -18,8 +18,7 @@ namespace BannerlordAccess.Hooks
     /// game's own prompt (round 92); the F key where the game stays silent, with a seat
     /// taken without aiming; the ring of things within reach on Apostrophe and SemiColon,
     /// whose choice the focus patch hands to the game's F; and sitting down and standing
-    /// up. A part of the scene's behavior, which hands it the game's events and the keys;
-    /// cut from it whole in round 135.
+    /// up. A part of the scene's behavior, which hands it the game's events and the keys.
     /// </summary>
     internal sealed class SceneInteraction
     {
@@ -87,9 +86,9 @@ namespace BannerlordAccess.Hooks
                 }
 
                 // A screen owns the keys (the pause menu; a conversation opening on this
-                // very person, which the field log read as "Game Host" right after the
-                // conversation's first line): the scene's focus is not spoken. The focus
-                // itself is still tracked for F.
+                // very person, whose name would be said right behind the conversation's
+                // first line): the scene's focus is not spoken. The focus itself is still
+                // tracked for F.
                 if (_narrationContextActive() || Mission.Current?.Mode == MissionMode.Conversation)
                 {
                     return;
@@ -223,8 +222,8 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// F, the game's interact key, made audible where the game stays silent (round
-        /// 79, from the field log: silent presses at the game host, the
-        /// tavern keeper and the board game seat). A focused person: the game's own
+        /// 79), as it can at a game host, a tavern keeper or the seat of a board game. A
+        /// focused person: the game's own
         /// talk verdict, explained when it refuses — too far, busy from behind, or
         /// unavailable — and nothing when the conversation is about to start. No focus,
         /// or a seat focused as a whole (the game does nothing with that focus): sit on
@@ -442,8 +441,8 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// The bracket list was just used (a target chosen, read, or turned to): it speaks
         /// last, so its target is what F acts on once within reach, and an older Apostrophe
-        /// choice is dropped (round 94; the field log had F answer "Ransom Broker is no
-        /// longer in reach" after a bracket walk to the Game Host).
+        /// choice is dropped (round 94). F would otherwise answer "Ransom Broker is no longer
+        /// in reach" at the end of a bracket walk to the Game Host.
         /// </summary>
         internal void NoteBracketListUsed(MissionNavigator navigator)
         {

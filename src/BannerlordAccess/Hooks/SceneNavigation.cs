@@ -13,7 +13,7 @@ namespace BannerlordAccess.Hooks
     /// The navigation of a scene: the navigator and the sources of its targets, the check
     /// for arrival, the hint of its keys once, the player's pose as it reads it, and the
     /// path key's turn of a ridden horse. A part of the scene's behavior, which hands it
-    /// the keys and the frame; cut from it whole in round 135.
+    /// the keys and the frame.
     /// </summary>
     internal sealed class SceneNavigation
     {

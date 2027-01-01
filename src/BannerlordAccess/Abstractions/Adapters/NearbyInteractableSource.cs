@@ -234,7 +234,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Horses (round 95; mounting had never been addressed). On foot: every riderless
+        /// Horses (round 95). On foot: every riderless
         /// mount the game itself would let the player mount this instant
         /// (Agent.CanInteractWithAgent: within 1.75 meters, the player not in the middle
         /// of an action, the mount not rearing), with the game's prompt: "Mount", or its
@@ -280,8 +280,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     {
                         // Close, and still out of the game's reach of 1.75 meters from its
                         // middle: a player can stand against a horse's head and be there
-                        // (round 97, from the field: beside a Rouncey, the list was empty
-                        // and F said nothing useful). It is named with the reason, which
+                        // (round 97). Left out, the list would be empty beside the horse,
+                        // and F would not say why. It is named with the reason, which
                         // F repeats in full, and it mounts from the same choice once the
                         // player has stepped to its side.
                         float away = agent.Position.Distance(player.Position);
