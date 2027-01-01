@@ -108,6 +108,11 @@ namespace BannerlordAccess.Tests.Repository
 
         // ---- what is kept runs without the game ----
 
+        private const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        /// <summary>A type, and every type inside it, however deep.</summary>
+        private static IEnumerable<Type> WithTheTypesInside(Type type) => type.GetNestedTypes(Own).SelectMany(WithTheTypesInside).Append(type);
+
         /// <summary>
         /// The library that a type of the mod's asks for and does not find, or null. None of the
         /// game's lies where the tests run. The runtime asks for one as it writes a member out, with
@@ -116,10 +121,9 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         private static string? AskedForBy(Type type)
         {
-            const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             try
             {
-                foreach (MemberInfo member in type.GetNestedTypes(Own).Append(type).SelectMany(own => own.GetMembers(Own)))
+                foreach (MemberInfo member in WithTheTypesInside(type).SelectMany(own => own.GetMembers(Own)))
                 {
                     _ = member.ToString();
                     if (member is MethodBase method && method.GetMethodBody() != null)
@@ -171,10 +175,18 @@ namespace BannerlordAccess.Tests.Repository
             internal static object? Chosen() => TaleWorlds.Core.Game.Current;
         }
 
+        private static class PlantedNest
+        {
+            private static class Inside
+            {
+                private static readonly Func<object?> Chosen = () => TaleWorlds.Core.Game.Current;
+            }
+        }
+
         /// <summary>
         /// By its own methods, by static ones alone, and by nothing but its lambdas, which the compiler
-        /// puts into types inside it. Then by a field alone, by what a member without a body takes, and
-        /// by what stands in a body alone.
+        /// puts into types inside it. Then by a field alone, by what a member without a body takes, by
+        /// what stands in a body alone, and by a lambda of a type inside it.
         /// </summary>
         [Theory]
         [InlineData(typeof(GameLocation))]
@@ -183,6 +195,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData(typeof(PlantedField))]
         [InlineData(typeof(IPlantedQuestion))]
         [InlineData(typeof(PlantedUse))]
+        [InlineData(typeof(PlantedNest))]
         public void A_type_that_uses_more_of_the_game_than_constants_asks_for_it(Type type)
         {
             Assert.StartsWith("TaleWorlds.", AskedForBy(type));
