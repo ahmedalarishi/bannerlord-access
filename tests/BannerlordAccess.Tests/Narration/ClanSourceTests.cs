@@ -18,10 +18,8 @@ namespace BannerlordAccess.Tests.Narration
     /// through the card popup the role button opens. Round 116, step 4 of the plan: every row
     /// of the list and of each panel is pinned; the fakes stand for the game's own view models,
     /// with the game's own texts in them, and the contract test holds them to the game. The
-    /// list has been in the field since round 36 and the panels since round 90; P1 to P4 of
-    /// docs/FIELD-TESTS.md still wait for the game. Since round 117 the panels follow the
-    /// screen; where a line keeps the mod's own words, its comment names the owner's ruling
-    /// in docs/DECISIONS.md.
+    /// panels follow the screen (round 117); where a line keeps the mod's own words, its
+    /// comment names the owner's ruling in docs/DECISIONS.md.
     /// </summary>
     public class ClanSourceTests : ScreenBuilderTests
     {
@@ -712,8 +710,7 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The whole list, top to bottom: the clan's strip, then the
-        /// four tabs, each part under the game's own header with its count. The list has been
-        /// in the field since round 36.
+        /// four tabs, each part under the game's own header with its count.
         /// </summary>
         [Fact]
         public void TheListReadsTheStripAndEveryPartOfTheFourTabs()
@@ -816,7 +813,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Influential")));
         }
 
-        /// <summary>The workshop's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
         [Fact]
         public void TheWorkshopPanelReadsTheRightPanel()
         {
@@ -869,7 +865,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(brewery, brewery.SelectedAtManage);
         }
 
-        /// <summary>The alley's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
         [Fact]
         public void TheAlleyPanelReadsItsStats_AndManageSelectsTheAlleyFirst()
         {
@@ -897,7 +892,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(alley, alley.SelectedAtManage);
         }
 
-        /// <summary>The supporters' panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
         [Fact]
         public void TheSupportersPanelReadsTheBonusAndTheNames()
         {
@@ -1046,7 +1040,6 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// Its people and its villages read as names do on the kingdom screen (round 166, the
         /// owner's word): the game's title is a heading, and each name a row of its own under it.
-        /// The fief's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.
         /// </summary>
         [Fact]
         public void AFiefsPanelReadsItsProfitsPlacesAndPeople_AndSendMembersSelectsItFirst()

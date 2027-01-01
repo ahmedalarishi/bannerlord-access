@@ -11,10 +11,9 @@ namespace BannerlordAccess.Tests.Narration
     /// The appearance screen, on the map and in character creation (round 116, step 4 of the
     /// plan): the category row, every row of each of the seven categories, and what Left, Right
     /// and Space do on them. The fakes stand for the game's own view models of v1.5.7, with the
-    /// game's own kinds of text in them, and the contract test holds them to the game. The screen
-    /// has been in the field since round 37; the one colon of a slider's line waits for the game,
-    /// P14 of docs/FIELD-TESTS.md. Since round 117 the rows follow the screen: the game's words,
-    /// what the screen shows and hides, and its order, read from its layout files.
+    /// game's own kinds of text in them, and the contract test holds them to the game. The rows
+    /// follow the screen (round 117): the game's words, what the screen shows and hides, and its
+    /// order, read from its layout files.
     /// </summary>
     public class AppearanceSourceTests : ScreenBuilderTests
     {

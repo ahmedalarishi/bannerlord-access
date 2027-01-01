@@ -29,7 +29,7 @@ namespace BannerlordAccess.Tests.Services
             });
         }
 
-        /// <summary>An id is what a changed key will be kept under, and a name is what its row will be called.</summary>
+        /// <summary>An id is what a changed key is kept under, and a name is what its row is called.</summary>
         [Fact]
         public void No_id_is_there_twice_and_no_name_twice_in_a_place()
         {
@@ -88,7 +88,7 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>
         /// What a player can change (round 153, the owner's word): fixed are every key of a menu
         /// or a screen, the arrows, Ctrl plus F11, and the keys of the console, the text box and
-        /// the quiz. The game's own keys wait for a later round.
+        /// the quiz. A key of the game's is changed as the game's own tab does it (ControlsTabGameKeysTests).
         /// </summary>
         [Fact]
         public void A_player_can_change_the_keys_the_owner_named_and_no_other()

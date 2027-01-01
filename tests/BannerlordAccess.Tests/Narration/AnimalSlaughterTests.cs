@@ -14,10 +14,10 @@ namespace BannerlordAccess.Tests.Narration
     /// says what the game warns of over its button, and the next one slaughters. The game asks
     /// nothing and takes nothing back, so most of these tests hold that nothing dies unheard.
     ///
-    /// Since round 166 it is switched off, by the owner's word: a slaughter makes final all that
-    /// was done on the screen before it, and how it should go is to be thought through first. So
-    /// these tests switch it on, but for the ones under the first heading, which hold that nobody
-    /// comes to it who did not write the line into the settings file.
+    /// It is switched off, by the owner's word (round 166): a slaughter makes final all that was
+    /// done on the screen before it. It stays off until U only marks an animal and Enter slaughters
+    /// it (round 168). So these tests switch it on, but for the ones under the first heading, which
+    /// hold that nobody comes to it who did not write the line into the settings file.
     /// </summary>
     public class AnimalSlaughterTests : ScreenBuilderTests
     {

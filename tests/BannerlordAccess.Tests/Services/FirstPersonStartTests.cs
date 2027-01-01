@@ -4,7 +4,7 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// Starting in first person (round 110, the user's yes, off by default). The game
+    /// Starting in first person, an option that is on by default (rounds 110 and 174). The game
     /// begins every launch in third person and has no option for it. With the mod's
     /// option on, the mod switches once: at the start of the first scene of a session, as
     /// soon as the game would let the view be switched. After that the view is the

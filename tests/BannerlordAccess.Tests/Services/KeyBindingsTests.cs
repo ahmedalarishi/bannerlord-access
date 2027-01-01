@@ -9,8 +9,8 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// The keys each action has now (round 146): so far those it starts with, and for each the
-    /// chords that go before it, worked out once.
+    /// The keys each action has now: those it starts with (round 146), or those a player chose in
+    /// their place (round 153), and for each the chords that go before it, worked out once.
     /// </summary>
     public class KeyBindingsTests
     {
