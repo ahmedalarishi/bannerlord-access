@@ -72,7 +72,10 @@ namespace BannerlordAccess.Tests.Narration
                     HintProperty = "NoSuchHint",
                     TextProperty = "NoSuchText",
                 },
-                BulkMoves = new[] { new BulkMove("NoSuchMove", (viewModel, log) => () => string.Empty) },
+
+                // The game has this one, and it takes the name of what changed. A patch may sit on it, and a key cannot call it.
+                ActivateMethod = "OnPropertyChanged",
+                BulkMoves = new[] { "NoSuchMove", "OnPropertyChanged" }.Select(move => new BulkMove(move, (viewModel, log) => () => string.Empty)).ToList(),
                 Escape = new ScreenEscape("NoSuchWayBack")
                 {
                     HeardIn = new[]
@@ -117,7 +120,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("No.Such.View"));
             Assert.Contains(problems, p => p.Contains("NoSuchHandler"));
             Assert.Contains(problems, p => p.Contains("InitialMenuVM._dataSource"));
-            Assert.Equal(26, problems.Count);
+            Assert.Contains(problems, p => p.Contains("activate method 'OnPropertyChanged that takes 0'"));
+            Assert.Equal(27, problems.Count);
         }
 
         /// <summary>
@@ -261,7 +265,8 @@ namespace BannerlordAccess.Tests.Narration
                 CheckPath(controller!, property, "property", Missing);
             }
 
-            foreach (string method in new[] { "ExecuteSelectTransferTroop", "ExecuteConfirmTransfer", "ExecuteCancelTransfer" })
+            CheckMethod(controller!, "ExecuteSelectTransferTroop", "method", Missing, takes: 1);
+            foreach (string method in new[] { "ExecuteConfirmTransfer", "ExecuteCancelTransfer" })
             {
                 CheckMethod(controller!, method, "method", Missing);
             }
@@ -380,7 +385,7 @@ namespace BannerlordAccess.Tests.Narration
             CheckMethod(host, descriptor.OnOpenMethod, "method on opening", Missing);
             foreach (BulkMove move in descriptor.BulkMoves)
             {
-                CheckMethod(host, move.Method, "bulk move", Missing);
+                CheckMethod(host, move.Method, "bulk move", Missing, takes: null);
             }
 
             CheckMethod(host, descriptor.Escape?.Method, "Escape's method", Missing);
@@ -400,7 +405,7 @@ namespace BannerlordAccess.Tests.Narration
                 CheckMethod(host, tabs.NextTabMethod, "tab method", Missing);
                 CheckMethod(host, tabs.PreviousTabMethod, "tab method", Missing);
                 CheckChange(tabs.TabChangeProperty, "tab change property");
-                MethodInfo? active = FindMethod(host, tabs.ActiveCategoryMethod);
+                MethodInfo? active = FindMethod(host, tabs.ActiveCategoryMethod, takes: 0);
                 if (active == null)
                 {
                     Missing("category method", tabs.ActiveCategoryMethod);
@@ -612,11 +617,12 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private void CheckMethod(Type type, string? name, string what, Action<string, string> missing)
+        /// <param name="takes">How many things the mod hands the method as it calls it. Null for one that is patched and not called.</param>
+        private void CheckMethod(Type type, string? name, string what, Action<string, string> missing, int? takes = 0)
         {
-            if (name != null && FindMethod(type, name) == null)
+            if (name != null && FindMethod(type, name, takes) == null)
             {
-                missing(what, name);
+                missing(what, FindMethod(type, name) == null ? name : $"{name} that takes {takes}");
             }
         }
 
@@ -671,9 +677,10 @@ namespace BannerlordAccess.Tests.Narration
             return FindInHierarchy(type, current => (MemberInfo?)current.GetProperty(name, Declared) ?? current.GetField(name, Declared));
         }
 
-        private MethodInfo? FindMethod(Type type, string name)
+        private MethodInfo? FindMethod(Type type, string name, int? takes = null)
         {
-            return (MethodInfo?)FindInHierarchy(type, current => current.GetMethods(Declared).FirstOrDefault(m => m.Name == name));
+            return (MethodInfo?)FindInHierarchy(type, current => current.GetMethods(Declared)
+                .FirstOrDefault(m => m.Name == name && (takes == null || m.GetParameters().Length == takes)));
         }
 
         private MemberInfo? FindInHierarchy(Type type, Func<Type, MemberInfo?> lookup)
