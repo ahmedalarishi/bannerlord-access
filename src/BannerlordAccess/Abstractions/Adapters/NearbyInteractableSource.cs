@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
@@ -14,7 +15,8 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// machine — seats, doors, anything with standing points — whose point the game
     /// itself would let the player take this instant (UsableMachine's own vacant-and-
     /// reachable lookup, then the interaction component's gates ObjectHasVacantPosition
-    /// and CanUseObject — decompile-verified v1.4.8). Each entry says what F does with
+    /// and CanUseObject — decompile-verified v1.4.8), and the things to use that belong to
+    /// no machine (LoneUsePoints). Each entry says what F does with
     /// it, from the game's own prompt ("Talk", "Sit"), or why it cannot yet ("busy,
     /// come around to face them"; round 92, the user's ask). Nearest first. Items stay
     /// on P.
@@ -52,9 +54,23 @@ namespace BannerlordAccess.Abstractions.Adapters
             GatherPeople(player, mission, cameraElevation, interactKey, log, found);
             GatherMounts(player, mission, cameraElevation, interactKey, log, found);
             GatherCurrentUse(player, interactKey, log, found);
-            GatherMachines(player, mission, interactKey, log, found);
+            if (CanUseThings(player, mission))
+            {
+                GatherMachines(player, mission, interactKey, log, found);
+                found.AddRange(LoneUsePoints.Gather(player, mission, log).Where(thing => thing.Meters <= ScanMeters));
+            }
+
             found.Sort((a, b) => a.Meters.CompareTo(b.Meters));
             return found;
+        }
+
+        /// <summary>
+        /// Whether the game lets the player use any thing at all at this moment, before it looks at
+        /// the one in focus (MissionMainAgentInteractionComponent.FocusTick, v1.5.7).
+        /// </summary>
+        private static bool CanUseThings(Agent player, Mission mission)
+        {
+            return mission.IsMainAgentObjectInteractionEnabled && !player.IsUsingGameObject && player.IsAbleToUseMachine();
         }
 
         private static void GatherPeople(
@@ -102,8 +118,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         private static void GatherMachines(
             Agent player, Mission mission, string? interactKey, LogService log, List<NearbyInteractable> found)
         {
-            if (mission.Scene == null || !mission.IsMainAgentObjectInteractionEnabled
-                || player.IsUsingGameObject || !player.IsAbleToUseMachine())
+            if (mission.Scene == null)
             {
                 return;
             }
@@ -144,7 +159,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     FocusPromptReader.TryRead(player, point, isInteractable: true, log, out string? identity, out string? action);
                     string name = SceneObjectIdentity.Describe(machine, player, log)
                         ?? FocusPromptComposer.Speech(identity)
-                        ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(machine, player))
+                        ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(machine, player, log))
                         ?? CamelCase.Split(machine.GetType().Name);
                     found.Add(new NearbyInteractable(
                         SceneObjectIdentity.IdOf("object", machine, origin),
@@ -191,7 +206,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 FocusPromptReader.TryRead(player, used, isInteractable: true, log, out string? identity, out string? action);
                 string name = (machine == null ? null : SceneObjectIdentity.Describe(machine, player, log, withOccupancy: false))
                     ?? FocusPromptComposer.Speech(identity)
-                    ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(used, player))
+                    ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(used, player, log))
                     ?? CamelCase.Split(used.GetType().Name);
                 string? leave = FocusPromptComposer.Action(action, interactKey, name);
                 if (leave == null)

@@ -117,6 +117,7 @@ namespace BannerlordAccess.Hooks
                 {
                     new TrainingFieldNavTargetSource(_log),
                     new PassageNavTargetSource(_log),
+                    new UsePointNavTargetSource(_log),
                     new ChairNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
                     new CharacterNavTargetSource(nameMarkers, _log),

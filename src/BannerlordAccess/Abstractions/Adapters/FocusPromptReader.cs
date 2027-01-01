@@ -105,11 +105,11 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// The thing's own name where the game shows no prompt: its description, an item's
+        /// The thing's own name where the game's prompt has none: its description, an item's
         /// name (a spawned weapon describes itself as null — decompile-verified), a usable
         /// object's own messages, a person's name.
         /// </summary>
-        public static string? OwnName(object focusable, Agent? requester)
+        public static string? OwnName(object focusable, Agent? requester, LogService log)
         {
             if (focusable is Agent agent)
             {
@@ -138,8 +138,8 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             if (target is UsableMissionObject usable)
             {
-                string? description = usable.DescriptionMessage?.ToString();
-                return string.IsNullOrWhiteSpace(description) ? usable.ActionMessage?.ToString() : description;
+                return FocusPromptComposer.NameOf(
+                    usable.DescriptionMessage?.ToString(), usable.ActionMessage?.ToString(), InteractKeyIcon(log));
             }
 
             return null;

@@ -217,8 +217,8 @@ namespace BannerlordAccess.Hooks
         {
             UsableMachine? machine = SceneObjectIdentity.MachineOf(focusable);
             return (machine == null ? null : SceneObjectIdentity.Describe(machine, player, _log))
-                ?? promptIdentity
-                ?? FocusPromptReader.OwnName(focusable, player);
+                ?? FocusPromptComposer.Speech(promptIdentity)
+                ?? FocusPromptReader.OwnName(focusable, player, _log);
         }
 
         /// <summary>

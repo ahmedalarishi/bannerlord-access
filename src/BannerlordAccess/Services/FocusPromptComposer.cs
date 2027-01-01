@@ -41,8 +41,9 @@ namespace BannerlordAccess.Services
         /// <summary>The full line: what it is, the mod's status, what F does, the mod's note.</summary>
         public static string? Compose(string? identity, string? status, string? action, string? interactKeyIcon, string? note)
         {
-            var parts = new List<string?> { Clean(identity), Clean(status) };
-            parts.AddRange(ParseLines(action, interactKeyIcon).Select(line => (string?)line.Text));
+            string? name = Clean(identity);
+            var parts = new List<string?> { name, Clean(status) };
+            parts.AddRange(LinesBeside(name, action, interactKeyIcon));
             parts.Add(Clean(note));
             return JoinParts(parts);
         }
@@ -50,12 +51,18 @@ namespace BannerlordAccess.Services
         /// <summary>One game text as speech: markup and keys spoken, counts as "N of M", no trailing period; null when empty.</summary>
         public static string? Speech(string? text) => Clean(text);
 
+        /// <summary>
+        /// What a thing is called: its description, or what F does there where it has none
+        /// ("Call Troops" at a hideout's campfire); null where the game has no words for either.
+        /// </summary>
+        public static string? NameOf(string? description, string? action, string? interactKeyIcon) =>
+            Speech(description) ?? JoinParts(ParseLines(action, interactKeyIcon).Select(line => line.Bare));
+
         /// <summary>The action part alone (the interactables ring), without what the name already says; null when nothing remains.</summary>
         public static string? Action(string? action, string? interactKeyIcon, string? identity)
         {
-            return JoinParts(
-                ParseLines(action, interactKeyIcon).Select(line => (string?)line.Text),
-                Split(Clean(identity)));
+            string? name = Clean(identity);
+            return JoinParts(LinesBeside(name, action, interactKeyIcon), Split(name));
         }
 
         /// <summary>Whether the prompt offers an F action at all: a line carrying the interact key (any key, when it is unknown).</summary>
@@ -134,23 +141,38 @@ namespace BannerlordAccess.Services
                 .Where(piece => piece.Length > 0);
         }
 
-        private static List<(string Text, bool CarriesKey)> ParseLines(string? action, string? interactKeyIcon)
+        /// <summary>
+        /// What the action's lines add to the name. One that says the name and the interact key and
+        /// nothing more adds nothing: "Call Troops F" at a thing that goes by "Call Troops".
+        /// </summary>
+        private static IEnumerable<string?> LinesBeside(string? name, string? action, string? interactKeyIcon)
         {
-            var lines = new List<(string Text, bool CarriesKey)>();
+            return ParseLines(action, interactKeyIcon)
+                .Where(line => name == null || !string.Equals(line.Bare, name, StringComparison.OrdinalIgnoreCase))
+                .Select(line => (string?)line.Text);
+        }
+
+        /// <summary>
+        /// Each line of an action as it is said; its bare words, without the interact key wherever
+        /// that stands; and whether it names a key at all.
+        /// </summary>
+        private static List<(string Text, string? Bare, bool CarriesKey)> ParseLines(string? action, string? interactKeyIcon)
+        {
+            var lines = new List<(string Text, string? Bare, bool CarriesKey)>();
             if (string.IsNullOrWhiteSpace(action))
             {
                 return lines;
             }
 
             Regex? leadingInteractKey = LeadingInteractKey(interactKeyIcon);
+            Regex? anyInteractKey = InteractKeyAnywhere(interactKeyIcon);
             foreach (string raw in LineBreak.Split(action!))
             {
-                bool carriesKey = AnyKeyIcon.IsMatch(raw);
-                string line = leadingInteractKey == null ? raw : leadingInteractKey.Replace(raw, string.Empty, 1);
-                string? text = Clean(line);
+                string? text = Clean(leadingInteractKey == null ? raw : leadingInteractKey.Replace(raw, string.Empty, 1));
                 if (text != null)
                 {
-                    lines.Add((text, carriesKey));
+                    string? bare = anyInteractKey == null ? text : Clean(anyInteractKey.Replace(raw, string.Empty));
+                    lines.Add((text, bare, AnyKeyIcon.IsMatch(raw)));
                 }
             }
 

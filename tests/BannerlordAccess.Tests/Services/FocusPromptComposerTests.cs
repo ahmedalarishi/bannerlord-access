@@ -93,6 +93,39 @@ namespace BannerlordAccess.Tests.Services
                 FocusPromptComposer.Compose("Horse,", null, "Riding Skill Not Adequate To Mount, ", InteractKey, null));
         }
 
+        /// <summary>
+        /// A hideout's campfire has no name of its own, only what F does there, and the game writes
+        /// the key behind it: "Call Troops {KEY}" (str_call_troops, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void A_thing_goes_by_its_name_and_without_one_by_what_F_does_there()
+        {
+            Assert.Equal("Call Troops", FocusPromptComposer.NameOf(string.Empty, "Call Troops " + F, InteractKey));
+            Assert.Equal("Sit", FocusPromptComposer.NameOf(null, F + " Sit", InteractKey));
+            Assert.Equal("Information", FocusPromptComposer.NameOf("Information.", F + " Steal", InteractKey));
+            Assert.Null(FocusPromptComposer.NameOf(null, " ", InteractKey));
+        }
+
+        [Fact]
+        public void A_thing_that_goes_by_what_F_does_there_says_it_once()
+        {
+            string prompt = "Call Troops " + F;
+
+            Assert.Equal("Call Troops", FocusPromptComposer.Compose("Call Troops", null, prompt, InteractKey, null));
+            Assert.Null(FocusPromptComposer.Action(prompt, InteractKey, "Call Troops"));
+            Assert.Equal("Call Troops, not available", FocusPromptComposer.Compose("Call Troops", null, null, InteractKey, FocusPromptComposer.NotAvailable));
+        }
+
+        /// <summary>The game's Russian writes a held key last (str_hold_key_action, v1.5.7). F is what is held there, and stays.</summary>
+        [Fact]
+        public void A_held_key_at_the_end_of_its_line_stays()
+        {
+            string action = F + " Equip\nSelect Item to Replace: hold " + F;
+
+            Assert.Equal("Hunting Bow, Equip, Select Item to Replace: hold F",
+                FocusPromptComposer.Compose("Hunting Bow", null, action, InteractKey, null));
+        }
+
         [Fact]
         public void AnotherKeyThanF_IsKept()
         {
