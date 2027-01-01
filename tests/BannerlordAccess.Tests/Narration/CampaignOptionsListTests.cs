@@ -328,14 +328,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source();
 
-            Assert.Null(source.ActivationRefusalAt!(3));
-            Assert.Equal("off", source.ActivateForResultAt!(3));
+            Assert.Equal("off", Press(source, 3));
             Assert.False(_perks.ValueAsBoolean);
 
-            Assert.Null(source.ActivationRefusalAt!(6));
-            Assert.Null(source.ActivateForResultAt!(6));
-            Assert.Equal(0, _reset.Presses);
-            new ListNavigator(source).Activate(6);
+            Assert.Null(Press(source, 6));
             Assert.Equal(1, _reset.Presses);
 
             Assert.Equal("Left and Right change it.", source.ActivationRefusalAt!(0));

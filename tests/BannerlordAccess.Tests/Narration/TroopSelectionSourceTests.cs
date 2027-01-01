@@ -222,7 +222,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Imperial Recruit, 7 of 20. Chosen crew 14 of 15.", source.AdjustAt!(3, -1));
             Assert.Equal("Imperial Recruit, 8 of 20. Chosen crew 15 of 15.", source.AdjustAt!(3, +1));
-            Assert.Equal("The crew is full. Chosen crew 15 of 15.", source.ActivateForResultAt!(3));
+            Assert.Equal("The crew is full. Chosen crew 15 of 15.", Press(source, 3));
             Assert.Equal(15, selection.Total);
         }
 
@@ -265,7 +265,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Polmarc cannot be changed.", source.AdjustAt!(1, -1));
             Assert.Equal(15, selection.Total);
 
-            Assert.Equal("Selection cleared. Chosen crew 1 of 15.", source.ActivateForResultAt!(0));
+            Assert.Equal("Selection cleared. Chosen crew 1 of 15.", Press(source, 0));
             Assert.Equal("Polmarc, 1 of 1, health 80 percent", source.TextAt(1));
             Assert.Equal("Imperial Archer, 0 of 6", source.TextAt(2));
         }

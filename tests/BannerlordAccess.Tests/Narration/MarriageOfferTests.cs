@@ -276,7 +276,7 @@ namespace BannerlordAccess.Tests.Narration
             var offer = new AnOfferThatFails();
             ListSource source = Descriptor().CustomListSource!(offer, Log)!;
 
-            Assert.Equal("That did not work.", source.ActivateForResultAt!(source.Count() - 1));
+            Assert.Equal("That did not work.", Press(source, source.Count() - 1));
 
             Assert.Contains("ExecuteAcceptOffer", Assert.Single(TakeErrors()));
             TakeWarnings(); // the names that this one lacks

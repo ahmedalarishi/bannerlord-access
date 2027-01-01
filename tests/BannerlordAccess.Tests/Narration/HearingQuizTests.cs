@@ -360,7 +360,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Close the quiz", rows.TextAt(3));
 
             // The round row starts the round and says what to do.
-            Assert.StartsWith("Scored round: 8 sounds", rows.ActivateForResultAt!(2));
+            Assert.StartsWith("Scored round: 8 sounds", new ListNavigator(rows).Activate(2).Announcement);
             Assert.StartsWith("Scored round under way: sound 1 of 8.", quiz.CreateSource().TextAt(2));
 
             quiz.PressNumpad(5);

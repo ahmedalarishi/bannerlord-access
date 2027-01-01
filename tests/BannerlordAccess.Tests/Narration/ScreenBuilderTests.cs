@@ -57,6 +57,13 @@ namespace BannerlordAccess.Tests.Narration
             return navigator;
         }
 
+        /// <summary>Space on a row, through the list: what it says; null when the row leaves the saying to what it opened.</summary>
+        protected static string? Press(ListSource source, int row)
+        {
+            ActivationResult result = new ListNavigator(source).Activate(row);
+            return result.Activated && !result.Speak ? null : result.Announcement;
+        }
+
         /// <summary>The marks of every row of a list.</summary>
         protected static RowMarks[] Marks(ListSource source) =>
             Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();

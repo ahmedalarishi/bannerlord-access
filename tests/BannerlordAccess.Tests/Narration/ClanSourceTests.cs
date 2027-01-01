@@ -301,7 +301,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Polmarc's Party");
             int raiding = IndexOf(source, "Allow raiding villages");
 
-            Assert.Equal("Allow raiding villages: on", source.ActivateForResultAt!(raiding));
+            Assert.Equal("Allow raiding villages: on", Press(source, raiding));
             Assert.True(main.AllowRaiding);
 
             main.CanUseActions = false;
@@ -323,7 +323,7 @@ namespace BannerlordAccess.Tests.Narration
             int recruitment = IndexOf(source, "Auto Recruitment");
 
             Assert.False(source.IsDisabledAt(recruitment));
-            Assert.Equal("Auto Recruitment: on", source.ActivateForResultAt!(recruitment));
+            Assert.Equal("Auto Recruitment: on", Press(source, recruitment));
             Assert.True(garrison.AutoRecruitmentValue);
 
             LockActions(garrison);
@@ -857,7 +857,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(share, source.FocusIndexAfterRebuild!(share));
             Assert.Equal("Left and Right change the share.", source.ActivationRefusalAt!(share));
 
-            Assert.Equal("Get Input from the Warehouse: on", source.ActivateForResultAt!(IndexOf(source, "Get Input")));
+            Assert.Equal("Get Input from the Warehouse: on", Press(source, IndexOf(source, "Get Input")));
             Assert.True(brewery.ReceiveInputFromWarehouse);
 
             clan.ClanIncome.CurrentSelectedIncome = null;
@@ -947,13 +947,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Current Limit: 100", source.AdjustAt!(limit, -1));
             Assert.Equal(100, wage.CurrentWageLimit);
 
-            Assert.Equal("Current Limit: Unlimited", source.ActivateForResultAt!(limit));
+            Assert.Equal("Current Limit: Unlimited", Press(source, limit));
             Assert.True(wage.IsUnlimitedWage);
             Assert.Equal("Party Wage: 120/Unlimited", source.TextAt(IndexOf(source, "Party Wage")));
             Assert.Equal("Current Limit: Unlimited. Space sets a limit.", source.AdjustAt!(limit, +1));
             Assert.Equal("Current Limit: Unlimited. Space sets a limit.", source.AdjustAt!(limit, -1));
 
-            Assert.Equal("Current Limit: 2000", source.ActivateForResultAt!(limit));
+            Assert.Equal("Current Limit: 2000", Press(source, limit));
             Assert.False(wage.IsUnlimitedWage);
         }
 
@@ -982,7 +982,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Polmarc's Party");
             Assert.Equal("Polmarc's Party, 12 / 85, In Army", source.TextAt(0));
             Assert.Equal("Allow naval fleet: off", source.TextAt(IndexOf(source, "Allow donating") + 1));
-            Assert.Equal("Allow naval fleet: on", source.ActivateForResultAt!(IndexOf(source, "Allow naval fleet")));
+            Assert.Equal("Allow naval fleet: on", Press(source, IndexOf(source, "Allow naval fleet")));
             Assert.True(main.HasFleet);
 
             source.AdjustAt!(0, -1);

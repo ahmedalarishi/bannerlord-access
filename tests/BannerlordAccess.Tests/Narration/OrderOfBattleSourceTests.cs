@@ -453,10 +453,10 @@ namespace BannerlordAccess.Tests.Narration
             var share = deployment.FormationsFirstHalf[0].Classes[0];
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
-            Assert.Equal("Locked. It keeps its value while other shares move.", source.ActivateForResultAt!(3));
+            Assert.Equal("Locked. It keeps its value while other shares move.", Press(source, 3));
             Assert.True(share.IsLocked);
 
-            Assert.Equal("Unlocked.", source.ActivateForResultAt!(3));
+            Assert.Equal("Unlocked.", Press(source, 3));
             Assert.False(share.IsLocked);
         }
 
@@ -470,10 +470,10 @@ namespace BannerlordAccess.Tests.Narration
 
             using (SpokenLanguage.German())
             {
-                Assert.Equal("Gesperrt. Diese Quote behält ihren Wert, während sich die anderen ändern.", source.ActivateForResultAt!(3));
+                Assert.Equal("Gesperrt. Diese Quote behält ihren Wert, während sich die anderen ändern.", Press(source, 3));
                 Assert.True(share.IsLocked);
 
-                Assert.Equal("Freigegeben.", source.ActivateForResultAt!(3));
+                Assert.Equal("Freigegeben.", Press(source, 3));
                 Assert.False(share.IsLocked);
             }
         }

@@ -90,12 +90,6 @@ namespace BannerlordAccess.Tests.Narration
         private protected static string? PressMain(ListSource source) =>
             Press(source, new ListNavigator(source).FindMainRow()!.Value);
 
-        private static string? Press(ListSource source, int index)
-        {
-            ActivationResult result = new ListNavigator(source).Activate(index);
-            return result.Activated && !result.Speak ? null : result.Announcement;
-        }
-
         /// <summary>Right (1) or Left (-1) on a row.</summary>
         private protected static string? Adjust(ListSource source, string start, int direction) =>
             source.AdjustAt!(Find(source, start), direction);

@@ -172,7 +172,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source();
 
-            string? result = source.ActivateForResultAt!(3);
+            string? result = Press(source, 3);
 
             Assert.Equal("Transfer Troops To 3", result);
             Assert.True(_panel.TroopController.TransferTargetList[2].IsSelected);
@@ -212,7 +212,7 @@ namespace BannerlordAccess.Tests.Narration
             _panel.TroopController.TransferValue = 8;
             ListSource source = Source();
 
-            string? result = source.ActivateForResultAt!(4);
+            string? result = Press(source, 4);
 
             Assert.Equal(1, _panel.TroopController.Confirmed);
             Assert.Equal("8 sent to formation 2.", result);
@@ -251,7 +251,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheCancelRowCancels()
         {
-            Source().ActivateForResultAt!(5);
+            Press(Source(), 5);
 
             Assert.Equal(1, _panel.TroopController.Canceled);
         }

@@ -62,11 +62,11 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source();
 
-            Assert.Equal("Combat Log: on", source.ActivateForResultAt!(0));
+            Assert.Equal("Combat Log: on", Press(source, 0));
             Assert.True(_eventLog.IncludeCombatLog);
             Assert.Equal("Combat Log: on", source.TextAt(0));
 
-            Assert.Equal("Combat Log: off", source.ActivateForResultAt!(0));
+            Assert.Equal("Combat Log: off", Press(source, 0));
             Assert.False(_eventLog.IncludeCombatLog);
         }
 
@@ -83,7 +83,7 @@ namespace BannerlordAccess.Tests.Narration
             using (SpokenLanguage.German())
             {
                 Assert.Equal("Kampfprotokoll: aus", source.TextAt(0));
-                Assert.Equal("Kampfprotokoll: ein", source.ActivateForResultAt!(0));
+                Assert.Equal("Kampfprotokoll: ein", Press(source, 0));
             }
         }
 

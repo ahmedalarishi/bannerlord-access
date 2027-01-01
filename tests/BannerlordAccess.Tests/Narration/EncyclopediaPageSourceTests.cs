@@ -628,11 +628,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, source.Count());
             Assert.Equal("Add To Bookmarks", source.TextAt(0));
 
-            Assert.Equal("Bookmarked.", source.ActivateForResultAt!(0));
+            Assert.Equal("Bookmarked.", Press(source, 0));
             Assert.True(page.IsBookmarked);
             Assert.Equal("Remove From Bookmarks", source.TextAt(0));
 
-            Assert.Equal("Bookmark removed.", source.ActivateForResultAt(0));
+            Assert.Equal("Bookmark removed.", Press(source, 0));
             Assert.False(page.IsBookmarked);
         }
 

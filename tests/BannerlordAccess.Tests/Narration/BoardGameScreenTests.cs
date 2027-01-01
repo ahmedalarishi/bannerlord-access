@@ -105,7 +105,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "Your Turn", "Dice, not rolled", "Roll Dice", "How to Play", "Forfeit" }, Spoken(controls));
             Assert.False(controls.IsDisabledAt(2));
-            Assert.Equal("Rolling.", controls.ActivateForResultAt!(2));
+            Assert.Equal("Rolling.", Press(controls, 2));
             Assert.Equal(1, _viewModel.Rolls);
 
             Assert.True(controls.IsDisabledAt(2));
@@ -144,8 +144,8 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { "Your Turn", "How to Play", Movement, Victory, "Forfeit" }, Spoken(controls));
             int rules = IndexOf(controls, "How to Play");
-            Assert.Equal("Mu Torere.", controls.ActivateForResultAt!(rules));
-            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules + 2)));
+            Assert.Equal("Mu Torere.", Press(controls, rules));
+            Assert.Equal(Victory, TextSanitizer.Sanitize(Press(controls, rules + 2)));
             Assert.All(new[] { rules, rules + 1, rules + 2 }, row => Assert.Null(controls.AdjustAt!(row, 1)));
             Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
             Assert.False(_viewModel.Instructions.InstructionList[1].IsEnabled);
@@ -184,7 +184,7 @@ namespace BannerlordAccess.Tests.Narration
             int rules = IndexOf(controls, "How to Play");
 
             Assert.Equal(new[] { "Your Turn", "How to Play", "Forfeit" }, Spoken(controls));
-            Assert.Equal("Tablut. No instructions available.", controls.ActivateForResultAt!(rules));
+            Assert.Equal("Tablut. No instructions available.", Press(controls, rules));
         }
 
         /// <summary>Space on "Forfeit" runs the game's own forfeit, which asks to confirm.</summary>
@@ -194,8 +194,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource controls = Controls();
             int forfeit = IndexOf(controls, "Forfeit");
 
-            Assert.Null(controls.ActivateForResultAt!(forfeit));
-            new ListNavigator(controls).Activate(forfeit);
+            Assert.Null(Press(controls, forfeit));
             Assert.Equal(1, _viewModel.Forfeits);
         }
 
