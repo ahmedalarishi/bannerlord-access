@@ -795,7 +795,7 @@ In a game that is set to another language, you hear the game's own texts in it, 
 Press F11 to hear whether the mod's sounds work. After about a second it says "Sound check ready". Press F11 again: you hear one tick on the left, then one on the right.
 
 - "The sound output is still opening." means that you only have to wait a little.
-- "Sound cues are not available" comes with the reason. An antivirus program that holds the sound library is the most likely one. The mod goes on speaking all the same, and tries its sounds again the next time the game starts. To try sooner, switch the path beacon or pulses off and on again in the mod's options, on the Sound tab.
+- "Sound cues are not available" comes with the reason. An antivirus program that holds the sound library is the most likely one. The mod goes on speaking all the same, and tries its sounds again the next time the game starts. To try sooner, switch the path beacon off and on again in the mod's options, on the Sound tab, and pulses in the same way.
 - The game's volume does not change the mod's sounds.
 
 ### The hearing quiz
