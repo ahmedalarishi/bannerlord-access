@@ -16,7 +16,8 @@ namespace BannerlordAccess.Tests.Narration
     /// private fields, such as a tooltip's content. It also calls some of the game's private
     /// methods by a name written as text. So any other member of the fake is held where the mod
     /// writes its name as text, and where it does not the member is a helper of the fake's own
-    /// (round 178). A property or a field of the fake may be
+    /// (round 178). A method is held by its name and by how many things it takes: the mod calls
+    /// it by name and hands it as many. A property or a field of the fake may be
     /// either of the two on the game's side, since the mod's reads fall back from one to the
     /// other. A member marked as only in the fake is passed over, and so is a field the
     /// compiler makes for a property. A base of the fake that stands for no game type of its
@@ -78,6 +79,10 @@ namespace BannerlordAccess.Tests.Narration
                 if (ofTheGame == null)
                 {
                     problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have. Mark it OnlyInTheFake where it is the fake's own.");
+                }
+                else if (member is MethodInfo called && Find(gameType, member.Name, method: true, called.GetParameters().Length) == null)
+                {
+                    problems.Add($"{fake.Name} has a {member.Name} that takes {called.GetParameters().Length}, and no method of that name on {gameTypeName} takes as many.");
                 }
                 else if ((member.DeclaringType == fake || !IsPrivate(member)) && ofTheGame.DeclaringType != gameType && IsPrivate(ofTheGame))
                 {
@@ -183,13 +188,14 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private static MemberInfo? Find(Type gameType, string name, bool method)
+        /// <param name="takes">How many things a method takes. Left out, any number.</param>
+        private static MemberInfo? Find(Type gameType, string name, bool method, int? takes = null)
         {
             for (Type? type = gameType; type != null; type = BaseOf(type))
             {
                 foreach (MemberInfo found in type.GetMember(name, Every))
                 {
-                    bool isMethod = found.MemberType == MemberTypes.Method;
+                    bool isMethod = found.MemberType == MemberTypes.Method && (takes == null || ((MethodInfo)found).GetParameters().Length == takes);
                     bool isValue = found.MemberType == MemberTypes.Property || found.MemberType == MemberTypes.Field;
                     if (method ? isMethod : isValue)
                     {

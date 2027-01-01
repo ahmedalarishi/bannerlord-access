@@ -151,6 +151,17 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>The game's battle has the method twice, with nothing and with a side. None of that name takes two things.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.MapEvents.MapEvent")]
+        private sealed class PlantedBattle
+        {
+            public int GetNumberOfInvolvedMen() => 0;
+
+            public int GetNumberOfInvolvedMen(int side) => side;
+
+            public int GetNumberOfInvolvedMen(int side, int more) => side + more;
+        }
+
         /// <summary>The game has the field, and has it on the base type of all these panels, where it is private.</summary>
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.ArmyMenuOverlayVM")]
         private sealed class PlantedPanel
@@ -224,7 +235,7 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("SandBox.ViewModelCollection.SandBoxUIHelper")]
         private static class PlantedHelper
         {
-            public static string GetSiegeEngineTooltip() => string.Empty;
+            public static string GetSiegeEngineTooltip(object engine) => engine.ToString();
 
             public static string NoSuchFunctionOnTheHelper() => string.Empty;
 
@@ -331,6 +342,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(2, problems.Count);
             Assert.Contains(problems, problem => problem.Contains("the method NoSuchHiddenMethodOnDiplomacy"));
             Assert.Contains(problems, problem => problem.Contains("the member NoSuchHiddenPropertyOnDiplomacy"));
+        }
+
+        /// <summary>
+        /// The mod calls a method by its name and hands it as many things as the stand-in takes. Where an update
+        /// gives the game's one more, the call finds no method, and the key does nothing.
+        /// </summary>
+        [Fact]
+        public void A_method_that_takes_another_number_of_things_than_the_games_is_named()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedBattle), FindGameType));
+
+            Assert.Contains("GetNumberOfInvolvedMen", problem);
+            Assert.Contains("takes 2", problem);
         }
 
         /// <summary>
