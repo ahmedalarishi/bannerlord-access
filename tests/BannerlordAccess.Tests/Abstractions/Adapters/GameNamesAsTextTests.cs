@@ -305,7 +305,7 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
         private static IReadOnlyList<string> NamesIn(string code) =>
             GameFacingText.TextsIn(code).Select(text => text.Words)
                 .Concat(NamedByAPatch.Matches(code).Cast<Match>().Select(patch => patch.Groups["name"].Value))
-                .Where(text => GameMembersTests.Known.Value.Contains(text.Split('.', '+').Last()))
+                .Where(text => GameMembersTests.TheGameHas(text.Split('.', '+').Last()))
                 .Distinct()
                 .ToList();
     }

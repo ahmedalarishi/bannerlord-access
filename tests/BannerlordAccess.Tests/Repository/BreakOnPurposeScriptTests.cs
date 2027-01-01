@@ -159,6 +159,9 @@ namespace BannerlordAccess.Tests.Repository
 
         private const string Rule = "the rule\na word that no test reads\nloud\n";
 
+        /// <summary>What git is told to pass over: what a build leaves behind, and what somebody prepared by hand.</summary>
+        private const string PassedOver = "built.txt\nprepared.txt\n";
+
         private const string NotAsCommitted = "Refused: the clone's files have to be as its last commit has them.";
 
         private const string TwoBreaks =
@@ -257,7 +260,7 @@ def dotnet(words, folder):
         private SmallRepository Clone(string rule = Rule)
         {
             var clone = new SmallRepository(Path.Combine(_scratch.Path, "clone"));
-            clone.Commit("a rule", ("Rule.txt", rule), (".gitignore", "built.txt\nprepared.txt\n"));
+            clone.Commit("a rule", ("Rule.txt", rule), (".gitignore", PassedOver));
             clone.Write("built.txt", string.Empty);
             return clone;
         }
@@ -275,7 +278,10 @@ def dotnet(words, folder):
         private static void AssertNothingIsLeftBroken(SmallRepository clone)
         {
             Assert.Equal(Rule, File.ReadAllText(Path.Combine(clone.Folder, "Rule.txt")));
-            Assert.Equal(new[] { ".gitignore", "Rule.txt", "built.txt" }, Directory.GetFiles(clone.Folder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
+            Assert.Equal(PassedOver, File.ReadAllText(Path.Combine(clone.Folder, ".gitignore")));
+            Assert.Equal(
+                new[] { ".git", ".gitignore", "Rule.txt", "built.txt" },
+                Directory.GetFileSystemEntries(clone.Folder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
             AssertNoCopyIsLeft(clone);
         }
 
@@ -424,10 +430,14 @@ def dotnet(words, folder):
                 + "    ('a file that is not committed', 'Notes/Note.txt'),\n"
                 + "    ('a file that git passes over', 'prepared.txt'),\n"
                 + "    ('a file of its own', '.git/HEAD'))]\n");
+            IEnumerable<DateTime> Written() =>
+                new[] { "Rule.txt", "Notes/Note.txt", "prepared.txt", ".git/HEAD" }.Select(file => File.GetLastWriteTimeUtc(Path.Combine(clone.Folder, file)));
+            List<DateTime> before = Written().ToList();
 
             (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, breaks);
 
             Assert.NotEqual(0, exitCode);
+            Assert.Equal(before, Written());
             Assert.StartsWith("Refused: git does not know the file of a break", output);
             Assert.Equal(
                 new[] { "  a file that is not committed: Notes/Note.txt", "  a file that git passes over: prepared.txt", "  a file of its own: .git/HEAD" },
