@@ -27,7 +27,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             public Shared(string use, Type collection, bool runsAlone, params string[] files)
             {
-                Use = new Regex(use);
+                Use = new Regex(use, RegexOptions.Compiled);
                 Membership = $"[Collection({collection.Name}.Name)]";
                 Collection = collection;
                 RunsAlone = runsAlone;

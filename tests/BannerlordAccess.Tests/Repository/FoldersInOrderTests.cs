@@ -50,11 +50,11 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly Regex Namespace = new Regex(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
         private static readonly Regex Declaration = new Regex(
-            @"\b(?:class|struct|interface|enum|record)\s+([A-Z]\w*)|\bdelegate\s+[\w<>\[\],.?\s]+?\s([A-Z]\w*)\s*[<(]");
+            @"\b(?:class|struct|interface|enum|record)\s+([A-Z]\w*)|\bdelegate\s+[\w<>\[\],.?\s]+?\s([A-Z]\w*)\s*[<(]", RegexOptions.Compiled);
         private static readonly Regex Using = new Regex(
-            @"^\s*using\s+(static\s+)?(\w+\s*=\s*)?(BannerlordAccess(?:\.\w+)*)\s*;", RegexOptions.Multiline);
-        private static readonly Regex Word = new Regex(@"(?<![\w.])[A-Z]\w*");
-        private static readonly Regex Chain = new Regex(@"(?<![\w.])(?:global::)?([A-Z]\w*(?:\.[A-Z]\w*)+)");
+            @"^\s*using\s+(static\s+)?(\w+\s*=\s*)?(BannerlordAccess(?:\.\w+)*)\s*;", RegexOptions.Multiline | RegexOptions.Compiled);
+        private static readonly Regex Word = new Regex(@"(?<![\w.])[A-Z]\w*", RegexOptions.Compiled);
+        private static readonly Regex Chain = new Regex(@"(?<![\w.])(?:global::)?([A-Z]\w*(?:\.[A-Z]\w*)+)", RegexOptions.Compiled);
 
         [Fact]
         public void Every_folder_uses_only_the_folders_before_it()

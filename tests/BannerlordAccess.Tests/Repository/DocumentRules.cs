@@ -101,7 +101,7 @@ namespace BannerlordAccess.Tests.Repository
         // A line's blanks are passed once: no type is found by going back into them.
         private static readonly Regex TypeDeclaration = new Regex(
             @"^(?>[ \t]*)(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
-            RegexOptions.Multiline);
+            RegexOptions.Multiline | RegexOptions.Compiled);
 
         /// <summary>
         /// Every Markdown document the rules apply to, as paths from the root with forward

@@ -18,11 +18,11 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string Root = RepositoryTree.Root;
 
         private static readonly Regex OwnMemory = new Regex(
-            @"^\s*(?:private|internal|protected|public)\b[^=;(]*\b(?:bool|int|HashSet<string>)\s+_?\w*(?:[Ll]ogged|[Ww]arned)\w*\s*[;=]");
+            @"^\s*(?:private|internal|protected|public)\b[^=;(]*\b(?:bool|int|HashSet<string>)\s+_?\w*(?:[Ll]ogged|[Ww]arned)\w*\s*[;=]", RegexOptions.Compiled);
 
         /// <summary>A field whose name says that something was said, into the log or aloud.</summary>
         private static readonly Regex MemoryOfWhatWasSaid = new Regex(
-            @"^\s*(?:private|internal|protected|public)\b[^=;(]*\b(?:bool|int|HashSet<string>)\s+(?<name>\w*[Ss]aid\w*)\s*[;=]");
+            @"^\s*(?:private|internal|protected|public)\b[^=;(]*\b(?:bool|int|HashSet<string>)\s+(?<name>\w*[Ss]aid\w*)\s*[;=]", RegexOptions.Compiled);
 
         private static readonly Regex WritesIntoTheLog = new Regex(@"\b_?[Ll]og\??\.(?:Debug|Info|Warn|Error)\(");
 
