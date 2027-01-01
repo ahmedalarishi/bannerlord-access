@@ -15,7 +15,7 @@ The method is in `docs/BUILDING.md`, under "After a game update". That is its on
 
 ## While going through the method
 
-- The compiler and the contract test name what they can see. The rest is yours: member names inside lists built by hand, what the game's code does now, new screens, new key bindings.
+- The compiler and the tests name what they can see. The rest is yours: a name that only moved to another type, what the game's code does now, new screens, new key bindings.
 - Prove each checker on a planted hit before believing its clean result. A scanner with a fault in its own pattern once hid two breaks for a whole pass. For `analyze.py` and `resolve.py` their tests do that.
 - A changed screen is researched again from its prefab and its view model: the skill `game-research`. What a sighted player now sees decides what is spoken.
 - A removed or a new key binding goes into `docs/KEYS.md`, with the new version beside it.

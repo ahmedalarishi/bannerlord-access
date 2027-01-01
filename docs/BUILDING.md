@@ -34,7 +34,7 @@ Two parts of this guide have a page of their own:
 dotnet test
 ```
 
-The tests run offline in about a minute and need no game process. What keeps a run that
+The tests run offline in under a minute and need no game process. What keeps a run that
 short is set in `tests/BannerlordAccess.Tests/tests.runsettings`. A guard,
 `ProgramsOfARunTests`, holds how many programs the tests and their scripts start, because each
 start costs time, and names what grew. Two more guard the screen catalog: every registration
@@ -113,10 +113,13 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   works together with the next one is found here, before the push. Two commits are checked
   side by side; `--at-once 3` in front of the folder makes it three, and `--at-once 1` takes
   one after another. Each line says how long that commit's build and tests took: in round
-  164 between 119 and 138 seconds, and the four of them 265 seconds in all. Where a commit
-  does not pass, the tool names the tests that failed and keeps the run's whole output, so a
-  test that fails only now and then can be found. It ends with 1 when any commit did not
-  pass.
+  178 about a minute, one after another, and a minute and a half for two side by side. A
+  commit passes only where its tests have a result, no result says "Failed!", and the run
+  ends with 0. Where a commit does not pass, the tool names the tests that failed and keeps
+  the run's whole output, so a test that fails only now and then can be found. The clones are
+  called `c1`, `c2` and so on, and one that cannot be removed is named. Where something in
+  the scratch folder has such a name already, it stays, and nothing is checked. The tool ends
+  with 1 when any commit did not pass.
 - `checks-before-push.py <scratch folder>` runs the three checks before a push, one after
   another: each commit that the push sends is built and tested by itself with the tool
   above, those commits are compared by `tools/compare-commits.ps1`, and
@@ -126,11 +129,14 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
   branch at the same remote can hold the commits already, and another remote none of them.
   What each check printed stands under
   its heading, and a closing list says how each ended. It ends with 0 only when every commit
-  passed, the comparison ran and the scan ended with nothing open, in any of its classes.
+  passed, the comparison had something to compare, and the scan ended with nothing open, in
+  any of its classes.
   It refuses to begin where the push itself would not be scanned.
   The comparison has no pass or fail and is still to be read.
   Nothing is pushed. `--at-once 1` is handed on to the first check, and `--round 169` makes
-  the comparison take all commits of that round, also those that the remote has.
+  the comparison take all commits of that round, also those that the remote has. It looks for
+  them in the history of what is checked out. A commit of another round is then left out, and
+  the closing list says how many of the push's are. Where all of them are, no check runs.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
@@ -143,18 +149,24 @@ stopped working is found by `dotnet test`, and the tests need Python 3 too.
 - `break-on-purpose.py <clone> <breaks file>` breaks each new rule once and requires its
   tests to fail. It works only in a scratch clone, and it refuses
   the repository it lives in: a run that is cut off must not leave a broken rule in the
-  real source. Each line says how long that break's build and its tests took. In round 115
+  real source. It refuses a clone whose files are not as its last commit has them, since
+  such a run can have left its break there, and a break whose file does not lie in the clone
+  or is not known to git. The tests of all breaks run first with nothing broken, and where
+  they fail then, no break is run: each would look caught. Ctrl+C ends the run: no further
+  break is begun, and those that run put their files back first. Each line says how long that
+  break's build and its tests took. In round 115
   a break took 7 to 11 seconds, of which the build was a fifth to a half. A line says
   "caught by" with the tests that failed, NOT CAUGHT where they all passed, NO TEST RAN
-  where the filter named none, DID NOT BUILD with the build's error, and NOT APPLIED where
+  where the filter named none, NOT CLEAR where the tests' result and the end of the run do not
+  agree, DID NOT BUILD with the build's error, and NOT APPLIED where
   the text to change does not stand in its file exactly once. With `--at-once 3` in front of
   the clone, three breaks run side by side: one in the clone, and each other in a fresh copy
   that the tool makes beside the clone from its last commit, builds once and removes again.
-  A folder that lies there already under a copy's name, as `<clone>.copy2`, is removed as well.
-  The clone's files then have to be as that commit has them. In round 169, 22 breaks took 638 seconds one after another and 419 seconds three side by side, the making of the copies included, while other work ran on the machine. Each break by itself took longer side by side, and the machine held up to 3.6 GB more than before the run.
+  Where something has a copy's name already, as `<clone>.copy2`, it stays, and no break is run.
+  In round 169, 22 breaks took 638 seconds one after another and 419 seconds three side by side, the making of the copies included, while other work ran on the machine. Each break by itself took longer side by side, and the machine held up to 3.6 GB more than before the run.
 - `fresh_clone.py` is a part of the two tools that make clones, the check of each commit and
-  the breaks, and is not started by itself: how a clone of one commit is made stands there
-  once.
+  the breaks, and is not started by itself: how a clone of one commit is made and removed
+  stands there once.
 - `compare-speech.py <folder before> <folder after>` compares all that the tests said in two
   runs. A run writes its record into the new folder that the variable
   `BANNERLORDACCESS_SPEECH_RECORD` names with its whole path. It stands before and after a
@@ -449,12 +461,15 @@ The game updates itself through Steam. What to do then, in this order:
    `GameVersion` in `Directory.Build.props` to it, restore, and run `dotnet test`. The
    restore fetches the new packages: that is a download, so the owner is asked first, with
    the packages' name, their source and their size.
-   The build names every compile break. The contract test names every game member that a
-   screen's registration declares and the game no longer has. A third test names every
-   document that still gives the old version.
-3. None of them sees four things: a member name that a hand-built list builder reads
-   by reflection, a change in what the game's code does, a new screen, and a new key
-   binding. Round 88 did the update to v1.5.7 and has the method in full:
+   The build names every compile break. The tests name the other members that are gone:
+   one that a screen's registration declares, one that a stand-in of the tests carries, one
+   that an adapter or a hook writes as text, a parameter that a patch takes by its name, and
+   any name read by reflection that the game has nowhere. Another test names every document
+   that still gives the old version.
+3. None of them sees four things: a name that a hand-built list reads, that no stand-in
+   carries and that only moved to another type; a change in what the game's code does; a new
+   screen; and a new key binding. Round 88 did the update to v1.5.7 and has the method in
+   full:
    - Write every type and member of the old and the new reference assemblies into text
      files with `tools/dev/game-api-diff` and compare them. `analyze.py` looks every
      removed or changed name up among the text literals of the mod's source, because a

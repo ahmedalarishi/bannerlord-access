@@ -7,10 +7,10 @@ powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
 ```
 
 The scan reads and reports; it changes nothing. It builds a small program
-(`tools\PrivacyScan`) and runs it over the whole repository, in almost two minutes: 110
-seconds in round 170, over 8,077 file versions. A line too short to hold anything any rule
-looks for is passed over, so a program read as text, which falls apart into a million tiny
-pieces, costs seconds and not minutes.
+(`tools\PrivacyScan`) and runs it over the whole repository, in about 20 seconds: 13 to 21
+seconds in round 178, over 8,720 file versions. A line too short to hold anything
+that a rule looks for is passed over, and each other one is examined once, wherever it stands:
+of the 2.9 million in the history, 157 thousand are different.
 
 The last line of a scan begins "Result:". Where the script stops with an error instead,
 nothing was examined: start it again. Two scans at the same time do no harm: the second one
