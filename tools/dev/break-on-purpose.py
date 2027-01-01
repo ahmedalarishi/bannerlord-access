@@ -12,7 +12,8 @@ changes source files in it and puts each back afterwards. It refuses to run on t
 repository it lives in: a round that is cut off in the middle of a run must not leave
 a broken rule in the real source. In a clone such a run does leave one, and after it a
 break that no test reads looks caught. So the clone's files have to be as its last commit
-has them. A file that git does not know yet is no broken rule, and does not count.
+has them, and no break is planted in a file that git does not know: nobody would see what
+was left in it. Any other file that git does not know does not count.
 
 The breaks file is Python and sets MUTATIONS: a list of
   (name, path, old text, new text, test class or name filter)
@@ -78,14 +79,23 @@ def refuse_what_lies_elsewhere(mutations, folders):
         raise SystemExit("Refused: a break is planted in the clone alone. Name its file by the way there from the clone's folder.\n" + "\n".join(elsewhere))
 
 
-def refuse_what_no_commit_has(clone, copies):
-    """Ends the script where git says that the clone's files are not as its last commit has them."""
-    only_known = [] if copies else ["--untracked-files=no"]
-    said = run(["git", "status", "--porcelain"] + only_known, clone).stdout.rstrip().splitlines()
-    if said:
+def refuse_what_no_commit_has(clone, copies, mutations):
+    """Ends the script where git says that the clone's files are not as its last commit has them, or that it does not know the file of a break.
+
+    Of a break that was left in a file that it does not know, git would say nothing.
+    """
+    said = [line for line in run(["git", "status", "--porcelain", "-z", "--untracked-files=normal", "--ignored"], clone).stdout.split("\0") if line]
+    changed = [line for line in said if line[:2] != "!!" and (copies or line[:2] != "??")]
+    if changed:
         raise SystemExit(
             "Refused: the clone's files have to be as its last commit has them. A run that was cut off can have left its break in one, "
-            "and a copy is made from that commit. Commit them in the clone, or put them back. Git says:\n" + "\n".join(said[:5]))
+            "and a copy is made from that commit. Commit them in the clone, or put them back. Git says:\n" + "\n".join(changed[:5]))
+    # What is left are files that git does not know or passes over, and whole folders of them. Its own folder it does not name.
+    not_known = tuple(os.path.join(real(clone), os.path.normcase(name), "") for name in [".git"] + [line[3:] for line in said])
+    unknown = ["  %s: %s" % (name, path) for name, path, *_ in mutations if os.path.join(real(os.path.join(clone, path)), "").startswith(not_known)]
+    if unknown:
+        raise SystemExit(
+            "Refused: git does not know the file of a break, so nobody would see a break that was left in it. Commit it in the clone.\n" + "\n".join(unknown))
 
 
 def why_no_build(output):
@@ -193,7 +203,7 @@ def main():
     copies = ["%s.copy%d" % (clone, number) for number in range(2, min(arguments.at_once, len(mutations)) + 1)]
     refuse_what_lies_elsewhere(mutations, [clone] + copies)
     refuse_what_is_there(copies)
-    refuse_what_no_commit_has(clone, copies)
+    refuse_what_no_commit_has(clone, copies, mutations)
     free = queue.Queue()
 
     def one(mutation):

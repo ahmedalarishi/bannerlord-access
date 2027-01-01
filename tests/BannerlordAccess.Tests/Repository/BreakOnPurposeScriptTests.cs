@@ -355,6 +355,33 @@ def dotnet(words, folder):
         }
 
         /// <summary>
+        /// Git says nothing of what is left in a file that it does not know, that it is told to pass
+        /// over, or that is its own. So no break is planted there. The first break here is no such
+        /// one: git knows its file, though by other letters.
+        /// </summary>
+        [Fact]
+        public void Where_git_does_not_know_the_file_of_a_break_nothing_is_written_and_each_such_break_is_named()
+        {
+            SmallRepository clone = Clone();
+            clone.Write("Notes/Note.txt", Rule);
+            clone.Write("prepared.txt", Rule);
+            string breaks = Breaks(
+                "MUTATIONS = [(name, path, 'the rule', 'no rule', 'Probe') for name, path in (\n"
+                + "    ('other letters', 'rule.TXT'),\n"
+                + "    ('a file that is not committed', 'Notes/Note.txt'),\n"
+                + "    ('a file that git passes over', 'prepared.txt'),\n"
+                + "    ('a file of its own', '.git/HEAD'))]\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), clone.Folder, breaks);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith("Refused: git does not know the file of a break", output);
+            Assert.Equal(
+                new[] { "  a file that is not committed: Notes/Note.txt", "  a file that git passes over: prepared.txt", "  a file of its own: .git/HEAD" },
+                Lines(output).Skip(1));
+        }
+
+        /// <summary>
         /// A copy is made from the clone's last commit, so it cannot take along a file that no commit
         /// holds: the run is refused before anything is made. Where one break alone is run, no copy
         /// is needed, and a file that git does not know yet hinders nothing.
