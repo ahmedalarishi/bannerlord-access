@@ -14,8 +14,8 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class LayoutKeyNamesTests
     {
-        /// <summary>Every key of the mod's with the word it had before the names followed the layout.</summary>
-        private const string BeforeRound164 =
+        /// <summary>Every key of the mod's with the word the manual gives it, which is its word on a US keyboard.</summary>
+        private const string TheManualsWords =
             "Escape=Escape D1=1 D2=2 D3=3 D4=4 D5=5 D6=6 D7=7 D8=8 D9=9 D0=0 Minus=Minus EqualsSign=Equals BackSpace=Backspace Tab=Tab "
             + "Q=Q W=W E=E R=R T=T Y=Y U=U I=I O=O P=P OpenBraces=left_bracket CloseBraces=right_bracket Enter=Enter LeftControl=Ctrl "
             + "A=A S=S D=D F=F G=G H=H J=J K=K L=L SemiColon=Semicolon Apostrophe=Apostrophe Tilde=Tilde LeftShift=Shift "
@@ -49,12 +49,18 @@ namespace BannerlordAccess.Tests.Services
             .Where(key => Said(key, layout) != UsKeyNames.Of(key))
             .Select(key => $"{key}={Said(key, layout).Replace(' ', '_')}"));
 
+        /// <summary>
+        /// A US keyboard gives some keys their words by itself, a digit and a bracket among them. So
+        /// the words are held without one too, as they are said where no layout can be asked.
+        /// </summary>
         [Fact]
         public void OnAUsKeyboard_EveryKeyKeepsItsWord_ToTheLetter()
         {
             FakeKeyboardLayout us = FakeKeyboardLayout.Us();
+            string Words(Func<Key, string> wordOf) => string.Join(" ", EveryKey.OrderBy(key => (int)key).Select(key => $"{key}={wordOf(key).Replace(' ', '_')}"));
 
-            Assert.Equal(BeforeRound164, string.Join(" ", EveryKey.OrderBy(key => (int)key).Select(key => $"{key}={Said(key, us).Replace(' ', '_')}")));
+            Assert.Equal(TheManualsWords, Words(UsKeyNames.Of));
+            Assert.Equal(TheManualsWords, Words(key => Said(key, us)));
         }
 
         /// <summary>

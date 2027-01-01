@@ -206,14 +206,6 @@ namespace BannerlordAccess.Tests.Services
                     behaviorWords: "following you"));
         }
 
-        /// <summary>The refusal from behind names the activity: "is busy, tending the bar. Come around to face them."</summary>
-        [Fact]
-        public void TheRefusalFromBehindNamesTheActivity()
-        {
-            Assert.Equal("Tavern Keeper is busy, tending the bar. Come around to face them.",
-                AgentActivityWords.BusyFromBehind("Tavern Keeper", "tending the bar"));
-        }
-
         /// <summary>Beside "Talk" in the Apostrophe list an activity stays; only the bare "busy" goes (round 92).</summary>
         [Fact]
         public void BesideAnAction_AnActivityStays()

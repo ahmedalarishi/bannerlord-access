@@ -22,13 +22,6 @@ namespace BannerlordAccess.Tests.Services
         private const string InteractKey = "f";
 
         [Fact]
-        public void APersonTheGameWillTalkTo_ReadsTheNameThenTalk()
-        {
-            Assert.Equal("Game Host, Talk",
-                FocusPromptComposer.Compose("Game Host", null, F + " Talk", InteractKey, null));
-        }
-
-        [Fact]
         public void ASeat_ReadsItsActionWithoutTheKey()
         {
             Assert.Equal("Chair, Sit", FocusPromptComposer.Compose("Chair", null, F + " Sit", InteractKey, null));

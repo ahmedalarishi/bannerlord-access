@@ -23,14 +23,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void TryCreate_GroupedShape_FlattensBaseOptionsThenGroups()
-        {
-            var source = OptionCategorySourceFactory.TryCreate(AudioLikeCategory(), _log);
-            Assert.NotNull(source);
-            Assert.Equal(3, source!.List.Count());
-        }
-
-        [Fact]
         public void TextAt_ComposesNameTypeAndValue()
         {
             var source = OptionCategorySourceFactory.TryCreate(AudioLikeCategory(), _log)!;

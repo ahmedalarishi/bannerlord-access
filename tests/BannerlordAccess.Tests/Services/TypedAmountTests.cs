@@ -6,17 +6,6 @@ namespace BannerlordAccess.Tests.Services
     /// <summary>What counts as an amount that the player types (round 158): digits alone, however many.</summary>
     public class TypedAmountTests
     {
-        [Theory]
-        [InlineData("5")]
-        [InlineData("43125")]
-        [InlineData("007")]
-        [InlineData("0")]
-        [InlineData("99999999999999999999")]
-        public void DigitsAreAnAmount(string typed)
-        {
-            Assert.Null(TypedAmount.Refusal(typed));
-        }
-
         /// <summary>The box opens empty, and an empty one may be confirmed: nothing changes then.</summary>
         [Theory]
         [InlineData("")]
@@ -43,6 +32,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(TypedAmount.Read(typed));
         }
 
+        /// <summary>Digits are an amount. Where the dialog refused one of these, there would be no number.</summary>
         [Theory]
         [InlineData("5", 5)]
         [InlineData("43125", 43125)]

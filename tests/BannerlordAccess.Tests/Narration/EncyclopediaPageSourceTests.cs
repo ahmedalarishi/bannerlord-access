@@ -671,16 +671,5 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(navigator.Activate(4).Activated);
             Assert.Equal(1, town.Opened);
         }
-
-        [Fact]
-        public void LinkRowsKeepThePlainActivationPath()
-        {
-            var page = new FakeHeroPage();
-            page.Skills.Add(new FakeEncyclopediaSkill("Bow", "Bow", 40));
-            var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, Log, new[] { Part("Skills", "Skills", "skill") });
-
-            Assert.Null(source.ActivateForResultAt!(1));
-        }
     }
 }

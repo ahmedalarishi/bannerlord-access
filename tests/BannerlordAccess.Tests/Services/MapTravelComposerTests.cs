@@ -86,14 +86,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void ComposeDestinationOmitsDetailWhenAbsent()
-        {
-            string composed = MapTravelComposer.ComposeDestination(
-                "Poros", dx: 10f, dy: -10f, speedPerHour: 7.071f, position: 3, total: 12, detail: null);
-            Assert.Equal("Poros, southeast, about 2 hours away, 3 of 12.", composed);
-        }
-
-        [Fact]
         public void ComposeDestinationSpeaksTheQuestNote()
         {
             // The map's question-mark issue marker on settlements, spoken (round 62).

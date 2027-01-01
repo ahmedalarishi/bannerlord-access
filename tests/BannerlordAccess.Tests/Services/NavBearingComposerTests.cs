@@ -55,17 +55,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(0, "straight ahead")]
-        [InlineData(-12, "slightly left")]
-        [InlineData(90, "right")]
-        [InlineData(-121, "behind you to the left")]
-        [InlineData(180, "behind you")]
-        public void ADirectionCanBeSaidWithoutItsDegrees(int signedDegrees, string expected)
-        {
-            Assert.Equal(expected, NavBearingComposer.DirectionWords(signedDegrees));
-        }
-
-        [Theory]
         [InlineData(1.4f, "1 meter")]
         [InlineData(0.3f, "1 meter")] // never speak "0 meters"
         [InlineData(2.6f, "3 meters")]

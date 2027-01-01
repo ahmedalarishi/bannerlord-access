@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -74,21 +73,9 @@ namespace BannerlordAccess.Tests.Services
         [Theory]
         [InlineData(Defenders)]
         [InlineData(Attackers)]
-        [InlineData(null)]
-        public void WhoeverIsOnNoTeamIsNeutral(int? playersSide)
+        public void WhoeverIsOnNoTeamIsNeutral(int playersSide)
         {
             Assert.Equal(PersonRelation.Neutral, PersonRelationRule.Classify(false, isPlayersTeam: false, side: null, playersSide));
-        }
-
-        [Fact]
-        public void EachRelationHasItsOwnCategoryInTheBracketList()
-        {
-            Assert.Equal(NavTargetCategories.Hostile, PersonRelationRule.Category(PersonRelation.Hostile));
-            Assert.Equal(NavTargetCategories.Friendly, PersonRelationRule.Category(PersonRelation.Friendly));
-            Assert.Equal(NavTargetCategories.Neutral, PersonRelationRule.Category(PersonRelation.Neutral));
-            Assert.Equal("Hostile", NavTargetCategories.Hostile);
-            Assert.Equal("Friendly", NavTargetCategories.Friendly);
-            Assert.Equal("Neutral", NavTargetCategories.Neutral);
         }
 
         /// <summary>

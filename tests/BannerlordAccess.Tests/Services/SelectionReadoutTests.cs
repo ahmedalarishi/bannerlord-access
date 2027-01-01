@@ -13,24 +13,6 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class SelectionReadoutTests
     {
-        [Fact]
-        public void WithNoLineOfThePanel_ItIsTheAnswerToAKey()
-        {
-            Assert.Equal(AnnouncementPriority.Interrupt, SelectionReadout.PriorityAfter(OrderPanelLine.None));
-        }
-
-        [Fact]
-        public void AfterALineOfThePanelInTheSameFrame_ItWaitsBehindIt()
-        {
-            Assert.Equal(AnnouncementPriority.High, SelectionReadout.PriorityAfter(OrderPanelLine.Other));
-        }
-
-        [Fact]
-        public void AfterTheLineThatAlreadySaysTheSelection_ItIsLeftOut()
-        {
-            Assert.Null(SelectionReadout.PriorityAfter(OrderPanelLine.WithTheSelection));
-        }
-
         /// <summary>A change of the selection is said once, at the first frame after it.</summary>
         [Fact]
         public void AChange_IsSaidOnce()

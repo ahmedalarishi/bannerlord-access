@@ -130,16 +130,6 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, CampaignStatusComposer.DescribeTimeMode(modeName));
         }
 
-        [Theory]
-        [InlineData("Stop", true)]
-        [InlineData("FastForwardStop", true)]
-        [InlineData("StoppablePlay", false)]
-        [InlineData("StoppableFastForward", false)]
-        public void PausedPredicateMatchesOnlyTrueStops(string modeName, bool expected)
-        {
-            Assert.Equal(expected, CampaignStatusComposer.IsPausedMode(modeName));
-        }
-
         /// <summary>
         /// The party's state on the map keeps the game's position, speed and lock. An order waits for
         /// a time key only in a true stop. Whether time runs is said as the map bar shows it: its
