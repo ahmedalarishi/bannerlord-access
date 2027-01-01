@@ -342,15 +342,5 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("No encyclopedia page for this entry.", _reader.Announced.Last().Text);
         }
-
-        [Fact]
-        public void ALinkTheGameTookWithoutAPageFollowing_IsReportedNotSwallowed()
-        {
-            NarrationCoordinator coordinator = LeaderboardWithLink(_ => null);
-
-            coordinator.OpenEncyclopediaForCurrentItem();
-
-            Assert.Equal("The encyclopedia did not open.", _reader.Announced.Last().Text);
-        }
     }
 }

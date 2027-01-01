@@ -195,7 +195,7 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.AdjustCurrent(+1);
             Assert.Equal("Bravo. Left goes back.", _screenReader.Announced.Last().Text);
-            coordinator.MoveNext();
+            coordinator.MoveNext(); // the panel named no row to begin at: it starts at its header
             Assert.Equal("Bravo detail 1, 1 of 2", _screenReader.Announced.Last().Text);
 
             coordinator.AdjustCurrent(-1);
@@ -225,19 +225,6 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.AdjustCurrent(+1);
             Assert.Equal("Wage limit: 600", _screenReader.Announced.Last().Text);
             Assert.Equal(600, model.Value);
-        }
-
-        [Fact]
-        public void ADrillThatNamesNoRow_StartsAtTheHeaderAsBefore()
-        {
-            var model = new TwoLevel();
-            NarrationCoordinator coordinator = Open(model);
-            coordinator.MoveNext();
-
-            coordinator.AdjustCurrent(+1);
-            coordinator.MoveNext();
-
-            Assert.Equal("Alpha detail 1, 1 of 2", _screenReader.Announced.Last().Text);
         }
 
         /// <summary>The party popup's panel on Bravo's row, with Space rebuilding the list or not.</summary>

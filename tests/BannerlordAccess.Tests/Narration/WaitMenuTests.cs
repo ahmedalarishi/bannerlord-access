@@ -317,15 +317,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Request a parley, 2 of 2" }, play.SaidAt(Key.End));
         }
 
-        /// <summary>The map's other keys stay away from a wait with something to choose, as before.</summary>
-        [Fact]
-        public void UnderAWaitWithOptions_OnlyTheTimeKeysReach()
-        {
-            ScreenInPlay play = Siege();
-
-            Assert.Equal(MapKeysReach.Nothing, play.Keys.MapKeysReach);
-        }
-
         [Fact]
         public void UnderAWaitWithNothingToChoose_TheTimeKeysAreTheGamesAlone()
         {

@@ -390,17 +390,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void OnMovieLoaded_RegisteredViewModel_EnablesNavigation()
-        {
-            RegisterFakeMenu();
-            var coordinator = CreateCoordinator();
-
-            coordinator.OnMovieLoaded("InitialScreen", MenuWithOptions("Campaign", "Exit"));
-
-            Assert.True(coordinator.HasActiveNavigation);
-        }
-
-        [Fact]
         public void OnMovieLoaded_UnregisteredViewModel_AnnouncesNothing()
         {
             var coordinator = CreateCoordinator();

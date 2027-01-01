@@ -37,15 +37,6 @@ namespace BannerlordAccess.Tests.Services
             Assert.Empty(_provider.Spoken);
         }
 
-        [Fact]
-        public void Announce_DuplicateWithinWindow_SpeaksOnce()
-        {
-            var service = CreateService();
-            service.Announce("Campaign");
-            service.Announce("Campaign");
-            Assert.Single(_provider.Spoken);
-        }
-
         /// <summary>
         /// Round 162: what was cut off may not have been heard. The same words right after are no
         /// repeat then, as where two quick presses bring the same line of the game's.

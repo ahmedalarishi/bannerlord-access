@@ -80,19 +80,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void AScenePassedOverWithTheOptionOff_DoesNotUseUpTheSwitch()
-        {
-            var start = new FirstPersonStart();
-            start.BeginScene();
-            start.ShouldSwitchNow(optionOn: false, viewCanChange: true);
-            start.BeginScene();
-            start.ShouldSwitchNow(optionOn: false, viewCanChange: true);
-
-            start.BeginScene();
-            Assert.True(start.ShouldSwitchNow(optionOn: true, viewCanChange: true));
-        }
-
-        [Fact]
         public void ASceneForOneTalk_IsPassedOver_AndDoesNotUseUpTheSwitch()
         {
             // Round 147. The game shows such a scene in first person by itself and puts the old

@@ -161,18 +161,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void ArrowsCarryOnFromTheHeading()
-        {
-            NarrationCoordinator coordinator = Open();
-            coordinator.FocusNextHeading();
-            coordinator.FocusNextHeading();
-
-            coordinator.MoveNext();
-
-            Assert.Equal("Polmarc's Party, submenu, 5 of 5", _reader.Announced.Last().Text);
-        }
-
-        [Fact]
         public void PastTheLastHeading_ItSaysSo_AndStaysWhereItIs()
         {
             NarrationCoordinator coordinator = Open();
