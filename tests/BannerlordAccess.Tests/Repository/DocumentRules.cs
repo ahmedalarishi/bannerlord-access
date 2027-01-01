@@ -98,8 +98,9 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex PinnedVersion = new Regex(@"<GameVersion>(\d+\.\d+\.\d+\.\d+)</GameVersion>");
         private static readonly Regex NamedGameVersion = new Regex(@"Mount and Blade II: Bannerlord,? (?:v|version )(\d+\.\d+\.\d+)");
         private static readonly Regex NamedChangeset = new Regex(@"changeset (\d+)");
+        // A line's blanks are passed once: no type is found by going back into them.
         private static readonly Regex TypeDeclaration = new Regex(
-            @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
+            @"^(?>[ \t]*)(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
             RegexOptions.Multiline);
 
         /// <summary>
