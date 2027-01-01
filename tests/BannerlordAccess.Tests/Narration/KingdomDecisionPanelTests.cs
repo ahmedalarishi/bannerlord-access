@@ -262,7 +262,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ASettlementWithoutNotables_HasNoTitleForThem()
         {
-            var decision = new FakeSettlementDecision { HasNotables = false };
+            var decision = new FakeSettlementDecision();
             decision.NotableCharacters.Clear();
             Show(decision);
 

@@ -110,8 +110,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeBasicTooltip FoodHint { get; set; } = Breakdown("Food", "45", "-4 Townsfolk");
 
-        public bool HasNotables { get; set; } = true;
-
         public string NotableCharactersText { get; set; } = "Notable Characters";
 
         public List<FakeHeroVM> NotableCharacters { get; } = new List<FakeHeroVM> { new FakeHeroVM("Ira"), new FakeHeroVM("Bortun") };

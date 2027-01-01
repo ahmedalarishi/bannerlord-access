@@ -223,7 +223,7 @@ namespace BannerlordAccess.Tests.Narration
             // A field in the game, not a property: the slider's deform key, -12 for the eye color.
             public int KeyNo;
 
-            public FakeProperty(string name, float value, float min = 0f, float max = 1f, bool isDiscrete = false, int keyNo = 0, int tabId = 0)
+            public FakeProperty(string name, float value, float min = 0f, float max = 1f, bool isDiscrete = false, int keyNo = 0)
             {
                 Name = name;
                 Value = value;
@@ -231,7 +231,6 @@ namespace BannerlordAccess.Tests.Narration
                 Max = max;
                 IsDiscrete = isDiscrete;
                 KeyNo = keyNo;
-                TabID = tabId;
             }
 
             public string Name { get; }
@@ -245,8 +244,6 @@ namespace BannerlordAccess.Tests.Narration
             public bool IsDiscrete { get; }
 
             public bool IsEnabled { get; set; } = true;
-
-            public int TabID { get; }
         }
 
         [StandsFor(FaceGen + "FacegenListItemVM")]
@@ -291,10 +288,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             var face = new FakeFaceGen
             {
-                SoundPreset = new FakeProperty("Voice", 1f, max: 3f, keyNo: -9, tabId: 0),
-                FaceTypes = new FakeProperty("Skin Type", 2f, max: 5f, keyNo: -3, tabId: 1),
-                TeethTypes = new FakeProperty("Teeth Type", 0f, max: 3f, keyNo: -14, tabId: 4),
-                EyebrowTypes = new FakeProperty("Eyebrow Type", 2f, max: 7f, keyNo: -15, tabId: 4),
+                SoundPreset = new FakeProperty("Voice", 1f, max: 3f, keyNo: -9),
+                FaceTypes = new FakeProperty("Skin Type", 2f, max: 5f, keyNo: -3),
+                TeethTypes = new FakeProperty("Teeth Type", 0f, max: 3f, keyNo: -14),
+                EyebrowTypes = new FakeProperty("Eyebrow Type", 2f, max: 7f, keyNo: -15),
                 HairTypes = Styles(12, 2),
                 BeardTypes = Styles(5, 0),
                 TaintTypes = Styles(6, 0),
@@ -305,12 +302,12 @@ namespace BannerlordAccess.Tests.Narration
             face.BodyProperties.Add(new FakeProperty("Age:", 28f, min: 3f, max: 128f, keyNo: -11));
             face.BodyProperties.Add(new FakeProperty("Weight:", 0.8f, keyNo: -17));
             face.BodyProperties.Add(new FakeProperty("Build:", 0.1f, keyNo: -18));
-            face.FaceProperties.Add(new FakeProperty("Face Width:", 0.4f, tabId: 1));
-            face.FaceProperties.Add(new FakeProperty("Cheekbone Height:", 0.65f, tabId: 1));
-            face.EyesProperties.Add(new FakeProperty("Eye Size:", 0.7f, tabId: 2));
-            face.EyesProperties.Add(new FakeProperty("Eye Color:", 0.4f, keyNo: -12, tabId: 2));
-            face.NoseProperties.Add(new FakeProperty("Nose Width:", 0.4f, tabId: 3));
-            face.MouthProperties.Add(new FakeProperty("Mouth Width:", 0.55f, tabId: 4));
+            face.FaceProperties.Add(new FakeProperty("Face Width:", 0.4f));
+            face.FaceProperties.Add(new FakeProperty("Cheekbone Height:", 0.65f));
+            face.EyesProperties.Add(new FakeProperty("Eye Size:", 0.7f));
+            face.EyesProperties.Add(new FakeProperty("Eye Color:", 0.4f, keyNo: -12));
+            face.NoseProperties.Add(new FakeProperty("Nose Width:", 0.4f));
+            face.MouthProperties.Add(new FakeProperty("Mouth Width:", 0.55f));
             return face;
         }
 
@@ -540,7 +537,7 @@ namespace BannerlordAccess.Tests.Narration
             // No slider of game version 1.5.7 carries the mark; the mod follows it where one does.
             FakeFaceGen face = Full();
             face.Tab = 3;
-            face.NoseProperties.Add(new FakeProperty("Nose Shape:", 2f, max: 4f, isDiscrete: true, tabId: 3));
+            face.NoseProperties.Add(new FakeProperty("Nose Shape:", 2f, max: 4f, isDiscrete: true));
             ListSource source = Screen(face);
 
             Assert.Equal("Nose Shape: option 3 of 5", source.TextAt(2));
@@ -662,8 +659,8 @@ namespace BannerlordAccess.Tests.Narration
             // The game's lists for Hair and Markings stay empty with its own data (v1.5.7), and the
             // screen shows neither list. No screen shows the game's Flip Hair either.
             FakeFaceGen face = Full();
-            face.HairProperties.Add(new FakeProperty("Hair Length:", 0.5f, tabId: 5));
-            face.TaintProperties.Add(new FakeProperty("Marking Size:", 0.5f, tabId: 6));
+            face.HairProperties.Add(new FakeProperty("Hair Length:", 0.5f));
+            face.TaintProperties.Add(new FakeProperty("Marking Size:", 0.5f));
             ListSource source = Screen(face);
 
             face.Tab = 5;

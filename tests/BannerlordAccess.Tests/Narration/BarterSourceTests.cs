@@ -42,12 +42,6 @@ namespace BannerlordAccess.Tests.Narration
 
             public int TotalItemCount { get; set; } = 1;
 
-            // The game shortens an amount from ten thousand on, for the slider
-            // (CampaignUIHelper.GetAbbreviatedValueTextFromValue, read from the game's code, v1.5.7).
-            public string CurrentOfferedAmountText => Shortened(CurrentOfferedAmount);
-
-            public string TotalItemCountText => Shortened(TotalItemCount);
-
             public bool IsOffered { get; set; }
 
             public bool IsItemTransferrable { get; set; } = true;
@@ -97,8 +91,6 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteAddOffered() => Added++;
 
             public void ExecuteRemoveOffered() => Removed++;
-
-            private static string Shortened(int amount) => amount < 10000 ? $"{amount}" : $"{amount / 1000}k";
         }
 
         private const string Barterables = "TaleWorlds.CampaignSystem.BarterSystem.Barterables.";

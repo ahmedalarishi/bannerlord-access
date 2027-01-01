@@ -27,7 +27,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             _log = log;
         }
 
-        public bool IsCampaignActive => Guarded("campaign presence", () => Campaign.Current != null && Hero.MainHero != null);
+        private bool IsCampaignActive => Guarded("campaign presence", () => Campaign.Current != null && Hero.MainHero != null);
 
         public string? ReadDateAndTime()
         {

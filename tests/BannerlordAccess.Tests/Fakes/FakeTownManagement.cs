@@ -360,7 +360,6 @@ namespace BannerlordAccess.Tests.Fakes
             {
                 project.DevelopmentQueueIndex = _queued.IndexOf(project);
                 project.IsInQueue = project.DevelopmentQueueIndex >= 0;
-                project.IsCurrentActiveProject = project.DevelopmentQueueIndex == 0;
                 if (project.IsInQueue)
                 {
                     queue.Add(project);
@@ -406,8 +405,6 @@ namespace BannerlordAccess.Tests.Fakes
         public int DevelopmentQueueIndex { get; set; } = -1;
 
         public bool IsInQueue { get; set; }
-
-        public bool IsCurrentActiveProject { get; set; }
 
         public string ProductionText { get; set; } = " ";
 

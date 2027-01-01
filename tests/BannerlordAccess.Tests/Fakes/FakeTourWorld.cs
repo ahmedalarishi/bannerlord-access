@@ -61,8 +61,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int Moves { get; private set; }
 
-        public TourStop? OpenStop => _open;
-
         /// <summary>Gives a stop the rows its screen shows, and puts it on the bar where the bar opens it.</summary>
         public void Has(TourStop stop, params string[] rows)
         {

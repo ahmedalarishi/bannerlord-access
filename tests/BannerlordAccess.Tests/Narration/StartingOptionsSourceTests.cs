@@ -88,8 +88,6 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsAdvancedStartSelected { get; set; }
 
-            public bool CanConfirmStartType => IsDefaultStartSelected || IsAdvancedStartSelected;
-
             public string DefaultStartTitle { get; } = "Default Start";
 
             public string DefaultStartDescription { get; } = "Default starting options, handcrafted and maintained.";

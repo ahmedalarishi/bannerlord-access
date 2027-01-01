@@ -27,11 +27,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string CurrentCraftedWeaponTypeText { get; set; } = "One Handed Sword";
 
-        public string CurrentCraftedWeaponTemplateId { get; set; } = "OneHandedSword";
-
         public bool IsInOrderMode => ActiveCraftingOrder != null;
-
-        public bool IsInFreeMode => ActiveCraftingOrder == null;
 
         public bool IsOrderButtonActive { get; set; } = true;
 

@@ -1292,8 +1292,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int TotalStrength { get; set; }
 
-        public int TotalCost { get; set; }
-
         /// <summary>The game's label, with its colon and a space: "Total Cost: ".</summary>
         public string TotalCostText { get; set; } = "Total Cost: ";
 
@@ -1306,7 +1304,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool PlayerHasArmy { get; set; }
 
-        public string BoostTitleText { get; set; } = "Boost Cohesion";
+        public string BoostTitleText { get; } = "Boost Cohesion";
 
         public int Cohesion { get; set; }
 

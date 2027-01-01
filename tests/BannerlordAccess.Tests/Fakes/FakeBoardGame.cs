@@ -46,24 +46,17 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// A point of Mu Torere's star, as the game's TileMuTorere, and named as it is: the adapter
-    /// knows the star by that name. X is the point, 0 the centre; a point of the ring has its
-    /// neighbours on either side.
+    /// knows the star by that name. X is the point, 0 the centre.
     /// </summary>
     [StandsFor("SandBox.BoardGames.Tiles.TileMuTorere")]
     public sealed class TileMuTorere : IFakeTile
     {
-        public TileMuTorere(int x, int xLeft, int xRight)
+        public TileMuTorere(int x)
         {
             X = x;
-            XLeftTile = xLeft;
-            XRightTile = xRight;
         }
 
         public int X { get; }
-
-        public int XLeftTile { get; }
-
-        public int XRightTile { get; }
 
         public object? PawnOnTile { get; set; }
     }
@@ -233,17 +226,16 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// Mu Torere's board, as the game's BoardGameMuTorere: tile 0 the centre, tiles 1 to 8 the
-    /// ring, each with its neighbours (InitializeTiles, read from the game's code).
+    /// ring (InitializeTiles, read from the game's code).
     /// </summary>
     [StandsFor("SandBox.BoardGames.BoardGameMuTorere")]
     public sealed class FakeMuTorereBoard : FakeBoard
     {
         public FakeMuTorereBoard()
         {
-            Tiles.Add(new TileMuTorere(0, -1, -1));
-            for (int x = 1; x <= 8; x++)
+            for (int x = 0; x <= 8; x++)
             {
-                Tiles.Add(new TileMuTorere(x, x == 1 ? 8 : x - 1, x == 8 ? 1 : x + 1));
+                Tiles.Add(new TileMuTorere(x));
             }
         }
 
@@ -261,8 +253,6 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public object Board { get; }
-
-        public bool IsGameInProgress { get; set; } = true;
     }
 
     /// <summary>

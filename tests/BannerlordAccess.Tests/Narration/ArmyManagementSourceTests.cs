@@ -422,7 +422,6 @@ namespace BannerlordAccess.Tests.Narration
         public void TheFirstRowReadsTheTotalsInTheGamesWords_WithYourInfluence()
         {
             _army.TotalStrength = 304;
-            _army.TotalCost = 36;
             _army.TotalCostNumbersText = "36 / 250";
 
             Assert.Equal("Strength: 304, Total Cost: 36 / 250", Spoken(Source())[0]);

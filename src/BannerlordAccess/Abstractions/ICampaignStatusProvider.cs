@@ -7,8 +7,6 @@ namespace BannerlordAccess.Abstractions
     /// </summary>
     public interface ICampaignStatusProvider
     {
-        bool IsCampaignActive { get; }
-
         /// <summary>"Day 12 of Summer, year 1084. Paused."</summary>
         string? ReadDateAndTime();
 

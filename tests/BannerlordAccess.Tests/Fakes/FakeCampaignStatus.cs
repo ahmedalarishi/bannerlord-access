@@ -7,8 +7,6 @@ namespace BannerlordAccess.Tests.Fakes
     {
         public string? Resources { get; set; } = "Gold 1200. Influence 15. Party 34 of 40. Morale 67";
 
-        public bool IsCampaignActive => true;
-
         public string? ReadDateAndTime() => "Day 12 of Summer, year 1084. Paused.";
 
         public string? ReadResources() => Resources;

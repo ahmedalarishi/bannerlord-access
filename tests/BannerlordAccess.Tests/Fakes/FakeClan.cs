@@ -418,7 +418,7 @@ namespace BannerlordAccess.Tests.Fakes
         private int _currentWageLimit = 600;
         private bool _isUnlimitedWage;
 
-        public int CurrentWage { get; set; } = 120;
+        public int CurrentWage { get; } = 120;
 
         public int MinWage { get; } = 100;
 
