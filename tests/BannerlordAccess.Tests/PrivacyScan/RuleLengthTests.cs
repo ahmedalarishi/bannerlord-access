@@ -19,7 +19,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
     /// </summary>
     public class RuleLengthTests
     {
-        private static readonly IReadOnlyDictionary<string, string> Shortest = new Dictionary<string, string>
+        internal static readonly IReadOnlyDictionary<string, string> Shortest = new Dictionary<string, string>
         {
             // A fine-grained token is shorter than the classic kind: 11 + 22, against 4 + 36.
             ["github-token"] = "github" + "_pat_" + Sample.Mixed(22),
@@ -101,6 +101,14 @@ namespace BannerlordAccess.Tests.PrivacyScan
             var rule = new Rule("word", "a word", Severity.Review, "[0-9]", hints: new[] { "needle", "pin" });
 
             Assert.Equal(3, rule.MinimumLength);
+        }
+
+        [Fact]
+        public void A_sign_will_do_in_the_place_of_a_hint_so_no_hint_is_a_minimum_beside_one()
+        {
+            var rule = new Rule("word", "a word", Severity.Review, "7", hints: new[] { "needle" }, signs: new[] { "7" });
+
+            Assert.Equal(1, rule.MinimumLength);
         }
 
         [Fact]

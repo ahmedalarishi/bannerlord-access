@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace BannerlordAccess.PrivacyScan.Core
@@ -63,16 +64,20 @@ namespace BannerlordAccess.PrivacyScan.Core
         private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(3);
 
         private readonly Regex _regex;
+        private readonly bool _ignoreCase;
         private readonly string[] _hints;
-        private readonly StringComparison _hintComparison;
+        private readonly Regex[] _signs;
         private readonly ValueSelector _select;
 
         /// <param name="id">Stable name, used in the allow list and the report.</param>
         /// <param name="title">What the finding is, in plain words.</param>
         /// <param name="pattern">The regex; it sees one line.</param>
-        /// <param name="hints">
-        /// Cheap pre-check: the regex runs only on lines holding at least one of these.
-        /// Null runs it on every line.
+        /// <param name="hints">Words of which every finding holds one: the regex runs only on lines in which one of them stands.</param>
+        /// <param name="signs">
+        /// The same where the findings share no word: short regexes, and in every finding one of them
+        /// matches. They are looked for in many lines at once, so they match no line end. Each begins
+        /// with one certain character: .NET gets to it many times faster than to one of several.
+        /// Without hints and signs the rule's own regex runs on every line, and that is dear.
         /// </param>
         /// <param name="select">Canonical value or null to drop the match; default is the whole match.</param>
         /// <param name="matchTimeout">How long one line may hold this rule; the default suits every real rule.</param>
@@ -84,6 +89,7 @@ namespace BannerlordAccess.PrivacyScan.Core
             string pattern,
             bool ignoreCase = false,
             string[]? hints = null,
+            string[]? signs = null,
             ValueSelector? select = null,
             TimeSpan? matchTimeout = null,
             int minimumLength = 1)
@@ -98,17 +104,11 @@ namespace BannerlordAccess.PrivacyScan.Core
             }
 
             _regex = new Regex(pattern, options, matchTimeout ?? MatchTimeout);
-            _hints = hints ?? new string[0];
-            _hintComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            _ignoreCase = ignoreCase;
+            _hints = (hints ?? new string[0]).Select(hint => ignoreCase ? hint.ToLowerInvariant() : hint).ToArray();
+            _signs = (signs ?? new string[0]).Select(sign => new Regex(sign, RegexOptions.CultureInvariant | RegexOptions.Compiled)).ToArray();
             _select = select ?? ((match, line) => match.Value);
-
-            int shortestHint = int.MaxValue;
-            foreach (string hint in _hints)
-            {
-                shortestHint = Math.Min(shortestHint, hint.Length);
-            }
-
-            MinimumLength = Math.Max(Math.Max(1, minimumLength), _hints.Length == 0 ? 1 : shortestHint);
+            MinimumLength = Math.Max(Math.Max(1, minimumLength), _hints.Length == 0 || _signs.Length > 0 ? 1 : _hints.Min(hint => hint.Length));
         }
 
         public string Id { get; }
@@ -120,18 +120,46 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// <summary>
         /// How long the shortest line is that can hold one of this rule's findings; a shorter
         /// line is not examined (round 115). A line must also hold one of the hints, so the
-        /// shortest hint is a minimum too.
+        /// shortest hint is a minimum too, unless a sign will do in its place.
         /// </summary>
         public int MinimumLength { get; }
 
+        /// <summary>Whether the rule names neither a hint nor a sign, and has to be asked about every line.</summary>
+        public bool LooksAtEveryLine => _hints.Length == 0 && _signs.Length == 0;
+
         /// <summary>
-        /// Every finding of this rule in one line. A line the regex cannot finish in time
-        /// throws <see cref="RegexMatchTimeoutException"/>: the caller reports it, because a
-        /// line that was not examined must never look like a clean one.
+        /// Where in a text of many lines a hint or a sign of this rule stands. The rule can find
+        /// something in a line with such a place, and in no other.
+        /// </summary>
+        /// <param name="lowered">
+        /// The same text in small letters, for the hints that count whatever their case. A regex
+        /// that ignores case compares small letters too.
+        /// </param>
+        public IEnumerable<int> Places(string text, string lowered)
+        {
+            string searched = _ignoreCase ? lowered : text;
+            foreach (string hint in _hints)
+            {
+                for (int at = searched.IndexOf(hint, StringComparison.Ordinal); at >= 0; at = searched.IndexOf(hint, at + hint.Length, StringComparison.Ordinal))
+                {
+                    yield return at;
+                }
+            }
+
+            foreach (Match match in _signs.SelectMany(sign => sign.Matches(text).Cast<Match>()))
+            {
+                yield return match.Index;
+            }
+        }
+
+        /// <summary>
+        /// Every finding of this rule in one line, by the rule's own regex. A line the regex cannot
+        /// finish in time throws <see cref="RegexMatchTimeoutException"/>: the caller reports it,
+        /// because a line that was not examined must never look like a clean one.
         /// </summary>
         public IEnumerable<RuleHit> Find(string line)
         {
-            if (line.Length < MinimumLength || !MayMatch(line))
+            if (line.Length < MinimumLength)
             {
                 yield break;
             }
@@ -144,24 +172,6 @@ namespace BannerlordAccess.PrivacyScan.Core
                     yield return new RuleHit(this, value!, match.Index, match.Length);
                 }
             }
-        }
-
-        private bool MayMatch(string line)
-        {
-            if (_hints.Length == 0)
-            {
-                return true;
-            }
-
-            foreach (string hint in _hints)
-            {
-                if (line.IndexOf(hint, _hintComparison) >= 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

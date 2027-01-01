@@ -205,6 +205,7 @@ namespace BannerlordAccess.PrivacyScan.Core
                     @"(?:(?<![A-Za-z0-9])(?<drive>[a-z]):(?<sep>[\\/]+)(?!(?:Users|Documents and Settings)[\\/])(?<rest>[^\s""'<>|*?\x00-\x1f`]+)"
                     + @"|(?-i:(?<![A-Za-z0-9./:\\])/(?:mnt/)?(?<drive>[a-z])/)(?!Users/)(?<rest>[A-Za-z0-9._\-]+/[^\s""'<>|*?\x00-\x1f`]+))",
                     ignoreCase: true,
+                    signs: new[] { @":[\\/]", "/[a-z]/" },
                     select: SelectMachineFolder,
                     minimumLength: 5),
                 new Rule(
@@ -226,12 +227,14 @@ namespace BannerlordAccess.PrivacyScan.Core
                 new Rule(
                     "ip-address", "a network address", Severity.Review,
                     @"(?<![0-9A-Za-z.\-])(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?![0-9A-Za-z\-]|\.[0-9])",
+                    signs: new[] { @"\.[0-9]" },
                     select: SelectIpAddress,
                     minimumLength: 7),
                 new Rule(
                     "network-card-address", "a network card address (MAC)", Severity.Review,
                     // One separator throughout: "10:18:31-10:18:45" is two times of day, not an address.
                     @"(?<![0-9A-Za-z:\-])(?:(?:[0-9A-Fa-f]{2}:){5}|(?:[0-9A-Fa-f]{2}-){5})[0-9A-Fa-f]{2}(?![0-9A-Za-z:\-])",
+                    signs: new[] { ":[0-9A-Fa-f]{2}:", "-[0-9A-Fa-f]{2}-" },
                     select: (match, line) => match.Value.ToLowerInvariant(),
                     minimumLength: 17),
             };

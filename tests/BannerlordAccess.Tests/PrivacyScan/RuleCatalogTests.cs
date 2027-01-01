@@ -32,6 +32,14 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Equal(ids.Count, ids.Distinct().Count());
         }
 
+        [Fact]
+        public void EveryRuleNamesAWordOrASignThatItsFindingsHold()
+        {
+            IEnumerable<Rule> own = new IdentityTerms("Marisol", Sample.Profile("Marisol"), "WORKBENCH-7Q", new[] { "Zub" }, new[] { "marisol-quint" }).ToRules();
+
+            Assert.Empty(RuleCatalog.Standard.Concat(own).Where(rule => rule.LooksAtEveryLine).Select(rule => rule.Id));
+        }
+
         // ---- Credentials -----------------------------------------------------------------
 
         [Fact]
@@ -235,6 +243,8 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Equal(new[] { expected }, Found("machine-folder", "at " + Sample.Windows('E', "GameLibrary", "apps", "common", "A Game") + "."));
             Assert.Equal(new[] { expected }, Found("machine-folder", "\"" + Sample.Escaped(Sample.Windows('e', "GameLibrary", "apps")) + "\""));
             Assert.Equal(new[] { expected }, Found("machine-folder", "cd \"" + Sample.Shell('e', "GameLibrary", "apps", "common") + "\""));
+            Assert.Equal(new[] { expected }, Found("machine-folder", "ls /mnt" + Sample.Shell('e', "GameLibrary", "apps")));
+            Assert.Equal(new[] { expected }, Found("machine-folder", Sample.Forward(Sample.Windows('e', "GameLibrary", "apps"))));
         }
 
         [Fact]

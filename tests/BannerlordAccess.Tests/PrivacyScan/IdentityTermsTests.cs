@@ -137,6 +137,15 @@ namespace BannerlordAccess.Tests.PrivacyScan
         }
 
         [Fact]
+        public void APrivateTermIsFoundInAnyCase_AlsoInLettersThatEnglishLacks()
+        {
+            TextScanner scanner = ScannerFor(Machine(privateTerms: new[] { "Zo\u00eb Quint" }));
+
+            Assert.Equal(new[] { "private-term" }, Rules(scanner, "by zo\u00eb quint"));
+            Assert.Equal(new[] { "private-term" }, Rules(scanner, "by ZO\u00cb QUINT"));
+        }
+
+        [Fact]
         public void NoNames_NoIdentityRules()
         {
             Assert.Empty(IdentityTerms.None.ToRules());

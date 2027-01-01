@@ -105,6 +105,7 @@ namespace BannerlordAccess.PrivacyScan.Core
                     "own-account-folder", "this machine's own account folder", Severity.Identity,
                     ProfileFolderPattern(_profileFolder),
                     ignoreCase: true,
+                    hints: new[] { PartsOf(_profileFolder).Last() },
                     select: (match, line) => canonical,
                     minimumLength: ShortestProfileFolder(_profileFolder)));
             }
@@ -154,9 +155,11 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// </summary>
         private static int ShortestProfileFolder(string folder)
         {
-            string[] parts = folder.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = PartsOf(folder);
             return parts.Sum(part => part.Length) + parts.Length - 1;
         }
+
+        private static string[] PartsOf(string folder) => folder.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
 
         /// <summary>The literal, not glued to more letters or digits where it starts or ends with one.</summary>
         private static string Bounded(string literal)
@@ -181,7 +184,7 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// </summary>
         private static string ProfileFolderPattern(string folder)
         {
-            string[] parts = folder.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = PartsOf(folder);
             string joined = string.Join(@"[\\/]+", parts.Select(Regex.Escape));
             string pattern = "(?<![A-Za-z0-9])" + joined + "(?![A-Za-z0-9])";
 

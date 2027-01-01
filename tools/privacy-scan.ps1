@@ -49,8 +49,8 @@ Shows this machine's names in full. Secrets are never shown in full.
 .PARAMETER NoHistory
 Only the files as they are now.
 
-Only what a push sends is another scan, in seconds where this one takes almost two minutes:
-tools\hooks\pre-push, which git runs by itself before every push.
+Only what a push sends is another scan: tools\hooks\pre-push, which git runs by itself before
+every push.
 
 .EXAMPLE
 tools\privacy-scan.ps1

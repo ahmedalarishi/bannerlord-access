@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace BannerlordAccess.PrivacyScan.Core
@@ -22,11 +23,22 @@ namespace BannerlordAccess.PrivacyScan.Core
     /// <summary>
     /// Runs a set of rules over text, line by line, and settles overlaps so that one piece
     /// of text is reported once, under its most serious name.
+    ///
+    /// A rule sees one line and nothing around it, so what it finds in a line it finds wherever
+    /// the line stands. Each line is examined once, and what was found in it is kept: in a history
+    /// nearly every line of a file's version stood in the version before it (round 178).
     /// </summary>
     public sealed class TextScanner
     {
+        private static readonly RuleHit[] NoHits = new RuleHit[0];
+
         private readonly IReadOnlyList<Rule> _rules;
         private readonly List<string> _problems = new List<string>();
+
+        // Every line that was examined. Of these, what was found in one, and which rules gave up on one.
+        private readonly HashSet<string> _examined = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, IReadOnlyList<RuleHit>> _found = new Dictionary<string, IReadOnlyList<RuleHit>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<Rule>> _unfinished = new Dictionary<string, List<Rule>>(StringComparer.Ordinal);
 
         // A line shorter than this holds no finding of any rule and is passed over unread.
         private readonly int _shortest;
@@ -43,14 +55,39 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// </summary>
         public IReadOnlyList<string> Problems => _problems;
 
-        /// <summary>
-        /// Every finding in a text, with its line. A program read as text is a million short
-        /// fragments, so the lines are cut with a plain loop, a line too short for every rule
-        /// is never copied out, and a line's name for a problem report is put together only
-        /// when a rule gives up on it (round 115).
-        /// </summary>
+        /// <summary>Every finding in a text, with its line.</summary>
         public IEnumerable<TextHit> ScanText(string text, string sourceForProblems)
         {
+            List<(int Number, string Text)> lines = LongEnough(text);
+            Examine(lines.Select(line => line.Text));
+            foreach ((int number, string line) in lines)
+            {
+                foreach (RuleHit hit in Known(line, sourceForProblems, number))
+                {
+                    yield return new TextHit(hit, number);
+                }
+            }
+        }
+
+        public IReadOnlyList<RuleHit> ScanLine(string line, string sourceForProblems = "a line")
+        {
+            if (line.Length < _shortest)
+            {
+                return NoHits;
+            }
+
+            Examine(new[] { line });
+            return Known(line, sourceForProblems, lineNumber: 0);
+        }
+
+        /// <summary>
+        /// The lines of a text that are long enough for a rule, each with its number. A program read
+        /// as text is a million short fragments, so the lines are cut with a plain loop, and a line
+        /// too short for every rule is never copied out (round 115).
+        /// </summary>
+        private List<(int Number, string Text)> LongEnough(string text)
+        {
+            var lines = new List<(int, string)>();
             int lineNumber = 0;
             int start = 0;
             while (start <= text.Length)
@@ -64,40 +101,91 @@ namespace BannerlordAccess.PrivacyScan.Core
                 lineNumber++;
                 if (end - start >= _shortest)
                 {
-                    foreach (RuleHit hit in Scan(text.Substring(start, end - start), sourceForProblems, lineNumber))
-                    {
-                        yield return new TextHit(hit, lineNumber);
-                    }
+                    lines.Add((lineNumber, text.Substring(start, end - start)));
                 }
 
                 // "\r\n" is one line break.
                 start = end < text.Length - 1 && text[end] == '\r' && text[end + 1] == '\n' ? end + 2 : end + 1;
             }
+
+            return lines;
         }
 
-        public IReadOnlyList<RuleHit> ScanLine(string line, string sourceForProblems = "a line")
+        /// <summary>
+        /// Runs the rules over those of these lines that were not examined before. A rule's hints are
+        /// looked for in all of them together: one that stands nowhere costs one look through the
+        /// whole, and not one for each line.
+        /// </summary>
+        private void Examine(IEnumerable<string> lines)
         {
-            return line.Length < _shortest ? new RuleHit[0] : Scan(line, sourceForProblems, lineNumber: 0);
-        }
+            List<string> fresh = lines.Where(_examined.Add).ToList();
+            var starts = new List<int>(fresh.Count);
+            var together = new StringBuilder();
+            foreach (string line in fresh)
+            {
+                starts.Add(together.Length);
+                together.Append(line).Append('\n');
+            }
 
-        private IReadOnlyList<RuleHit> Scan(string line, string source, int lineNumber)
-        {
-            var hits = new List<RuleHit>();
+            string text = together.ToString();
+            string lowered = text.ToLowerInvariant();
+            var found = new Dictionary<int, List<RuleHit>>();
             foreach (Rule rule in _rules)
             {
-                try
+                IEnumerable<int> asked = rule.LooksAtEveryLine
+                    ? Enumerable.Range(0, fresh.Count)
+                    : rule.Places(text, lowered).Select(place => LineAt(starts, place)).Distinct();
+                foreach (int at in asked)
                 {
-                    hits.AddRange(rule.Find(line));
-                }
-                catch (RegexMatchTimeoutException)
-                {
-                    string where = lineNumber > 0 ? source + ", line " + lineNumber : source;
-                    _problems.Add("Rule '" + rule.Id + "' gave up on " + where
-                        + " (" + line.Length + " characters); that line was not examined for it.");
+                    try
+                    {
+                        ListAt(found, at).AddRange(rule.Find(fresh[at]));
+                    }
+                    catch (RegexMatchTimeoutException)
+                    {
+                        ListAt(_unfinished, fresh[at]).Add(rule);
+                    }
                 }
             }
 
-            return hits.Count < 2 ? hits : SettleOverlaps(hits);
+            foreach (KeyValuePair<int, List<RuleHit>> one in found.Where(one => one.Value.Count > 0))
+            {
+                _found.Add(fresh[one.Key], SettleOverlaps(one.Value));
+            }
+        }
+
+        /// <summary>The line that a place of the text belongs to: the last one that begins there or before.</summary>
+        private static int LineAt(List<int> starts, int place)
+        {
+            int at = starts.BinarySearch(place);
+            return at >= 0 ? at : ~at - 1;
+        }
+
+        private static List<TValue> ListAt<TKey, TValue>(Dictionary<TKey, List<TValue>> lists, TKey key)
+        {
+            if (!lists.TryGetValue(key, out List<TValue>? list))
+            {
+                list = new List<TValue>();
+                lists.Add(key, list);
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// What was found in a line that was examined. Where a rule gave up on it, each of its places
+        /// is a problem, and only then a place's name is put together (round 115).
+        /// </summary>
+        private IReadOnlyList<RuleHit> Known(string line, string source, int lineNumber)
+        {
+            if (_unfinished.TryGetValue(line, out List<Rule>? rules))
+            {
+                string where = lineNumber > 0 ? source + ", line " + lineNumber : source;
+                _problems.AddRange(rules.Select(rule => "Rule '" + rule.Id + "' gave up on " + where
+                    + " (" + line.Length + " characters); that line was not examined for it."));
+            }
+
+            return _found.TryGetValue(line, out IReadOnlyList<RuleHit>? hits) ? hits : NoHits;
         }
 
         /// <summary>
