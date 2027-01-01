@@ -54,7 +54,7 @@ namespace BannerlordAccess.Tests.Input
         internal static MapStatusHotkeys MapStatus(
             ICampaignStatusProvider status, IScreenReaderService screenReader, IInputSource input, IGameLocation location,
             Action? readScreenSummary = null, KeyBindings? bindings = null, KeyModes? modes = null)
-            => new MapStatusHotkeys(status, screenReader, Keys(input, modes, bindings: bindings), location, readScreenSummary ?? (() => { }));
+            => new MapStatusHotkeys(status, screenReader, Keys(input, modes, bindings: bindings), location, () => false, readScreenSummary ?? (() => { }));
 
         /// <param name="waitMenu">The game's menu that waits. Left out, none is up.</param>
         /// <param name="screens">Who has the keyboard, for the log. Left out, the map.</param>

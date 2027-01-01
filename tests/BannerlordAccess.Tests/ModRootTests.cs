@@ -1983,6 +1983,29 @@ namespace BannerlordAccess.Tests
             Assert.Single(SaidAt(Key.F1), line => line != AStoryNoticeIsUp);
         }
 
+        /// <summary>
+        /// An offer of marriage lies over the map, and has numbers of its own for F1. Both key
+        /// tables hear that press: the map's date would come second and cut off what the offer
+        /// says. The map's other status keys go on there, and so does the date on a key of the
+        /// player's own.
+        /// </summary>
+        [Fact]
+        public void F1_on_a_screen_over_the_map_with_numbers_of_its_own_reads_those_and_not_the_date()
+        {
+            const string Date = "Day 12 of Summer, year 1084. Paused.";
+            OnTheCampaignMap();
+            TheGameLoads(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Map.MarriageOfferPopup.MarriageOfferPopupVM",
+                new FakeMarriageOffer(new FakeOfferedPerson("Aldric", "Banu Qild", 23, 12), new FakeOfferedPerson("Ira", "dey Meroc", 19, -5)));
+
+            Assert.StartsWith("Aldric, Age: 23. Ira, Age: 19.", TextSanitizer.Sanitize(Assert.Single(SaidAt(Key.F1))));
+            Assert.Equal(new[] { "Gold 1200. Influence 15. Party 34 of 40. Morale 67" }, SaidAt(Key.F2));
+
+            Root.Bindings.Choose(KeyChoices.None.With(MapActions.DateAndTime.Slots[0], Key.F10));
+            Assert.Equal(new[] { Date }, SaidAt(Key.F10));
+            Assert.StartsWith("Aldric, Age: 23. Ira, Age: 19.", TextSanitizer.Sanitize(Assert.Single(SaidAt(Key.F1))));
+        }
+
         /// <summary>The map's keys that only read go on, each with its one line, also where a player gave one of them another key.</summary>
         [Fact]
         public void While_a_story_notice_is_up_the_date_and_the_rest_are_still_read()

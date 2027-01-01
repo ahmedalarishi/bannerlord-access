@@ -599,6 +599,12 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
+        /// <summary>
+        /// Whether the screen in front has numbers of its own for F1. Over the map the key is
+        /// then the screen's, and the map's date rests (MapStatusHotkeys).
+        /// </summary>
+        public bool HasASummary => PeekAvailableTop()?.Descriptor.ScreenSummary != null;
+
         /// <summary>F1: the screen's numbers in one line (ScreenSummary); a screen without them ignores the key.</summary>
         public void ReadSummary()
         {
