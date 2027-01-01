@@ -17,7 +17,9 @@ namespace BannerlordAccess.Tests.Narration
     ///
     /// To open them takes longer than most tests do, so the tests hand them on: what one is done
     /// with, the next that asks has. No two tests have the same ones at one time, because
-    /// MetadataLoadContext does not promise that two threads may read through it together.
+    /// MetadataLoadContext does not promise that two threads may read through it together. For the
+    /// same reason a test keeps no type of the game's for later: it would still answer, while
+    /// another test reads.
     /// </summary>
     internal sealed class GameMetadata : IDisposable
     {
