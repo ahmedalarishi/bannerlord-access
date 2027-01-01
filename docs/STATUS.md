@@ -8,7 +8,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 - New work goes public at each round's end, after one more reading of every new line (`docs/BUILDING-PRIVACY.md`).
 - By the owner's word the development machine stays the main checker. GitHub beside it was weighed again in round 178: at today's speed it pays from eight commits on in one push. Not built.
 - Round 169's plan, `docs/PLAN-ROUND-169.md`: part one is built. Part two is seven cuts through the largest classes, each on the owner's word.
-- Not verified in the game yet: 299 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
+- Not verified in the game yet: 300 items of the field tests, the oldest from round 61. `tools/dev/field-tests-by-round.py` lists them by round.
 - In the game's folder: the build of the branch `refactor/key-table`, made from 8b0f6ca9. It has rounds 153 to 174 and a faster table of the keys, and goes into `main` once a session has shown every key in order (A44). Verified on the development machine: its check start passed without a warning. The attack timing log is on there until the timing work is done. The branch has what round 178 changed in the mod since then, and that build is not in the game's folder yet.
 - The sound output opened slowly a thirteenth time in round 158's log, in 8.5 seconds. The cause is not known. Opening at the main menu is built, and off by the owner's word until it is.
 - Puluc's pawns wait beside the track and enter after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.

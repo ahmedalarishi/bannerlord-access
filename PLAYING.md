@@ -370,6 +370,8 @@ Some fights, such as one in a hideout, let only a few of your people in. The gam
 - "Clear Selection", the first row, takes everybody out. You yourself stay, and the wounded cannot come.
 - If Enter does nothing, you hear why: "You must select at least 5 troops".
 
+By night you can sneak into a hideout. You start alone then, and the people you chose wait for your call. Get rid of the sentries around a campfire, and "Call Troops" stands among the points of interest in the brackets. Walk there and press F.
+
 ## Towns, castles and villages
 
 When you arrive somewhere, the menu of the place opens and reads itself. Two things stand side by side there: the menu with what you can do, and a panel with the place's numbers and its people.
