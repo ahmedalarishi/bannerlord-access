@@ -13,8 +13,10 @@ checked. Two are checked side by side where --at-once names no other number; wit
 come one after another.
 
 One line is printed for each commit, in the order in which they were given, with how long
-its build and tests took. Where a commit does not pass, the tests that failed are named
-under its line, and the whole output of its run is kept in the scratch folder as
+its build and tests took. A commit passes where its tests have a result and dotnet ends with
+0. The last result alone does not say it: each test project has one of its own, and a run
+that broke off can have one too. Where a commit does not pass, the tests that failed are
+named under its line, and the whole output of its run is kept in the scratch folder as
 <commit>.log: a test that fails once and passes the next time can only be found from what
 it said when it failed.
 
@@ -66,12 +68,18 @@ def check(repository, scratch, clone, given):
         shutil.rmtree(clone, ignore_errors=True)
 
     lines = test.stdout.splitlines()
-    summary = [line.strip() for line in lines if "Passed!" in line or "Failed!" in line]
-    errors = [line.strip()[-200:] for line in lines if " error " in line][:3]
-    printed = ["%s | %d s | %s" % (title, took, summary[-1][:90] if summary else "NO TEST RUN: " + " | ".join(errors))]
-    if summary and "Passed!" in summary[-1]:
-        return printed, True
+    summary = [line.strip()[:90] for line in lines if "Passed!" in line or "Failed!" in line]
+    failed = [line for line in summary if "Failed!" in line]
+    if summary and test.returncode == 0:
+        return ["%s | %d s | %s" % (title, took, summary[-1])], True
 
+    if failed:
+        why = failed[0]
+    elif summary:
+        why = "NOT PASSED: no test failed, and dotnet ended with %d" % test.returncode
+    else:
+        why = "NO TEST RUN: " + " | ".join([line.strip()[-200:] for line in lines if " error " in line][:3])
+    printed = ["%s | %d s | %s" % (title, took, why)]
     printed += ["        " + line.strip()[:200] for line in lines if line.strip().startswith("Failed ")]
     log = os.path.join(scratch, short + ".log")
     with io.open(log, "w", encoding="utf-8", newline="\n") as handle:

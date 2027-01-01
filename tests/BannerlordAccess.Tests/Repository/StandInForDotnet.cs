@@ -14,8 +14,10 @@ namespace BannerlordAccess.Tests.Repository
     {
         /// <summary>
         /// The test's function follows below these lines: dotnet(words, folder) gives back what
-        /// dotnet says there. It has until(seen), which waits for something to be seen, for 40
-        /// seconds at the most, and says whether it was.
+        /// dotnet says there. By that it ends with 0 or with 1, as dotnet does: with 1 after an
+        /// error, after a test that failed, and where the run of the tests broke off. The function
+        /// has until(seen), which waits for something to be seen, for 40 seconds at the most, and
+        /// says whether it was.
         /// </summary>
         private const string Module = @"import os, subprocess, time
 from fresh_clone_itself import make_clone, refuse_what_is_there, run as start
@@ -24,7 +26,8 @@ from fresh_clone_itself import make_clone, refuse_what_is_there, run as start
 def run(args, cwd=None):
     if args[0] != 'dotnet':
         return start(args, cwd)
-    return subprocess.CompletedProcess(args, 0, dotnet(args[1:], cwd))
+    said = dotnet(args[1:], cwd)
+    return subprocess.CompletedProcess(args, int(any(word in said for word in ('error', 'Failed!', 'Aborted'))), said)
 
 
 def until(seen):
