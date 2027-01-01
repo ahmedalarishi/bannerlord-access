@@ -143,7 +143,7 @@ namespace BannerlordAccess.Tests.Repository
 
             // The files make 916 uses, those of their own types among them (round 169). A search that finds far fewer has gone wrong.
             Assert.True(uses.Count >= 700, $"Only {uses.Count} uses of the files were found.");
-            Problems.AssertNone(AgainstTheOrder(uses, InOrder, NotYet).Concat(WithoutAType(InTheFolder.Value)));
+            Problems.AssertNone(AgainstTheOrder(uses, InOrder, NotYet).Concat(WithoutAType(InTheFolder.Value)).Concat(WithASecondName(InTheFolder.Value)));
         }
 
         // ---- the rules ----
@@ -178,7 +178,10 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>A name where a type's can stand, with the member behind it: not behind a dot, unless it is the one behind this folder's namespace.</summary>
         private static readonly Regex Name = new Regex(
-            @"(?<![\w.])(?:(?:BannerlordAccess\.)?Narration\.)?(?<type>[A-Z]\w*)(?:\s*\.\s*(?<member>[A-Z]\w*))?");
+            @"(?<![\w.])(?:(?:BannerlordAccess\s*\.\s*)?Narration\s*\.\s*)?(?<type>[A-Z]\w*)(?:\s*\.\s*(?<member>[A-Z]\w*))?");
+
+        /// <summary>A second name for this folder's namespace, or for the one around it.</summary>
+        private static readonly Regex SecondName = new Regex(@"\busing\s+\w+\s*=\s*(?:global::\s*)?BannerlordAccess(?:\s*\.\s*Narration)?\s*;");
 
         /// <summary>What a value is asked for, and a method that is declared to be asked of a value.</summary>
         private static readonly Regex Asked = new Regex(@"\.\s*(?<member>[A-Z]\w*)");
@@ -213,6 +216,11 @@ namespace BannerlordAccess.Tests.Repository
         internal static IEnumerable<string> WithoutAType(IReadOnlyDictionary<string, string> codes) =>
             codes.Where(file => !FoldersInOrderTests.TypesDeclaredIn(file.Value).Any())
                 .Select(file => $"{file.Key}: no type was found in it, so no use of it would be found.");
+
+        /// <summary>The files that give the folder's namespace a second name. What they name behind it would not be found.</summary>
+        internal static IEnumerable<string> WithASecondName(IReadOnlyDictionary<string, string> codes) =>
+            codes.SelectMany(file => SecondName.Matches(file.Value).Cast<Match>()
+                .Select(line => $"{file.Key}: \"{line.Value}\" hides which files it uses. Name the types without it."));
 
         /// <summary>
         /// The uses of a file on a later list that are not listed as not yet in order, and those that
@@ -342,6 +350,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("private string Name => Narration.Barter.Title;", "Barter.Title")]
         [InlineData("private string Name => BannerlordAccess.Narration.Barter.Title;", "Barter.Title")]
         [InlineData("private string Name => global::BannerlordAccess.Narration.Barter.Title;", "Barter.Title")]
+        [InlineData("private string Name => BannerlordAccess\n            .Narration\n            .Barter.Title;", "Barter.Title")]
         [InlineData("private string Line => $\"{Barter.Title} here\";", "Barter.Title")]
         [InlineData("private string Offer => _thing.AsOffered();", "AsOffered")]
         [InlineData("private string Offer => _thing?.AsOffered<object>();", "AsOffered")]
@@ -377,6 +386,16 @@ namespace BannerlordAccess.Tests.Repository
             string problem = Assert.Single(Against(("Engine.Search.cs", line + "\n\n" + Class("Engine", ""))));
 
             Assert.StartsWith("Engine.Search.cs uses Barter.", problem);
+        }
+
+        [Theory]
+        [InlineData("using Screens = BannerlordAccess.Narration;")]
+        [InlineData("using Mod = global::BannerlordAccess;")]
+        public void A_second_name_for_the_namespace_is_a_problem(string line)
+        {
+            string problem = Assert.Single(WithASecondName(InAFolder(("Row.cs", line + "\n\n" + Class("Row", "")))));
+
+            Assert.StartsWith($"Row.cs: \"{line}\"", problem);
         }
 
         [Fact]

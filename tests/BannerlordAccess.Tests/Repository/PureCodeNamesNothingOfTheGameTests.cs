@@ -17,7 +17,9 @@ namespace BannerlordAccess.Tests.Repository
     /// game's side (round 169). None of its files names anything of the game's, wherever a name
     /// can stand: in a using line or an alias, in an attribute, in full inside the code, in the
     /// braces of a text. And nothing opens a name of the game's to every file at once, no global
-    /// using and no project file: the file that uses it would not show it.
+    /// using and no project file: the file that uses it would not show it. Nor is a name of the
+    /// mod's own opened so. The guards of the mod's order go by what a file shows as well
+    /// (<see cref="FoldersInOrderTests"/>, <see cref="NarrationInOrderTests"/>).
     ///
     /// A comment may name what it likes, and what the mod reads by a name written as text is
     /// held by other tests. A pattern, not a proof: <see cref="NamesOfTheGame"/> says how a name
@@ -49,6 +51,7 @@ namespace BannerlordAccess.Tests.Repository
             new[] { ".csproj", ".props", ".targets" }.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase);
 
         private static readonly Regex GlobalUsing = new Regex(@"\bglobal\s+using\b[^;]*;");
+        private static readonly Regex OfTheMod = new Regex(@"\bBannerlordAccess\b(?:\s*\.\s*\w+)*");
 
         /// <summary>What breaks the rule in files, each given by its name from the root and its text, and what is kept for nothing.</summary>
         internal static IEnumerable<string> ProblemsIn(IEnumerable<(string Name, string Text)> files, IReadOnlyDictionary<string, string> kept)
@@ -57,7 +60,8 @@ namespace BannerlordAccess.Tests.Repository
             foreach ((string name, string text) in files)
             {
                 string code = IsProjectFile(name) ? UsingItemsOf(text) : FoldersInOrderTests.CodeOf(text);
-                foreach (string what in NamesOfTheGame.In(string.Concat(GlobalUsing.Matches(code).Cast<Match>().Select(line => line.Value))))
+                string opened = string.Concat(GlobalUsing.Matches(code).Cast<Match>().Select(line => line.Value));
+                foreach (string what in NamesOfTheGame.In(opened).Concat(OfTheMod.Matches(opened).Cast<Match>().Select(ours => ours.Value)))
                 {
                     yield return $"{name} opens {what} to every file of its project at once, also to the code that has to work without the game, "
                         + "where nothing would show it. Open it in each file that needs it.";
@@ -216,6 +220,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData(Project, "<Project><ItemGroup><Using Include=\"System.Linq;HarmonyLib\" /></ItemGroup></Project>", "HarmonyLib")]
         [InlineData("Directory.Build.props", "<Project><ItemGroup><Using Include=\"TaleWorlds.Core.MissionMode\" Alias=\"Mode\" /></ItemGroup></Project>", "TaleWorlds.Core.MissionMode")]
         [InlineData("Directory.Build.targets", "<Project><ItemGroup><Using Include=\"Helpers\" /></ItemGroup></Project>", "Helpers")]
+        [InlineData(Pure, "global using Deal = BannerlordAccess.Narration.BarterList;", "BannerlordAccess.Narration.BarterList")]
+        [InlineData(Project, "<Project><ItemGroup><Using Include=\"BannerlordAccess.Narration\" /></ItemGroup></Project>", "BannerlordAccess.Narration")]
         public void A_name_that_is_opened_to_every_file_at_once_is_found_in_whichever_file_it_stands(string name, string text, string what)
         {
             Assert.StartsWith($"{name} opens {what} to every file of its project at once, ", Assert.Single(ProblemsIn(name, text)));

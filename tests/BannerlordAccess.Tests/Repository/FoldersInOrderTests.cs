@@ -54,7 +54,7 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex Using = new Regex(
             @"^\s*using\s+(static\s+)?(\w+\s*=\s*)?(BannerlordAccess(?:\.\w+)*)\s*;", RegexOptions.Multiline | RegexOptions.Compiled);
         private static readonly Regex Word = new Regex(@"(?<![\w.])[A-Z]\w*", RegexOptions.Compiled);
-        private static readonly Regex Chain = new Regex(@"(?<![\w.])(?:global::)?([A-Z]\w*(?:\.[A-Z]\w*)+)", RegexOptions.Compiled);
+        private static readonly Regex Chain = new Regex(@"(?<![\w.])(?:global::)?([A-Z]\w*(?:\s*\.\s*[A-Z]\w*)+)", RegexOptions.Compiled);
 
         [Fact]
         public void Every_folder_uses_only_the_folders_before_it()
@@ -260,7 +260,7 @@ namespace BannerlordAccess.Tests.Repository
 
             foreach (Match chain in Chain.Matches(code))
             {
-                AddNamed(found, types, chain.Groups[1].Value.Split('.'), own, ownFolder);
+                AddNamed(found, types, Regex.Split(chain.Groups[1].Value, @"\s*\.\s*"), own, ownFolder);
             }
 
             return found;
@@ -442,6 +442,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("", "BannerlordAccess.Services", "private string Name => Narration.ScreenDescriptor.Name;", "Narration ScreenDescriptor")]
         [InlineData("", "BannerlordAccess.Narration", "private object Map => BannerlordAccess.Abstractions.Adapters.GameLocation.Map;", "Adapters GameLocation")]
         [InlineData("", "BannerlordAccess.Narration", "private object Map => Abstractions.Adapters.GameLocation.Map;", "Adapters GameLocation")]
+        [InlineData("", "BannerlordAccess.Narration", "private object Map => BannerlordAccess.Abstractions\n            .Adapters\n            .GameLocation.Map;", "Adapters GameLocation")]
         [InlineData("", "BannerlordAccess.Abstractions.Adapters", "private IClock _clock;", "Abstractions IClock")]
         [InlineData("", "BannerlordAccess.Services", "private string Line => $\"{Narration.ScreenDescriptor.Name} here\";", "Narration ScreenDescriptor")]
         [InlineData("", "BannerlordAccess.Services", "private string Line => $@\"{Audio.PathBeacon.BehindCue}\";", "Audio PathBeacon")]
