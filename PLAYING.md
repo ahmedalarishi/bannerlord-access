@@ -34,7 +34,7 @@ The sounds are an extra: speech tells you everything without them. If they are t
 
 There is no version to download yet. Until the first one is out, the mod is built from this repository: [Building and running from source](docs/BUILDING.md) has the steps. Once there is one, this is the way:
 
-1. Download BannerlordAccess.Setup.exe and run it. The link is under "Starting up" on the project's front page. It is a small window of buttons: Tab moves between them, Enter presses one. Windows may ask before it runs a program it does not know yet: choose "More info", then "Run anyway".
+1. Download BannerlordAccess.Setup.exe and run it. The link is under "Starting up" on the project's front page. It is a small window of buttons: Tab moves between them, Enter presses one. What it has said can be read again in its box "Messages". Windows may ask before it runs a program it does not know yet: choose "More info", then "Run anyway".
 2. Press "Install or repair the mod". It finds your game, downloads the mod, and puts Harmony in place.
 3. Press "Make Steam's Play button start the game with the mod". Steam closes and starts again by itself, once, which takes about half a minute.
 4. From then on, press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access.", then "Bannerlord Access ready.", then "Main menu". If you hear nothing, see "Troubleshooting".

@@ -1,7 +1,7 @@
 # Building and running from source
 
-For developers and contributors. Players install with the setup program instead: see
-"Starting up" in the [README](../README.md).
+For developers and contributors. Players install with the setup program instead: the player
+guide has the steps, under [Setup](../PLAYING.md#setup).
 
 Two parts of this guide have a page of their own:
 

@@ -58,6 +58,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The project is public in a repository made for it: the whole history was pushed into a new, empty one. The private one, in which the work began, stays private and is never switched. [95, 106, 173]
 - The public repository follows the layout of the accessibility mod for Pathfinder: Wrath of the Righteous: a front page for players, and the real work in the open underneath, every commit with its own date. Its name is `bannerlord-access`. [173]
 - The public page stays a front page at GitHub, with the site's own list of files above its text. Whoever opens it jumps to the text by its heading. Not chosen: a small website that shows the text at once. [174]
+- The front page's credits begin with the mods for Civilization V, Civilization VI and Pathfinder, and the one for Terraria stands at the very end. [178]
 - The public page has no topics at GitHub, since the pages of the mods for Pathfinder and for Civilization V have none. They can be put back at any time. [175]
 - New work goes public at each round's end, after one more reading of every new line for what tells of the owner or of their computer. The private repository takes every checkpoint at once. Not chosen: every checkpoint in public, as the other mod does it, and only on the owner's word each time. [173]
 - In the public repository everybody can report problems and offer changes. Nothing goes in without the owner. [173]

@@ -104,9 +104,9 @@ reasons.
     ruled in `docs/DECISIONS.md`, and nothing of it is built. [113, 170]
 12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
     timing work is done. This is tidying, not a condition. [103]
-13. The front page says that no version is out yet, and so does the player guide, under
-    "Installing the mod". With the first one the front page gets its download link, and both
-    sentences go. [173, 176]
+13. The front page says in two places that no version is out yet, at its top and under
+    "Starting up", and so does the player guide, under "Installing the mod". With the first
+    version the front page gets its download link, and all three go. [173, 176, 178]
 14. Whether the front page says that the installer is given out in this repository alone, and
     whether a release's text names the SHA-256 of its two files, so that a player can hold a
     download against it. [173]
