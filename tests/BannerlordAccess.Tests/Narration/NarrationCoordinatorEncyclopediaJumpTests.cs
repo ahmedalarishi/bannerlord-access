@@ -342,5 +342,19 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("No encyclopedia page for this entry.", _reader.Announced.Last().Text);
         }
+
+        /// <summary>
+        /// A screen is up at a row, and it is still up where no page came. On the map none is, before and
+        /// after. So the same words there do not show that they are said here.
+        /// </summary>
+        [Fact]
+        public void ALinkTheGameTookWithoutAPageFollowing_IsReportedNotSwallowed()
+        {
+            NarrationCoordinator coordinator = LeaderboardWithLink(_ => null);
+
+            coordinator.OpenEncyclopediaForCurrentItem();
+
+            Assert.Equal("The encyclopedia did not open.", _reader.Announced.Last().Text);
+        }
     }
 }
