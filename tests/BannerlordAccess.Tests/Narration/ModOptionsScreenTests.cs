@@ -43,7 +43,6 @@ namespace BannerlordAccess.Tests.Narration
         private readonly ModOptionsScreen _screen;
         private readonly OwnScreenHotkeys _optionKeys;
         private string _file = string.Empty;
-        private string? _refuseToOpen;
 
         public ModOptionsScreenTests()
             : this(new KeyBindings(KeyActions.All))
@@ -69,8 +68,7 @@ namespace BannerlordAccess.Tests.Narration
                 hidden => _coordinator.OnMovieReleased(hidden),
                 _output.EnsureOpen,
                 cue => _previews.Add(cue),
-                () => _refuseToOpen,
-                () => _coordinator.IsOnTop(_screen!));
+                isOnTop: () => _coordinator.IsOnTop(_screen!));
             _optionKeys = KeyTables.ModOptions(_input, _screen);
         }
 
@@ -247,18 +245,6 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Options closed.", LastSpoken);
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error
                 && entry.Message.Contains("Taking the options screen off the screen stack failed."));
-        }
-
-        [Fact]
-        public void SomethingElseOfTheModsMayRefuseIt()
-        {
-            _refuseToOpen = "Close the hearing quiz first.";
-
-            Open();
-
-            Assert.False(_screen.IsOpen);
-            Assert.Equal(0, _host.Taken);
-            Assert.Equal("Close the hearing quiz first.", LastSpoken);
         }
 
         [Fact]

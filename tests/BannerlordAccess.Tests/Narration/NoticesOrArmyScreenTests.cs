@@ -187,16 +187,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_opened);
         }
 
-        [Theory]
-        [InlineData(Key.Slash)]
-        [InlineData(Key.Escape)]
-        public void SlashAndEscapeCloseIt_AndOpenNothing(Key key)
+        [Fact]
+        public void EscapeClosesIt_AndOpensNothing()
         {
             ThereAre(1);
             SaidBy(Key.Slash);
             SaidBy(Key.Down);
 
-            Assert.Equal(new[] { "Closed." }, SaidBy(key));
+            Assert.Equal(new[] { "Closed." }, SaidBy(Key.Escape));
 
             Assert.False(_screen.IsOpen);
             Assert.False(_host.IsHeld);

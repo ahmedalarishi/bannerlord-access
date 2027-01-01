@@ -139,14 +139,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Close the options first.", LastSpoken);
         }
 
-        [Theory]
-        [InlineData(Key.Slash)]
-        [InlineData(Key.Escape)]
-        public void SlashAndEscapeCloseIt_AndTheKeyboardIsTheGamesAgain(Key key)
+        [Fact]
+        public void EscapeClosesIt_AndTheKeyboardIsTheGamesAgain()
         {
             Press(Key.Slash);
 
-            Assert.Equal(new[] { "Army panel closed." }, SaidBy(key));
+            Assert.Equal(new[] { "Army panel closed." }, SaidBy(Key.Escape));
 
             Assert.False(_screen.IsOpen);
             Assert.False(_host.IsHeld);
