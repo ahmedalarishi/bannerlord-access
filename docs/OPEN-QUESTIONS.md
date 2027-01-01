@@ -52,7 +52,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 What the game has, the reasons and more examples are in `docs/DEPLOYMENT.md`.
 
-- **Q113.** How is a formation moved: taken with Space and moved with the arrows, by two rows that Left and Right change, or on a board of squares? The owner has a design of their own and sends it later. Nothing of the moving is built before that. [162, 165]
+- **Q113.** How is a formation moved? The model is named: a player moves over the field with the movement keys, and one key sends the chosen formation to that point, as in Darkvision (`docs/DEPLOYMENT.md`, under "The model"). The design is worked out with the owner after the overhaul of the screens. Nothing of the moving is built before that. [162, 165, 179]
 
 ## The unattended tour
 

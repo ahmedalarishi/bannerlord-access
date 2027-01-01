@@ -1,6 +1,8 @@
 # The troop deployment: what a mode for it has to work with
 
-Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. The owner has a design of their own for it and sends it later (round 165): until then the mode rests, and where the two differ, the owner's holds. Nothing of what is proposed here is built but its first step: the siege engines on the campaign map, in round 163, which have a document of their own, `docs/SIEGE-ENGINES.md`.
+Groundwork for the troop deployment mode, which the owner asked for in round 153. It was written in round 162. In round 179 the owner named a model for it: the way Darkvision lets a player explore a map. It has a part of its own below. The design is worked out with them from there, once the overhaul of the screens is done. Until then the mode rests, and where the proposals further down differ from the model, the model goes first.
+
+Nothing of what is proposed here is built but its first step: the siege engines on the campaign map, in round 163, which have a document of their own, `docs/SIEGE-ENGINES.md`.
 
 Everything about the game here is read from its code and its screens' files, v1.5.7. "Counted" means counted in its scene files. What reading cannot settle stands at the end.
 
@@ -85,6 +87,30 @@ What the game reads while the screen is shown is in `docs/KEYS.md`, under "Panel
 - The mod's keys for a scene rest while the screen is shown, and the combat mode is off. The keys of every screen act on the list, and Enter is the mod's alone.
 - Space acts twice: it presses the mod's row, and while it is held it lifts the camera.
 
+## The model: exploring a map as in Darkvision
+
+The owner's word of round 179: a player moves over the field with the movement keys, and one key sends the chosen troops to the point they have reached. The keys and the sounds that belong to it are the model too, and more can be added.
+
+How it works there, read from its guide and its code, at commit 8a4385c of 2026-12-14:
+
+- A point moves over the ground, apart from anybody's body. W, A, S and D glide, and with Shift twice as fast. The arrows go step by step, five feet at a time. Q and E turn the facing, and the keys and the sounds turn with it.
+- A glide says nothing while it lasts. Where the point comes to rest its line is said once. A step reads each landing.
+- Backspace sends the chosen people to the point. Enter acts on what is there. C brings the point back to the leader, and Slash or Home to what was last chosen in a list. K says where it is.
+- Ctrl with a digit chooses one of the party, and Ctrl plus A all of them.
+- Each kind of thing has a key that goes from one to the next, the nearest first. The point stays where it is meanwhile, so a player can look around from there.
+- What is heard: the game's own sounds from the point and not from a body. A tone for a wall, for each of four directions, the louder the nearer. A tone for the slope, only while the height changes. A sweep over everything near.
+- At each choice one of four sounds says how to get there: straight, by a way round, not at all, or out of sight.
+
+What fits here, and has to be worked out with the owner:
+
+- The game has such a point already. W, A, S and D move its camera over the field in this phase, Space lifts it and Z lowers it. On the campaign map the mod reads what lies under the same kind of camera (M44).
+- The digits choose a formation, as the game has it. Backspace is taken there: it is one of the game's order keys.
+- Nobody moves before Ready, and the field is seen from above. So nothing runs away from a player who looks around.
+- The edge of the area would take the place of the walls, and ground where nobody can stand the place of "not at all".
+- The slope is worth the most here: nothing on the screen marks high ground.
+
+Open: whether places are told from the point or from where the player stands, as answered in round 165. Which of the sounds come first. How the width and the facing of a formation are set.
+
 ## The mode proposed
 
 - On while the deployment screen is shown under the mark Deployment, off with the first of the two that ends. The mark alone is not enough.
@@ -132,7 +158,7 @@ Space opens the choice in the list's place: "Siege Tower, 1 left", "Ladders". Le
 
 - Where a formation stands is told from where the player stands. So the examples above that measure from the front border get new words. [165]
 - The order "Move to Position" begins the moving. [165]
-- How a formation is moved is Q113 in `docs/OPEN-QUESTIONS.md`, and waits for the owner's design. The steps before that need no answer.
+- How a formation is moved is Q113 in `docs/OPEN-QUESTIONS.md`. It has its model since round 179, and the design is worked out with the owner. The steps before that need no answer.
 
 ## What can be tested without the game
 
