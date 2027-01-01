@@ -144,7 +144,7 @@ namespace BannerlordAccess.Audio
 
         /// <param name="ensureSoundOutput">Opens the sound output if it is not open, and calls back with whether it is.</param>
         /// <param name="on">Whether it is on from the start: the player's choice of last time.</param>
-        /// <param name="remember">Told whenever it is switched: keeps the choice for the next start.</param>
+        /// <param name="remember">Told whenever its key switches it: keeps the choice for the next start.</param>
         /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
         /// <param name="director">Who may sound when more than one system has something to say. Left out, the beacon sounds whenever it is ticked.</param>
         /// <param name="keys">The keys the player has, which its words name. Left out, the keys as they come.</param>
@@ -295,11 +295,12 @@ namespace BannerlordAccess.Audio
                 }
                 else if (IsOn)
                 {
-                    // The reason has been said by whoever opens the output.
+                    // The reason has been said by whoever opens the output. The player's choice
+                    // stays as it is: the output may open the next time the game starts
+                    // (the owner's word in round 175).
                     IsOn = false;
                     Silence();
-                    _remember?.Invoke(false);
-                    _log.Warn("Path beacon off: the sound output did not open.");
+                    _log.Warn("Path beacon off for this session: the sound output did not open.");
                 }
             });
         }

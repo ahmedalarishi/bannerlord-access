@@ -950,17 +950,21 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Single(_device.Played);
         }
 
-        [Fact]
-        public void ASoundOutputThatDoesNotOpen_SwitchesItOffAgain_AndThatIsRemembered()
+        /// <summary>The owner's word in round 175: a failed opening counts for that session alone.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ASoundOutputThatDoesNotOpen_SwitchesItOffForThisSession_AndTheChoiceStays(bool onFromTheSettings)
         {
-            PathBeacon beacon = SwitchedOn(outputOpens: false);
+            _output.StillOpening = true;
+            PathBeacon beacon = onFromTheSettings ? Create(on: true) : SwitchedOn(outputOpens: false);
 
             _output.Ends(opened: false); // the sound check has said why
 
             Assert.False(beacon.IsOn);
-            Assert.Equal(new[] { true, false }, _remembered);
+            Assert.Equal(onFromTheSettings ? new bool[0] : new[] { true }, _remembered);
             Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
-                && entry.Message == "Path beacon off: the sound output did not open.");
+                && entry.Message == "Path beacon off for this session: the sound output did not open.");
         }
 
         [Fact]
@@ -974,9 +978,9 @@ namespace BannerlordAccess.Tests.Audio
 
             // Left on, it would ask again on every frame, or wait for good for an answer that never comes.
             Assert.False(beacon.IsOn);
-            Assert.Equal(new[] { true, false }, _remembered);
+            Assert.Equal(new[] { true }, _remembered);
             Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
-                && entry.Message == "Path beacon off: the sound output did not open.");
+                && entry.Message == "Path beacon off for this session: the sound output did not open.");
 
             // Switched on again, it asks again.
             _output.ThrowOnAsking = null;

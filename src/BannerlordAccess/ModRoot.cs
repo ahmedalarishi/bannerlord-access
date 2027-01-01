@@ -374,8 +374,7 @@ namespace BannerlordAccess
                 _clock,
                 _soundCheck.EnsureOpen,
                 soundDirector,
-                store.IsOn(ModOptions.Pulses),
-                on => store.Set(ModOptions.Pulses, on ? "true" : "false"));
+                store.IsOn(ModOptions.Pulses));
             foreach (KeyValuePair<ModOption, Audio.SweepKind> kind in ModOptions.PulseKinds)
             {
                 Pulses.SetOn(kind.Value, store.IsOn(kind.Key));

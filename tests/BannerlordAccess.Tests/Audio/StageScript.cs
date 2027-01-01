@@ -103,7 +103,7 @@ namespace BannerlordAccess.Tests.Audio
             Pulses? pulses = null;
             if (world.PulsesOn)
             {
-                pulses = new Pulses(cues, log, clock, whenEnded => whenEnded(true), director, on: true, remember: null, runElsewhere: work => work());
+                pulses = new Pulses(cues, log, clock, whenEnded => whenEnded(true), director, on: true, runElsewhere: work => work());
                 foreach (SweepKind kind in SweepKind.All)
                 {
                     pulses.SetOn(kind, world.PulseKinds(kind));

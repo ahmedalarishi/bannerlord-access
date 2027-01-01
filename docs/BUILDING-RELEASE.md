@@ -112,5 +112,5 @@ reasons.
     download against it. [173]
 15. The sound output that opens slowly, or not at all. The path beacon and pulses are on from
     the start, so it meets every new player in their first scene. Q75 of
-    `docs/OPEN-QUESTIONS.md` belongs to it, and in `docs/BACKLOG.md` stand what was measured
-    and a mend that is decided and not built. [174, 175]
+    `docs/OPEN-QUESTIONS.md` belongs to it, and in `docs/BACKLOG.md` stands what was
+    measured. Where the output does not open, both are off for that session alone. [174, 175, 178]

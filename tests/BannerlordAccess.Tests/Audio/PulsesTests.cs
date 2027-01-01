@@ -39,7 +39,6 @@ namespace BannerlordAccess.Tests.Audio
         private readonly List<string> _order = new List<string>();
         private readonly Dictionary<string, SweepThing> _things = new Dictionary<string, SweepThing>();
         private readonly List<string[]> _reads = new List<string[]>();
-        private readonly List<bool> _remembered = new List<bool>();
         private readonly DateTime _began;
         private CuePlayer _cues;
 
@@ -72,8 +71,7 @@ namespace BannerlordAccess.Tests.Audio
                 _output.EnsureOpen,
                 _director,
                 on,
-                _remembered.Add,
-                work => _runElsewhere(work));
+                runElsewhere: work => _runElsewhere(work));
         }
 
         /// <summary>Pulses that are on, with the sound output open and their sounds made.</summary>
@@ -1132,12 +1130,11 @@ namespace BannerlordAccess.Tests.Audio
             pulses.EnsureOutput();
 
             Assert.False(pulses.IsOn);
-            Assert.Equal(new[] { false }, _remembered);
-            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+            Assert.Contains("Pulses off for this session: the sound output did not open.", Logged(LogLevel.Warning));
         }
 
         [Fact]
-        public void Switched_on_from_the_options_the_output_is_asked_for_at_once_and_nothing_is_handed_on_to_be_remembered()
+        public void Switched_on_from_the_options_the_output_is_asked_for_at_once()
         {
             Put("enemy", 5);
             Pulses pulses = Create(on: false);
@@ -1147,7 +1144,6 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.True(pulses.IsOn);
             Assert.Equal(1, _output.Asked);
-            Assert.Empty(_remembered); // the options screen's store has written it already
             Assert.Single(Logged(LogLevel.Info), message => message == "Pulses on (from the options).");
 
             Run(pulses, 1);

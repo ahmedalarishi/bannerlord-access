@@ -953,20 +953,35 @@ namespace BannerlordAccess.Tests
             Assert.Equal(0, _device.OpenCalls);
         }
 
+        /// <summary>The owner's word in round 175: a failed opening counts for that session alone.</summary>
         [Fact]
-        public void Pulses_whose_sound_output_does_not_open_are_switched_off_in_the_settings_too()
+        public void Cues_whose_sound_output_does_not_open_are_off_for_the_session_and_stay_on_in_the_settings_file()
         {
             _file.Set(ModSettings.PulsesKey, "true");
+            _file.Set(ModSettings.PathBeaconKey, "true");
             _device.FailureOnOpen = "planted";
             Assert.True(Root.Pulses.IsOn);
+            Assert.True(Root.PathBeacon.IsOn);
 
-            Root.Pulses.EnsureOutput(); // what a scene does in its first frame
+            Root.PathBeacon.EnsureOutput(); // what a scene does in its first frame
+            Root.Pulses.EnsureOutput();
             NextFrame();
 
             Assert.False(Root.Pulses.IsOn);
-            Assert.False(Root.Settings.IsOn(ModOptions.Pulses));
-            Assert.Equal("false", _file.Get(ModSettings.PulsesKey));
-            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+            Assert.False(Root.PathBeacon.IsOn);
+            Assert.Equal("true", _file.Get(ModSettings.PulsesKey));
+            Assert.Equal("true", _file.Get(ModSettings.PathBeaconKey));
+            Assert.Contains("Pulses off for this session: the sound output did not open.", Logged(LogLevel.Warning));
+            Assert.Contains("Path beacon off for this session: the sound output did not open.", Logged(LogLevel.Warning));
+
+            // Switched off and on again on the options screen, they ask the output anew.
+            _device.FailureOnOpen = null;
+            Root.Settings.Set(ModOptions.Pulses, "false");
+            Root.Settings.Set(ModOptions.Pulses, "true");
+            NextFrame();
+
+            Assert.True(Root.Pulses.IsOn);
+            Assert.Equal(2, _device.OpenCalls);
         }
 
         // ---- the sound output at the main menu (round 145) ----
@@ -1190,7 +1205,7 @@ namespace BannerlordAccess.Tests
 
             Assert.Equal(1, _device.OpenCalls);
             Assert.False(Root.Pulses.IsOn);
-            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+            Assert.Contains("Pulses off for this session: the sound output did not open.", Logged(LogLevel.Warning));
         }
 
         [Fact]

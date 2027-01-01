@@ -83,7 +83,6 @@ namespace BannerlordAccess.Audio
         private readonly OutputWait _output;
         private readonly CueSupply _supply;
         private readonly SoundDirector _director;
-        private readonly Action<bool>? _remember;
         private readonly PulseBeat _beat = new PulseBeat();
         private readonly Func<SweepKind, bool> _isOnFor;
         private readonly Func<string, bool> _soundsAlready;
@@ -109,7 +108,6 @@ namespace BannerlordAccess.Audio
 
         /// <param name="ensureSoundOutput">Opens the sound output if it is not open, and calls back with whether it is.</param>
         /// <param name="on">Whether pulses are on from the start: the player's choice of last time.</param>
-        /// <param name="remember">Told when pulses switch themselves off: keeps that for the next start.</param>
         /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
         public Pulses(
             CuePlayer cues,
@@ -118,7 +116,6 @@ namespace BannerlordAccess.Audio
             Action<Action<bool>> ensureSoundOutput,
             SoundDirector director,
             bool on = false,
-            Action<bool>? remember = null,
             Action<Action>? runElsewhere = null)
         {
             _cues = cues ?? throw new ArgumentNullException(nameof(cues));
@@ -127,7 +124,6 @@ namespace BannerlordAccess.Audio
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _output = new OutputWait(ensureSoundOutput);
             _director = director ?? throw new ArgumentNullException(nameof(director));
-            _remember = remember;
             _isOnFor = IsOnFor;
             _soundsAlready = _beat.Sounds;
             foreach (SweepKind kind in SweepKind.All)
@@ -167,8 +163,7 @@ namespace BannerlordAccess.Audio
 
         /// <summary>
         /// Switches pulses as the options screen does: no words, since the screen says
-        /// its row, and the choice is not handed on to be remembered, since the screen's
-        /// store has written it already. Set to what it is, nothing happens.
+        /// its row. Set to what it is, nothing happens.
         /// </summary>
         public void SetOn(bool on)
         {
@@ -277,11 +272,12 @@ namespace BannerlordAccess.Audio
                 }
                 else if (IsOn)
                 {
-                    // The reason has been said by whoever opens the output.
+                    // The reason has been said by whoever opens the output. The player's choice
+                    // stays as it is: the output may open the next time the game starts
+                    // (the owner's word in round 175).
                     IsOn = false;
                     Rest();
-                    _remember?.Invoke(false);
-                    _log.Warn("Pulses off: the sound output did not open.");
+                    _log.Warn("Pulses off for this session: the sound output did not open.");
                 }
             });
         }

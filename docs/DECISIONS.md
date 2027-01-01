@@ -125,7 +125,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The beacon goes on while a sweep plays. An option has it rest instead, as it did before. [121, 122]
 - Enemies, friends and neutral people each have a sound of their own. The neutral one is very soft, since it is heard the most, and plain: someone on no side needs no high profile. [121, 122]
 - The path beacon and pulses start switched on, for every player. Until round 174 both started off. [143, 174]
-- A sound output that does not open switches the path beacon and pulses off for that session alone, and the settings file stays as it is. The owner's word; not built yet. [175]
+- A sound output that does not open switches the path beacon and pulses off for that session alone, and the settings file stays as it is. The owner's word. [175, 178]
 - In pulses all people sound: enemies, friends and neutral people. Each kind has its own switch on the options screen, and things start silent. [143]
 - What the first sounds mean is told in the guide's first hour. The mod says nothing about them by itself. Not chosen: a spoken line in the first scene. [174]
 - Four pulse at once at the most. By the owner's ear, up to four people can each still be heard; the first number was six. [145]
