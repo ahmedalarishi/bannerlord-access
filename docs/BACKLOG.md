@@ -98,6 +98,8 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A sound of the mod's own for a notice of the map, beside the game's. Left out of round 158. [158]
 - The notice of a clan member held in a blood feud: its click marks the settlement on the map and moves the camera there. Under a menu only the mark is left, and nothing says it. [158]
 - A settlement that comes to the player by a barter is told by its notice too, though the player has just made that barter: what the game gives with the notice does not tell it from one that falls to the player without a word. [158]
+- The travel time to a place is the straight line to it, divided by the party's speed (`Services/MapTravelComposer.cs`). So it is too short where the way bends around mountains or water. The game has a distance along the way, `MapDistanceModel.GetDistance`; what it costs to ask for every row was not measured. Read from the game's code, v1.5.7. [179]
+- With no kind chosen yet, the first Shift plus right bracket names the second kind, on the map and in a scene. The brackets alone begin with the first one. [179]
 
 ## Scenes
 
@@ -114,6 +116,8 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A scene in which you sneak shows what the mod does not say. In a prison break and in the hideout you enter unseen: over each enemy how alarmed they are, and while one is alarmed "Mission will fail in:" with the seconds left to deal with them. In disguise, and when you follow somebody: how much you stand out, "You are suspicious" at its most, and "You are about to lose the target." Read from the game's code, v1.5.7 (`MissionAgentAlarmStateVM`, `MissionStealthFailCounterVM`, `MainAgentDetectionVM`, `MissionLosingTargetVM`). [159]
 - The training field's panel shows more than the mod says: the steps of the training, each with what is done, and a timer. Read from the game's code, v1.5.7: `ObjectiveItems` with `ObjectiveText`, `IsActive`, `IsCompleted` and steps of their own, and `TimerText`. Each step could be a line of the panel's declaration (`ScreenDescriptor.OverlayLines`). [149]
 - Real words for the animations the log still names as unworded. [94]
+- A chosen thing that has left the scene: the brackets go on to the nearest one without a word. The map says first that the chosen one is out of sight. [179]
+- Going back with nothing chosen yet: the brackets begin with the nearest, and the list of the things in reach with its last. [179]
 - What the game names over a scene while Alt is held, and no list of the mod's has: an alley with an owner, a workshop by its sign, and an area in which something goes on. Each of their markers carries its place. Read from the game's code, v1.5.7 (`MissionCommonAreaMarkerTargetVM`, `MissionWorkshopNameMarkerTargetVM`, `MissionBasicAreaIndicatorMarkerTargetVM`). [179]
 - That your troops can be called in a hideout: once the last sentry around a campfire is gone, a sighted player hears a sound and sees the ground glow there. No text says it, and the mod says nothing by itself. [179]
 - Whether the game gives a person's number in a scene to someone new once that person is gone. The mod finds a person again by that number alone: for tracking, for the brackets and for pulses. If a number comes back within one scene, a tracked person who left could become someone else without a word. Not read from the game's code yet. For pulses the harm would be a quarter of a second at the most. [144]

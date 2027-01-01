@@ -53,6 +53,7 @@ The number in brackets is the round whose record has the details.
 - Another keyboard: the comments in settings.txt and keys.txt name keys as a US keyboard has them. The files are written once, and may go to another keyboard. [164]
 - A German keyboard: the next target's key is "plus", and the next category's "Shift plus plus". It is right and sounds odd. Another word for that key would be the owner's to choose. [164]
 - The setup program in the language of Windows: it runs without the game and cannot use the game's translation files. [129]
+- The game's line for a held key begins with the key in German, Japanese and Korean, as in "{KEY} gedrückt halten: {ACTION}", and the mod drops the F that leads a line. So a weapon on the ground that wants F held says to hold, and not which key. In the other languages the key stands behind the word for holding, and is said. The mend: read the game's `str_hold_key_action` in the player's language, and keep the key where a line has the words that stand around it there. Read from the game's files, v1.5.7. [179]
 
 ## Tests and tools
 
