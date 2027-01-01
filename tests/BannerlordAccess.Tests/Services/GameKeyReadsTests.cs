@@ -58,6 +58,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("Map", "InventoryWindow", "Ctrl", false)]
         [InlineData("Scene", "PartyWindow", "Shift", true)]
         [InlineData("Scene", "PartyWindow", "Ctrl", false)]
+        [InlineData("Screen", "PartyWindow", "Ctrl", true)]
         [InlineData("Smithy", "Copy", "", false)]
         [InlineData("Smithy", "Copy", "Ctrl", true)]
         [InlineData("Smithy", "Copy", "Ctrl Shift", true)]

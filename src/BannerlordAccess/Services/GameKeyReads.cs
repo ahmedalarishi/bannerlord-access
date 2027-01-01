@@ -130,7 +130,9 @@ namespace BannerlordAccess.Services
         /// <summary>
         /// The game's panels, the inventory, the party, the encyclopedia and the others: Enter,
         /// the tabs, taking and giving all, and the panel keys, which close a panel or switch to
-        /// another. A party screen does not close with Ctrl plus P.
+        /// another. Ctrl plus P opens the party from every other panel, since the map's bar asks
+        /// for the key alone; only the party screen itself looks at Ctrl, and stays open
+        /// (GauntletMapBarGlobalLayer and GauntletPartyScreen, v1.5.7).
         /// </summary>
         private static IEnumerable<GameKeyRead> OnTheScreens()
         {
@@ -148,13 +150,11 @@ namespace BannerlordAccess.Services
             foreach (GameKeyId panel in new[]
             {
                 GameKeyId.CharacterWindow, GameKeyId.InventoryWindow, GameKeyId.EncyclopediaWindow, GameKeyId.KingdomWindow,
-                GameKeyId.ClanWindow, GameKeyId.QuestsWindow,
+                GameKeyId.ClanWindow, GameKeyId.QuestsWindow, GameKeyId.PartyWindow,
             })
             {
                 yield return GameKeyRead.Of(screens, panel);
             }
-
-            yield return GameKeyRead.Of(screens, GameKeyId.PartyWindow, restsUnder: KeyModifiers.Ctrl);
         }
     }
 
