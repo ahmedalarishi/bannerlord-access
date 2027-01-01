@@ -307,8 +307,9 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// A file's code without its comments and without the text of its strings and characters; the
-        /// code in an interpolated string's braces stays. Five guards ask for the code of the same
-        /// files, so it is kept for as long as the text itself is (RepositoryTree.Text).
+        /// code in an interpolated string's braces stays. A line that begins with #, such as a region's
+        /// name, is no code either: an apostrophe in it begins no character. Five guards ask for the
+        /// code of the same files, so it is kept for as long as the text itself is (RepositoryTree.Text).
         /// </summary>
         internal static string CodeOf(string text) => Codes.GetValue(text, WorkedOut);
 
@@ -328,7 +329,7 @@ namespace BannerlordAccess.Tests.Repository
                 char c = text[index];
                 char next = index + 1 < text.Length ? text[index + 1] : '\0';
                 char after = index + 2 < text.Length ? text[index + 2] : '\0';
-                if (c == '/' && next == '/')
+                if ((c == '/' && next == '/') || (c == '#' && !inHole))
                 {
                     while (index < text.Length && text[index] != '\n')
                     {
@@ -448,6 +449,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("using Beacon = BannerlordAccess.Audio.PathBeacon;", "BannerlordAccess.Narration", "", "Audio PathBeacon")]
         [InlineData("", "BannerlordAccess.Services", "private ModRoot _root;", "Start ModRoot")]
         [InlineData("", "BannerlordAccess.Services", "private string Cue => global::BannerlordAccess.Audio.PathBeacon.BehindCue;", "Audio PathBeacon")]
+        [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "\n#region the player's own\n        private ScreenDescriptor _descriptor;\n#endregion", "Narration ScreenDescriptor")]
+        [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "private string Count => $\"{_count:#,##0}\"; private ScreenDescriptor _descriptor;", "Narration ScreenDescriptor")]
         public void A_type_of_another_folder_that_a_file_reaches_and_names_is_a_use(string usings, string ns, string body, string use)
         {
             Assert.Equal(new[] { use }, UsesIn(CodeOf(InFile(usings, ns, body)), Planted).Select(found => found.Folder + " " + found.Type));
@@ -487,6 +490,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "private char Quote => '\"'; private string Text => \"ScreenDescriptor\";")]
         [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "private string Text => $\"{{ScreenDescriptor}}\";")]
         [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "private object Other => _settings.ScreenDescriptor;")]
+        [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "\n#region what a ScreenDescriptor hands on\n#endregion")]
         [InlineData("using BannerlordAccess.Narration;", "BannerlordAccess.Services", "")]
         [InlineData("", "BannerlordAccess.Services", "private ScreenDescriptor _descriptor;")]
         [InlineData("", "BannerlordAccess.Narration", "private object Map => Adapters.GameLocation.Map;")]
