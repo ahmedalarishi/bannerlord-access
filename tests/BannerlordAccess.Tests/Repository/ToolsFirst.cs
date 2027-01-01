@@ -15,8 +15,8 @@ namespace BannerlordAccess.Tests.Repository
     /// the tests: Repository and PrivacyScan. These go first, and the many short ones fill the
     /// places behind them. Within the two folders, and after them, the lot stays.
     ///
-    /// Behind all others comes the class that counts the programs of the run: what one that runs
-    /// after it starts would not be counted.
+    /// Behind all others come the classes that look at what the run has done. One of them counts
+    /// its programs, and what a class that runs after it starts would not be counted.
     /// </summary>
     public sealed class ToolsFirst : ITestCollectionOrderer
     {

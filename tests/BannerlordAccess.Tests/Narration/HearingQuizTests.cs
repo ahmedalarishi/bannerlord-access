@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Audio;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -41,7 +43,8 @@ namespace BannerlordAccess.Tests.Narration
                 _output.EnsureOpen,
                 shown => _shown.Add("shown"),
                 hidden => _shown.Add("hidden"),
-                seed: 7)
+                seed: 7,
+                cues: new CuePlayer(_device, SharedCues.Bank))
             {
                 TrialsPerDirection = trialsPerDirection,
             };
@@ -549,7 +552,8 @@ namespace BannerlordAccess.Tests.Narration
                 whenEnded => whenEnded(true),
                 shown => coordinator.OnMovieLoaded("HearingQuiz", shown, () => true, () => shown.IsOpen),
                 hidden => coordinator.OnMovieReleased(hidden),
-                seed: 7);
+                seed: 7,
+                coding: new CueCoding { PitchSteps = 1 }); // no cues are handed in, so the quiz makes its own by this coding
 
             quiz.Toggle();
             Assert.Equal(

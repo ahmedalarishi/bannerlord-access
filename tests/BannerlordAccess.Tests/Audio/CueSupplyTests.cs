@@ -27,7 +27,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The making that was handed away, and has not run until a test runs it.</summary>
         private readonly List<Action> _handedAway = new List<Action>();
 
-        private CueBank _bank = new CueBank();
+        private CueBank _bank = SharedCues.NothingMadeYet();
 
         private CueSupply Create(params string[] cues)
         {

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Audio;
@@ -15,11 +14,9 @@ namespace BannerlordAccess.Tests.Audio
     /// </summary>
     public class CueSoundsTests
     {
-        private static readonly CueCoding Coding = new CueCoding();
+        private static readonly CueCoding Coding = SharedCues.Bank.Coding;
 
         private static readonly CueGlide[] Glides = { CueGlide.Falling, CueGlide.Level, CueGlide.Rising };
-
-        private static readonly ConcurrentDictionary<string, CueVersions> Built = new ConcurrentDictionary<string, CueVersions>();
 
         public static IEnumerable<object[]> Cues() => CueSounds.All.Select(cue => new object[] { cue.Key });
 
@@ -31,11 +28,8 @@ namespace BannerlordAccess.Tests.Audio
                    select new object[] { cue.Key, lowering };
         }
 
-        // The versions are only read, so one build of each cue serves every test.
-        private static CueVersions Build(string name)
-        {
-            return Built.GetOrAdd(name, key => CueVersions.Build(key, CueSounds.All.Single(cue => cue.Key == key).Value, Coding));
-        }
+        // The versions are only read, so the bank that all tests share serves here too.
+        private static CueVersions Build(string name) => SharedCues.Bank.Cue(name);
 
         private static double Loud(short[] samples) => Loudness.Momentary(samples, CueSynth.SampleRate);
 
@@ -165,13 +159,18 @@ namespace BannerlordAccess.Tests.Audio
             CueSpec recipe = cue.RecipeAt(lowering);
             foreach (CueGlide glide in Glides)
             {
-                for (int darkness = 1; darkness < cue.DarknessSteps; darkness++)
+                double loudBefore = double.MaxValue, aboveBefore = double.MaxValue;
+                for (int darkness = 0; darkness < cue.DarknessSteps; darkness++)
                 {
-                    short[] before = cue.Samples(glide, darkness - 1, lowering), now = cue.Samples(glide, darkness, lowering);
-                    Assert.True(Loud(now) < Loud(before) - 0.5, $"{name} {glide} step {darkness} lowering {lowering} loudness");
+                    short[] samples = cue.Samples(glide, darkness, lowering);
+                    double loud = Loud(samples);
+                    Assert.True(loud < loudBefore - 0.5, $"{name} {glide} step {darkness} lowering {lowering} loudness");
+                    loudBefore = loud;
                     if (glide == CueGlide.Level)
                     {
-                        Assert.True(PowerAboveCorner(recipe, now) < PowerAboveCorner(recipe, before), $"{name} step {darkness} lowering {lowering} above the corner");
+                        double above = PowerAboveCorner(recipe, samples);
+                        Assert.True(above < aboveBefore, $"{name} step {darkness} lowering {lowering} above the corner");
+                        aboveBefore = above;
                     }
                 }
             }
@@ -271,7 +270,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_coding_without_a_drop_of_pitch_makes_every_step_the_cue_as_made()
         {
             // The pitch sign can be switched off with one number.
-            var flat = new CueCoding { FarPitchSemitones = 0 };
+            var flat = new CueCoding { FarPitchSemitones = 0, PitchSteps = 3 };
             CueVersions cue = CueVersions.Build("Ping", CueSounds.Ping, flat);
 
             Assert.Equal(cue.Samples(CueGlide.Level, 0, 0), cue.Samples(CueGlide.Level, 0, flat.PitchSteps - 1));

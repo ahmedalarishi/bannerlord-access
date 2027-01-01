@@ -1074,7 +1074,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             Put("enemy", 2);
             _output.StillOpening = true;
-            var bank = new CueBank();
+            CueBank bank = SharedCues.NothingMadeYet();
             _cues = new CuePlayer(_device, bank);
             var held = new List<Action>();
             _runElsewhere = work => held.Add(work);
@@ -1173,7 +1173,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             Put("door", 3, SweepKind.Thing);
             Put("enemy", 5);
-            var bank = new CueBank();
+            CueBank bank = SharedCues.NothingMadeYet();
             _cues = new CuePlayer(_device, bank);
             Pulses pulses = Sounding();
             Run(pulses, 0.5);
@@ -1203,7 +1203,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_sound_that_is_chosen_later_is_made_then_away_from_the_game_and_until_it_is_there_nothing_sounds()
         {
             Put("enemy", 5);
-            var bank = new CueBank();
+            CueBank bank = SharedCues.NothingMadeYet();
             _cues = new CuePlayer(_device, bank);
             Pulses pulses = Sounding();
             Run(pulses, 0.5);

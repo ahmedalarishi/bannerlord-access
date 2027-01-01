@@ -364,7 +364,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ANewlyChosenSoundIsMadeAwayFromTheGamesThread_AndUntilThenTheBeaconIsSilent()
         {
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             var making = new List<Action>();
             _runElsewhere = work => making.Add(work);
             PathBeacon beacon = SwitchedOn();
@@ -409,7 +409,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void SoundsChosenWhileItIsOff_AreMadeOnlyWhenItIsSwitchedOn()
         {
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             var making = new List<Action>();
             _runElsewhere = work => making.Add(work);
             PathBeacon beacon = SwitchedOn(); // the output is open, and its first sounds are handed away
@@ -426,7 +426,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void SoundsChosenWhileTheOutputIsStillOpening_AreMadeOnceItIsOpen_AndNotBefore()
         {
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             var making = new List<Action>();
             _runElsewhere = work => making.Add(work);
             PathBeacon beacon = SwitchedOn(outputOpens: false);
@@ -1049,7 +1049,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void TheSoundsAreMadeWhenItIsSwitchedOn_NotAtTheFirstTurn()
         {
-            _cues = new CuePlayer(_device, new CueBank()); // a bank of its own: nothing made yet
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             PathBeacon beacon = Create(on: false);
             Assert.False(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
 
@@ -1063,7 +1063,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void TheSoundsAreMadeAwayFromTheGamesThread_AndUntilTheyAreThereItIsSilent()
         {
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             Action? making = null;
             _runElsewhere = work => making = work;
 
@@ -1100,7 +1100,7 @@ namespace BannerlordAccess.Tests.Audio
         public void SwitchedOnAgainLater_TheSoundsAreThereToo()
         {
             // Switched off while the output was opening, so nothing was made then.
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             PathBeacon beacon = SwitchedOn(outputOpens: false);
             beacon.Toggle(tracking: true);
             TheOutputOpens();
@@ -1117,7 +1117,7 @@ namespace BannerlordAccess.Tests.Audio
         public void SwitchedOnFromTheOptionsWithTheOutputOpen_TheSoundsAreMadeToo()
         {
             // The output opened for a beacon that had been switched off meanwhile, so nothing was made then.
-            _cues = new CuePlayer(_device, new CueBank());
+            _cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             PathBeacon beacon = SwitchedOn(outputOpens: false);
             beacon.Toggle(tracking: true);
             TheOutputOpens();

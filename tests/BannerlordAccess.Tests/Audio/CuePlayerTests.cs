@@ -33,6 +33,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ABankMakesACueOnce_FromWhicheverThreadAsksFirst()
         {
+            // The cue is made in all its versions here: the other threads have to come while it is made.
             var bank = new CueBank();
             var made = new CueVersions[4];
             var threads = new System.Threading.Thread[made.Length];
@@ -56,7 +57,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ACueIsPlayedInTheVersionItsPlaceAsksFor()
         {
-            var cues = new CuePlayer(_device);
+            var cues = new CuePlayer(_device, SharedCues.Bank);
             PlacedCue behindAndFar = Placement.Place(0f, 0f, -40f, cues.Coding);
 
             int voice = cues.Play(CueSounds.PingName, behindAndFar);
@@ -71,7 +72,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void AVersionIsStoredOnTheDeviceOnce()
         {
-            var cues = new CuePlayer(_device);
+            var cues = new CuePlayer(_device, SharedCues.Bank);
             PlacedCue ahead = Placement.Place(0f, 0f, 5f, cues.Coding);
 
             cues.Play(CueSounds.TickName, ahead);
@@ -86,7 +87,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void EveryCueOfTheModCanBePlayedByItsName()
         {
-            var cues = new CuePlayer(_device);
+            var cues = new CuePlayer(_device, SharedCues.Bank);
             PlacedCue ahead = Placement.Place(0f, 0f, 5f, cues.Coding);
 
             foreach (string name in CueSounds.All.Select(cue => cue.Key))
@@ -125,7 +126,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void PreparingACueMakesItBeforeItsFirstSound()
         {
-            var cues = new CuePlayer(_device, new CueBank());
+            var cues = new CuePlayer(_device, SharedCues.NothingMadeYet());
             Assert.False(cues.Bank.IsPrepared(CueSounds.TockName));
 
             cues.Bank.Prepare(CueSounds.TockName);

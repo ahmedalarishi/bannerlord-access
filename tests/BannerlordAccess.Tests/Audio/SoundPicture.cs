@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace BannerlordAccess.Tests.Audio
 {
@@ -25,6 +26,9 @@ namespace BannerlordAccess.Tests.Audio
         private const double Compression = 0.23; // loudness grows with the 0.23rd power of energy
         private const double Unheard = 1e-5;     // fifty decibels under the sound's strongest moment
 
+        /// <summary>The critical band in which each step of a window's spectrum lies.</summary>
+        private static readonly int[] BandOf = BandOfEach(Spectrum.Power(new float[Window], 1, 0, 0, Window).Length);
+
         public static double[] Of(short[] samples)
         {
             // Half a window of silence first, so that the start has a moment of its own.
@@ -36,14 +40,14 @@ namespace BannerlordAccess.Tests.Audio
 
             var energy = new double[Moments * Bands];
             double strongest = 0;
-            for (int moment = 0; moment < Moments; moment++)
+
+            // No moment is looked at that begins after the end of the sound: it holds silence.
+            for (int moment = 0; moment < Moments && moment * Hop < Window / 2 + samples.Length; moment++)
             {
                 double[] power = Spectrum.Power(padded, 1, 0, moment * Hop, Window);
-                double binHertz = Rate / (2.0 * power.Length);
                 for (int bin = 1; bin < power.Length; bin++)
                 {
-                    int band = Math.Min(Bands - 1, (int)Sharpness.Bark(bin * binHertz));
-                    energy[moment * Bands + band] += power[bin];
+                    energy[moment * Bands + BandOf[bin]] += power[bin];
                 }
             }
 
@@ -65,6 +69,12 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             return energy;
+        }
+
+        private static int[] BandOfEach(int steps)
+        {
+            double binHertz = Rate / (2.0 * steps);
+            return Enumerable.Range(0, steps).Select(bin => Math.Min(Bands - 1, (int)Sharpness.Bark(bin * binHertz))).ToArray();
         }
 
         /// <summary>How far two pictures lie apart: zero for the same, two for pictures that share nothing.</summary>

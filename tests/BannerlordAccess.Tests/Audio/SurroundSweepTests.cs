@@ -185,7 +185,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>A bank of the test's own, with nothing made in it yet.</summary>
         private CueBank ABankOfItsOwn()
         {
-            var bank = new CueBank();
+            CueBank bank = SharedCues.NothingMadeYet();
             _cues = new CuePlayer(_device, bank);
             return bank;
         }
