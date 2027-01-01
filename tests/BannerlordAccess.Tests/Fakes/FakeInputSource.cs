@@ -13,13 +13,16 @@ namespace BannerlordAccess.Tests.Fakes
     /// </summary>
     public sealed class FakeInputSource : IInputSource
     {
+        /// <summary>Every key there is, in one list that every stand-in begins with and none writes to.</summary>
+        private static readonly Key[] EveryKey = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
+
         private readonly HashSet<Key> _pressed = new HashSet<Key>();
         private readonly HashSet<Key> _released = new HashSet<Key>();
         private readonly HashSet<Key> _held = new HashSet<Key>();
         private readonly HashSet<Key> _letGo = new HashSet<Key>();
 
         /// <summary>Every key of the keyboard. A test can add one the mod has no name for, as the game's keyboard has.</summary>
-        public IReadOnlyList<Key> Keyboard { get; set; } = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
+        public IReadOnlyList<Key> Keyboard { get; set; } = EveryKey;
 
         /// <summary>Every key that was asked about, whatever the question was.</summary>
         public HashSet<Key> AskedFor { get; } = new HashSet<Key>();
