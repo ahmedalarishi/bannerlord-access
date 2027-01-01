@@ -78,7 +78,7 @@ namespace BannerlordAccess.Tests.Narration
                 MemberInfo? ofTheGame = Find(gameType, member.Name, wantsMethod);
                 if (ofTheGame == null)
                 {
-                    problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have. Mark it OnlyInTheFake where it is the fake's own.");
+                    problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have. Mark it OnlyInTheFake where it is the fake's own. Where the mod asks for it, look what the game has in its place.");
                 }
                 else if (member is MethodInfo called && Find(gameType, member.Name, method: true, called.GetParameters().Length) == null)
                 {

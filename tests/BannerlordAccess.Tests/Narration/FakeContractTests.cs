@@ -59,6 +59,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(fakes.Count >= 180, $"Only {fakes.Count} fakes that stand for a game type were found.");
             HashSet<string> written = WrittenAsTextByTheMod();
             Assert.True(written.Count >= 3000, $"Only {written.Count} names and words were found in the texts of the mod's library.");
+            // Written alone, behind a dot and behind a condition.
+            Assert.Subset(written, new HashSet<string> { "ExecuteShowWarLogs", "AvailableGovernors", "WinnerIntro" });
 
             Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType, written.Contains)));
         }
