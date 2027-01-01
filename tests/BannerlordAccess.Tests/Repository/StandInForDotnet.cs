@@ -15,7 +15,8 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// The test's function follows below these lines: dotnet(words, folder) gives back what
         /// dotnet says there. By that it ends with 0 or with 1, as dotnet does: with 1 after an
-        /// error, after a test that failed, and where the run of the tests broke off. The function
+        /// error, after a test that failed, and where the run of the tests broke off. Where it has to
+        /// end in another way, the function gives back a pair, with the end behind the words. It
         /// has until(seen), which waits for something to be seen, for 40 seconds at the most, and
         /// says whether it was.
         /// </summary>
@@ -27,7 +28,8 @@ def run(args, cwd=None):
     if args[0] != 'dotnet':
         return start(args, cwd)
     said = dotnet(args[1:], cwd)
-    return subprocess.CompletedProcess(args, int(any(word in said for word in ('error', 'Failed!', 'Aborted'))), said)
+    said, end = said if isinstance(said, tuple) else (said, int(any(word in said for word in ('error', 'Failed!', 'Aborted'))))
+    return subprocess.CompletedProcess(args, end, said)
 
 
 def until(seen):

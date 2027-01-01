@@ -315,6 +315,8 @@ def dotnet(words, folder):
         return 'Failed!  - alone\n'
     with open(os.path.join(folder, 'notes.txt')) as notes:
         how = notes.read()
+    if 'fails and ends well' in how:
+        return '  Failed A.Test [1 ms]\nFailed!  - one\n', 0
     if 'fails' in how:
         return '  Failed A.Test [1 ms]\nFailed!  - one\nPassed!  - another project\n'
     if 'breaks off' in how:
@@ -368,18 +370,20 @@ def dotnet(words, folder):
         public void The_check_of_each_commit_runs_as_many_at_once_as_it_is_told_and_says_which_did_not_pass_and_why()
         {
             // Of two projects the first one fails, and the last line of all says "Passed!". So it does where the tests broke off.
+            // A result that says "Failed!" counts also where dotnet ends well behind it.
             var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
             string failing = repository.Commit("a failure", ("notes.txt", "it fails\n"));
             string without = repository.Commit("a commit without tests", ("notes.txt", "no project here\n"));
             string broken = repository.Commit("a run that ends too soon", ("notes.txt", "it breaks off\n"));
             string silent = repository.Commit("a commit that says nothing", ("notes.txt", "nothing to test\n"));
             string passing = repository.Commit("the third", ("notes.txt", "it passes\n"));
+            string unsaid = repository.Commit("a failure that the end keeps quiet about", ("notes.txt", "it fails and ends well\n"));
             string trees = Path.Combine(_scratch, "trees");
 
             (int exitCode, string output) = _python.Run(
                 repository.Folder,
                 StandInForDotnet.Copy(_scratch, CheckEachCommit, "RUNS = 3\n" + Dotnet),
-                "--at-once", "3", trees, failing, without, "no-such-commit", passing, broken, silent);
+                "--at-once", "3", trees, failing, without, "no-such-commit", passing, broken, silent, unsaid);
 
             Assert.True(exitCode == 1, output);
             string Log(string commit) => Path.Combine(trees, commit + ".log");
@@ -397,11 +401,14 @@ def dotnet(words, folder):
                     "        the whole output: " + Log(broken),
                     silent + " a commit that says nothing | N s | NO TEST RUN: ",
                     "        the whole output: " + Log(silent),
-                    "5 of 6 commits did not pass, in N s",
+                    unsaid + " a failure that the end keeps quiet about | N s | Failed!  - one",
+                    "        Failed A.Test [1 ms]",
+                    "        the whole output: " + Log(unsaid),
+                    "6 of 7 commits did not pass, in N s",
                 },
                 Regex.Replace(output, @"\b\d+ s\b", "N s").Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries));
             Assert.Equal("  Failed A.Test [1 ms]\nFailed!  - one\nPassed!  - another project\n", File.ReadAllText(Log(failing)));
-            Assert.Equal(new[] { Log(failing), Log(without), Log(broken), Log(silent) }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
+            Assert.Equal(new[] { Log(failing), Log(without), Log(broken), Log(silent), Log(unsaid) }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
         }
 
         /// <summary>A run takes away the clones that it made itself. What has such a name before it is somebody's own.</summary>

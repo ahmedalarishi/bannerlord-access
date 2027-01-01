@@ -13,12 +13,12 @@ checked. Two are checked side by side where --at-once names no other number; wit
 come one after another.
 
 One line is printed for each commit, in the order in which they were given, with how long
-its build and tests took. A commit passes where its tests have a result and dotnet ends with
-0. The last result alone does not say it: each test project has one of its own, and a run
-that broke off can have one too. Where a commit does not pass, the tests that failed are
-named under its line, and the whole output of its run is kept in the scratch folder as
-<commit>.log: a test that fails once and passes the next time can only be found from what
-it said when it failed.
+its build and tests took. A commit passes where its tests have a result, no result says
+"Failed!", and dotnet ends with 0. The last result alone does not say it: each test project
+has one of its own, and a run that broke off can have one too. Where a commit does not pass,
+the tests that failed are named under its line, and the whole output of its run is kept in
+the scratch folder as <commit>.log: a test that fails once and passes the next time can only
+be found from what it said when it failed.
 
 The script ends with 1 when any commit did not pass, and with 0 when all did.
 """
@@ -70,7 +70,7 @@ def check(repository, scratch, clone, given):
     lines = test.stdout.splitlines()
     summary = [line.strip()[:90] for line in lines if "Passed!" in line or "Failed!" in line]
     failed = [line for line in summary if "Failed!" in line]
-    if summary and test.returncode == 0:
+    if summary and not failed and test.returncode == 0:
         return ["%s | %d s | %s" % (title, took, summary[-1])], True
 
     if failed:
