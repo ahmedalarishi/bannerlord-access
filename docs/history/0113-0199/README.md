@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 179: a study of Darkvision, for a new way through our screens](round-0179-a-study-of-darkvision-for-a-new-way-through-our-screens.md)
 - [Round 178: a shorter front page, and what was left for the tests](round-0178-a-shorter-front-page-and-what-was-left-for-the-tests.md)
 - [Round 177: two steps of the guide's first hour](round-0177-two-steps-of-the-guides-first-hour.md)
 - [Round 176: a shorter guide, in a player's order](round-0176-a-shorter-guide-in-a-players-order.md)
