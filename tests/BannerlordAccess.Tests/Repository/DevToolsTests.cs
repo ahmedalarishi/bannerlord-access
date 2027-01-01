@@ -301,7 +301,8 @@ namespace BannerlordAccess.Tests.Repository
         ///
         /// Before that it clears the empty folders out of its repository, as a program on a developer's
         /// machine does with the temp folder now and then (round 160), and asks git which commit it
-        /// is on. One whose notes say that it ends last waits until the others' clones are gone.
+        /// is on. One whose notes say that it ends last waits until the others' clones are gone, and
+        /// one whose notes say so leaves a file behind that Windows does not remove as it is.
         /// </summary>
         private const string Dotnet = @"
 begun = []
@@ -329,6 +330,8 @@ def dotnet(words, folder):
         if not os.listdir(place):
             os.rmdir(place)
     commit = start(['git', 'log', '-1', '--format=%h'], folder).stdout.strip()
+    if 'leaves a file' in how:
+        os.chmod(os.path.join(folder, 'notes.txt'), 0o400)
     if 'ends last' in how:
         until(lambda: not any(os.path.exists(other) for other in begun if other != folder))
     return 'Passed!  - %s in %s\n' % (commit, os.path.basename(folder))
@@ -376,7 +379,7 @@ def dotnet(words, folder):
             string without = repository.Commit("a commit without tests", ("notes.txt", "no project here\n"));
             string broken = repository.Commit("a run that ends too soon", ("notes.txt", "it breaks off\n"));
             string silent = repository.Commit("a commit that says nothing", ("notes.txt", "nothing to test\n"));
-            string passing = repository.Commit("the third", ("notes.txt", "it passes\n"));
+            string passing = repository.Commit("the third", ("notes.txt", "it passes and leaves a file\n"));
             string unsaid = repository.Commit("a failure that the end keeps quiet about", ("notes.txt", "it fails and ends well\n"));
             string trees = Path.Combine(_scratch, "trees");
 
@@ -387,6 +390,7 @@ def dotnet(words, folder):
 
             Assert.True(exitCode == 1, output);
             string Log(string commit) => Path.Combine(trees, commit + ".log");
+            string stays = Path.Combine(trees, "c4");
             Assert.Equal(
                 new[]
                 {
@@ -397,6 +401,7 @@ def dotnet(words, folder):
                     "        the whole output: " + Log(without),
                     "no-such-commit | NO SUCH COMMIT",
                     passing + " the third | N s | Passed!  - " + passing + " in c4",
+                    "        " + stays + " could not be removed whole. Remove it by hand.",
                     broken + " a run that ends too soon | N s | NOT PASSED: no test failed, and dotnet ended with 1",
                     "        the whole output: " + Log(broken),
                     silent + " a commit that says nothing | N s | NO TEST RUN: ",
@@ -408,7 +413,7 @@ def dotnet(words, folder):
                 },
                 Regex.Replace(output, @"\b\d+ s\b", "N s").Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries));
             Assert.Equal("  Failed A.Test [1 ms]\nFailed!  - one\nPassed!  - another project\n", File.ReadAllText(Log(failing)));
-            Assert.Equal(new[] { Log(failing), Log(without), Log(broken), Log(silent), Log(unsaid) }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
+            Assert.Equal(new[] { Log(failing), Log(without), Log(broken), Log(silent), Log(unsaid), stays }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
         }
 
         /// <summary>A run takes away the clones that it made itself. What has such a name before it is somebody's own.</summary>
@@ -426,6 +431,25 @@ def dotnet(words, folder):
             Assert.StartsWith("Refused: the names of the clones", output);
             Assert.Contains(Path.GetDirectoryName(kept)! + ".", output);
             Assert.True(File.Exists(kept), "The script took away what it did not make.");
+        }
+
+        /// <summary>
+        /// Two runs in one scratch folder can both find a name free at the same moment. The one that
+        /// comes second with its clone does not check its commit, and takes nothing of the other's away.
+        /// </summary>
+        [Fact]
+        public void The_check_of_each_commit_leaves_a_clone_alone_that_another_run_made_a_moment_before()
+        {
+            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
+            string commit = repository.Commit("the first", ("notes.txt", "it passes\n"));
+            string trees = Path.Combine(_scratch, "trees");
+
+            (int exitCode, string output) = _python.Run(
+                repository.Folder, StandInForDotnet.Copy(_scratch, CheckEachCommit, "RUNS = 1\n" + Dotnet + StandInForDotnet.AnotherRunIsFaster), trees, commit);
+
+            Assert.True(exitCode == 1, output);
+            Assert.StartsWith(commit + " the first | NO CHECKOUT: ", output);
+            Assert.True(File.Exists(Path.Combine(trees, "c1", "kept.txt")), "The script took away what it did not make.");
         }
 
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the scratch folder.</summary>

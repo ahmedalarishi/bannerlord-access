@@ -28,10 +28,10 @@ and get no line. Wait for that. A window that is closed before leaves a break in
 
 With --at-once 2 or more, so many breaks run side by side: one in the clone, and each
 other in a fresh copy of it. The script makes the copies beside the clone, as
-<clone>.copy2 and so on, builds each once, and removes them when the run is over. Where
-something has such a name already, it stays, and no break is run. A copy
-is made from the clone's last commit, so here a file that git does not know yet counts as
-well. The lines come in the order of the breaks file, however the runs end.
+<clone>.copy2 and so on, builds each once, and removes them when the run is over. One that
+it cannot remove whole is named. Where something has such a name already, it stays, and no
+break is run. A copy is made from the clone's last commit, so here a file that git does not
+know yet counts as well. The lines come in the order of the breaks file, however the runs end.
 """
 import argparse
 import concurrent.futures
@@ -39,14 +39,13 @@ import io
 import os
 import queue
 import runpy
-import shutil
 import sys
 import time
 
 # The folder of a script is not searched where Python runs isolated, as the tests run it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fresh_clone import make_clone, refuse_what_is_there, run  # noqa: E402
+from fresh_clone import make_clone, refuse_what_is_there, remove_clones, run  # noqa: E402
 
 PROJECT = "tests/BannerlordAccess.Tests"
 
@@ -148,12 +147,12 @@ def broken(folder, mutation):
         os.utime(full, None)
 
 
-def make_copies(clone, folders):
-    """Makes each folder a fresh copy of the clone's last commit and builds it once, all side by side."""
+def make_copies(clone, folders, made):
+    """Makes each folder a fresh copy of the clone's last commit and builds it once, all side by side. Each that was made comes into the list."""
 
     def make(folder):
         # A fresh clone begins at the commit that its original stands at, so nobody has to ask for its name.
-        trouble = make_clone(clone, "HEAD", folder)
+        trouble = make_clone(clone, "HEAD", folder, made)
         if trouble:
             return "it could not be made: " + trouble
         build = run(["dotnet", "build", PROJECT, "-c", "Debug", "-v", "q"], folder)
@@ -213,10 +212,11 @@ def main():
         finally:
             free.put(folder)
 
+    made = []
     told = caught = 0
     try:
         if copies:
-            make_copies(clone, copies)
+            make_copies(clone, copies, made)
         for folder in [clone] + copies:
             free.put(folder)
         with concurrent.futures.ThreadPoolExecutor(1 + len(copies)) as side_by_side:
@@ -230,10 +230,8 @@ def main():
                     told, len(mutations), caught), flush=True)
                 raise SystemExit(1)
     finally:
-        for folder in copies:
-            shutil.rmtree(folder, ignore_errors=True)
-            if os.path.exists(folder):
-                print("The copy %s could not be removed whole. Remove it by hand." % folder)
+        for stays in remove_clones(made):
+            print(stays, flush=True)
 
     print("--- %d mutations, %d caught" % (len(mutations), caught))
 

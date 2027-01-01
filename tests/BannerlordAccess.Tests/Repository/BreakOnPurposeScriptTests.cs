@@ -172,7 +172,8 @@ namespace BannerlordAccess.Tests.Repository
         /// folder where nothing was built before, one builds a folder that was built before, and one
         /// runs the tests. A build fails where the rule says of itself that it does not compile, and
         /// where it says that its folder has to be prepared by hand and that was not done. The error
-        /// is said twice, each time with the project's path behind it.
+        /// is said twice, each time with the project's path behind it. One that succeeds leaves a
+        /// file that Windows does not remove as it is, where the rule says that it does.
         ///
         /// The tests wait until as many runs as expected have begun, which they only do side by
         /// side. Their name and their closing line name the folder that they ran in. A run that
@@ -212,6 +213,8 @@ def dotnet(words, folder):
             line = 'Rule.txt(1,1): error : %s [%s]\n' % (error, os.path.join(folder, 'Tests.csproj'))
             return line + '\nBuild FAILED.\n\n' + line + '    0 Warning(s)\n    1 Error(s)\n'
         open(os.path.join(folder, 'built.txt'), 'w').close()
+        if 'the build leaves a file' in rule:
+            os.chmod(os.path.join(folder, 'built.txt'), 0o400)
         return '\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n'
     if words[:-1] != ['test', *PROJECT, '--no-build', '--filter']:
         raise ValueError('Nothing is known here of dotnet ' + ' '.join(words))
@@ -231,8 +234,8 @@ def dotnet(words, folder):
 ";
 
         /// <summary>The script, beside a stand-in that expects so many runs of the tests side by side.</summary>
-        private string ScriptFor(int runs) =>
-            StandInForDotnet.Copy(_scratch.Path, Script, "RUNS = " + runs + "\nRULE = '''" + Rule + "'''\n" + Dotnet);
+        private string ScriptFor(int runs, string more = "") =>
+            StandInForDotnet.Copy(_scratch.Path, Script, "RUNS = " + runs + "\nRULE = '''" + Rule + "'''\n" + Dotnet + more);
 
         /// <summary>
         /// The small repository that the breaks are tried on, built once. It passes over what a
@@ -468,6 +471,26 @@ def dotnet(words, folder):
             Assert.StartsWith("Refused: the names of the clones", output);
             Assert.Contains("clone.copy2. ", output); // the letters of the folders above it leave on the error stream as escapes
             Assert.True(File.Exists(kept), "The script took away what it did not make.");
+        }
+
+        /// <summary>
+        /// Two runs over one clone can both find a name free at the same moment. What the other one
+        /// made stays. What this one made is removed again, and named where that does not work.
+        /// </summary>
+        [Fact]
+        public void A_copy_that_another_run_made_a_moment_before_is_left_alone_and_one_that_cannot_be_removed_is_named()
+        {
+            SmallRepository clone = Clone(Rule + "the build leaves a file\n");
+            string breaks = Breaks("MUTATIONS = [(name, 'Rule.txt', 'the rule', 'no rule', 'Probe') for name in ('one', 'another', 'a third')]\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1, StandInForDotnet.AnotherRunIsFaster), "--at-once", "3", clone.Folder, breaks);
+
+            Assert.NotEqual(0, exitCode);
+            string[] lines = Lines(output);
+            Assert.True(lines.Length == 2, output);
+            Assert.EndsWith("clone.copy2 could not be removed whole. Remove it by hand.", lines[0]);
+            Assert.StartsWith("Nothing was run. The copy clone.copy3: it could not be made: ", lines[1]);
+            Assert.True(File.Exists(Path.Combine(clone.Folder + ".copy3", "kept.txt")), "The script took away what it did not make.");
         }
 
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the clone.</summary>

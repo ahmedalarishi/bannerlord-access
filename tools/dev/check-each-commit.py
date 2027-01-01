@@ -7,10 +7,10 @@ Usage, from the repository's folder:
   python tools/dev/check-each-commit.py [--at-once <number>] <scratch folder> <commit> [<commit> ...]
 
 The scratch folder should lie outside the repository. Each commit gets a clone of the
-repository there, which shares its objects and is removed again. The clones are called c1,
-c2 and so on. Where something there has such a name already, it stays, and nothing is
-checked. Two are checked side by side where --at-once names no other number; with 1 they
-come one after another.
+repository there, which shares its objects and is removed again. One that cannot be removed
+whole is named under its commit's line. The clones are called c1, c2 and so on. Where
+something there has such a name already, it stays, and nothing is checked. Two are checked
+side by side where --at-once names no other number; with 1 they come one after another.
 
 One line is printed for each commit, in the order in which they were given, with how long
 its build and tests took. A commit passes where its tests have a result, no result says
@@ -26,14 +26,13 @@ import argparse
 import concurrent.futures
 import io
 import os
-import shutil
 import sys
 import time
 
 # The folder of a script is not searched where Python runs isolated, as the tests run it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fresh_clone import make_clone, refuse_what_is_there, run  # noqa: E402
+from fresh_clone import make_clone, refuse_what_is_there, remove_clones, run  # noqa: E402
 
 
 def read_arguments():
@@ -50,22 +49,29 @@ def read_arguments():
 
 
 def check(repository, scratch, clone, given):
-    """The lines to print for one commit, and whether it passed."""
+    """The lines to print for one commit, and whether it passed. The clone that was made for it is removed again, however that ends."""
+    made = []
+    try:
+        printed, passed = built_and_tested(repository, scratch, clone, given, made)
+    finally:
+        stay = remove_clones(made)
+    return printed + ["        " + line for line in stay], passed
+
+
+def built_and_tested(repository, scratch, clone, given, made):
+    """The lines to print for one commit, and whether it passed, with the clone in the list of those that were made."""
     named = run(["git", "log", "-1", "--format=%H%n%h%n%s", given, "--"], cwd=repository)
     if named.returncode != 0:
         return ["%s | NO SUCH COMMIT" % given], False
     commit, short, subject = named.stdout.split("\n")[:3]
     title = "%s %s" % (short, subject[:60])
 
-    try:
-        trouble = make_clone(repository, commit, clone)
-        if trouble:
-            return ["%s | NO CHECKOUT: %s" % (title, trouble)], False
-        started = time.time()
-        test = run(["dotnet", "test", "-c", "Debug", "--nologo"], cwd=clone)
-        took = time.time() - started
-    finally:
-        shutil.rmtree(clone, ignore_errors=True)
+    trouble = make_clone(repository, commit, clone, made)
+    if trouble:
+        return ["%s | NO CHECKOUT: %s" % (title, trouble)], False
+    started = time.time()
+    test = run(["dotnet", "test", "-c", "Debug", "--nologo"], cwd=clone)
+    took = time.time() - started
 
     lines = test.stdout.splitlines()
     summary = [line.strip()[:90] for line in lines if "Passed!" in line or "Failed!" in line]

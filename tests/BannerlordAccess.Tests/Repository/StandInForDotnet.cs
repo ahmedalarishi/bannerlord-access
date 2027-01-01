@@ -21,7 +21,7 @@ namespace BannerlordAccess.Tests.Repository
         /// says whether it was.
         /// </summary>
         private const string Module = @"import os, subprocess, time
-from fresh_clone_itself import make_clone, refuse_what_is_there, run as start
+from fresh_clone_itself import make_clone, refuse_what_is_there, remove_clones, run as start
 
 
 def run(args, cwd=None):
@@ -39,6 +39,17 @@ def until(seen):
     return seen()
 
 
+";
+
+        /// <summary>
+        /// Follows below the test's function where another run has to be a moment faster: it takes
+        /// the last of the clones' names for itself as soon as the script has found them all free.
+        /// </summary>
+        internal const string AnotherRunIsFaster = @"
+
+def refuse_what_is_there(folders):
+    os.makedirs(folders[-1])
+    open(os.path.join(folders[-1], 'kept.txt'), 'w').close()
 ";
 
         /// <summary>Copies the script, named from the repository's root, to the same place under a scratch folder, and gives back the copy's path.</summary>
