@@ -7,6 +7,7 @@ using System.Text;
 using BannerlordAccess.PrivacyScan;
 using BannerlordAccess.PrivacyScan.Core;
 using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
 namespace BannerlordAccess.Tests.PrivacyScan
@@ -126,6 +127,27 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
             Assert.Equal(GitRepository.Short(firstCommit), removedLine.Commit);
             Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", removedLine.Date);
+        }
+
+        /// <summary>
+        /// Whoever reads the report goes and looks at the commit that it names. The day alone does
+        /// not tell the commits of one day apart (round 178).
+        /// </summary>
+        [Fact]
+        public void OfSeveralCommitsOfOneDay_TheReportNamesTheOneThatBroughtAFindingInFirst()
+        {
+            using (var scratch = new ManyScriptsFolder("scan-first"))
+            {
+                var repository = new SmallRepository(Path.Combine(scratch.Path, "repository"));
+                string line = "write to " + Sample.Mail("someone", "mailbox.io") + "\n";
+                string[] commits = Enumerable.Range(1, 4)
+                    .Select(number => repository.Commit("commit " + number, ("notes.txt", string.Concat(Enumerable.Repeat(line, number)))))
+                    .ToArray();
+
+                ScanReport report = new RepositoryScan(new ScanOptions { RepositoryRoot = repository.Folder }).Run();
+
+                Assert.Contains("In the history: 4 file versions, first in " + commits[0] + " (2026-01-01).", report.Render(showValues: false, details: false));
+            }
         }
 
         [Fact]

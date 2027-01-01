@@ -80,6 +80,12 @@ namespace BannerlordAccess.PrivacyScan.Git
     /// </summary>
     public sealed class GitRepository
     {
+        /// <summary>
+        /// How many names go to git before its answers are read. They are shorter than what a pipe
+        /// holds at once, so this program never waits for git while git waits for it.
+        /// </summary>
+        private const int AskedAtOnce = 64;
+
         /// <summary>Asks for all that any branch, tag or remote branch can reach.</summary>
         public static readonly IReadOnlyList<string> Everything = new[] { "--all" };
 
@@ -242,21 +248,17 @@ namespace BannerlordAccess.PrivacyScan.Git
         }
 
         /// <summary>
-        /// Hands the content of each wanted object to <paramref name="visit"/>, through one
-        /// "git cat-file --batch --batch-all-objects": git writes every object it stores,
-        /// each as a header line and exactly its bytes, and the ones nobody asked for
-        /// (leftovers no branch reaches) are passed over.
-        ///
-        /// Nothing is written to git here on purpose. On Windows, .NET puts a byte order
-        /// mark on a redirected standard input whenever the console speaks UTF-8, and git
-        /// would read that mark as part of the first id.
+        /// Hands the content of each wanted object to <paramref name="visit"/>, in the order in which
+        /// they are wanted, through one "git cat-file --batch": it is told a name in a line, and
+        /// answers with a header line and exactly the object's bytes. What nobody asks for is not
+        /// read, however much git stores: a push sends a few objects of many thousand (round 178).
         /// </summary>
-        /// <returns>How many of the wanted objects git stored. Fewer than asked means a broken repository.</returns>
+        /// <returns>How many of the wanted objects git could give. Fewer than asked means a broken repository.</returns>
         public int ReadObjects(ICollection<string> wanted, Action<GitObject> visit)
         {
-            var remaining = new HashSet<string>(wanted, StringComparer.Ordinal);
+            string[] ids = wanted.Distinct(StringComparer.Ordinal).ToArray();
             int found = 0;
-            using (Process process = Start(new[] { "cat-file", "--batch", "--batch-all-objects", "--unordered" }, redirectInput: false))
+            using (Process process = Start(new[] { "cat-file", "--batch" }, redirectInput: true))
             {
                 var errors = new StringBuilder();
                 process.ErrorDataReceived += (sender, e) => errors.AppendLine(e.Data);
@@ -264,26 +266,29 @@ namespace BannerlordAccess.PrivacyScan.Git
                 Stream output = new BufferedStream(process.StandardOutput.BaseStream, 1 << 16);
                 try
                 {
-                    string? header;
-                    while ((header = ReadHeader(output)) != null)
+                    // The first line asks for nothing. On Windows, .NET puts a byte order mark on a
+                    // redirected standard input whenever the console speaks UTF-8, and git would
+                    // read that mark as part of the first name.
+                    Ask(process, new[] { "" });
+                    ReadHeader(output);
+                    for (int asked = 0; asked < ids.Length; asked += AskedAtOnce)
                     {
-                        string[] parts = header.Split(' ');
-                        if (parts.Length != 3 || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int size))
+                        string[] next = ids.Skip(asked).Take(AskedAtOnce).ToArray();
+                        Ask(process, next);
+                        foreach (string id in next)
                         {
-                            throw new GitException("git cat-file wrote an object header this scan cannot read: '" + header + "'.");
-                        }
-
-                        byte[] content = ReadExactly(output, size);
-                        output.ReadByte(); // the line break after the content
-                        if (remaining.Remove(parts[0]))
-                        {
-                            found++;
-                            visit(new GitObject(parts[0], parts[1], content));
+                            GitObject? stored = ReadAnswer(output, id);
+                            if (stored != null)
+                            {
+                                found++;
+                                visit(stored);
+                            }
                         }
                     }
                 }
                 finally
                 {
+                    process.StandardInput.Close(); // nothing more is asked, and git ends
                     if (!process.WaitForExit(10000))
                     {
                         process.Kill();
@@ -297,6 +302,35 @@ namespace BannerlordAccess.PrivacyScan.Git
             }
 
             return found;
+        }
+
+        /// <summary>Hands these names to git, a line each.</summary>
+        private static void Ask(Process process, IEnumerable<string> ids)
+        {
+            byte[] lines = Encoding.ASCII.GetBytes(string.Concat(ids.Select(id => id + "\n")));
+            Stream input = process.StandardInput.BaseStream;
+            input.Write(lines, 0, lines.Length);
+            input.Flush();
+        }
+
+        /// <summary>What git answers to one name: the object, or null where git does not have it or cannot read it.</summary>
+        private static GitObject? ReadAnswer(Stream output, string id)
+        {
+            string header = ReadHeader(output) ?? throw new GitException("git cat-file ended before it answered to every name.");
+            if (header == id + " missing")
+            {
+                return null;
+            }
+
+            string[] parts = header.Split(' ');
+            if (parts.Length != 3 || parts[0] != id || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int size))
+            {
+                throw new GitException("git cat-file wrote an object header this scan cannot read: '" + header + "'.");
+            }
+
+            byte[] content = ReadExactly(output, size);
+            output.ReadByte(); // the line break after the content
+            return new GitObject(id, parts[1], content);
         }
 
         /// <summary>A commit's id as people quote it: its first seven characters.</summary>

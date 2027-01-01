@@ -178,7 +178,10 @@ namespace BannerlordAccess.PrivacyScan
                 }
             }
 
-            int read = repository.ReadObjects(ids.ToList(), item =>
+            // The file versions in the order in which they came in: the report says in which commit a
+            // finding was first, and a day can have many.
+            List<string> wanted = ids.Where(id => !origins.ContainsKey(id)).Concat(origins.Keys.Intersect(ids)).ToList();
+            int read = repository.ReadObjects(wanted, item =>
             {
                 string shortId = GitRepository.Short(item.Id);
                 if (item.Type == "commit" || item.Type == "tag")
