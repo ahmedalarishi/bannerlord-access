@@ -11,7 +11,9 @@ Usage:
 
 The scratch folder lies outside the repository: the first check makes its clones there.
 --at-once is handed on to the first check. With --round the second check compares all
-commits of that round, also those that the remote has already.
+commits of that round, also those that the remote has already. A commit of another round is
+then left out of it, and the closing list says how many of the push's are. Where all of
+them are of another round, no check runs.
 
 The push is the one that "git push" makes from here, or the one of "git push origin main"
 with "--to origin main". Git itself says where it goes and what the remote's branch has,
@@ -27,9 +29,9 @@ would be scanned by an older hook or by none.
 
 Every check runs, also after one that did not pass. What each printed stands under its
 heading, and a closing list says of each how it ended. The script ends with 0 only when
-every commit passed by itself, the comparison ran, and the scan left nothing open. It
-pushes nothing and judges no finding: a finding of the scan is told to the owner before
-anything is done about it.
+every commit passed by itself, the comparison had something to compare, and the scan left
+nothing open. It pushes nothing and judges no finding: a finding of the scan is told to the
+owner before anything is done about it.
 """
 import argparse
 import os
@@ -148,6 +150,12 @@ def lacking(to):
     return commits[::-1], " and ".join(sorted(lack))
 
 
+def of_round(commits, number):
+    """How many of the commits the comparison of this round takes: it goes by how a commit's first line begins."""
+    firsts = git("log", "--no-walk", "--format=%s", *commits).stdout.splitlines()
+    return sum(first.startswith("Round %d:" % number) for first in firsts)
+
+
 def inside(folder, of):
     """Whether a folder is another one or lies in it."""
     try:
@@ -185,6 +193,9 @@ def main():
     if not commits:
         print("Nothing to check before a push: it sends no commit that %s does not have." % who)
         return 0
+    left_out = len(commits) - of_round(commits, arguments.round) if arguments.round else 0
+    if left_out == len(commits):
+        refused("the comparison would leave out all that the push sends: no commit of it is of round %d." % arguments.round)
 
     each = [sys.executable, "-X", "utf8", os.path.join(HERE, "check-each-commit.py")]
     if arguments.at_once:
@@ -196,7 +207,7 @@ def main():
         compared, which = ["-Round", str(arguments.round)], "all commits of round %d" % arguments.round
     else:
         compared, which = ["-Commits", " ".join(commits)], "the same commits"
-    compare_ended, _ = shown("2 of 3. The comparison of %s with each other" % which, POWERSHELL + [os.path.join(REPOSITORY, "tools", "compare-commits.ps1")] + compared)
+    compare_ended, compare_lines = shown("2 of 3. The comparison of %s with each other" % which, POWERSHELL + [os.path.join(REPOSITORY, "tools", "compare-commits.ps1")] + compared)
 
     scan_ended, scan_lines = shown("3 of 3. The search for private things", POWERSHELL + [os.path.join(REPOSITORY, "tools", "privacy-scan.ps1")])
     scan_result = last_of(scan_lines, "Result:")
@@ -208,11 +219,17 @@ def main():
     else:
         print("1. Each commit by itself: NOT PASSED. " + (last_of(each_lines) or "It wrote nothing."))
         against.append("a commit did not pass by itself")
-    if compare_ended == 0:
-        print("2. The comparison: it ran. It has no pass or fail: read what stands under its heading.")
-    else:
+    nothing_compared = last_of(compare_lines, "No commits to compare")
+    if compare_ended != 0:
         print("2. The comparison: IT DID NOT RUN to its end. It ended with %d." % compare_ended)
         against.append("the comparison did not run")
+    elif nothing_compared:
+        print("2. The comparison: IT COMPARED NOTHING. " + nothing_compared)
+        against.append("the comparison compared nothing")
+    else:
+        print("2. The comparison: it ran. It has no pass or fail: read what stands under its heading.")
+    if left_out:
+        print("   Left out of it, as commits of another round: %d of %d." % (left_out, len(commits)))
     if scan_result is None:
         print("3. The privacy scan: IT STOPPED before its result, so nothing was examined. It ended with %d." % scan_ended)
         against.append("the scan examined nothing")

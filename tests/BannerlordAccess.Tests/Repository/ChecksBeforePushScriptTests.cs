@@ -59,9 +59,9 @@ namespace BannerlordAccess.Tests.Repository
 
             /// <summary>
             /// Runs the script once for each line: the case's name, the script's path, the commits
-            /// that the push sends, how the three checks end, what each says last, and the words
-            /// behind the script's name. What comes back for a case begins with its name and its end.
-            /// A call goes by the tool's file and the words behind it.
+            /// that the push sends, how the three checks end, what each says last, or all three of
+            /// them, and the words behind the script's name. What comes back for a case begins with
+            /// its name and its end. A call goes by the tool's file and the words behind it.
             /// </summary>
             private const string Driver =
                 "import contextlib, importlib.util, io, os, sys\n"
@@ -69,11 +69,11 @@ namespace BannerlordAccess.Tests.Repository
                 + "    spec = importlib.util.spec_from_file_location('checks', script)\n"
                 + "    checks = importlib.util.module_from_spec(spec)\n"
                 + "    spec.loader.exec_module(checks)\n"
-                + "    calls, ends = [], [int(end) for end in ends.split()]\n"
+                + "    calls, ends, says = [], [int(end) for end in ends.split()], says.split('|')\n"
                 + "    def shown(heading, command):\n"
                 + "        tool = next(at for at, word in enumerate(command) if word.endswith(('.py', '.ps1')))\n"
                 + "        calls.append('call ' + ' '.join([os.path.basename(command[tool])] + command[tool + 1:]))\n"
-                + "        return ends[len(calls) - 1], [says]\n"
+                + "        return ends[len(calls) - 1], [says[min(len(calls), len(says)) - 1]]\n"
                 + "    checks.shown, checks.lacking = shown, lambda to: (commits.split(), 'main at origin')\n"
                 + "    sys.argv, said = [script, *words], io.TextIOWrapper(io.BytesIO(), encoding='utf-8')\n"
                 + "    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):\n"
@@ -96,7 +96,7 @@ namespace BannerlordAccess.Tests.Repository
             public Runs()
             {
                 _repository = WithTheScript("repository", StarterText, StarterText);
-                _repository.Commit("Round 6: what the remotes have", ("notes.txt", "one\n"));
+                string before = _repository.Commit("Round 70: what the remotes have\n\nRound 7: in no first line.", ("notes.txt", "one\n"));
                 _remote = SmallRepository.Remote(Path.Combine(_scratch.Path, "remote.git"));
                 _repository.Bring(_remote, "origin", ("refs/heads/main", _repository.Id("HEAD")!));
                 _repository.Set(
@@ -132,6 +132,11 @@ namespace BannerlordAccess.Tests.Repository
                     Case("the scratch folder lies in the repository", _repository, "1234567", "0 0 0", string.Empty, Path.Combine(_repository.Folder, "trees")),
                     Case("a switch with a slip", _repository, "1234567", "0 0 0", string.Empty, "--at-onse", "2", Trees),
                     Case("a round of zero", _repository, "1234567", "0 0 0", string.Empty, "--round", "0", Trees),
+                    Case("no commit is of the round", _repository, string.Join(" ", Commits), "0 0 0", "Result: nothing open.", "--round", "71", Trees),
+                    Case("one commit is of another round", _repository, before + " " + Commits[1], "0 0 0", "Result: nothing open.", "--round", "7", Trees),
+                    Case(
+                        "the comparison finds no commit", _repository, string.Join(" ", Commits), "0 0 0",
+                        "2 commits passed, in 9 s|No commits to compare (the commits of round 7).|Result: nothing open.", "--round", "7", Trees),
                     Case("a number in letters", _repository, "1234567", "0 0 0", string.Empty, "--at-once", "two", Trees));
             }
 
@@ -319,6 +324,33 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("=== 2 of 3. The comparison of all commits of round 7 with each other", run.Lines);
         }
 
+        /// <summary>The comparison of a round leaves out a commit of another one. What it did not look at is said, for nobody else looks at it.</summary>
+        [Fact]
+        public void A_commit_that_the_comparison_leaves_out_is_counted()
+        {
+            Ended run = _runs["one commit is of another round"];
+
+            Assert.Equal(0, run.ExitCode);
+            int at = Array.IndexOf(run.Lines, "2. The comparison: it ran. It has no pass or fail: read what stands under its heading.");
+            Assert.Equal("   Left out of it, as commits of another round: 1 of 2.", run.Lines[at + 1]);
+            Assert.DoesNotContain(_runs["no check passes"].Lines, line => line.StartsWith("   Left out", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// It looks for the round's commits among those that lead to the one that is checked out. A push of
+        /// another branch can send some that are not there.
+        /// </summary>
+        [Fact]
+        public void A_comparison_that_compared_nothing_counts_against_the_push()
+        {
+            Ended run = _runs["the comparison finds no commit"];
+
+            Assert.Equal(1, run.ExitCode);
+            Assert.Equal(3, run.Calls.Length);
+            Assert.Contains("2. The comparison: IT COMPARED NOTHING. No commits to compare (the commits of round 7).", run.Lines);
+            Assert.Equal("Result: not ready for a push: the comparison compared nothing. Nothing was pushed.", run.Lines.Last());
+        }
+
         [Fact]
         public void A_scan_that_could_not_examine_everything_is_said_so()
         {
@@ -387,6 +419,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("the scratch folder lies in the repository", "Refused: the scratch folder lies inside the repository.")]
         [InlineData("a switch with a slip", "error: unrecognized arguments: --at-onse")]
         [InlineData("a round of zero", "error: argument --round: ")]
+        [InlineData("no commit is of the round", "Refused: the comparison would leave out all that the push sends: no commit of it is of round 71.")]
         [InlineData("a number in letters", "error: argument --at-once: ")]
         public void What_the_script_cannot_do_as_it_is_told_stops_it_before_any_check(string name, string said)
         {
