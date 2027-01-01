@@ -16,15 +16,15 @@ namespace BannerlordAccess.Tests.Services
     {
         /// <summary>Every key of the mod's with the word the manual gives it, which is its word on a US keyboard.</summary>
         private const string TheManualsWords =
-            "Escape=Escape D1=1 D2=2 D3=3 D4=4 D5=5 D6=6 D7=7 D8=8 D9=9 D0=0 Minus=Minus EqualsSign=Equals BackSpace=Backspace Tab=Tab "
-            + "Q=Q W=W E=E R=R T=T Y=Y U=U I=I O=O P=P OpenBraces=left_bracket CloseBraces=right_bracket Enter=Enter LeftControl=Ctrl "
-            + "A=A S=S D=D F=F G=G H=H J=J K=K L=L SemiColon=Semicolon Apostrophe=Apostrophe Tilde=Tilde LeftShift=Shift "
-            + "Z=Z X=X C=C V=V B=B N=N M=M Comma=Comma Period=Period Slash=Slash RightShift=Shift NumpadMultiply=Numpad_star LeftAlt=Alt Space=Space "
-            + "CapsLock=CapsLock F1=F1 F2=F2 F3=F3 F4=F4 F5=F5 F6=F6 F7=F7 F8=F8 F9=F9 F10=F10 "
-            + "Numpad7=Numpad_7 Numpad8=Numpad_8 Numpad9=Numpad_9 NumpadMinus=Numpad_minus Numpad4=Numpad_4 Numpad5=Numpad_5 Numpad6=Numpad_6 "
-            + "NumpadPlus=Numpad_plus Numpad1=Numpad_1 Numpad2=Numpad_2 Numpad3=Numpad_3 Numpad0=Numpad_0 NumpadPeriod=Numpad_period F11=F11 "
-            + "NumpadEnter=Numpad_Enter RightControl=Ctrl NumpadSlash=Numpad_slash RightAlt=Alt "
-            + "Home=Home Up=Up PageUp=PageUp Left=Left Right=Right End=End Down=Down PageDown=PageDown";
+            "Escape=Escape, D1=1, D2=2, D3=3, D4=4, D5=5, D6=6, D7=7, D8=8, D9=9, D0=0, Minus=Minus, EqualsSign=Equals, BackSpace=Backspace, Tab=Tab, "
+            + "Q=Q, W=W, E=E, R=R, T=T, Y=Y, U=U, I=I, O=O, P=P, OpenBraces=left bracket, CloseBraces=right bracket, Enter=Enter, LeftControl=Ctrl, "
+            + "A=A, S=S, D=D, F=F, G=G, H=H, J=J, K=K, L=L, SemiColon=Semicolon, Apostrophe=Apostrophe, Tilde=Tilde, LeftShift=Shift, "
+            + "Z=Z, X=X, C=C, V=V, B=B, N=N, M=M, Comma=Comma, Period=Period, Slash=Slash, RightShift=Shift, NumpadMultiply=Numpad star, LeftAlt=Alt, Space=Space, "
+            + "CapsLock=CapsLock, F1=F1, F2=F2, F3=F3, F4=F4, F5=F5, F6=F6, F7=F7, F8=F8, F9=F9, F10=F10, "
+            + "Numpad7=Numpad 7, Numpad8=Numpad 8, Numpad9=Numpad 9, NumpadMinus=Numpad minus, Numpad4=Numpad 4, Numpad5=Numpad 5, Numpad6=Numpad 6, "
+            + "NumpadPlus=Numpad plus, Numpad1=Numpad 1, Numpad2=Numpad 2, Numpad3=Numpad 3, Numpad0=Numpad 0, NumpadPeriod=Numpad period, F11=F11, "
+            + "NumpadEnter=Numpad Enter, RightControl=Ctrl, NumpadSlash=Numpad slash, RightAlt=Alt, "
+            + "Home=Home, Up=Up, PageUp=PageUp, Left=Left, Right=Right, End=End, Down=Down, PageDown=PageDown";
 
         private static IEnumerable<Key> EveryKey => Enum.GetValues(typeof(Key)).Cast<Key>();
 
@@ -44,10 +44,10 @@ namespace BannerlordAccess.Tests.Services
 
         private static string Said(Key key, IKeyboardLayout layout) => LayoutKeyNames.Of(key, layout) ?? UsKeyNames.Of(key);
 
-        /// <summary>The keys whose word is another than on a US keyboard, in the order of the rows: "Y=Z OpenBraces=Ü".</summary>
-        private static string Others(IKeyboardLayout layout) => string.Join(" ", FakeKeyboardLayout.KeysThatWrite
+        /// <summary>The keys whose word is another than on a US keyboard, in the order of the rows: "Y=Z, OpenBraces=Ü".</summary>
+        private static string Others(IKeyboardLayout layout) => string.Join(", ", FakeKeyboardLayout.KeysThatWrite
             .Where(key => Said(key, layout) != UsKeyNames.Of(key))
-            .Select(key => $"{key}={Said(key, layout).Replace(' ', '_')}"));
+            .Select(key => $"{key}={Said(key, layout)}"));
 
         /// <summary>
         /// A US keyboard gives some keys their words by itself, a digit and a bracket among them. So
@@ -57,7 +57,7 @@ namespace BannerlordAccess.Tests.Services
         public void OnAUsKeyboard_EveryKeyKeepsItsWord_ToTheLetter()
         {
             FakeKeyboardLayout us = FakeKeyboardLayout.Us();
-            string Words(Func<Key, string> wordOf) => string.Join(" ", EveryKey.OrderBy(key => (int)key).Select(key => $"{key}={wordOf(key).Replace(' ', '_')}"));
+            string Words(Func<Key, string> wordOf) => string.Join(", ", EveryKey.OrderBy(key => (int)key).Select(key => $"{key}={wordOf(key)}"));
 
             Assert.Equal(TheManualsWords, Words(UsKeyNames.Of));
             Assert.Equal(TheManualsWords, Words(key => Said(key, us)));
@@ -72,25 +72,25 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("US International", "")]
         [InlineData("UK", "Tilde=grave")]
         [InlineData("German",
-            "Tilde=circumflex Minus=ß EqualsSign=acute Y=Z OpenBraces=Ü CloseBraces=plus SemiColon=Ö Apostrophe=Ä Z=Y Slash=minus "
-            + "NumpadPeriod=Numpad_comma")]
+            "Tilde=circumflex, Minus=ß, EqualsSign=acute, Y=Z, OpenBraces=Ü, CloseBraces=plus, SemiColon=Ö, Apostrophe=Ä, Z=Y, Slash=minus, "
+            + "NumpadPeriod=Numpad comma")]
         [InlineData("Swiss German",
-            "Tilde=section_sign Minus=apostrophe EqualsSign=circumflex Y=Z OpenBraces=Ü CloseBraces=diaeresis SemiColon=Ö Apostrophe=Ä Z=Y "
+            "Tilde=section sign, Minus=apostrophe, EqualsSign=circumflex, Y=Z, OpenBraces=Ü, CloseBraces=diaeresis, SemiColon=Ö, Apostrophe=Ä, Z=Y, "
             + "Slash=minus")]
         [InlineData("French",
-            "Tilde=squared Minus=right_paren Q=A W=Z OpenBraces=circumflex CloseBraces=dollar A=Q SemiColon=M Apostrophe=Ù Z=W M=comma "
-            + "Comma=semicolon Period=colon Slash=exclamation_mark")]
+            "Tilde=squared, Minus=right paren, Q=A, W=Z, OpenBraces=circumflex, CloseBraces=dollar, A=Q, SemiColon=M, Apostrophe=Ù, Z=W, M=comma, "
+            + "Comma=semicolon, Period=colon, Slash=exclamation mark")]
         [InlineData("Italian",
-            "Tilde=backslash Minus=apostrophe EqualsSign=Ì OpenBraces=È CloseBraces=plus SemiColon=Ò Apostrophe=À Slash=minus")]
+            "Tilde=backslash, Minus=apostrophe, EqualsSign=Ì, OpenBraces=È, CloseBraces=plus, SemiColon=Ò, Apostrophe=À, Slash=minus")]
         [InlineData("Spanish",
-            "Tilde=ordinal_sign Minus=apostrophe EqualsSign=inverted_exclamation_mark OpenBraces=grave CloseBraces=plus SemiColon=Ñ Apostrophe=acute "
+            "Tilde=ordinal sign, Minus=apostrophe, EqualsSign=inverted exclamation mark, OpenBraces=grave, CloseBraces=plus, SemiColon=Ñ, Apostrophe=acute, "
             + "Slash=minus")]
         [InlineData("Brazilian",
-            "Tilde=apostrophe OpenBraces=acute CloseBraces=left_bracket SemiColon=Ç Apostrophe=tilde Slash=semicolon NumpadPeriod=Numpad_comma")]
-        [InlineData("Japanese", "EqualsSign=caret OpenBraces=at CloseBraces=left_bracket Apostrophe=colon")]
+            "Tilde=apostrophe, OpenBraces=acute, CloseBraces=left bracket, SemiColon=Ç, Apostrophe=tilde, Slash=semicolon, NumpadPeriod=Numpad comma")]
+        [InlineData("Japanese", "EqualsSign=caret, OpenBraces=at, CloseBraces=left bracket, Apostrophe=colon")]
         [InlineData("Dvorak",
-            "Minus=left_bracket EqualsSign=right_bracket Q=apostrophe W=comma E=period R=P T=Y Y=F U=G I=C O=R P=L OpenBraces=slash CloseBraces=equals "
-            + "S=O D=E F=U G=I H=D J=H K=T L=N SemiColon=S Apostrophe=minus Z=semicolon X=Q C=J V=K B=X N=B Comma=W Period=V Slash=Z")]
+            "Minus=left bracket, EqualsSign=right bracket, Q=apostrophe, W=comma, E=period, R=P, T=Y, Y=F, U=G, I=C, O=R, P=L, OpenBraces=slash, CloseBraces=equals, "
+            + "S=O, D=E, F=U, G=I, H=D, J=H, K=T, L=N, SemiColon=S, Apostrophe=minus, Z=semicolon, X=Q, C=J, V=K, B=X, N=B, Comma=W, Period=V, Slash=Z")]
         public void AKeyIsSaidByWhatTheKeyboardHasThere(string layout, string others)
         {
             Assert.Equal(others, Others(FakeKeyboardLayout.ByName[layout]()));
@@ -101,8 +101,8 @@ namespace BannerlordAccess.Tests.Services
         public void TheTwoLettersIOfATurkishKeyboard_HaveTheirOwnCapitals()
         {
             Assert.Equal(
-                "Tilde=quote Minus=star EqualsSign=minus OpenBraces=Ğ CloseBraces=Ü SemiColon=Ş Apostrophe=İ Comma=Ö Period=Ç "
-                + "Slash=period NumpadPeriod=Numpad_comma",
+                "Tilde=quote, Minus=star, EqualsSign=minus, OpenBraces=Ğ, CloseBraces=Ü, SemiColon=Ş, Apostrophe=İ, Comma=Ö, Period=Ç, "
+                + "Slash=period, NumpadPeriod=Numpad comma",
                 Others(FakeKeyboardLayout.Turkish()));
         }
 
