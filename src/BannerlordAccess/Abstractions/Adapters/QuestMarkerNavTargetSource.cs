@@ -14,10 +14,10 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// from the game's own MissionNameMarkerVM (movie 'NameMarker', registered as a
     /// silent companion): every target carrying a quest flag, a tracked-quest state or
     /// a main-story state qualifies; the marker's own name and the shared quest wording
-    /// describe it. Positions come from the marker's target object — an Agent, an
-    /// entity-bound usable (doors), an area marker, or the private position the
-    /// workshop/generic markers hold — all read by reflection: the marker classes live
-    /// in SandBox, which the mod never references.
+    /// describe it. In the base game only a person's marker ever gets a quest state
+    /// (MissionAgentMarkerTargetVM, read from the game's code, v1.5.7); the place is
+    /// found for the other kinds too. The marker classes live in SandBox, which the mod
+    /// never references, so what they hold is read by reflection.
     /// </summary>
     public sealed class QuestMarkerNavTargetSource : IMissionNavTargetSource, INavTargetKinds
     {
@@ -124,44 +124,24 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Mirrors each marker class's own UpdatePosition source (decompile-verified):
-        /// agents (their position), entity-bound targets such as doors (the target's
-        /// GameEntity.GlobalPosition), area markers (GetPosition()), and the private
-        /// position fields of workshop, generic and area-indicator markers.
+        /// Where a marker stands, as each marker class places itself (UpdatePosition, read from
+        /// the game's code, v1.5.7): with the person; where the thing in the scene is, as a door
+        /// or an area (AreaMarker.GetPosition is its entity's place); and where the marker itself
+        /// keeps the place, for a workshop, which stands nowhere, and for the generic marker.
         /// </summary>
         private Vec3? ResolvePosition(object marker)
         {
             try
             {
-                object? target = ReflectionAccess.ReadProperty<object>(marker, "Target", _log);
-                if (target is Agent agent)
+                switch (NameMarkerTargets.TargetOf(marker))
                 {
-                    return agent.Position;
+                    case Agent agent:
+                        return agent.Position;
+                    case MissionObject thing:
+                        return thing.GameEntity.GlobalPosition;
+                    default:
+                        return NameMarkerTargets.OwnPlaceOf(marker) as Vec3?;
                 }
-
-                if (target != null)
-                {
-                    object? entity = ReflectionAccess.ReadProperty<object>(target, "GameEntity", _log);
-                    if (entity != null)
-                    {
-                        return ReflectionAccess.ReadProperty<Vec3>(entity, "GlobalPosition", _log);
-                    }
-
-                    if (ReflectionAccess.InvokeParameterlessFunction(target, "GetPosition", _log) is Vec3 areaPosition)
-                    {
-                        return areaPosition;
-                    }
-                }
-
-                foreach (string field in new[] { "_position", "_signPosition" })
-                {
-                    if (ReflectionAccess.ReadProperty<object>(marker, field, _log) is Vec3 stored)
-                    {
-                        return stored;
-                    }
-                }
-
-                return null;
             }
             catch (Exception exception)
             {

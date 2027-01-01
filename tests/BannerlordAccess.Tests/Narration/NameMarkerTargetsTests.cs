@@ -77,6 +77,33 @@ namespace BannerlordAccess.Tests.Narration
             Assert.DoesNotContain(_sink.Entries, entry => entry.Level >= LogLevel.Warning);
         }
 
+        /// <summary>
+        /// A workshop stands nowhere itself, and the generic marker has nothing under it: both keep the
+        /// place in a field of their own. A person's and a door's keep none, which is no failure.
+        /// </summary>
+        [Fact]
+        public void The_place_that_a_marker_keeps_for_itself_is_read_and_a_persons_and_a_doors_keep_none()
+        {
+            var sign = new object();
+            var place = new object();
+            var lord = new Person("Pharon");
+
+            Assert.Same(sign, NameMarkerTargets.OwnPlaceOf(new FakeWorkshopMarkerVM(sign)));
+            Assert.Same(place, NameMarkerTargets.OwnPlaceOf(new FakeGenericMarkerVM(place)));
+            Assert.Null(NameMarkerTargets.OwnPlaceOf(new FakeAgentMarkerVM(lord)));
+            Assert.Null(NameMarkerTargets.OwnPlaceOf(new FakePassageMarkerVM()));
+        }
+
+        [Fact]
+        public void What_a_marker_stands_over_is_its_target_and_nothing_where_it_has_none()
+        {
+            var lord = new Person("Pharon");
+
+            Assert.Same(lord, NameMarkerTargets.TargetOf(new FakeAgentMarkerVM(lord)));
+            Assert.Null(NameMarkerTargets.TargetOf(new FakeGenericMarkerVM()));
+            Assert.Null(NameMarkerTargets.TargetOf(null));
+        }
+
         /// <summary>A battle or the training field has no markers' layer: nobody is named, and nothing is wrong.</summary>
         [Fact]
         public void WithoutTheMarkers_NobodyIsNamed()

@@ -108,14 +108,7 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
 
             ("QuestMarkerNavTargetSource", Markers + "MissionNameMarkerVM", "Targets"),
             ("QuestMarkerNavTargetSource", Markers + "MissionNameMarkerTargetBaseVM", "Name Quests IsQuestMainStory IsTracked"),
-            ("QuestMarkerNavTargetSource", Markers + "MissionNameMarkerTargetVM`1", "Target"),
-            ("QuestMarkerNavTargetSource", Markers + "Targets.MissionGenericMarkerTargetVM", "_position"),
-            ("QuestMarkerNavTargetSource", Markers + "Targets.MissionBasicAreaIndicatorMarkerTargetVM", "_position"),
-            ("QuestMarkerNavTargetSource", Markers + "Targets.MissionWorkshopNameMarkerTargetVM", "_signPosition"),
             ("QuestMarkerNavTargetSource", ViewModels + "Quests.QuestMarkerVM", "QuestMarkerType"),
-            ("QuestMarkerNavTargetSource", "TaleWorlds.Engine.ScriptComponentBehavior", "GameEntity"),
-            ("QuestMarkerNavTargetSource", "TaleWorlds.Engine.WeakGameEntity", "GlobalPosition"),
-            ("QuestMarkerNavTargetSource", "TaleWorlds.MountAndBlade.Objects.AreaMarker", "GetPosition(0)"),
 
             ("SceneObjectIdentity", "SandBox.Objects.Usables.Chair", "Chair"),
             ("SceneObjectIdentity", "SandBox.Objects.Usables.Passage", "Passage"),

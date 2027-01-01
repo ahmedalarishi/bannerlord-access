@@ -31,10 +31,35 @@ namespace BannerlordAccess.Tests.Fakes
         public object Target { get; } = new object();
     }
 
+    /// <summary>A marker over a workshop: its target is the workshop, which stands nowhere, so the marker keeps the place of its sign.</summary>
+    [StandsFor("SandBox.ViewModelCollection.Missions.NameMarker.Targets.MissionWorkshopNameMarkerTargetVM")]
+    public sealed class FakeWorkshopMarkerVM
+    {
+#pragma warning disable IDE0052 // read by its name through reflection, as the game's own is
+        private readonly object _signPosition;
+#pragma warning restore IDE0052
+
+        public FakeWorkshopMarkerVM(object signPosition)
+        {
+            _signPosition = signPosition;
+        }
+
+        public object Target { get; } = new object();
+    }
+
     /// <summary>A marker at a place and over nothing: the game's generic marker has no target at all.</summary>
     [StandsFor("SandBox.ViewModelCollection.Missions.NameMarker.Targets.MissionGenericMarkerTargetVM")]
     public sealed class FakeGenericMarkerVM
     {
+#pragma warning disable IDE0052 // read by its name through reflection, as the game's own is
+        private readonly object? _position;
+#pragma warning restore IDE0052
+
+        public FakeGenericMarkerVM(object? position = null)
+        {
+            _position = position;
+        }
+
         public string Name { get; set; } = "A place";
     }
 }
