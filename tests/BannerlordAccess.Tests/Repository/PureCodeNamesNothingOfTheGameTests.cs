@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using Xunit;
 
@@ -108,17 +109,23 @@ namespace BannerlordAccess.Tests.Repository
         // ---- what is kept runs without the game ----
 
         /// <summary>
-        /// The library that a type of the mod's asks for and does not find, or null, as the runtime
-        /// makes its methods ready. None of the game's lies where the tests run.
+        /// The library that a type of the mod's asks for and does not find, or null. None of the
+        /// game's lies where the tests run. The runtime asks for one as it writes a member out, with
+        /// the types of a field and of what a method takes and gives, and as it makes a method ready.
+        /// A member without a body, as an interface has them, is only written out.
         /// </summary>
         private static string? AskedForBy(Type type)
         {
             const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             try
             {
-                foreach (MethodBase method in type.GetNestedTypes(Own).Append(type).SelectMany(own => own.GetMembers(Own)).OfType<MethodBase>())
+                foreach (MemberInfo member in type.GetNestedTypes(Own).Append(type).SelectMany(own => own.GetMembers(Own)))
                 {
-                    RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                    _ = member.ToString();
+                    if (member is MethodBase method && method.GetMethodBody() != null)
+                    {
+                        RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                    }
                 }
 
                 return null;
@@ -147,14 +154,44 @@ namespace BannerlordAccess.Tests.Repository
             Problems.AssertNone(problems);
         }
 
-        /// <summary>By its own methods, by static ones alone, and by nothing but its lambdas, which the compiler puts into types inside it.</summary>
+        private sealed class PlantedField
+        {
+#pragma warning disable CS0169 // only what it is written with counts here
+            private readonly TaleWorlds.Core.ItemObject? _item;
+#pragma warning restore CS0169
+        }
+
+        private interface IPlantedQuestion
+        {
+            bool IsHeavy(TaleWorlds.Core.ItemObject item);
+        }
+
+        private static class PlantedUse
+        {
+            internal static object? Chosen() => TaleWorlds.Core.Game.Current;
+        }
+
+        /// <summary>
+        /// By its own methods, by static ones alone, and by nothing but its lambdas, which the compiler
+        /// puts into types inside it. Then by a field alone, by what a member without a body takes, and
+        /// by what stands in a body alone.
+        /// </summary>
         [Theory]
         [InlineData(typeof(GameLocation))]
         [InlineData(typeof(MapTooltip))]
         [InlineData(typeof(TroopPopupAdapter))]
+        [InlineData(typeof(PlantedField))]
+        [InlineData(typeof(IPlantedQuestion))]
+        [InlineData(typeof(PlantedUse))]
         public void A_type_that_uses_more_of_the_game_than_constants_asks_for_it(Type type)
         {
             Assert.StartsWith("TaleWorlds.", AskedForBy(type));
+        }
+
+        [Fact]
+        public void A_member_without_a_body_asks_for_nothing_by_itself()
+        {
+            Assert.Null(AskedForBy(typeof(IClock)));
         }
 
         // ---- the pattern finds one ----
