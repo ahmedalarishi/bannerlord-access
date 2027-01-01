@@ -12,8 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The game's reference assemblies, opened as metadata through MetadataLoadContext:
     /// nothing of the game is run. They are pinned to the mod's GameVersion, copied beside
-    /// the tests, and hold the private members too. The contract test and the check of the
-    /// names the mod reads by reflection both look into them.
+    /// the tests, and hold the private members too. The contract test looks into them, and so
+    /// does every test that holds a name or a type of the game's in the mod to the game.
     ///
     /// To open them takes longer than most tests do, so the tests hand them on: what one is done
     /// with, the next that asks has. No two tests have the same ones at one time, because
@@ -36,6 +36,17 @@ namespace BannerlordAccess.Tests.Narration
         {
             _doneWith = doneWith;
             _opened = doneWith.TryTake(out Opened? opened) ? opened : new Opened();
+        }
+
+        /// <summary>The files of the game's reference assemblies.</summary>
+        public static IReadOnlyList<string> Files
+        {
+            get
+            {
+                string directory = Path.Combine(AppContext.BaseDirectory, "GameReferenceAssemblies");
+                Assert.True(Directory.Exists(directory), $"Reference assemblies were not copied beside the tests: {directory}");
+                return Directory.GetFiles(directory, "*.dll");
+            }
         }
 
         /// <summary>The game's assemblies, not the framework's.</summary>
@@ -70,13 +81,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public Opened()
             {
-                string directory = Path.Combine(AppContext.BaseDirectory, "GameReferenceAssemblies");
-                Assert.True(Directory.Exists(directory), $"Reference assemblies were not copied beside the tests: {directory}");
-
                 // One path per simple assembly name: the game's set first, then the framework's
                 // (mscorlib and friends) for the base types the ViewModels derive from.
                 var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (string path in Directory.GetFiles(directory, "*.dll"))
+                foreach (string path in Files)
                 {
                     paths[Path.GetFileName(path)] = path;
                 }
@@ -90,7 +98,7 @@ namespace BannerlordAccess.Tests.Narration
                 }
 
                 _context = new MetadataLoadContext(new PathAssemblyResolver(paths.Values), "mscorlib");
-                foreach (string path in Directory.GetFiles(directory, "*.dll"))
+                foreach (string path in Files)
                 {
                     try
                     {

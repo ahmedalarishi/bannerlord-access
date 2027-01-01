@@ -18,20 +18,19 @@ namespace BannerlordAccess.Tests.Narration
     /// contract test checks the screens' declarations exactly. Replayed once on the source
     /// from before the update to 1.5.7 (round 88), it named the members that update took away.
     /// </summary>
-    public sealed class GameMembersTests : IDisposable
+    public class GameMembersTests
     {
         private static readonly string Root = RepositoryTree.Root;
 
-        private readonly GameMetadata _game = new GameMetadata();
-
-        public void Dispose() => _game.Dispose();
+        /// <summary>Every name in the game, read once for the tests here.</summary>
+        private static readonly Lazy<HashSet<string>> Known = new Lazy<HashSet<string>>(() => ReflectedNames.KnownTo(GameMetadata.Files));
 
         // ---- the real code ----
 
         [Fact]
         public void Every_name_the_mod_reads_by_reflection_is_somewhere_in_the_game()
         {
-            HashSet<string> known = ReflectedNames.KnownTo(_game.Assemblies);
+            HashSet<string> known = Known.Value;
             List<(string File, ReflectedName Name)> reads = RepositoryTree.Files(Root, ".cs")
                 .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
                 .SelectMany(name => ReflectedNames.In(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(read => (name, read)))
@@ -99,13 +98,16 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void A_name_that_is_in_no_type_of_the_game_is_unknown_and_a_real_one_is_known()
         {
-            HashSet<string> known = ReflectedNames.KnownTo(_game.Assemblies);
+            HashSet<string> known = Known.Value;
 
             Assert.DoesNotContain("NoSuchMemberAnywhereInTheGame", known);
 
-            // A type, and a member the mod also reaches through the compiler (nameof), so it is surely there.
+            // A type, a generic one, a member, and an event that no field carries the name of. The mod
+            // reaches each of them through the compiler too, so it is surely there.
             Assert.Contains("MissionScreen", known);
+            Assert.Contains("MBBindingList", known);
             Assert.Contains("CameraElevation", known);
+            Assert.Contains("PropertyChangedWithValue", known);
         }
     }
 }

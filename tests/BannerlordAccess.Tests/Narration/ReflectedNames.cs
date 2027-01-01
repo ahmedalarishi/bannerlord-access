@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 
 namespace BannerlordAccess.Tests.Narration
@@ -32,9 +33,6 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     internal static class ReflectedNames
     {
-        private const BindingFlags Every =
-            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-
         private static readonly Regex Call = new Regex(
             @"\b(?:ReadProperty|ReadPropertyAsText|WriteProperty|ReadList|InvokeParameterlessFunction|InvokeParameterlessMethod"
             + @"|TryInvokeParameterlessMethod|InvokeMethodWithArgs|TryInvokeCompatibleMethod|InvokeCompatibleMethod"
@@ -68,44 +66,25 @@ namespace BannerlordAccess.Tests.Narration
             return found;
         }
 
-        /// <summary>Every name a type or a member of the game's assemblies carries, private ones too.</summary>
-        public static HashSet<string> KnownTo(IEnumerable<Assembly> assemblies)
+        /// <summary>
+        /// Every name a type or a member of these assemblies carries, private ones too. They stand
+        /// in each file's own tables, so no type is loaded for them.
+        /// </summary>
+        public static HashSet<string> KnownTo(IEnumerable<string> files)
         {
             var known = new HashSet<string>(StringComparer.Ordinal);
-            foreach (Assembly assembly in assemblies)
+            foreach (string path in files)
             {
-                Type[] types;
-                try
-                {
-                    types = assembly.GetTypes();
-                }
-                catch (ReflectionTypeLoadException exception)
-                {
-                    types = exception.Types.Where(type => type != null).ToArray()!;
-                }
+                using var file = new PEReader(File.OpenRead(path));
+                MetadataReader tables = file.GetMetadataReader();
+                known.UnionWith(tables.MethodDefinitions.Select(method => tables.GetMethodDefinition(method).Name)
+                    .Concat(tables.PropertyDefinitions.Select(property => tables.GetPropertyDefinition(property).Name))
+                    .Concat(tables.FieldDefinitions.Select(field => tables.GetFieldDefinition(field).Name))
+                    .Concat(tables.EventDefinitions.Select(one => tables.GetEventDefinition(one).Name))
+                    .Select(tables.GetString));
 
-                foreach (Type type in types)
-                {
-                    known.Add(type.Name);
-                    int tick = type.Name.IndexOf('`');
-                    if (tick > 0)
-                    {
-                        known.Add(type.Name.Substring(0, tick));
-                    }
-
-                    try
-                    {
-                        foreach (MemberInfo member in type.GetMembers(Every))
-                        {
-                            known.Add(member.Name);
-                        }
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        // A type whose members name an assembly the game does not ship: its own
-                        // names are left out, and a name only it carries is then reported, never hidden.
-                    }
-                }
+                // A generic type has the count of its parameters behind its name.
+                known.UnionWith(tables.TypeDefinitions.Select(type => tables.GetString(tables.GetTypeDefinition(type).Name).Split('`')[0]));
             }
 
             return known;
