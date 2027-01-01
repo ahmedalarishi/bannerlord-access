@@ -265,6 +265,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("../README.md#start")]
         [InlineData("Other.md#Other")]
         [InlineData("#the-end")]
+        [InlineData("#the-opening")]
+        [InlineData("../docs#start")]
         public void A_link_to_a_heading_that_is_not_there_is_found(string link)
         {
             string root = ScratchRepository();

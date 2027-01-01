@@ -328,7 +328,7 @@ namespace BannerlordAccess.Tests.Repository
                 {
                     problems.Add($"{name} links to {target}, which is not there.");
                 }
-                else if (heading.Length > 0 && !Stretches(target.Length == 0 ? text : File.ReadAllText(full)).Any(stretch => NameInALink(stretch.Key) == heading))
+                else if (heading.Length > 0 && !HeadingsOf(target.Length == 0 ? text : File.Exists(full) ? File.ReadAllText(full) : string.Empty).Contains(heading))
                 {
                     problems.Add($"{name} links to {target}#{heading}, and no heading there has that name.");
                 }
@@ -336,6 +336,9 @@ namespace BannerlordAccess.Tests.Repository
 
             return problems;
         }
+
+        /// <summary>The headings of a document, by their names in a link. The first stretch is what stands before them, and nothing leads there.</summary>
+        private static IEnumerable<string> HeadingsOf(string text) => Stretches(text).Skip(1).Select(stretch => NameInALink(stretch.Key));
 
         /// <summary>A heading's name in a link, as GitHub makes it: small letters, no signs but the hyphen, and a hyphen for each blank.</summary>
         private static string NameInALink(string heading) =>
