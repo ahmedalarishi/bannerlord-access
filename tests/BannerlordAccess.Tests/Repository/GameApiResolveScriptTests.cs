@@ -29,7 +29,9 @@ namespace BannerlordAccess.Tests.Repository
             + "F Game.Panels.ClanVM::_leader : Game.Panels.HeroVM private\n"
             + "M Game.Panels.ClanVM::ExecuteClose() : System.Void public\n"
             + "P Game.Panels.CastleVM::Keep : System.String {public get; public set;}\n"
+            + "P Game.Panels.ClanVM::Boxed : Game.Library.BoxVM`1[[Game.Panels.OrderVM" + FromPanels + "]] {public get; public set;}\n"
             + "P Game.Panels.ClanVM::Fiefs : Game.Panels.FiefsVM {public get; public set;}\n"
+            + "P Game.Panels.ClanVM::Held : Game.Library.HolderVM`1[[Game.Panels.OrderVM" + FromPanels + "]] {public get; public set;}\n"
             + "P Game.Panels.ClanVM::Order : Game.Library.SelectorVM`1[[Game.Panels.OrderVM" + FromPanels + "]] {public get; public set;}\n"
             + "P Game.Panels.ClanVM::Shares : Game.Library.PairVM`2[[Game.Panels.HeroVM" + FromPanels + "],[Game.Panels.OrderVM" + FromPanels + "]] {public get; public set;}\n"
             + "P Game.Panels.FiefVM::Name : System.String {public get; public set;}\n"
@@ -47,13 +49,22 @@ namespace BannerlordAccess.Tests.Repository
             + "T Game.Panels.OrderVM [class] : Game.Library.ViewModel\n"
             + "T Game.Panels.TownVM [class] : Game.Panels.FiefVM\n";
 
-        /// <summary>The base of them all stands in a library of its own, and so in a file of its own. Of a generic type it has one line for each member, and none says what T is.</summary>
+        /// <summary>
+        /// The base of them all stands in a library of its own, and so in a file of its own. Of a
+        /// generic type it has one line for each member, and none says what T is. Two types that the
+        /// holder names are of a library that the dump does not have, and have no namespace.
+        /// </summary>
         private const string Library =
             "M Game.Library.ViewModel::RefreshValues() : System.Void public\n"
+            + "P Game.Library.BoxVM`1::Inside : T1 {public get; public set;}\n"
+            + "P Game.Library.HolderVM`1::Look : Theme {public get; public set;}\n"
+            + "P Game.Library.HolderVM`1::Thing : THeld {public get; public set;}\n"
             + "P Game.Library.PairVM`2::First : TFirst {public get; public set;}\n"
             + "P Game.Library.SelectorVM`1::ItemList : Game.Library.BindingList`1[T] {public get; public set;}\n"
             + "P Game.Library.SelectorVM`1::SelectedIndex : System.Int32 {public get; public set;}\n"
             + "P Game.Library.SelectorVM`1::SelectedItem : T {public get; private set;}\n"
+            + "T Game.Library.BoxVM`1 [class] : Game.Library.ViewModel\n"
+            + "T Game.Library.HolderVM`1 [class] : OutsideBase\n"
             + "T Game.Library.PairVM`2 [class] : Game.Library.ViewModel\n"
             + "T Game.Library.PickerVM`1 [class] : Game.Library.SelectorVM`1[T]\n"
             + "T Game.Library.SelectorVM`1 [class] : Game.Library.ViewModel\n"
@@ -177,6 +188,25 @@ namespace BannerlordAccess.Tests.Repository
                     "!! ClanVM._heirs.Name: MISSING 'Name' on ['Game.Panels.HeroVM[]']",
                 },
                 Ask("Game.Panels.ClanVM Shares.First Shares.First.Name _heirs.Name"));
+        }
+
+        /// <summary>
+        /// What a type is made of is called T there, or a T with more behind it. A type that the dump
+        /// does not have is no such word, neither behind a member nor as a base. What it has nobody
+        /// knows here, and so a path through it is marked.
+        /// </summary>
+        [Fact]
+        public void A_type_that_the_dump_does_not_have_is_not_taken_for_what_a_generic_type_is_made_of()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "   ClanVM.Held.Thing.Hint: ok -> System.String",
+                    "   ClanVM.Boxed.Inside.Hint: ok -> System.String",
+                    "!! ClanVM.Held.Look.Hint: MISSING 'Hint' on ['Theme']",
+                    "!! ClanVM.Held.Hint: MISSING 'Hint' on ['Game.Library.HolderVM`1[Game.Panels.OrderVM]']",
+                },
+                Ask("Game.Panels.ClanVM Held.Thing.Hint Boxed.Inside.Hint Held.Look.Hint Held.Hint"));
         }
 
         [Fact]

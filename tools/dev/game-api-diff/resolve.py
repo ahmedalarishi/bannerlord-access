@@ -67,9 +67,13 @@ def made_of(type_name):
 
 
 def on(owner, type_name):
-    """A type that a generic owner names, as this owner has it: a word without a namespace, which is no type, is the owner's T."""
+    """A type that a generic owner names, as this owner has it.
+
+    A T alone, or one before a capital letter or a digit, is what the owner is made of. Any other
+    word without a namespace is a type that the dump does not have.
+    """
     thing = made_of(owner)
-    return re.sub(r"(?<![\w.`+])\w+(?![\w.`+])", lambda word: word.group() if thing is None or word.group() in bases else thing, type_name)
+    return re.sub(r"(?<![\w.`+])T(?:[A-Z\d]\w*)?(?![\w.`+])", lambda word: word.group() if thing is None or word.group() in bases else thing, type_name)
 
 
 def family(type_name):
