@@ -79,10 +79,10 @@ namespace BannerlordAccess.Tests.Repository
         {
             // A theory over infinity is shown with its sign, and a run of many breaks once
             // ended on writing that name into a file (round 144). The break here is one
-            // whose text is not in the file, so nothing is built: its name is written and the run goes on.
+            // whose text is not in the file: its name is written and the run goes on.
             string breaks = Breaks("MUTATIONS = [(\"a pace of \\u221e\", \"Rule.txt\", \"a text that is not there\", \"\", \"NoTests\")]\n");
 
-            (int exitCode, string output) = _python.Run(Root, Script, Clone().Folder, breaks);
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), Clone().Folder, breaks);
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("NOT APPLIED", output);
@@ -175,7 +175,9 @@ namespace BannerlordAccess.Tests.Repository
         /// is said twice, each time with the project's path behind it. One that succeeds leaves a
         /// file that Windows does not remove as it is, where the rule says that it does.
         ///
-        /// The tests wait until as many runs as expected have begun, which they only do side by
+        /// With nothing broken the tests pass, and where they want a file that somebody prepared by
+        /// hand, they fail in a folder without it, whatever is broken. Any other run of them waits
+        /// until as many runs as expected have begun, which they only do side by
         /// side. Their name and their closing line name the folder that they ran in. A run that
         /// finds the rule broken ends after every other folder has its own rule again, so after a
         /// run that began with it. Where the rule has lost its last word, the run ends as one does
@@ -219,6 +221,10 @@ def dotnet(words, folder):
         return '\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n'
     if words[:-1] != ['test', *PROJECT, '--no-build', '--filter']:
         raise ValueError('Nothing is known here of dotnet ' + ' '.join(words))
+    if 'Wants_a_file' in words[-1] and not os.path.isfile(os.path.join(folder, 'prepared.txt')):
+        return '  Failed Tests.The_file_is_there [1 ms]\nFailed!  - Failed: 1\n'
+    if rule == RULE:
+        return 'Passed!  - Failed: 0\n'
     begun.append(folder)
     if not until(lambda: len(begun) >= RUNS):
         return 'Failed!  - alone in ' + name
@@ -310,6 +316,34 @@ def dotnet(words, folder):
         }
 
         /// <summary>
+        /// Tests that fail with nothing broken fail at every break as well, and each would look
+        /// caught, also the one here that no test reads. They want a file that somebody made by hand.
+        /// In the second case the clone has it, and a fresh copy has only what a commit holds.
+        /// </summary>
+        [Theory]
+        [InlineData("1", "clone")]
+        [InlineData("2", "clone.copy2")]
+        public void Where_the_tests_do_not_pass_with_nothing_broken_no_break_is_run(string atOnce, string folder)
+        {
+            SmallRepository clone = Clone();
+            if (folder != "clone")
+            {
+                clone.Write("prepared.txt", "by hand\n");
+            }
+
+            string breaks = Breaks(TwoBreaks.Replace("'another word that', 'Probe'", "'another word that', 'Wants_a_file'"));
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), "--at-once", atOnce, clone.Folder, breaks);
+
+            Assert.True(exitCode != 0, output);
+            Assert.Matches(
+                @"^Nothing was run\. The tests of the breaks have to pass with nothing broken, and in " + Regex.Escape(folder)
+                    + @" they do not: \(build \d+\.\d s, tests \d+\.\d s\) caught by 1: The_file_is_there$",
+                Assert.Single(Lines(output)));
+            AssertNoCopyIsLeft(clone);
+        }
+
+        /// <summary>
         /// What the script asks of dotnet is what dotnet takes, and it finds its words in what dotnet
         /// says. The project names no tools of the SDK: nothing is restored or compiled for it.
         /// </summary>
@@ -321,8 +355,10 @@ def dotnet(words, folder):
                 "a project",
                 ("tests/BannerlordAccess.Tests/Tests.proj",
                     "<Project>\n  <Target Name=\"Build\" />\n  <Target Name=\"VSTest\">\n"
-                    + "    <Message Importance=\"high\" Text=\"$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0]) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
-                    + "    <Error Text=\"Failed!  - Failed: 1\" />\n"
+                    + "    <PropertyGroup><Said>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../Rule.txt').Split(';')[0])</Said></PropertyGroup>\n"
+                    + "    <Message Importance=\"high\" Text=\"$(Said) in $(VSTestTestCaseFilter) [1 ms]\" />\n"
+                    + "    <Error Condition=\"$(Said.StartsWith('Failed'))\" Text=\"Failed!  - Failed: 1\" />\n"
+                    + "    <Message Importance=\"high\" Text=\"Passed!  - Failed: 0\" />\n"
                     + "  </Target>\n</Project>\n"));
             string breaks = Breaks("MUTATIONS = [('the rule is gone', 'Rule.txt', 'the rule', 'Failed Tests.The_rule_holds;', 'Probe')]\n");
 

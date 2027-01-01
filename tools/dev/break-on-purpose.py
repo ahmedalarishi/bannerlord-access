@@ -13,7 +13,8 @@ repository it lives in: a round that is cut off in the middle of a run must not 
 a broken rule in the real source. In a clone such a run does leave one, and after it a
 break that no test reads looks caught. So the clone's files have to be as its last commit
 has them, and no break is planted in a file that git does not know: nobody would see what
-was left in it. Any other file that git does not know does not count.
+was left in it. Any other file that git does not know does not count. Two runs at the same
+time in one clone would see each other's breaks: start one after the other.
 
 The breaks file is Python and sets MUTATIONS: a list of
   (name, path, old text, new text, test class or name filter)
@@ -21,9 +22,11 @@ with paths relative to the clone. With words given, only the breaks whose name h
 one of them are run. Where a file does not really lie in the clone, no break is run at all.
 
 A break has to compile, and it has to change what the code does. Build the clone
-once before the first run. A break is caught where the tests' result says "Failed!" and
-dotnet ends with an error. Where the two do not say the same, as after a run that broke
-off, the line tells both, and the break does not count as caught.
+once before the first run. At the start the tests of all breaks are run with nothing
+broken, in the clone and in each copy of it. Where they do not pass, no break is run: each
+would look caught. A break is caught where the tests' result says "Failed!" and dotnet
+ends with an error. Where the two do not say the same, as after a run that broke off, the
+line tells both, and the break does not count as caught.
 
 Ctrl+C ends the run: no further break is begun, and those that run put their files back
 and get no line. Wait for that. A window that is closed before leaves a break in the clone.
@@ -109,6 +112,41 @@ def why_no_build(output):
     return " | ".join(error[-150:] for error in errors[:2])
 
 
+def tried(folder, tests):
+    """Builds a folder and runs these tests there. What they say of it as a break, in one line."""
+    started = time.time()
+    build = run(["dotnet", "build", PROJECT, "-c", "Debug", "--no-restore", "-v", "q"], folder)
+    built = time.time()
+    if "Build succeeded" not in build.stdout:
+        return "DID NOT BUILD: " + why_no_build(build.stdout)
+    test = run(["dotnet", "test", PROJECT, "-c", "Debug", "--no-build", "--filter", "FullyQualifiedName~" + tests], folder)
+    lines = [line.strip() for line in test.stdout.splitlines()]
+    summary = [line for line in lines if "Failed!" in line or "Passed!" in line]
+    one_failed = any("Failed!" in line for line in summary)
+    if summary and one_failed != (test.returncode != 0):
+        verdict = "NOT CLEAR: dotnet ended with %d, and the tests' result is: %s" % (test.returncode, summary[-1][:70])
+    elif one_failed:
+        failed = [line for line in lines if line.startswith("Failed ")]
+        verdict = ("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])
+    elif summary:
+        verdict = "NOT CAUGHT: " + summary[-1][:70]
+    else:
+        # A filter that names no test ends without a result. That is no break that the tests let through.
+        none = [line.split(" in ")[0] for line in lines if "No test matches" in line]
+        verdict = "NO TEST RAN: " + (none[0][:110] if none else "the run gave no result line")
+    return "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
+
+
+def refuse_what_fails_unbroken(mutations, folders):
+    """Ends the script where the tests of the breaks do not pass in each folder as it is: there every break would look caught."""
+    tests = "|FullyQualifiedName~".join(sorted({mutation[4] for mutation in mutations}))
+    with concurrent.futures.ThreadPoolExecutor(len(folders)) as side_by_side:
+        for folder, said in zip(folders, side_by_side.map(tried, folders, [tests] * len(folders))):
+            if " NOT CAUGHT: " not in said:
+                raise SystemExit(
+                    "Nothing was run. The tests of the breaks have to pass with nothing broken, and in %s they do not: %s" % (os.path.basename(folder), said))
+
+
 def broken(folder, mutation):
     """Changes one rule in a folder, runs its tests there, and puts the file back. What came of it."""
     _, path, old, new, tests = mutation
@@ -125,27 +163,7 @@ def broken(folder, mutation):
         mutated = text.replace(old, new)
         with io.open(full, "w", encoding="utf-8", newline="") as source:
             source.write(mutated.replace("\n", "\r\n") if crlf else mutated)
-        started = time.time()
-        build = run(["dotnet", "build", PROJECT, "-c", "Debug", "--no-restore", "-v", "q"], folder)
-        built = time.time()
-        if "Build succeeded" not in build.stdout:
-            return "DID NOT BUILD: " + why_no_build(build.stdout)
-        test = run(["dotnet", "test", PROJECT, "-c", "Debug", "--no-build", "--filter", "FullyQualifiedName~" + tests], folder)
-        lines = [line.strip() for line in test.stdout.splitlines()]
-        summary = [line for line in lines if "Failed!" in line or "Passed!" in line]
-        one_failed = any("Failed!" in line for line in summary)
-        if summary and one_failed != (test.returncode != 0):
-            verdict = "NOT CLEAR: dotnet ended with %d, and the tests' result is: %s" % (test.returncode, summary[-1][:70])
-        elif one_failed:
-            failed = [line for line in lines if line.startswith("Failed ")]
-            verdict = ("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])
-        elif summary:
-            verdict = "NOT CAUGHT: " + summary[-1][:70]
-        else:
-            # A filter that names no test ends without a result. That is no break that the tests let through.
-            none = [line.split(" in ")[0] for line in lines if "No test matches" in line]
-            verdict = "NO TEST RAN: " + (none[0][:110] if none else "the run gave no result line")
-        return "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
+        return tried(folder, tests)
     finally:
         with io.open(full, "w", encoding="utf-8", newline="") as source:
             source.write(raw)
@@ -222,6 +240,8 @@ def main():
     try:
         if copies:
             make_copies(clone, copies, made)
+        if mutations:
+            refuse_what_fails_unbroken(mutations, [clone] + copies)
         for folder in [clone] + copies:
             free.put(folder)
         with concurrent.futures.ThreadPoolExecutor(1 + len(copies)) as side_by_side:
