@@ -35,7 +35,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private readonly FakeInputSource _keyboard = new FakeInputSource();
         private readonly FakeScreenReader _reader = new FakeScreenReader();
-        private readonly FakeGameKeyBindings _game = new FakeGameKeyBindings { Keys = { [GameKeyId.QuickSave] = Key.F5 } };
+        private readonly FakeGameKeyBindings _game;
         private readonly KeyBindings _bindings;
         private readonly KeyModes _modes = new KeyModes { Use = KeyModeUse.InUse };
         private readonly FakeGameMenuVM _menu = new FakeGameMenuVM();
@@ -44,6 +44,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly StoryNotice _story = new StoryNotice();
         private readonly FakeSceneNotification _question = new FakeSceneNotification();
         private readonly KeyClaims _claims;
+        private readonly KeyReader _keys;
         private readonly NarrationCoordinator _screens;
         private readonly NavigationHotkeys _table;
 
@@ -87,19 +88,48 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteClose() => IsShown = false;
         }
 
-        public MapTurnTests()
+        /// <summary>
+        /// The keys, and the screens as the mod declares them, which name these keys and ask for them.
+        /// Every test makes its own. Only the presses of one sweep over the keyboard share theirs:
+        /// made anew for each press they would take longer than the press itself, and no press
+        /// changes them.
+        /// </summary>
+        private sealed class Declared
         {
-            _bindings = new KeyBindings(KeyActions.All, _game);
+            internal Declared()
+            {
+                Keys = new KeyBindings(KeyActions.All, Game);
+                Keys.Changed += () => Plays!._claims.Reset(Keys.OfAMode);
+                var noGame = new KnownScreens.NoGame();
+                KnownScreens.RegisterAll(
+                    Screens, new ModSettings(), noGame, noGame, noGame, noGame, keys: Keys,
+                    mapTurnActsAlone: () => Plays!._keys.ActsAlone(MapActions.TurnToTheMap));
+            }
+
+            internal FakeGameKeyBindings Game { get; } = new FakeGameKeyBindings { Keys = { [GameKeyId.QuickSave] = Key.F5 } };
+
+            internal KeyBindings Keys { get; }
+
+            internal ScreenDescriptorRegistry Screens { get; } = new ScreenDescriptorRegistry();
+
+            /// <summary>The test that plays with them now.</summary>
+            internal MapTurnTests? Plays { get; set; }
+        }
+
+        public MapTurnTests()
+            : this(new Declared())
+        {
+        }
+
+        private MapTurnTests(Declared declared)
+        {
+            declared.Plays = this;
+            _game = declared.Game;
+            _bindings = declared.Keys;
             _claims = new KeyClaims(_keyboard, _bindings.OfAMode, Log);
-            _bindings.Changed += () => _claims.Reset(_bindings.OfAMode);
-            var keys = new KeyReader(_keyboard, _bindings, _modes, _claims);
-            var catalog = new ScreenDescriptorRegistry();
-            var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(
-                catalog, new ModSettings(), noGame, noGame, noGame, noGame, keys: _bindings,
-                mapTurnActsAlone: () => keys.ActsAlone(MapActions.TurnToTheMap));
+            _keys = new KeyReader(_keyboard, _bindings, _modes, _claims);
             var registry = new ScreenDescriptorRegistry();
-            registry.Register(typeof(FakeGameMenuVM).FullName!, catalog.Find(Screen)!);
+            registry.Register(typeof(FakeGameMenuVM).FullName!, declared.Screens.Find(Screen)!);
             registry.Register(typeof(Panel).FullName!, new ScreenDescriptor("Encounter panel")
             {
                 SidePanelOf = "Menu",
@@ -129,7 +159,7 @@ namespace BannerlordAccess.Tests.Narration
                 OverlayComposer = (viewModel, _) => ((StoryNotice)viewModel).IsShown ? ((StoryNotice)viewModel).Text : null,
             });
             registry.Register(
-                typeof(FakeSceneNotification).FullName!, catalog.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!);
+                typeof(FakeSceneNotification).FullName!, declared.Screens.Find("TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM")!);
             _screens = new NarrationCoordinator(_reader, registry, Log);
             _table = KeyTables.Navigation(_screens, _keyboard, _bindings, _modes, _claims);
             _question.Tell = property => _screens.OnViewModelPropertyChanged(_question, property);
@@ -750,6 +780,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData(false, "Go to the keep, 1 of 2")]
         public void EveryKey_AloneWithShiftWithCtrlAndWithBoth(bool waits, string row)
         {
+            var declared = new Declared();
             KeySweep.AssertEveryKey(
                 new[]
                 {
@@ -766,13 +797,14 @@ namespace BannerlordAccess.Tests.Narration
                 },
                 (key, held) =>
                 {
-                    var play = new MapTurnTests();
+                    var play = new MapTurnTests(declared);
                     _ = waits ? play.Siege() : play.Town();
                     play.Tap(Key.Down);
                     play.TurnKey();
                     IEnumerable<string> said = play.Tap(key, held);
                     return string.Join(" | ", play._theGameLeft ? said.Append("the game leaves the menu") : said);
                 });
+            Assert.Same(KeyChoices.None, declared.Keys.Choices);
         }
 
         /// <summary>Space is the game's time key there, and no option is chosen with it, also where the game takes no time key.</summary>

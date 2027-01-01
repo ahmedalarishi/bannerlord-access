@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
@@ -35,7 +36,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<string> _previews = new List<string>();
         private readonly FakeSoundOutput _output = new FakeSoundOutput();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
-        private readonly KeyBindings _bindings = new KeyBindings(KeyActions.All);
+        private readonly KeyBindings _bindings;
         private readonly NarrationCoordinator _coordinator;
         private readonly NavigationHotkeys _keys;
         private readonly SettingsStore _store;
@@ -45,7 +46,14 @@ namespace BannerlordAccess.Tests.Narration
         private string? _refuseToOpen;
 
         public ModOptionsScreenTests()
+            : this(new KeyBindings(KeyActions.All))
         {
+        }
+
+        /// <param name="bindings">The keys that the Controls tab shows, and changes where a player chooses one.</param>
+        private ModOptionsScreenTests(KeyBindings bindings)
+        {
+            _bindings = bindings;
             var log = new LogService(_logSink);
             _registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             _coordinator = new NarrationCoordinator(_speech, _registry, log);
@@ -959,14 +967,24 @@ namespace BannerlordAccess.Tests.Narration
 
         // ---- every key of the screen's own table ----
 
+        /// <summary>
+        /// Holds what every key does, each at a screen of its own. All of these screens have the keys
+        /// of this test: made anew for each press they would take longer than the press itself, and no
+        /// press chooses one.
+        /// </summary>
+        private void AssertEveryKey(string[] expected, Func<ModOptionsScreenTests, Key, Key[], string> press)
+        {
+            KeySweep.AssertEveryKey(expected, (key, held) => press(new ModOptionsScreenTests(_bindings), key, held));
+            Assert.Same(KeyChoices.None, _bindings.Choices);
+        }
+
         [Fact]
         public void EveryKeyWhileClosed_OnlyF11WithCtrlOpensTheScreen()
         {
-            KeySweep.AssertEveryKey(
+            AssertEveryKey(
                 new[] { "F11: nothing; Ctrl: opens" },
-                (key, held) =>
+                (options, key, held) =>
                 {
-                    var options = new ModOptionsScreenTests();
                     options.Press(key, held);
                     return options._screen.IsOpen ? "opens" : string.Empty;
                 });
@@ -975,11 +993,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void EveryKeyWhileOpen_EscapeAndF11WithCtrlCloseTheScreen()
         {
-            KeySweep.AssertEveryKey(
+            AssertEveryKey(
                 new[] { "Escape: closes", "F11: nothing; Ctrl: closes" },
-                (key, held) =>
+                (options, key, held) =>
                 {
-                    var options = new ModOptionsScreenTests();
                     options.Open();
                     options.Press(key, held);
                     return options._screen.IsOpen ? string.Empty : "closes";
@@ -1006,11 +1023,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void EveryKeyHeldAfterTheCloseRow_TheKeysThatPressARowKeepTheScreenOpen()
         {
-            KeySweep.AssertEveryKey(
+            AssertEveryKey(
                 new[] { "Enter: keeps it open", "Space: keeps it open", "NumpadEnter: keeps it open", "Left: keeps it open" },
-                (key, held) =>
+                (options, key, held) =>
                 {
-                    var options = new ModOptionsScreenTests();
                     options.Open();
                     options.Press(Key.End);
                     options._input.Press(Key.Space);

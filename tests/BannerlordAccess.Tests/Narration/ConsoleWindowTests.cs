@@ -33,15 +33,19 @@ namespace BannerlordAccess.Tests.Narration
             _console = new ConsoleWindow(_game, _narration, _reader, Log, () => _inTheWay);
         }
 
-        /// <summary>The narration with the game's dialog for a text as the mod has it registered.</summary>
-        internal static NarrationCoordinator OverTheRealDialog(IScreenReaderService screenReader, LogService log)
+        /// <summary>The game's dialog for a text as the mod has it registered: a declaration, which holds nothing of a dialog that is up.</summary>
+        private static readonly Lazy<ScreenDescriptor> TheRealDialog = new Lazy<ScreenDescriptor>(() =>
         {
             var real = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(real);
+            return real.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM")!;
+        });
+
+        /// <summary>The narration with that dialog in it.</summary>
+        internal static NarrationCoordinator OverTheRealDialog(IScreenReaderService screenReader, LogService log)
+        {
             var registry = new ScreenDescriptorRegistry();
-            registry.Register(
-                typeof(FakeTextDialog).FullName!,
-                real.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM")!);
+            registry.Register(typeof(FakeTextDialog).FullName!, TheRealDialog.Value);
             return new NarrationCoordinator(screenReader, registry, log);
         }
 
