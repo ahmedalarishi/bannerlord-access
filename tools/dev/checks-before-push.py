@@ -98,8 +98,11 @@ def scanned_at_the_push():
 
 def where_to(to):
     """What to call the remote of the push, and its addresses, in the order in which git goes through them."""
-    here = git("rev-parse", "--symbolic-full-name", "HEAD").stdout.strip()
-    remote = to[0] if to else git("for-each-ref", "--format=%(push:remotename)", here).stdout.strip()
+    if to:
+        remote = to[0]
+    else:
+        here = git("rev-parse", "--symbolic-full-name", "HEAD").stdout.strip()
+        remote = git("for-each-ref", "--format=%(push:remotename)", here).stdout.strip()
     addresses = git("remote", "get-url", "--push", "--all", remote)
     return (remote, addresses.stdout.splitlines()) if addresses.returncode == 0 else ("that address", [remote])
 

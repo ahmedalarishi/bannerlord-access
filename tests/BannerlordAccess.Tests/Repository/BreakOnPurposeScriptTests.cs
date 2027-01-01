@@ -259,7 +259,7 @@ def dotnet(words, folder):
         private static void AssertNothingIsLeftBroken(SmallRepository clone)
         {
             Assert.Equal(Rule, File.ReadAllText(Path.Combine(clone.Folder, "Rule.txt")));
-            Assert.Equal("", clone.Git.Run("status", "--porcelain").Trim());
+            Assert.Equal(new[] { ".gitignore", "Rule.txt", "built.txt" }, Directory.GetFiles(clone.Folder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
             AssertNoCopyIsLeft(clone);
         }
 

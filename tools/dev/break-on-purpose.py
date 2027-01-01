@@ -140,10 +140,10 @@ def broken(folder, mutation):
 
 def make_copies(clone, folders):
     """Makes each folder a fresh copy of the clone's last commit and builds it once, all side by side."""
-    commit = run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
 
     def make(folder):
-        trouble = make_clone(clone, commit, folder)
+        # A fresh clone begins at the commit that its original stands at, so nobody has to ask for its name.
+        trouble = make_clone(clone, "HEAD", folder)
         if trouble:
             return "it could not be made: " + trouble
         build = run(["dotnet", "build", PROJECT, "-c", "Debug", "-v", "q"], folder)

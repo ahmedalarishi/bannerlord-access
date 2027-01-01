@@ -61,14 +61,20 @@ namespace BannerlordAccess.Tests.Repository
             /// Runs the script once for each line: the case's name, the script's path, the commits
             /// that the push sends, how the three checks end, what each says last, or all three of
             /// them, and the words behind the script's name. What comes back for a case begins with
-            /// its name and its end. A call goes by the tool's file and the words behind it.
+            /// its name and its end. A call goes by the tool's file and the words behind it. No case
+            /// changes its repository, so git is asked there once for what several want to know.
             /// </summary>
             private const string Driver =
-                "import contextlib, importlib.util, io, os, sys\n"
-                + "def run(name, script, commits, ends, says, *words):\n"
+                "import contextlib, functools, importlib.util, io, os, sys\n"
+                + "@functools.lru_cache(None)\n"
+                + "def loaded(script):\n"
                 + "    spec = importlib.util.spec_from_file_location('checks', script)\n"
                 + "    checks = importlib.util.module_from_spec(spec)\n"
                 + "    spec.loader.exec_module(checks)\n"
+                + "    checks.git = functools.lru_cache(None)(checks.git)\n"
+                + "    return checks\n"
+                + "def run(name, script, commits, ends, says, *words):\n"
+                + "    checks = loaded(script)\n"
                 + "    calls, ends, says = [], [int(end) for end in ends.split()], says.split('|')\n"
                 + "    def shown(heading, command):\n"
                 + "        tool = next(at for at, word in enumerate(command) if word.endswith(('.py', '.ps1')))\n"
