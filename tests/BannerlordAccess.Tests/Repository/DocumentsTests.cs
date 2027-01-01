@@ -231,7 +231,8 @@ namespace BannerlordAccess.Tests.Repository
         {
             string root = ScratchRepository();
             string text = "See `docs/Other.md`, `src/BannerlordAccess/Services/Thing.cs`, `Services/Thing.cs`, `Services/Thing`, "
-                + "the folder `Services/` and `tools\\run.ps1 -Quiet`. Also [the other one](Other.md) and [the front page](../README.md#start).";
+                + "the folder `Services/` and `tools\\run.ps1 -Quiet`. Also [the other one](Other.md), [its top](Other.md#other), "
+                + "[the front page](../README.md#start-and-a-first-step) and [below](#a-heading-of-its-own).\n\n## A heading of its own\n";
 
             Assert.Empty(DocumentRules.ProblemsOfLinks(root, "docs/A.md", text));
         }
@@ -258,6 +259,18 @@ namespace BannerlordAccess.Tests.Repository
 
             string problem = Assert.Single(DocumentRules.ProblemsOfLinks(root, "docs/A.md", "See [it](Gone.md)."));
             Assert.Equal("docs/A.md links to Gone.md, which is not there.", problem);
+        }
+
+        [Theory]
+        [InlineData("../README.md#start")]
+        [InlineData("Other.md#Other")]
+        [InlineData("#the-end")]
+        public void A_link_to_a_heading_that_is_not_there_is_found(string link)
+        {
+            string root = ScratchRepository();
+
+            string problem = Assert.Single(DocumentRules.ProblemsOfLinks(root, "docs/A.md", "See [it](" + link + ").\n\n```\n# The end\n```\n"));
+            Assert.Equal($"docs/A.md links to {link}, and no heading there has that name.", problem);
         }
 
         [Theory]
@@ -346,7 +359,7 @@ namespace BannerlordAccess.Tests.Repository
             Directory.CreateDirectory(Path.Combine(_scratch, "docs"));
             Directory.CreateDirectory(Path.Combine(_scratch, "tools"));
             Directory.CreateDirectory(Path.Combine(_scratch, "src", "BannerlordAccess", "Services"));
-            File.WriteAllText(Path.Combine(_scratch, "README.md"), "# Front page\n");
+            File.WriteAllText(Path.Combine(_scratch, "README.md"), "# Front page\n\n## Start, and a \"`first`\" step\n");
             File.WriteAllText(Path.Combine(_scratch, "docs", "Other.md"), "# Other\n");
             File.WriteAllText(Path.Combine(_scratch, "tools", "run.ps1"), "exit 0\n");
             File.WriteAllText(Path.Combine(_scratch, "src", "BannerlordAccess", "Services", "Thing.cs"), "// a thing\n");

@@ -88,7 +88,8 @@ namespace BannerlordAccess.Tests.Repository
         private const string Opening = "the opening";
 
         private static readonly Regex Ticked = new Regex(@"`([^`\n]+)`");
-        private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
+        // A link's file, which is empty for a place in the same document, and the heading it leads to.
+        private static readonly Regex MarkdownLink = new Regex(@"\]\((?<file>[^)\s#]*)(?:#(?<heading>[^)\s]*))?\)");
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
         private static readonly Regex RoundMaterial = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+/");
         // An item that is named by itself, such as "- **S4.** ...".
@@ -295,7 +296,9 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>
         /// The files and folders a document names that are not in the repository: paths in
-        /// backticks, and the targets of Markdown links.
+        /// backticks, and the targets of Markdown links. And the links to a heading that is not
+        /// there: GitHub then opens the page at its top and says nothing, and a listener cannot
+        /// tell that the place is missing.
         /// </summary>
         public static IReadOnlyList<string> ProblemsOfLinks(string root, string name, string text)
         {
@@ -313,21 +316,30 @@ namespace BannerlordAccess.Tests.Repository
             string folder = Path.GetDirectoryName(RepositoryTree.FullPath(root, name))!;
             foreach (Match match in MarkdownLink.Matches(text))
             {
-                string target = match.Groups[1].Value;
+                string target = match.Groups["file"].Value;
+                string heading = match.Groups["heading"].Value;
                 if (target.Contains("://") || target.StartsWith("mailto:", StringComparison.Ordinal))
                 {
                     continue;
                 }
 
-                string full = Path.GetFullPath(RepositoryTree.FullPath(folder, Uri.UnescapeDataString(target)));
-                if (!File.Exists(full) && !Directory.Exists(full))
+                string full = target.Length == 0 ? RepositoryTree.FullPath(root, name) : Path.GetFullPath(RepositoryTree.FullPath(folder, Uri.UnescapeDataString(target)));
+                if (target.Length > 0 && !File.Exists(full) && !Directory.Exists(full))
                 {
                     problems.Add($"{name} links to {target}, which is not there.");
+                }
+                else if (heading.Length > 0 && !Stretches(target.Length == 0 ? text : File.ReadAllText(full)).Any(stretch => NameInALink(stretch.Key) == heading))
+                {
+                    problems.Add($"{name} links to {target}#{heading}, and no heading there has that name.");
                 }
             }
 
             return problems;
         }
+
+        /// <summary>A heading's name in a link, as GitHub makes it: small letters, no signs but the hyphen, and a hyphen for each blank.</summary>
+        private static string NameInALink(string heading) =>
+            new string(heading.ToLowerInvariant().Where(letter => char.IsLetterOrDigit(letter) || letter == ' ' || letter == '-' || letter == '_').ToArray()).Replace(' ', '-');
 
         /// <summary>
         /// The path inside the repository that a text in backticks names, or null when it
