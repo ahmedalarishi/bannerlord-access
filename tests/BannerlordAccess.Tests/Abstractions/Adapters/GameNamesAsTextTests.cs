@@ -18,7 +18,9 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
     ///
     /// The rows cannot fall behind the code. Every text in these files is looked at wherever it
     /// stands, so a constant counts, and a name that is handed on. Where its last part is a name
-    /// that the game has, the file needs a row for it, and a row needs its name in the file.
+    /// that the game has, the file needs a row for it, and a row needs its name in the file. So does
+    /// what a patch takes of the game's method: Harmony looks for it there by the same name, and where
+    /// there is none the patch is not put on.
     ///
     /// Not seen is a name that the game has nowhere (GameMembersTests finds it where it stands in
     /// the call itself); one in a line for the log, right behind the log or between square
@@ -40,8 +42,9 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
 
         /// <summary>
         /// A file, a type of the game's, and the names of it that the file writes: a value, a path of
-        /// values, a method with the number of things it takes, or the type's own name. A private
-        /// member stands with the type that declares it: a type is not asked for its bases' private ones.
+        /// values, a method with the number of things it takes, and behind that the names of those that a
+        /// patch takes, or the type's own name. A private member stands with the type that declares it: a
+        /// type is not asked for its bases' private ones.
         /// </summary>
         private static readonly (string File, string Type, string Names)[] Rows =
         {
@@ -126,14 +129,14 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
             ("OpenAlDevice", NotTheGames, "X"), // how a number is written
             ("TrainingFieldNavTargetSource", NotTheGames, "Target"), // the mod's word for what is shot at
 
-            ("AchievementPatches", Integrity, Integrity + " CheckIfModulesAreDefault(1)"),
+            ("AchievementPatches", Integrity, Integrity + " CheckIfModulesAreDefault(1:unofficialModulesCode)"),
             ("AchievementPatches", Achievements, Achievements + " CheckAchievementSystemActivity(1) _deactivateAchievements"),
             ("AchievementPatches", NotTheGames, "False"), // an answer that the game writes as text too
             ("ClickRecord", "TaleWorlds.GauntletUI.EventManager", "LatestMouseDownWidget LatestMouseUpWidget"),
             ("EncyclopediaSearchFieldFocus", "TaleWorlds.GauntletUI.BaseTypes.Widget", "EventFired(2)"),
             ("EncyclopediaSearchFieldFocus", NotTheGames, "MouseDown"), // an event that the game writes as text too
             ("GameActions", "TaleWorlds.CampaignSystem.Encyclopedia.EncyclopediaManager", "_executeLink"),
-            ("GauntletLayerMoviePatches", "TaleWorlds.Engine.GauntletUI.GauntletLayer", "LoadMovie(2) ReleaseMovie(1)"),
+            ("GauntletLayerMoviePatches", "TaleWorlds.Engine.GauntletUI.GauntletLayer", "LoadMovie(2:movieName,dataSource) ReleaseMovie(1:identifier)"),
             ("MovieButtons", "TaleWorlds.GauntletUI.BaseTypes.ButtonWidget", "HandleClick(0)"),
             ("SceneAttackTiming", NotTheGames, "AttackUp AttackDown AttackLeft AttackRight"), // for the log
             ("SceneInteraction", "SandBox.Objects.AnimationPoints.ChairUsePoint", "ChairUsePoint"),
@@ -146,6 +149,12 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
         /// private field that it takes as a parameter, which Harmony knows by three underscores in front.
         /// </summary>
         private static readonly Regex NamedByAPatch = new Regex(@"(?<=\[HarmonyPatch\([^\]]*)""(?<name>[\w.+]+)""|\b___(?<name>\w+)");
+
+        /// <summary>A method that Harmony is given, by its name or because it takes one of Harmony's own words, which begin with two underscores.</summary>
+        private static readonly Regex APatch = new Regex(@"\bstatic \w+ (?:\w*(?:Prefix|Postfix)|\w+(?=\([^{;=]*\b__))\((?<takes>[^{;=]*)\)");
+
+        /// <summary>The name of a thing that a method takes, behind its type. None of Harmony's words.</summary>
+        private static readonly Regex TakenByName = new Regex(@"(?<=[\w>?\])]\s)(?!__)\w+(?=\s*(?:,|$))");
 
         private readonly GameMetadata _game = new GameMetadata();
 
@@ -180,6 +189,8 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
         [InlineData("SandBox.Objects.AnimationPoints.ChairUsePoint", "_pairState")] // its base has it, and keeps it private
         [InlineData("SandBox.BoardGames.BoardGameBase", "EndTurn")] // a method is no value
         [InlineData("SandBox.BoardGames.BoardGameBase", "EndTurn(1)")]
+        [InlineData("TaleWorlds.Engine.GauntletUI.GauntletLayer", "LoadMovie(2:movieName,noSuchThing)")]
+        [InlineData("TaleWorlds.Engine.GauntletUI.GauntletLayer", "LoadMovie(3:movieName,dataSource)")]
         [InlineData("TaleWorlds.Core.ViewModelCollection.ItemVM", "ItemRosterElement.NoSuchPart")]
         public void A_row_whose_name_the_type_does_not_have_is_told(string type, string name)
         {
@@ -206,8 +217,16 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
                         item,
                         ""ItemRosterElement.EquipmentElement"",
                         _log);
-                }";
+                }
 
+                private static bool AskFirst(
+                    BoardGameBase __instance, ref (bool, bool) __result,
+                    MoveList moves) => Ask(__instance, moves);
+
+                private static void Postfix(ref string word) { }
+                private static void Read(string path) { }";
+
+            Assert.Equal(new[] { "moves", "word" }, TakenByAPatchIn(Code));
             Assert.Equal(
                 new[]
                 {
@@ -223,9 +242,14 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
                 new[]
                 {
                     "AnAdapter writes \"MapState\" as text, and the game has such a name. It needs a row with the type that has it, or with NotTheGames.",
+                    "AnAdapter has a patch that takes \"picture\", and Harmony looks for it by that name in the game's method. Its row needs it, as in LoadMovie(2:movieName,dataSource).",
                     "AnAdapter does not write \"EndTurn\", which a row has.",
+                    "AnAdapter does not write \"place\", which a row has.",
                 },
-                Differences("AnAdapter", "Read(\"MapState\", \"IsInMenu\");", new[] { "IsInMenu EndTurn(0)" }));
+                Differences(
+                    "AnAdapter",
+                    "Read(\"MapState\", \"IsInMenu\"); static void Prefix(string title, int picture) { }",
+                    new[] { "IsInMenu EndTurn(2:title,place)" }));
         }
 
         // ---- the two sides ----
@@ -240,10 +264,12 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
 
         private static bool Has(Type type, string name)
         {
-            string[] call = name.TrimEnd(')').Split('(');
-            if (call.Length == 2)
+            string[] call = PartsOf(name);
+            if (call.Length > 1)
             {
-                return type.GetMember(call[0], MemberTypes.Method, Members).Cast<MethodInfo>().Any(method => $"{method.GetParameters().Length}" == call[1]);
+                return type.GetMember(call[0], MemberTypes.Method, Members).Cast<MethodInfo>()
+                    .Select(method => method.GetParameters().Select(taken => taken.Name).ToList())
+                    .Any(takes => $"{takes.Count}" == call[1] && call.Skip(2).All(takes.Contains));
             }
 
             Type? at = type;
@@ -255,14 +281,25 @@ namespace BannerlordAccess.Tests.Abstractions.Adapters
             return at != null || name == type.Name || name == type.FullName;
         }
 
+        /// <summary>A method's name, the number of things it takes, and the names of those that a patch takes. Any other name is one part.</summary>
+        private static string[] PartsOf(string name) => name.TrimEnd(')').Split('(', ':', ',');
+
         private static IEnumerable<string> Differences(string file, string code, IEnumerable<string> rows)
         {
             IReadOnlyList<string> written = NamesIn(code);
-            List<string> held = rows.SelectMany(names => names.Split(' ')).Select(name => name.Split('(')[0]).ToList();
+            IReadOnlyList<string> taken = TakenByAPatchIn(code);
+            List<string> held = rows.SelectMany(names => names.Split(' ')).SelectMany(PartsOf).Where(part => !char.IsDigit(part[0])).ToList();
             return written.Except(held)
                 .Select(name => $"{file} writes \"{name}\" as text, and the game has such a name. It needs a row with the type that has it, or with {nameof(NotTheGames)}.")
-                .Concat(held.Except(written).Select(name => $"{file} does not write \"{name}\", which a row has."));
+                .Concat(taken.Except(held).Select(name => $"{file} has a patch that takes \"{name}\", and Harmony looks for it by that name in the game's method. Its row needs it, as in LoadMovie(2:movieName,dataSource)."))
+                .Concat(held.Except(written).Except(taken).Select(name => $"{file} does not write \"{name}\", which a row has."));
         }
+
+        private static IReadOnlyList<string> TakenByAPatchIn(string code) =>
+            APatch.Matches(code).Cast<Match>()
+                .SelectMany(patch => TakenByName.Matches(patch.Groups["takes"].Value).Cast<Match>())
+                .Select(taken => taken.Value)
+                .ToList();
 
         /// <summary>The texts of a file that are a name of the game's, or a path to one.</summary>
         private static IReadOnlyList<string> NamesIn(string code) =>
