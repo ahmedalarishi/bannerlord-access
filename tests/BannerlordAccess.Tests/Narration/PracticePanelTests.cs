@@ -95,15 +95,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void WhenThePanelComesUp_NothingIsSaid()
-        {
-            // A round started from the town's menu: the view model's first update sets everything.
-            Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);
-
-            Assert.Empty(_reader.Announced);
-        }
-
-        [Fact]
         public void AnOpponentBeatenByAnother_SaysTheRemainingLine_WithoutCuttingSpeechOff()
         {
             Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);

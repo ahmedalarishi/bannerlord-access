@@ -58,7 +58,7 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void GTravelsToTheSelection_AndShiftGStopsTheParty()
+        public void GTravelsToTheSelection_AndShiftGDoesNothingHere()
         {
             MapTravelHotkeys hotkeys = Create();
             Tick(hotkeys, Key.CloseBraces);

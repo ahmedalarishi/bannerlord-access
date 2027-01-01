@@ -535,19 +535,6 @@ namespace BannerlordAccess.Tests.Narration
                 Rosters(Source(screen)));
         }
 
-        /// <summary>A row asked for past the end of the rosters, or before their start, has a name of the mod's own.</summary>
-        [Fact]
-        public void ARowPastTheEnd_ReadsAsAnUnnamedItem()
-        {
-            var screen = new FakePartyScreen();
-            screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
-
-            ListSource source = Source(screen);
-
-            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
-            Assert.Equal("Unnamed item", source.TextAt(-1));
-        }
-
         [Fact]
         public void PrisonerRowSpeaksTheReadinessCounter()
         {

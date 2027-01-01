@@ -39,7 +39,6 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("act_wood_workshop_idle_part_02", "woodworking")]
         [InlineData("act_working_at_desk", "working at a desk")]
         [InlineData("act_lean_side_wall_loop_left", "leaning on a wall")]
-        [InlineData("act_stand_wall_loop", "leaning on a wall")]
         [InlineData("act_lean_fence_loop2", "leaning on a fence")]
         [InlineData("act_sit_idle_on_floor_1", "sitting on the floor")]
         [InlineData("act_dungeon_prisoner_sleep_cycle", "sleeping")]

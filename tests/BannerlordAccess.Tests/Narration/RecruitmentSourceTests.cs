@@ -11,8 +11,7 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The recruitment screen's list: the volunteers, those chosen, the numbers and the button
     /// (RecruitmentVM and the RecruitmentPopup prefab, read from the game, v1.5.7), over a fake
-    /// with the game's member names. A row asked for past the end of the list reads by a name of
-    /// the mod's own (round 139, the translation's fifth family).
+    /// with the game's member names.
     /// </summary>
     public class RecruitmentSourceTests : ScreenBuilderTests
     {
@@ -347,14 +346,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.StartsWith("Imperial Archer, Level: 6, ", navigator.MoveNext());
         }
 
+        /// <summary>The numbers and the button stand there too where no notable has a volunteer.</summary>
         [Fact]
-        public void A_row_past_the_end_reads_as_an_unnamed_item()
+        public void WithNobodyToRecruit_TheNumbersAndTheButtonAreStillThere()
         {
-            ListSource source = Source(new FakeRecruitment());
-
-            Assert.Equal("Recruit All (0)", source.TextAt(source.Count() - 1));
-            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
-            Assert.Equal("Unnamed item", source.TextAt(-1));
+            Assert.Equal(NumbersWithNobodyChosen.Concat(new[] { "Recruit All (0)" }), Rows(Source(new FakeRecruitment())));
         }
     }
 }

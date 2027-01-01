@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Reflection;
 using BannerlordAccess.Hooks.HarmonyPatches;
-using BannerlordAccess.Services;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Hooks
@@ -12,7 +11,7 @@ namespace BannerlordAccess.Tests.Hooks
     /// carrying a HarmonyPatch attribute in the assembly; the guarantee that a player
     /// who never switched the setting on is untouched rests on this class carrying
     /// none, so it can only ever be applied by hand behind the settings switch, and on
-    /// that switch defaulting to off.
+    /// that switch defaulting to off (ModSettingsTests).
     /// </summary>
     public class AchievementPatchesTests
     {
@@ -26,13 +25,6 @@ namespace BannerlordAccess.Tests.Hooks
             {
                 Assert.DoesNotContain(method.GetCustomAttributesData(), IsHarmonyAttribute);
             }
-        }
-
-        [Fact]
-        public void TheSwitchIsOffUntilAPlayerTurnsItOn()
-        {
-            Assert.False(new ModSettings().EnableAchievements);
-            Assert.False(ModSettings.Parse("# an empty settings file\n").EnableAchievements);
         }
 
         private static bool IsHarmonyAttribute(CustomAttributeData attribute)

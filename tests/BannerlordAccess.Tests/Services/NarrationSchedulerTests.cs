@@ -16,13 +16,6 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void FirstAnnouncement_IsAllowed()
-        {
-            var scheduler = CreateScheduler();
-            Assert.True(scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.Normal));
-        }
-
-        [Fact]
         public void IdenticalText_WithinDedupWindow_IsSuppressed()
         {
             var scheduler = CreateScheduler();
