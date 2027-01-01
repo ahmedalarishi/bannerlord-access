@@ -101,6 +101,7 @@ namespace BannerlordAccess.Tests.Fakes
             Show(tabs[index], true);
         }
 
+        [OnlyInTheFake]
         private void Show(FakeKingdomTab tab, bool show)
         {
             if (tab.Show != show)

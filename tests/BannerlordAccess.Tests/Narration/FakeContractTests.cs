@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using BannerlordAccess.Tests.Fakes;
 using BannerlordAccess.Tests.Repository;
 using Xunit;
@@ -27,6 +31,23 @@ namespace BannerlordAccess.Tests.Narration
 
         // ---- the real fakes ----
 
+        /// <summary>The names in the texts that the mod's library holds. In a text a name can stand behind a dot, behind a condition with its "?", and behind a label with its "=".</summary>
+        private static HashSet<string> WrittenAsTextByTheMod()
+        {
+            using var library = new PEReader(File.OpenRead(typeof(ModRoot).Assembly.Location));
+            MetadataReader reader = library.GetMetadataReader();
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            UserStringHandle text = MetadataTokens.UserStringHandle(0);
+            do
+            {
+                names.UnionWith(reader.GetUserString(text).Split('.', '?', '='));
+                text = reader.GetNextHandle(text);
+            }
+            while (!text.IsNil);
+
+            return names;
+        }
+
         [Fact]
         public void Every_fake_of_a_game_type_carries_only_names_the_type_has()
         {
@@ -36,8 +57,10 @@ namespace BannerlordAccess.Tests.Narration
 
             // A moved attribute must not pass as "every fake is fine".
             Assert.True(fakes.Count >= 180, $"Only {fakes.Count} fakes that stand for a game type were found.");
+            HashSet<string> written = WrittenAsTextByTheMod();
+            Assert.True(written.Count >= 3000, $"Only {written.Count} names and words were found in the texts of the mod's library.");
 
-            Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType)));
+            Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType, written.Contains)));
         }
 
         // ---- the check can fail ----
@@ -106,6 +129,25 @@ namespace BannerlordAccess.Tests.Narration
             {
                 _hintProperty = null;
                 _noSuchFieldOnTooltips = null;
+            }
+        }
+
+        /// <summary>None of these is public. The first is the game's, private there as well, and the last is a helper of the fake's own.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Diplomacy.KingdomDiplomacyVM")]
+        private sealed class PlantedDiplomacy
+        {
+            private void ExecuteShowWarLogs()
+            {
+            }
+
+            private void NoSuchHiddenMethodOnDiplomacy()
+            {
+            }
+
+            private bool NoSuchHiddenPropertyOnDiplomacy => true;
+
+            private void Help()
+            {
             }
         }
 
@@ -249,6 +291,22 @@ namespace BannerlordAccess.Tests.Narration
             string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedTooltip), FindGameType));
 
             Assert.Contains("_noSuchFieldOnTooltips", problem);
+        }
+
+        /// <summary>
+        /// The mod calls some of the game's private methods by a name written as text, and the fakes have
+        /// them private too. Without this such a key could do nothing after an update, and every test pass.
+        /// </summary>
+        [Fact]
+        public void A_hidden_member_is_held_to_the_game_where_the_mod_writes_its_name_as_text()
+        {
+            var written = new[] { "ExecuteShowWarLogs", "NoSuchHiddenMethodOnDiplomacy", "NoSuchHiddenPropertyOnDiplomacy" };
+
+            IReadOnlyList<string> problems = FakeContract.ProblemsOf(typeof(PlantedDiplomacy), FindGameType, written.Contains);
+
+            Assert.Equal(2, problems.Count);
+            Assert.Contains(problems, problem => problem.Contains("the method NoSuchHiddenMethodOnDiplomacy"));
+            Assert.Contains(problems, problem => problem.Contains("the member NoSuchHiddenPropertyOnDiplomacy"));
         }
 
         /// <summary>

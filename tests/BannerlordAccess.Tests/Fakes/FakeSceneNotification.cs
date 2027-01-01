@@ -186,6 +186,7 @@ namespace BannerlordAccess.Tests.Fakes
             }
         }
 
+        [OnlyInTheFake]
         private void Close()
         {
             IsShown = false;

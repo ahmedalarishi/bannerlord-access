@@ -13,7 +13,10 @@ namespace BannerlordAccess.Tests.Narration
     /// What is wrong with a fake that stands for a game type (round 116): a game type that is
     /// not in the game, or a member of the fake that the type and its base types do not have.
     /// That is every public member, and every private field: the mod reads some of the game's
-    /// private fields, such as a tooltip's content. A property or a field of the fake may be
+    /// private fields, such as a tooltip's content. It also calls some of the game's private
+    /// methods by a name written as text. So any other member of the fake is held where the mod
+    /// writes its name as text, and where it does not the member is a helper of the fake's own
+    /// (round 178). A property or a field of the fake may be
     /// either of the two on the game's side, since the mod's reads fall back from one to the
     /// other. A member marked as only in the fake is passed over, and so is a field the
     /// compiler makes for a property. A base of the fake that stands for no game type of its
@@ -39,7 +42,10 @@ namespace BannerlordAccess.Tests.Narration
         private const BindingFlags Every =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        public static IReadOnlyList<string> ProblemsOf(Type fake, Func<string, Type?> findGameType)
+        /// <param name="fake">The marked fake.</param>
+        /// <param name="findGameType">A type of the game's by its full name, or null.</param>
+        /// <param name="isWrittenAsText">Whether the mod writes a name as text. Left out, it writes none.</param>
+        public static IReadOnlyList<string> ProblemsOf(Type fake, Func<string, Type?> findGameType, Func<string, bool>? isWrittenAsText = null)
         {
             var problems = new List<string>();
             string gameTypeName = fake.GetCustomAttribute<StandsForAttribute>()!.GameType;
@@ -61,7 +67,8 @@ namespace BannerlordAccess.Tests.Narration
             IEnumerable<MemberInfo> members = functions.Concat(PartsOf(fake).SelectMany(part => part.GetProperties(Declared).Cast<MemberInfo>()
                 .Concat(part.GetFields(Declared))
                 .Concat(part.GetFields(Kept).Where(field => field.GetCustomAttribute<CompilerGeneratedAttribute>() == null))
-                .Concat(part.GetMethods(Declared).Where(method => !method.IsSpecialName))))
+                .Concat(part.GetMethods(Declared).Where(method => !method.IsSpecialName))
+                .Concat(part.GetMembers(Kept).Where(hidden => hidden is MethodInfo or PropertyInfo && isWrittenAsText?.Invoke(hidden.Name) == true))))
                 .Where(member => member.GetCustomAttribute<OnlyInTheFakeAttribute>() == null);
 
             foreach (MemberInfo member in members)
@@ -70,7 +77,7 @@ namespace BannerlordAccess.Tests.Narration
                 MemberInfo? ofTheGame = Find(gameType, member.Name, wantsMethod);
                 if (ofTheGame == null)
                 {
-                    problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have.");
+                    problems.Add($"{fake.Name} carries {(wantsMethod ? "the method" : "the member")} {member.Name}, which {gameTypeName} does not have. Mark it OnlyInTheFake where it is the fake's own.");
                 }
                 else if (member.DeclaringType == fake && ofTheGame.DeclaringType != gameType && IsPrivate(ofTheGame))
                 {
