@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using BannerlordAccess.Tests.Audio;
 using BannerlordAccess.Tests.Input;
 using BannerlordAccess.Tests.PrivacyScan;
 using Xunit;
@@ -16,7 +17,7 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Assembly Tests = typeof(ToolsFirstTests).Assembly;
 
         [Fact]
-        public void The_classes_of_the_two_folders_begin_first_and_the_count_comes_last_and_none_is_lost()
+        public void The_tools_begin_first_and_the_sounds_behind_them_and_the_count_comes_last_and_none_is_lost()
         {
             var assembly = new TestAssembly(Reflector.Wrap(Tests));
             ITestCollection Of(Type type) => new TestCollection(assembly, null, "Test collection for " + type.FullName);
@@ -24,13 +25,15 @@ namespace BannerlordAccess.Tests.Repository
             ITestCollection count = Shared(typeof(CountedLastCollection), CountedLastCollection.Name);
             ITestCollection scratch = Shared(typeof(ScratchRepositoryCollection), ScratchRepositoryCollection.Name);
             ITestCollection[] tools = { scratch, Of(typeof(PushScanTests)), Of(typeof(DevToolsTests)) };
+            ITestCollection[] sounds = { Of(typeof(CueSoundsTests)), Of(typeof(SurroundSweepTests)) };
             ITestCollection[] others = Tests.GetTypes().Where(type => type.Namespace == typeof(KeyPlacesTests).Namespace).Select(Of).ToArray();
 
-            ITestCollection[] ordered = new ToolsFirst().OrderTestCollections(others.Prepend(count).Concat(tools)).ToArray();
+            ITestCollection[] ordered = new ToolsFirst().OrderTestCollections(others.Prepend(count).Concat(sounds).Concat(tools)).ToArray();
 
             Assert.Equal(Names(tools), Names(ordered.Take(tools.Length)));
-            Assert.Equal(Names(others), Names(ordered.Skip(tools.Length).Take(others.Length)));
-            Assert.Same(count, ordered.Skip(tools.Length + others.Length).Single());
+            Assert.Equal(Names(sounds), Names(ordered.Skip(tools.Length).Take(sounds.Length)));
+            Assert.Equal(Names(others), Names(ordered.Skip(tools.Length + sounds.Length).Take(others.Length)));
+            Assert.Same(count, ordered.Skip(tools.Length + sounds.Length + others.Length).Single());
         }
 
         private static IEnumerable<string> Names(IEnumerable<ITestCollection> collections) =>
