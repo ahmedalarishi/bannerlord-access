@@ -303,7 +303,9 @@ namespace BannerlordAccess.Narration
         /// IncludeCombatLog, ToggleIncludeCombatLog; its setter also writes the game's
         /// Report Damage option). Then the message history (MessageHistory of
         /// MPChatLineVM, up to 250 lines of the bottom-left log), which is read from the
-        /// bottom up on screen, so the newest message comes first here. All read live.
+        /// bottom up on screen, so the newest message comes first here. All read live. A message
+        /// is its row's identity: the game adds one as it comes, also while the log is open
+        /// (MPChatVM.Tick, read from the game's code, v1.5.7), and it comes in on top.
         /// </summary>
         internal static ListSource? CreateEventLogSource(object viewModel, Services.LogService log)
         {
@@ -322,7 +324,8 @@ namespace BannerlordAccess.Narration
                         {
                             ReflectionAccess.TryInvokeParameterlessMethod(viewModel, "ToggleIncludeCombatLog", log);
                             return CombatLogLine();
-                        }));
+                        },
+                        identity: "combat log"));
                 }
 
                 List<object> lines = ReflectionAccess.ReadList(viewModel, "MessageHistory", log);
@@ -331,7 +334,8 @@ namespace BannerlordAccess.Narration
                     object line = lines[i];
                     rows.Add(new PanelRow(
                         () => ReflectionAccess.ReadProperty<string>(line, "ChatLine", log) ?? string.Empty,
-                        refusal: () => NoActionHere));
+                        refusal: () => NoActionHere,
+                        identity: line));
                 }
 
                 return rows;

@@ -109,6 +109,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Time is paused.", source.TextAt(1));
         }
 
+        /// <summary>
+        /// The game adds a message as it comes, also while the log is open (MPChatVM.Tick, read from
+        /// the game's code, v1.5.7), and here the newest stands on top. The cursor stays on its
+        /// message, so Down goes on to the one before it and says none twice (round 179).
+        /// </summary>
+        [Fact]
+        public void AMessageThatComesWhileOneIsRead_LeavesTheCursorOnItsMessage()
+        {
+            _eventLog.MessageHistory.Add(new FakeLine("You paid 100."));
+            _eventLog.MessageHistory.Add(new FakeLine("Polmarc gained 12 renown."));
+            _eventLog.MessageHistory.Add(new FakeLine("Time is paused."));
+            ListNavigator navigator = CursorOn(Source(), "Polmarc gained 12 renown.");
+
+            _eventLog.MessageHistory.Add(new FakeLine("You paid 100."));
+
+            Assert.Equal("You paid 100. 5 of 5", navigator.MoveNext());
+            Assert.Equal("Polmarc gained 12 renown. 4 of 5", navigator.MovePrevious());
+        }
+
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            _eventLog.MessageHistory.Add(new FakeLine("You paid 100."));
+            _eventLog.MessageHistory.Add(new FakeLine("You paid 100."));
+
+            AssertEveryRowHasAnIdentityOfItsOwn(Source());
+        }
+
         /// <summary>The prefab shows the checkbox only while the view model's typing flag is up.</summary>
         [Fact]
         public void WithoutTheCheckboxOnScreen_OnlyTheMessagesAreListed()
