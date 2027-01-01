@@ -5,13 +5,16 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// Characterization guard for the screen catalog: the registry split (one file per
-    /// screen family) must move every registration and lose none. The count and the
-    /// spot checks pin the catalog as it stood before the move; a new screen updates
-    /// the count deliberately.
+    /// The screen catalog as the mod registers it: how many screens it has, the game's type
+    /// that the main screens of each family stand under, and what its side panels and the
+    /// encyclopedia's pages have in common. A new screen raises the count, and that is done
+    /// on purpose.
     /// </summary>
     public class KnownScreensCatalogTests
     {
+        /// <summary>The whole catalog, registered once: these tests only read it. A screen that is registered a second time throws here already.</summary>
+        private static readonly ScreenDescriptorRegistry Catalog = Registered();
+
         private static ScreenDescriptorRegistry Registered()
         {
             var registry = new ScreenDescriptorRegistry();
@@ -22,10 +25,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheCatalogRegistersEveryKnownScreenExactlyOnce()
         {
-            // A screen that is registered a second time throws here already.
-            var registry = Registered();
-
-            Assert.Equal(67, registry.RegisteredTypeNames.Count);
+            Assert.Equal(67, Catalog.RegisteredTypeNames.Count);
         }
 
         [Theory]
@@ -60,19 +60,16 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM", "News")]
         [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatVM", "Chat log")]
         [InlineData("TaleWorlds.MountAndBlade.GauntletUI.LoadingWindowViewModel", "Loading")]
-        public void EveryFamilyIsStillRegistered(string typeName, string screenName)
+        public void AScreen_StandsUnderTheGamesTypeThatItReads(string typeName, string screenName)
         {
-            var registry = Registered();
-
-            Assert.Equal(screenName, registry.Find(typeName)?.ScreenName);
+            Assert.Equal(screenName, Catalog.Find(typeName)?.ScreenName);
         }
 
         /// <summary>A side panel names the screen it stands beside; a name no screen has would leave it out of reach.</summary>
         [Fact]
         public void EverySidePanel_StandsBesideAScreenOfTheCatalog()
         {
-            var registry = Registered();
-            ScreenDescriptor[] screens = registry.RegisteredTypeNames.Select(name => registry.Find(name)!).ToArray();
+            ScreenDescriptor[] screens = Catalog.RegisteredTypeNames.Select(name => Catalog.Find(name)!).ToArray();
             ScreenDescriptor[] panels = screens.Where(screen => screen.IsAuxiliary).ToArray();
 
             Assert.Equal(2, panels.Length);
@@ -88,14 +85,13 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void EveryPageOfTheEncyclopediaOpensItsSearch()
         {
-            var registry = Registered();
-            string[] pages = registry.RegisteredTypeNames
+            string[] pages = Catalog.RegisteredTypeNames
                 .Where(name => name.StartsWith("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.", System.StringComparison.Ordinal)
-                    && registry.Find(name)!.CompanionName == null)
+                    && Catalog.Find(name)!.CompanionName == null)
                 .ToArray();
 
             Assert.Equal(8, pages.Length);
-            Assert.All(pages, name => Assert.Same(KnownScreens.EncyclopediaSearch, registry.Find(name)!.Search));
+            Assert.All(pages, name => Assert.Same(KnownScreens.EncyclopediaSearch, Catalog.Find(name)!.Search));
             Assert.Equal("ExecuteOnSearchActivated", KnownScreens.EncyclopediaSearch.OnOpenMethod);
             Assert.True(KnownScreens.EncyclopediaSearch.RereadWithoutHint);
             Assert.False(KnownScreens.EncyclopediaSearch.RightActivatesItem);
@@ -106,11 +102,11 @@ namespace BannerlordAccess.Tests.Narration
         {
             Assert.Equal("NameMarker", KnownScreens.NameMarkerCompanion);
             Assert.Equal(
-                KnownScreens.SiegeViewCompanion, Registered().Find("SandBox.ViewModelCollection.MapSiege.MapSiegeVM")?.CompanionName);
+                KnownScreens.SiegeViewCompanion, Catalog.Find("SandBox.ViewModelCollection.MapSiege.MapSiegeVM")?.CompanionName);
             Assert.Equal("Search", KnownScreens.EncyclopediaSearch.ScreenName);
             Assert.Contains(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",
-                Registered().RegisteredTypeNames);
+                Catalog.RegisteredTypeNames);
         }
     }
 }
