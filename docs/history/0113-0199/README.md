@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 178: a shorter front page, and what was left for the tests](round-0178-a-shorter-front-page-and-what-was-left-for-the-tests.md)
 - [Round 177: two steps of the guide's first hour](round-0177-two-steps-of-the-guides-first-hour.md)
 - [Round 176: a shorter guide, in a player's order](round-0176-a-shorter-guide-in-a-players-order.md)
 - [Round 175: small things on the public page](round-0175-small-things-on-the-public-page.md)
