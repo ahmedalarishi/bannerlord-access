@@ -371,6 +371,22 @@ def dotnet(words, folder):
             AssertNoCopyIsLeft(clone);
         }
 
+        /// <summary>A run takes away the copies that it made itself. What has such a name before it is somebody's own, whatever else the run is refused for.</summary>
+        [Fact]
+        public void What_has_a_copys_name_already_stays_and_no_break_is_run()
+        {
+            string clone = LooksLikeAClone();
+            string kept = _scratch.File("clone.copy2", "kept.txt");
+            File.WriteAllText(kept, "somebody's own\n");
+
+            (int exitCode, string output) = _python.Run(Root, ScriptFor(runs: 1), "--at-once", "2", clone, Breaks(TwoBreaks));
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith("Refused: the names of the clones", output);
+            Assert.Contains("clone.copy2. ", output); // the letters of the folders above it leave on the error stream as escapes
+            Assert.True(File.Exists(kept), "The script took away what it did not make.");
+        }
+
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the clone.</summary>
         [Theory]
         [InlineData("--at-onse", "2")]

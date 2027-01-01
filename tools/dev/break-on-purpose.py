@@ -22,7 +22,8 @@ once before the first run.
 
 With --at-once 2 or more, so many breaks run side by side: one in the clone, and each
 other in a fresh copy of it. The script makes the copies beside the clone, as
-<clone>.copy2 and so on, builds each once, and removes them when the run is over. A copy
+<clone>.copy2 and so on, builds each once, and removes them when the run is over. Where
+something has such a name already, it stays, and no break is run. A copy
 is made from the clone's last commit, so the clone's files have to be as that commit has
 them. The lines come in the order of the breaks file, however the runs end.
 """
@@ -39,7 +40,7 @@ import time
 # The folder of a script is not searched where Python runs isolated, as the tests run it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fresh_clone import make_clone, run  # noqa: E402
+from fresh_clone import make_clone, refuse_what_is_there, run  # noqa: E402
 
 PROJECT = "tests/BannerlordAccess.Tests"
 
@@ -164,6 +165,7 @@ def main():
         if not arguments.words or any(word in mutation[0] for word in arguments.words)]
     copies = ["%s.copy%d" % (clone, number) for number in range(2, min(arguments.at_once, len(mutations)) + 1)]
     refuse_what_lies_elsewhere(mutations, [clone] + copies)
+    refuse_what_is_there(copies)
     free = queue.Queue()
 
     def one(mutation):

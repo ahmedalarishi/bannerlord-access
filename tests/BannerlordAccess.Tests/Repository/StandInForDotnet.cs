@@ -18,7 +18,7 @@ namespace BannerlordAccess.Tests.Repository
         /// seconds at the most, and says whether it was.
         /// </summary>
         private const string Module = @"import os, subprocess, time
-from fresh_clone_itself import make_clone, run as start
+from fresh_clone_itself import make_clone, refuse_what_is_there, run as start
 
 
 def run(args, cwd=None):

@@ -3,12 +3,21 @@
 Usage: this file is not started by itself. check-each-commit.py and break-on-purpose.py,
 which lie beside it, use it.
 """
-import shutil
+import os
 import subprocess
 
 
 def run(args, cwd=None):
     return subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, encoding="utf-8", errors="replace")
+
+
+def refuse_what_is_there(folders):
+    """Ends the script before it makes the first clone where something has one of their names: a run removes only what it made itself."""
+    there = [folder for folder in folders if os.path.lexists(folder)]
+    if there:
+        raise SystemExit(
+            "Refused: the names of the clones that this run would make and remove again are taken: %s. "
+            "An earlier run can have left them. Remove what nobody needs." % ", ".join(there))
 
 
 def make_clone(repository, commit, folder):
@@ -19,7 +28,6 @@ def make_clone(repository, commit, folder):
     branches are packed has empty folders alone under its refs. Something that clears empty
     folders out of the temp folder then takes refs away, and git sees no repository any more.
     """
-    shutil.rmtree(folder, ignore_errors=True)
     for step, cwd in (
         (["git", "clone", "-q", "--shared", "--no-checkout", repository, folder], None),
         (["git", "checkout", "-q", "-B", "being-checked", commit], folder),

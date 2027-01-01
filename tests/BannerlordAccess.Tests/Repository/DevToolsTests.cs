@@ -393,6 +393,23 @@ def dotnet(words, folder):
             Assert.Equal(new[] { Log(failing), Log(without) }.OrderBy(log => log, StringComparer.Ordinal), Directory.GetFileSystemEntries(trees).OrderBy(log => log, StringComparer.Ordinal));
         }
 
+        /// <summary>A run takes away the clones that it made itself. What has such a name before it is somebody's own.</summary>
+        [Fact]
+        public void The_check_of_each_commit_checks_nothing_where_something_has_a_clones_name_already_and_it_stays()
+        {
+            var repository = new SmallRepository(Path.Combine(_scratch, "repository"));
+            string commit = repository.Commit("the first", ("notes.txt", "it passes\n"));
+            string kept = Write("trees/c1/kept.txt", "somebody's own\n");
+
+            (int exitCode, string output) = _python.Run(
+                repository.Folder, StandInForDotnet.Copy(_scratch, CheckEachCommit, "RUNS = 1\n" + Dotnet), Path.Combine(_scratch, "trees"), commit);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.StartsWith("Refused: the names of the clones", output);
+            Assert.Contains(Path.GetDirectoryName(kept)! + ".", output);
+            Assert.True(File.Exists(kept), "The script took away what it did not make.");
+        }
+
         /// <summary>A switch with a slip in it stops the script, and does not become the name of the scratch folder.</summary>
         [Theory]
         [InlineData("--at-onse", "2")]

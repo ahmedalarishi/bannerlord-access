@@ -7,8 +7,10 @@ Usage, from the repository's folder:
   python tools/dev/check-each-commit.py [--at-once <number>] <scratch folder> <commit> [<commit> ...]
 
 The scratch folder should lie outside the repository. Each commit gets a clone of the
-repository there, which shares its objects and is removed again. Two are checked side by
-side where --at-once names no other number; with 1 they come one after another.
+repository there, which shares its objects and is removed again. The clones are called c1,
+c2 and so on. Where something there has such a name already, it stays, and nothing is
+checked. Two are checked side by side where --at-once names no other number; with 1 they
+come one after another.
 
 One line is printed for each commit, in the order in which they were given, with how long
 its build and tests took. Where a commit does not pass, the tests that failed are named
@@ -29,7 +31,7 @@ import time
 # The folder of a script is not searched where Python runs isolated, as the tests run it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fresh_clone import make_clone, run  # noqa: E402
+from fresh_clone import make_clone, refuse_what_is_there, run  # noqa: E402
 
 
 def read_arguments():
@@ -45,7 +47,7 @@ def read_arguments():
     return arguments
 
 
-def check(repository, scratch, number, given):
+def check(repository, scratch, clone, given):
     """The lines to print for one commit, and whether it passed."""
     named = run(["git", "log", "-1", "--format=%H%n%h%n%s", given, "--"], cwd=repository)
     if named.returncode != 0:
@@ -53,7 +55,6 @@ def check(repository, scratch, number, given):
     commit, short, subject = named.stdout.split("\n")[:3]
     title = "%s %s" % (short, subject[:60])
 
-    clone = os.path.join(scratch, "c%d" % number)
     try:
         trouble = make_clone(repository, commit, clone)
         if trouble:
@@ -80,17 +81,19 @@ def check(repository, scratch, number, given):
 
 def main():
     arguments = read_arguments()
+    scratch = os.path.abspath(arguments.scratch)
+    clones = [os.path.join(scratch, "c%d" % number) for number in range(1, len(arguments.commits) + 1)]
+    refuse_what_is_there(clones)
     top = run(["git", "rev-parse", "--show-toplevel"])
     if top.returncode != 0:
         raise SystemExit("Start it from the repository's folder: " + top.stdout.strip())
     repository = top.stdout.strip()
-    scratch = os.path.abspath(arguments.scratch)
     os.makedirs(scratch, exist_ok=True)
 
     started = time.time()
     not_passed = 0
     with concurrent.futures.ThreadPoolExecutor(arguments.at_once) as side_by_side:
-        checks = [side_by_side.submit(check, repository, scratch, number, given) for number, given in enumerate(arguments.commits, 1)]
+        checks = [side_by_side.submit(check, repository, scratch, clone, given) for clone, given in zip(clones, arguments.commits)]
         for one in checks:
             printed, passed = one.result()
             print("\n".join(printed), flush=True)
