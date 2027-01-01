@@ -133,6 +133,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("Text(clan, $\"{side}.Walls\");")]
         [InlineData("Say($\"{(open ? Text(fief, \"Name\") : Text(fief, \"Walls\"))}\");")]
         [InlineData("Row(\"HasWalls?Fiefs.Walls=Fief.Name\");")]
+        [InlineData("Row(condition + \"?Fiefs.Walls.\" + member);")]
+        [InlineData("Row(label + \"=Walls?\" + path);")]
         public void A_name_counts_in_every_kind_of_text(string source)
         {
             Write("old/Game.Panels.txt", Fief + "Walls : System.Int32 {public get;}", Type("Game.Panels.FiefVM"));
@@ -163,13 +165,21 @@ namespace BannerlordAccess.Tests.Repository
                 Under(Changed + "1", report).Skip(3).Select(line => line.Trim()));
         }
 
-        /// <summary>A name in a comment or in a sentence is not one that the mod reads, and neither is one in what a build left behind.</summary>
+        /// <summary>
+        /// A name in a comment or in a sentence is not one that the mod reads by name. Neither is one
+        /// in the code between two texts, which the compiler sees, or in what a build left behind.
+        /// </summary>
         [Fact]
         public void A_member_that_the_source_does_not_name_is_passed_over()
         {
             Write("old/Game.Panels.txt", Fief + "Moat : System.Int32 {public get;}", Fief + "Walls : System.Int32 {public get;}", Type("Game.Panels.FiefVM"));
             Write("new/Game.Panels.txt", Fief + "Moat : System.Single {public get;}", Type("Game.Panels.FiefVM"));
-            Write("mod/Fiefs.cs", "    // \"Walls\" and \"Moat\" are not read.", "Log(\"Cannot read Fief.Walls or Fief.Moat\");");
+            Write(
+                "mod/Fiefs.cs",
+                "    // \"Walls\" and \"Moat\" are not read.",
+                "Log(\"Cannot read Fief.Walls or Fief.Moat\");",
+                "Log(\"walls\".PadRight(Fief.Walls.Width,\"-\"[0]));",
+                "Log(\"moat\"+Fief.Moat.Depth==\"moat0\");");
             Write("mod/obj/Fiefs.cs", "Text(fief, \"Walls\");");
             Write("mod/bin/Fiefs.cs", "Text(fief, \"Walls\");");
             Write("mod/notes.txt", "\"Walls\"");

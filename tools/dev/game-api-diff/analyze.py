@@ -55,10 +55,12 @@ for assembly, types in new.items():
         new_types_by_simple[re.split(r"[.+]", type_name)[-1]].append(type_name)
 
 # Our literals: identifier segments and full strings, with file:line occurrences. A line is cut
-# at its quotes, and every piece between two of them is looked at. The code between two texts is
-# among the pieces, and is never a bare name. So no text hides another, whatever stands before it
-# ($ or @) or around it.
+# at its quotes, and every piece between two of them is looked at. So no text hides another,
+# whatever stands before it ($ or @) or around it. The code between two texts is among the pieces.
+# It is known by a sign at one of its ends with which no path of ours begins or ends. A dot, a
+# question mark and an equals sign are none of those: a text that is put together can be cut there.
 quote_re = re.compile(r'(?<!\\)"')
+code_re = re.compile(r"[,+)\];:&|<>!]|.*[,+(\[;:&|<>!$@]$")
 segments = collections.defaultdict(set)
 fulls = collections.defaultdict(set)
 for root, dirs, files in os.walk(src_dir):
@@ -73,7 +75,7 @@ for root, dirs, files in os.walk(src_dir):
                 if text.lstrip().startswith("//"):
                     continue
                 for value in quote_re.split(text)[1:-1]:
-                    if not value or " " in value:
+                    if not value or " " in value or code_re.match(value):
                         continue
                     fulls[value].add(f"{rel}:{number}")
                     # A path may have a condition in front of a "?" and a label in front of a "=".
